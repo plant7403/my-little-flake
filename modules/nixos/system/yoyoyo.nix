@@ -25,8 +25,8 @@
     };
   */
 
-  system.etc.overlay.enable = true;
-  system.etc.overlay.mutable = true;
+  system.etc.overlay.enable = false;
+  #system.etc.overlay.mutable = true;
   services.userborn = {
     enable = true;
     passwordFilesLocation = "/var/lib/secrets";

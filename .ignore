@@ -1,0 +1,8 @@
+.git
+.git-crypt
+.jj
+.vscode
+flake.lock
+secrets/
+tools/
+pkgs/

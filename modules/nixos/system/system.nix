@@ -103,11 +103,11 @@ in
         daemonSettings.EspLocation = config.boot.loader.efi.efiSysMountPoint;
       };
       boot.crashDump.enable = true;
-      services.journald.extraConfig = ''
-        SystemMaxUse=100M
-        RuntimeMaxUse=50M
-        SystemMaxFileSize=50M
-      '';
+      # services.journald.extraConfig = ''
+      #   SystemMaxUse=100M
+      #   RuntimeMaxUse=50M
+      #   SystemMaxFileSize=50M
+      # '';
       hardware.bluetooth.enable = true;
       hardware.bluetooth.powerOnBoot = true;
       hardware.bluetooth.settings.General."Experimental" = true;
@@ -355,7 +355,7 @@ in
       systemd.services.clear-log = {
         description = "Clear >1 month-old logs every week";
         serviceConfig.Type = "oneshot";
-        serviceConfig.ExecStart = "${pkgs.systemd}/bin/journalctl --vacuum-time=30d";
+        #serviceConfig.ExecStart = "${pkgs.systemd}/bin/journalctl --vacuum-time=30d";
       };
       systemd.timers.clear-log = {
         wantedBy = [ "timers.target" ];
