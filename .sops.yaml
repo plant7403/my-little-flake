@@ -4,105 +4,37 @@
 # for a more complex example.
 # TODO - Improve
 keys:
-  - &admin_egorgpg CD427CA6CAD8AF84C6CE716DECCA6AE34DAC8326
-  - &admin_egor age16m2p23ma7y2ecpaq04c79kwcc2h9knw6qs9nj0duywsy67ecjf3spvfa4v
-  - &admin_egorhm age1rr5h53z589gq8jmed008anrgday3unhkxz6w99nl2nu7jls0jfzqt0ex3d
-  #- &admin_egory age1yubikey1q2ajh35q4pmmwrhd3ae0qj2n8zgev2afrf0x4x6edxpj40s09pp079k5y8k
-  - &server_immortal age163tnqzxk0e0ut8dh6umz6cgwpwqnfhe3d2r494vue37vdqpwqgystraeyn
-  - &server_saturn age1jtfyv4340hzagagzvhll500szev2rkpp5y90snsp76rthdwv0v6qy98gn8
-  - &server_luna age1lzx7cm46kxflweytq43ruca5xmxl48qfr34yk3ctcywhp57ueqvsgjelzu
-  - &server_pluto age1vwf8e43njvv9kx7m42plc50x8ws0awd07qhk2wrqn2emral9nfsq43hfrs
-  - &server_horizon age1aukgnwfjn34datv0c95ftrndshagnwrv6zsg280k8suzttup8d0qlzvaz8
-  - &server_stellar age1jtfyv4340hzagagzvhll500szev2rkpp5y90snsp76rthdwv0v6qy98gn8
+  - &admin_yubikey CD427CA6CAD8AF84C6CE716DECCA6AE34DAC8326                         # Yubikey
+  - &admin_root age1jtfyv4340hzagagzvhll500szev2rkpp5y90snsp76rthdwv0v6qy98gn8      # same as server
+  - &admin_home_m age1rr5h53z589gq8jmed008anrgday3unhkxz6w99nl2nu7jls0jfzqt0ex3d    # in home
+
+  - &server_stellar age1jtfyv4340hzagagzvhll500szev2rkpp5y90snsp76rthdwv0v6qy98gn8  # same as admin
+
 creation_rules:
   - path_regex: ^secrets/[^/]+\.(yaml|json|env|ini)$
     key_groups:
     - pgp:
-        - *admin_egorgpg
+        - *admin_yubikey
       age:
-        - *admin_egorhm
-        - *admin_egor
-        - *server_immortal
-        - *server_saturn
-        - *server_luna
-        - *server_pluto
-        - *server_horizon
+        - *admin_home_m
+        - *admin_root
+
         - *server_stellar
 
-  - path_regex: ^secrets/immortal/[^/]+\.(yaml|json|env|ini)$
-    key_groups:
-    - pgp:
-      - *admin_egorgpg
-      #  - *server_azmidi
-      age:
-        - *admin_egorhm
-        - *admin_egor
-    #    - *admin_egory
-        - *server_immortal
-
-  - path_regex: ^secrets/saturn/[^/]+\.(yaml|json|env|ini)$
-    key_groups:
-    - pgp:
-      - *admin_egorgpg
-      #  - *server_azmidi
-      age:
-        - *admin_egorhm
-        - *admin_egor
-     #   - *admin_egory
-        - *server_saturn
-
-  - path_regex: ^secrets/luna/[^/]+\.(yaml|json|env|ini)$
-    key_groups:
-    - pgp:
-      - *admin_egorgpg
-      #  - *server_azmidi
-      age:
-        - *admin_egorhm
-        - *admin_egor
-#        - *admin_egory
-        - *server_luna
-  - path_regex: ^secrets/pluto/[^/]+\.(yaml|json|env|ini)$
-    key_groups:
-    - pgp:
-      - *admin_egorgpg
-      #  - *server_azmidi
-      age:
-        - *admin_egorhm
-        - *admin_egor
-#        - *admin_egory
-        - *server_pluto
-  - path_regex: ^secrets/pluto/[^/]+\.(yaml|json|env|ini)$
-    key_groups:
-    - pgp:
-      - *admin_egorgpg
-      #  - *server_azmidi
-      age:
-        - *admin_egorhm
-        - *admin_egor
-        - *server_horizon
   - path_regex: ^secrets/stellar/[^/]+\.(yaml|json|env|ini)$
     key_groups:
     - pgp:
-      - *admin_egorgpg
-      #  - *server_azmidi
+        - *admin_yubikey
       age:
-        - *admin_egorhm
-        - *admin_egor
+        - *admin_root
+        - *admin_home_m
+
         - *server_stellar
-  - path_regex: home-manager/secrets/[^/]+\.(yaml|json|env|ini)$
-    key_groups:
-    - pgp:
-       - *admin_egorgpg
-      age:
-       - *admin_egorhm
-       - *admin_egor
-
-
 
   - path_regex: home-manager/secrets/(.*?)/[^/]+\.(yaml|json|env|ini)$
     key_groups:
     - pgp:
-        - *admin_egorgpg
+        - *admin_yubikey
       age:
-        - *admin_egorhm
-        - *admin_egor
+        - *admin_home_m
+        - *admin_root

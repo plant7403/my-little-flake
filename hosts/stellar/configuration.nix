@@ -17,7 +17,7 @@
     ./services
     ./sops.nix
     ./disk-config.nix
-    ./clevis.nix
+    # ./clevis.nix
 
     ./../common/users/egor.nix
     #./../common/users/inti.nix
@@ -118,7 +118,6 @@
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
   system.stateVersion = "24.11";
 
-
   environment.systemPackages = [
     pkgs.xf86_input_wacom
     pkgs.opentabletdriver
@@ -127,14 +126,12 @@
     pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
 
-
     pkgs.gccNGPackages_15.libstdcxx
     pkgs.llvmPackages.libstdcxxClang
     pkgs.gcc
     pkgs.cmake
     pkgs.clang
     pkgs.llvm
-
 
     pkgs.wifite2
     pkgs.aircrack-ng
@@ -152,13 +149,11 @@
 
   services.thermald.enable = true;
 
-
   services.libinput.enable = true;
   services.tumbler.enable = true;
 
   hardware.opentabletdriver.enable = true;
   hardware.uinput.enable = true;
-
 
   services.udev.enable = true;
   #services.envfs.enable = true;
@@ -210,11 +205,11 @@
     rules = [
       #"-a exit,always -F arch=b64 -S execve"
       #"-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change"
-      "-w /etc/sudoers -p wa -k sudoers_changes"
-      "-w /etc/passwd -p wa -k passwd_changes"
+      #"-w /etc/sudoers -p wa -k sudoers_changes"
+      #"-w /etc/passwd -p wa -k passwd_changes"
       #"-w /etc/group -p wa -k group_changes"
-      "-w /etc/shadow -p wa -k shadow_changes"
-      "-w /etc/ssh/sshd_config -p wa -k sshd_config_changes"
+      #"-w /etc/shadow -p wa -k shadow_changes"
+      #"-w /etc/ssh/sshd_config -p wa -k sshd_config_changes"
     ];
   };
   security = {
@@ -504,8 +499,6 @@
   # Automatically creates a loader in /lib/* to avoid patching stuff
   # To disable it temporarily use
   # unset NIX_LDS
-
-
 
   #NIX_LD = lib.fileContents "${pkgs.stdenv.cc}/nix-support/dynamic-linker";
   users.groups."users-42" = {

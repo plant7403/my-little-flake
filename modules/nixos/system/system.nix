@@ -87,6 +87,7 @@ in
         pkgs.net-tools
         pkgs.nix-converter
         pkgs.nurl
+        pkgs.figlet
       ];
 
       environment.pathsToLink = [

@@ -20,18 +20,14 @@
         luks.size = "100%";
         luks.content.type = "luks";
         luks.content.name = "nvme-crypt";
-        luks.content.passwordFile = lib.mkIf (
-          config.boot.initrd.clevis.devices."nvme-crypt".secretFile == null
-        ) config.sops.secrets."encryption/stellar".path;
+        luks.content.passwordFile = config.sops.secrets."encryption/stellar".path;
         luks.content.settings = {
           allowDiscards = false;
-          keyFile = lib.mkIf (
-            config.boot.initrd.clevis.devices."nvme-crypt".secretFile == null
-          ) config.sops.secrets."encryption/stellar".path;
+          keyFile = config.sops.secrets."encryption/stellar".path;
         };
-        luks.content.additionalKeyFiles = lib.mkIf (
-          config.boot.initrd.clevis.devices."nvme-crypt".secretFile == null
-        ) [ config.sops.secrets."encryption/stellar".path ];
+        #luks.content.additionalKeyFiles = lib.mkIf (
+        #  config.boot.initrd.clevis.devices."nvme-crypt".secretFile == null
+        #) [ config.sops.secrets."encryption/stellar".path ];
         luks.content.content.type = "btrfs";
         luks.content.content.extraArgs = [ "-f" ];
         luks.content.content.postCreateHook =

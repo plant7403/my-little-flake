@@ -26,7 +26,7 @@ in
     })
     (mkIf cfg.impermanence {
       environment.persistence."/persist".directories = [
-        "/etc/mullvad-vpn"
+        #"/etc/mullvad-vpn"
       ];
     })
   ];

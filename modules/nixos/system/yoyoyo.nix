@@ -29,7 +29,7 @@
   #system.etc.overlay.mutable = true;
   services.userborn = {
     enable = true;
-    passwordFilesLocation = "/var/lib/secrets";
+    # passwordFilesLocation = "/var/lib/secrets";
   };
 
   /*

@@ -26,8 +26,8 @@
   boot.initrd.clevis.enable = true;
 
   boot.initrd.clevis.devices."nvme-crypt".secretFile =
-    lib.mkForce
-      config.sops.secrets."encryption/stellar".path;
+    # lib.mkForce
+    config.sops.secrets."encryption/stellar".path;
 
   sops.secrets."encryption/stellar" = { };
 }

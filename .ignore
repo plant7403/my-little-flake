@@ -1,8 +1,9 @@
-.git
-.git-crypt
-.jj
-.vscode
+.git/**
+.git-crypt/**
+.jj/**
+.vscode/**
+.ignore
 flake.lock
-secrets/
-tools/
-pkgs/
+secrets/**
+tools/**
+pkgs/**
