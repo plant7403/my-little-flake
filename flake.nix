@@ -182,19 +182,19 @@
         #    )
         #  ];
         #};
-        /*
+        
           horizon = nixpkgs.lib.nixosSystem {
             specialArgs = { inherit inputs; };
             modules = [
               ./hosts/horizon/configuration.nix
-              determinate.nixosModules.default
+              #determinate.nixosModules.default
               { nixpkgs.hostPlatform = "x86_64-linux"; }
               sops-nix.nixosModules.sops
               jovian.nixosModules.jovian
               disko.nixosModules.disko
               stylix.nixosModules.stylix
 
-              { nixpkgs.overlays = [ nix4vscode.overlays.default ]; }
+              #{ nixpkgs.overlays = [ nix4vscode.overlays.default ]; }
               lanzaboote.nixosModules.lanzaboote
               (
                 { pkgs, lib, ... }:
@@ -211,7 +211,7 @@
               )
             ];
           };
-        */
+        
         #saturn = nixpkgs.lib.nixosSystem {
         #  specialArgs = { inherit inputs outputs; };
         #  modules = [
