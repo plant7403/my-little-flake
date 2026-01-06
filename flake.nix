@@ -184,7 +184,7 @@
         #};
 
         horizon = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs; };
+          specialArgs = { inherit inputs outputs; };
           modules = [
             ./hosts/horizon/configuration.nix
             #determinate.nixosModules.default
