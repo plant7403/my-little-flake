@@ -6,7 +6,7 @@
     #nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-25.11";
 
     # nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0";
-    determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
+    #determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
 
     # Home manager
     home-manager.url = "github:nix-community/home-manager";
@@ -73,7 +73,7 @@
       stylix,
       nix4vscode,
 
-      determinate,
+      #determinate,
       ...
     }@inputs:
     let

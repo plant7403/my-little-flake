@@ -14,7 +14,7 @@ in
   imports = [
     inputs.home-manager.nixosModules.home-manager
     #inputs.nix4vscode.overlays.forVscode
-    inputs.determinate.nixosModules.default
+    #inputs.determinate.nixosModules.default
   ];
 
   options.modules.frameworks = {
@@ -62,7 +62,6 @@ in
           ];
           always-allow-substitutes = true;
           substituters = lib.mkBefore [
-            "https://install.determinate.systems"
             "https://nix-community.cachix.org"
             "https://viperml.cachix.org"
             "https://nixpkgs-unfree.cachix.org"
