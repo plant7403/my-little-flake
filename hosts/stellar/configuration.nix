@@ -55,7 +55,7 @@
   modules.tailscale = {
     enable = true;
     exit = false;
-    hostname = "stellar";
+    hostname = "horizon";
     impermanence = true;
   };
 
@@ -66,7 +66,7 @@
     hardening = true;
     av = true;
     info = {
-      hostname = "stellar";
+      hostname = "horizon";
       user = "egor";
       flakePath = "/home/egor/my-little-flake";
     };
@@ -97,7 +97,6 @@
       #11434
       #1080
       33333
-
       80
       443
     ];

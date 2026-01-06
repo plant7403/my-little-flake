@@ -27,6 +27,7 @@
     ./clevis.nix
     #./clevis.nix
     ./../common/users/egor.nix
+    ./../common/users/inti.nix
     ./../common/users/root.nix
 
     ./disk-config.nix
@@ -38,54 +39,79 @@
 
   modules.gnome = {
     enable = true;
-    autologin = true;
+    autologin = false;
     isSteamDeck = true;
-    #remote = true;
   };
   modules.ollama = {
-    enable = false;
+    enable = true;
   };
-  # modules.kde.enable = true;
+  modules.yggdrasil = {
+    enable = false;
+    persist = true;
+  };
+
   modules.impermanence = {
     enable = true;
     disk = "nvme";
   };
-  /*
-       modules.mullvad = {
-      enable = true;
-      impermanence = true;
-    };
-  */
-  /*
-    modules.yggdrasil = {
-      enable = true;
-      persist = true;
-    };
-  */
-  modules.sound.enable = true;
+
   modules.steam.enable = true;
-  /*
-       modules.tailscale = {
-      enable = true;
-      exit = false;
-      hostname = "horizon";
-      impermanence = true;
-    };
-  */
+
+  modules.xonsh.enable = true;
+
+  modules.sound.enable = true;
+
+  modules.tailscale = {
+    enable = true;
+    exit = false;
+    hostname = "stellar";
+    impermanence = true;
+  };
+
   modules.system = {
-    hostname = "horizon";
     ssh = true;
-    printing = false;
+    autoupdate = true;
     cleanup = true;
     hardening = true;
+    av = true;
+    info = {
+      hostname = "stellar";
+      user = "egor";
+      flakePath = "/home/egor/my-little-flake";
+    };
+  };
+  modules.hardware = {
+    tpm = true;
+    btrfs = true;
+    earlyoom = true;
+    printing = false;
     usbguard = {
       enable = false;
-      sops = false;
+      #sops = true;
     };
-    tpm = true;
   };
+  modules.frameworks = {
+    lix = true;
+    nh = true;
+    ghtoken = true;
+    flakeHub = true;
+    homeManager = true;
+    distributed = false;
+  };
+
   modules.yubikey.enable = true;
 
+  networking.firewall = {
+    allowedTCPPorts = [
+      #11434
+      #1080
+      33333
+      80
+      443
+    ];
+    #allowedUDPPorts = [
+    #];
+  };
   programs.xwayland.enable = true;
 
   jovian = {
@@ -199,18 +225,14 @@
     # here, NOT in environment.systemPackages
   ];
 
-  /*
-    services.ollama = {
-      acceleration = "rocm";
-
-      environmentVariables = {
-        HCC_AMDGPU_TARGET = "gfx1033"; # used to be necessary, but doesn't seem to anymore
-      };
-
-      # results in environment variable "HSA_OVERRIDE_GFX_VERSION=10.3.0"
-      rocmOverrideGfx = "10.3.0";
+  services.ollama = {
+    environmentVariables = {
+      HCC_AMDGPU_TARGET = "gfx1033"; # used to be necessary, but doesn't seem to anymore
     };
-  */
+
+    # results in environment variable "HSA_OVERRIDE_GFX_VERSION=10.3.0"
+    rocmOverrideGfx = "10.3.0";
+  };
 
   # Enable common container config files in /etc/containers
   virtualisation.containers.enable = true;
@@ -247,9 +269,6 @@
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
   system.stateVersion = "24.05"; # Did you read the comment?
 
-  home-manager.sharedModules = [
-    inputs.sops-nix.homeManagerModules.sops
-  ];
   environment.persistence."/persist".directories = [
     "/var/lib/decky-loader"
 

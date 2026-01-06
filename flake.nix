@@ -182,36 +182,36 @@
         #    )
         #  ];
         #};
-        /*
-          horizon = nixpkgs.lib.nixosSystem {
-            specialArgs = { inherit inputs; };
-            modules = [
-              ./hosts/horizon/configuration.nix
-              determinate.nixosModules.default
-              { nixpkgs.hostPlatform = "x86_64-linux"; }
-              sops-nix.nixosModules.sops
-              jovian.nixosModules.jovian
-              disko.nixosModules.disko
-              stylix.nixosModules.stylix
 
-              { nixpkgs.overlays = [ nix4vscode.overlays.default ]; }
-              lanzaboote.nixosModules.lanzaboote
-              (
-                { pkgs, lib, ... }:
-                {
-                  environment.systemPackages = [ pkgs.sbctl ];
+        horizon = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs outputs; };
+          modules = [
+            ./hosts/horizon/configuration.nix
+            #determinate.nixosModules.default
+            #{ nixpkgs.hostPlatform = "x86_64-linux"; }
+            sops-nix.nixosModules.sops
+            jovian.nixosModules.jovian
+            disko.nixosModules.disko
+            stylix.nixosModules.stylix
 
-                  boot.loader.systemd-boot.enable = lib.mkForce false;
+            { nixpkgs.overlays = [ nix4vscode.overlays.default ]; }
+            lanzaboote.nixosModules.lanzaboote
+            (
+              { pkgs, lib, ... }:
+              {
+                environment.systemPackages = [ pkgs.sbctl ];
 
-                  boot.lanzaboote = {
-                    enable = true;
-                    pkiBundle = "/var/lib/sbctl";
-                  };
-                }
-              )
-            ];
-          };
-        */
+                boot.loader.systemd-boot.enable = lib.mkForce false;
+
+                boot.lanzaboote = {
+                  enable = true;
+                  pkiBundle = "/var/lib/sbctl";
+                };
+              }
+            )
+          ];
+        };
+
         #saturn = nixpkgs.lib.nixosSystem {
         #  specialArgs = { inherit inputs outputs; };
         #  modules = [

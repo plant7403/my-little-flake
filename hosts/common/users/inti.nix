@@ -12,6 +12,7 @@ in
   users.mutableUsers = false;
   users.users.inti = {
     isNormalUser = true;
+    group = "users";
     shell = pkgs.zsh;
     extraGroups = [
       "audio"
