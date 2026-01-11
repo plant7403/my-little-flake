@@ -277,5 +277,5 @@
     "/home/egor/.steam"
   ];
   #fileSystems."/home/egor/.local/share/Steam".neededForBoot = true;
-  fileSystems."/home/egor/.steam".neededForBoot = true;
+  #fileSystems."/home/egor/.steam".neededForBoot = true;
 }
