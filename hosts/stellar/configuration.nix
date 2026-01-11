@@ -338,19 +338,6 @@
     defaults.email = "ssl@egor.wtf";
   };
 
-  /*
-    environment.systemPackages = with pkgs; [
-      (writeShellScriptBin "nixos-rebuild.sh" ''
-        // Script without shebang
-      '')
-    ];
-  */
-
-  hardware = {
-    graphics.enable = true;
-    brillo.enable = true;
-  };
-
   services = {
     gnome.gnome-keyring.enable = true;
     graphical-desktop.enable = true;
@@ -378,12 +365,6 @@
   '';
   services.lorri.enable = true;
   programs.mosh.enable = true;
-
-  hardware = {
-    #cpu.amd.updateMicrocode = true;
-    cpu.intel.updateMicrocode = true;
-    enableRedistributableFirmware = true;
-  };
   security.auditd.enable = true;
   security.audit = {
     enable = true;
@@ -430,13 +411,7 @@
     # Enable "Silent boot"
     consoleLogLevel = 3;
     initrd.verbose = false;
-    kernelParams = [
-      "quiet"
-      "splash"
-      "boot.shell_on_fail"
-      "udev.log_priority=3"
-      "rd.systemd.show_status=auto"
-    ];
+
     # Hide the OS choice for bootloaders.
     # It's still possible to open the bootloader list by pressing any key
     # It will just not appear on screen unless a key is pressed
@@ -449,19 +424,9 @@
   };
   boot.kernelModules = [ "ideapad_laptop" ];
   services.irqbalance.enable = lib.mkDefault true;
-  hardware.rasdaemon.enable = lib.mkDefault true;
 
   nixpkgs.config.packageOverrides = pkgs: {
     intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
-  };
-  hardware.opengl = {
-    enable = true;
-    extraPackages = with pkgs; [
-      intel-media-driver # LIBVA_DRIVER_NAME=iHD
-      intel-vaapi-driver # LIBVA_DRIVER_NAME=i965 (older but works better for Firefox/Chromium)
-      libva-vdpau-driver
-      libvdpau-va-gl
-    ];
   };
 
   networking.extraHosts = ''
@@ -492,7 +457,6 @@
     CLUTTER_PAINT = "disable-dynamic-max-render-time";
 
   };
-  hardware.firmware = [ pkgs.sof-firmware ];
   #programs.regreet = {
   #enable = true;
   # For this example you'd need to have a version of Adwaita and the font Cantarell installed
@@ -503,4 +467,141 @@
   #};
   #cursorTheme.name = "Adwaita";
   #};
+  boot = {
+    # Workaround: Out of the box, resuming from hibernation will break sounds.
+    #             See https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/issues/766
+    extraModprobeConfig = ''
+      options snd-hda-intel model=generic
+      options snd-hda-intel snd-intel-dspcfg.dsp_driver=1
+      blacklist snd_soc_skl
+    '';
+
+    kernelParams = [
+      "quiet"
+      "splash"
+      "boot.shell_on_fail"
+      "udev.log_priority=3"
+      "rd.systemd.show_status=auto"
+
+      # Workaround: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A
+      #             See https://www.dedoimedo.com/computers/intel-microcode-atomic-update.html
+      "i915.enable_psr=0"
+
+      # Workaround: Seems like guc on VT-d is faulty and may also cause GUC: TLB invalidation response timed out.
+      #             It will cause random gpu resets under hw video decoding.
+      #             See https://wiki.archlinux.org/title/Dell_XPS_16_(9640)#Random_freezes
+      "iommu.strict=1"
+      "iommu.passthrough=1"
+
+      # Workaround: i915 0000:00:02.0: [drm] *ERROR* [CRTC:82:pipe A] flip_done timed out
+      #             See https://github.com/pop-os/pop/issues/3130
+      "i915.dmc_firmware_path=\"\""
+    ];
+  };
+
+  environment.variables = {
+    # Workaround: GPU HANG: ecode 12:1:85dffdfb, in CanvasRenderer [4408]
+    #             See https://gitlab.freedesktop.org/mesa/mesa/-/issues/7755
+    INTEL_DEBUG = "no32";
+  };
+
+  systemd = {
+    # Workaround: Sometimes xhci driver will become malfunctional after resuming from hibernate / suspend.
+    #             This will cause (almost) all external devices stop working.
+    #             A simple reset is enough to bring external devices alive :)
+    #
+    #             Note: to avoid unnecessary resets, we firstly check if integrated camera is presented
+    #                   (Should always be there as it was built into machine!).
+    #                   If not, just do the reset.
+    services.workaround-reset-xhci-driver-after-resume-if-needed = {
+      script = ''
+        result=$(${pkgs.usbutils}/bin/lsusb | ${pkgs.gnugrep}/bin/grep Chicony)
+        if [[ -z $result ]]; then
+          ${pkgs.kmod}/bin/rmmod xhci_pci xhci_hcd
+          ${pkgs.kmod}/bin/modprobe xhci_pci xhci_hcd
+        fi
+      '';
+      after = [
+        "suspend.target"
+        "hibernate.target"
+        "hybrid-sleep.target"
+      ];
+      wantedBy = [
+        "suspend.target"
+        "hibernate.target"
+        "hybrid-sleep.target"
+        "multi-user.target"
+      ];
+    };
+
+    # Workaround: Lenovo seems write bad acpi power management firmware. Without this config,
+    #             suspend (to ram / disk) will simply reboot instead of power off. :(
+    /*
+      sleep.extraConfig = ''
+        HibernateMode=shutdown
+      '';
+    */
+  };
+
+  # TPM2 module
+  security.tpm2.enable = lib.mkDefault true;
+  hardware = {
+
+    /*
+      environment.systemPackages = with pkgs; [
+        (writeShellScriptBin "nixos-rebuild.sh" ''
+          // Script without shebang
+        '')
+      ];
+    */
+
+    graphics.enable = true;
+    brillo.enable = true;
+
+    #cpu.amd.updateMicrocode = true;
+    cpu.intel.updateMicrocode = true;
+
+    rasdaemon.enable = lib.mkDefault true;
+    opengl = {
+      enable = true;
+      extraPackages = with pkgs; [
+        intel-media-driver # LIBVA_DRIVER_NAME=iHD
+        intel-vaapi-driver # LIBVA_DRIVER_NAME=i965 (older but works better for Firefox/Chromium)
+        libva-vdpau-driver
+        libvdpau-va-gl
+      ];
+    };
+    firmware = [ pkgs.sof-firmware ];
+
+    enableRedistributableFirmware = lib.mkDefault true; # WiFi
+
+    # Workaround: Lenovo wrote bad screen edid firmware that will cause system
+    #             not able to use 120Hz screen fresh rate.
+    #             Manually patch it with correct value fixes this problem.
+    #
+    #             TODO: This laptop actually support VRR (Variable refresh rate).
+    #                   But I do not have any interests in supporting this.
+    #                   PR is welecomed :)
+    /*
+      display = {
+         edid.packages = [
+           (pkgs.runCommand "edid-14imh9" { } ''
+             mkdir -p "$out/lib/firmware/edid"
+             base64 -d > "$out/lib/firmware/edid/14imh9.bin" <<'EOF'
+             AP///////wAObxYUAAAAAAAgAQS1HhN4AyEVqFNJnCUPUFQAAAABAQEBAQEBAQEBAQEBAQEBzodAoLAIanAwIDYALbwQAAAYAAAA/QAoeOXlRgEKICAgICAgAAAA/gBDU09UIFQzCiAgICAgAAAA/gBNTkUwMDdaQTEtNQogAa9wE3kAAAMBFJoPAQU/C58ALwAfAAcHaQACAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4kA==
+             EOF
+           '')
+         ];
+
+         outputs = {
+           "eDP-1".edid = "14imh9.bin";
+         };
+       };
+    */
+    i2c.enable = lib.mkDefault true; # Touchpad
+  };
+  services = {
+    fwupd.enable = lib.mkDefault true; # Firmware Upgrades. Partially supported.
+    hardware.bolt.enable = lib.mkDefault true; # Thunderbolt
+  };
 }

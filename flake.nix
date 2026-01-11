@@ -248,7 +248,9 @@
             sops-nix.nixosModules.sops
             disko.nixosModules.disko
             stylix.nixosModules.stylix
-            nixos-hardware.nixosModules.lenovo-ideapad-14imh9
+            nixos-hardware.nixosModules.common-pc-laptop
+            nixos-hardware.nixosModules.common-pc-ssd
+            nixos-hardware.nixosModules.common-gpu-intel-comet-lake
 
             #{
             #  nixpkgs.overlays = [ nix4vscode.overlays.default ];
