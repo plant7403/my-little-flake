@@ -197,7 +197,7 @@
     pkgs.curl
     pkgs.expat
     pkgs.lz4
-    pkgs.pkgs.glib # libgobject-2.0.so.0, libglib-2.0.so.0, libgio-2.0.so.0
+    pkgs.glib # libgobject-2.0.so.0, libglib-2.0.so.0, libgio-2.0.so.0
     pkgs.nss # libnss3.so, libnssutil3.so, libsmime3.so
     pkgs.nspr # libnspr4.so
     pkgs.at-spi2-atk # libatk-1.0.so.0, libatk-bridge-2.0.so.0

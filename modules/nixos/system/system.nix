@@ -4,7 +4,7 @@
   config,
   ...
 }:
-with lib;
+
 let
   cfg = config.modules.system;
 in
@@ -15,69 +15,69 @@ in
     ];
   */
   options.modules.system = {
-    ssh = mkOption {
-      type = types.bool;
+    ssh = lib.mkOption {
+      type = lib.types.bool;
       default = false;
     };
-    cleanup = mkOption {
-      type = types.bool;
+    cleanup = lib.mkOption {
+      type = lib.types.bool;
       default = false;
     };
-    autoupdate = mkOption {
-      type = types.bool;
+    autoupdate = lib.mkOption {
+      type = lib.types.bool;
       default = false;
     };
-    hardening = mkOption {
-      type = types.bool;
+    hardening = lib.mkOption {
+      type = lib.types.bool;
       default = false;
     };
-    av = mkOption {
-      type = types.bool;
+    av = lib.mkOption {
+      type = lib.types.bool;
       default = false;
     };
-    docs = mkOption {
-      type = types.bool;
+    docs = lib.mkOption {
+      type = lib.types.bool;
       default = false;
     };
-    vmtest = mkOption {
-      type = types.bool;
+    vmtest = lib.mkOption {
+      type = lib.types.bool;
       default = false;
     };
-    shell = mkOption {
-      type = types.bool;
+    shell = lib.mkOption {
+      type = lib.types.bool;
       default = false;
     };
-    emergency = mkOption {
-      type = types.bool;
+    emergency = lib.mkOption {
+      type = lib.types.bool;
       default = false;
     };
     info = {
-      hostname = mkOption {
-        type = types.str;
+      hostname = lib.mkOption {
+        type = lib.types.str;
       };
-      user = mkOption {
-        type = types.str;
+      user = lib.mkOption {
+        type = lib.types.str;
         default = "egor";
       };
-      flakePath = mkOption {
-        type = types.str;
+      flakePath = lib.mkOption {
+        type = lib.types.str;
         default = "/home/egor/my-little-flake";
       };
     };
 
   };
-  config = mkMerge [
+  config = lib.mkMerge [
     {
       nixpkgs.hostPlatform = "x86_64-linux";
       networking.hostName = cfg.info.hostname;
       time.timeZone = "Europe/Madrid";
       i18n.defaultLocale = "es_ES.UTF-8";
 
-      environment.systemPackages = with pkgs; [
-        wget
-        git
-        nano
-        openssl
+      environment.systemPackages = [
+        pkgs.wget
+        pkgs.git
+        pkgs.nano
+        pkgs.openssl
       ];
 
       environment.pathsToLink = [
@@ -132,21 +132,21 @@ in
         ];
       };
     }
-    (mkIf cfg.shell {
+    (lib.mkIf cfg.shell {
       users.defaultUserShell = pkgs.zsh;
       programs.zoxide.enableZshIntegration = true;
-      environment.shells = with pkgs; [ zsh ];
+      environment.shells = [ pkgs.zsh ];
       environment.pathsToLink = [
         "/share/zsh"
       ];
     })
-    (mkIf cfg.docs {
-      environment.systemPackages = with pkgs; [
-        man-pages
-        man-pages-posix
-        cheat
-        cht-sh
-        navi
+    (lib.mkIf cfg.docs {
+      environment.systemPackages = [
+        pkgs.man-pages
+        pkgs.man-pages-posix
+        pkgs.cheat
+        pkgs.cht-sh
+        pkgs.navi
       ];
       documentation.nixos.enable = true;
       documentation.man.enable = true;
@@ -154,7 +154,7 @@ in
       documentation.man.mandoc.enable = true;
       documentation.man.generateCaches = true;
     })
-    (mkIf cfg.vmtest {
+    (lib.mkIf cfg.vmtest {
       users.users.nixosvmtest.isSystemUser = true;
       users.users.nixosvmtest.initialPassword = "hellohowareyou?";
       users.groups.nixosvmtest = { };
@@ -185,7 +185,7 @@ in
 
       virtualisation = {
         vmVariantWithDisko = {
-          virtualisation.fileSystems."/persist".neededForBoot = mkForce true;
+          virtualisation.fileSystems."/persist".neededForBoot = lib.mkForce true;
           virtualisation.disko.devices.disk.nvme.imageSize = "10GB";
           virtualisation.disko.memSize = 2048;
           virtualisation.cores = 3;
@@ -204,13 +204,13 @@ in
         };
       };
     })
-    (mkIf cfg.emergency {
+    (lib.mkIf cfg.emergency {
       boot.initrd.systemd.emergencyAccess = "$y$j9T$LSLJIAlFbp6k3cetejjE60$vcn.wkp7k/hmYG525hhkID5qCM8DXBQWsoqky.2kQ.4";
       boot.initrd.systemd.initrdBin = [ ];
       systemd.enableEmergencyMode = true; # !!! TODO !!! TO REMOVE !!!
     })
 
-    (mkIf cfg.ssh {
+    (lib.mkIf cfg.ssh {
       services.openssh = {
         enable = true;
         ports = [ 3370 ];
@@ -229,8 +229,8 @@ in
         '';
       };
     })
-    (mkIf cfg.cleanup {
-      nix = mkIf (config.programs.nh.clean.enable != true) {
+    (lib.mkIf cfg.cleanup {
+      nix = lib.mkIf (config.programs.nh.clean.enable != true) {
         gc.automatic = true;
         gc.dates = "Monday 01:00 UTC";
         gc.options = "--delete-older-than 2d";
@@ -247,7 +247,7 @@ in
         timerConfig.OnCalendar = "weekly UTC";
       };
     })
-    (mkIf cfg.autoupdate {
+    (lib.mkIf cfg.autoupdate {
       system.autoUpgrade = {
         enable = true;
         flake = "git:git.disroot.org/me/my-little-flake";
@@ -261,7 +261,7 @@ in
         persistent = true;
       };
     })
-    (mkIf cfg.hardening {
+    (lib.mkIf cfg.hardening {
       # boot.kernelPackages = pkgs.linuxPackages_hardened;
       boot.kernelModules = [ "tcp_bbr" ];
       boot.kernel.sysctl = {
@@ -294,7 +294,7 @@ in
         "net.core.wmem_max" = 1048576;
       };
     })
-    (mkIf cfg.av {
+    (lib.mkIf cfg.av {
       environment.systemPackages = [ pkgs.clamav ];
       services.clamav.daemon.enable = true;
       services.clamav.updater.enable = true;

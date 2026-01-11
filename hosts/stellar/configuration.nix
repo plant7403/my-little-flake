@@ -117,13 +117,13 @@
   boot.loader.efi.canTouchEfiVariables = true;
   #services.logrotate.checkConfig = false; # TODO check logrotate
 
-  environment.systemPackages = with pkgs; [
-    xf86_input_wacom
-    opentabletdriver
-    pinta
-    wl-clipboard
-    gnome.nixos-gsettings-overrides
-    libnotify
+  environment.systemPackages = [
+    pkgs.xf86_input_wacom
+    pkgs.opentabletdriver
+    pkgs.pinta
+    pkgs.wl-clipboard
+    pkgs.gnome.nixos-gsettings-overrides
+    pkgs.libnotify
     (pkgs.anki.withAddons [
       (pkgs.ankiAddons.passfail2.withConfig {
         config = {
@@ -208,7 +208,7 @@
       ];
   */
   boot.extraModulePackages = with config.boot.kernelPackages; [
-    rtl88xxau-aircrack
+    config.boot.kernelPackages.rtl88xxau-aircrack
   ];
   # Enable common container config files in /etc/containers
   virtualisation.containers.enable = true;
@@ -458,7 +458,7 @@
     #icon_theme_name = cfg.iconTheme.name;
     #theme_name = cfg.theme.name;
   };
-  user.services = {
+  systemd.user.services = {
     polkit-gnome-authentication-agent-1 = {
       description = "polkit-gnome-authentication-agent-1";
       wantedBy = [ "graphical-session.target" ];
@@ -498,7 +498,7 @@
         configurationLimit = 16;
       };
     };
-    boot.extraModulePackages = with config.boot.kernelPackages; [ v4l2loopback ];
+    boot.extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];
 
   };
 }

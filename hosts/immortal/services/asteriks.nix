@@ -96,8 +96,8 @@
     allowedTCPPorts = [ 5060 ];
     allowedUDPPorts = [ 5060 ];
   };
-  environment.systemPackages = with pkgs; [
-    ppp
+  environment.systemPackages = [
+    pkgs.ppp
   ];
   services.freeswitch.enable = true;
 }

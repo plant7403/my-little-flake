@@ -135,7 +135,7 @@ in
         hwRender = true;
         useXkbConfig = true;
       };
-      services.xserver.enable = true;
+      #services.xserver.enable = true;
       services.greetd = {
         enable = true;
         useTextGreeter = true;
