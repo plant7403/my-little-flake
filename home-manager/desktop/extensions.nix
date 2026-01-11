@@ -99,13 +99,32 @@
 
   xdg.mimeApps = {
     enable = true;
-    defaultApplications = {
-      "text/html" = "librewolf.desktop";
-      "x-scheme-handler/http" = "librewolf.desktop";
-      "x-scheme-handler/https" = "librewolf.desktop";
-      "x-scheme-handler/about" = "librewolf.desktop";
-      "x-scheme-handler/unknown" = "librewolf.desktop";
-    };
+    defaultApplications =
+      let
+        browser = "librewolf.desktop";
+        documentViewer = "org.pwmt.zathura.desktop";
+        imageViewer = "org.xfce.ristretto.desktop";
+        emailClient = "thunderbird.desktop";
+      in
+      {
+        "text/html" = browser;
+        "x-scheme-handler/http" = browser;
+        "x-scheme-handler/https" = browser;
+        "x-scheme-handler/about" = browser;
+        "x-scheme-handler/unknown" = browser;
+
+        "application/pdf" = documentViewer;
+
+        "x-scheme-handler/mailto" = emailClient;
+        "message/rfc822" = emailClient;
+        "text/calendar" = emailClient;
+        "text/x-vcard" = emailClient;
+
+        "image/jpeg" = imageViewer;
+        "image/png" = imageViewer;
+        "image/gif" = imageViewer;
+
+      };
   };
   xdg.configFile."mimeapps.list".force = true;
 }

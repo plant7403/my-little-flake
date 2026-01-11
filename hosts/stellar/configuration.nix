@@ -7,6 +7,7 @@
   nixosModules,
   modules,
   outputs,
+  lib,
   #inputs,
   ...
 }:
@@ -390,71 +391,29 @@
     backlogLimit = 65536;
     rateLimit = 0;
     rules = [
-      # Monitor execve syscalls for process execution tracking
       "-a exit,always -F arch=b64 -S execve"
-      "-a exit,always -F arch=b32 -S execve"
-
-      # Monitor file access on sensitive directories (only existing paths)
-      "-w /etc/passwd -p wa -k identity"
-      "-w /etc/shadow -p wa -k identity"
-      "-w /etc/group -p wa -k identity"
-      "-w /etc/sudoers -p wa -k sudo_changes"
-      "-w /etc/ssh/sshd_config -p wa -k sshd_config"
-
-      # Monitor secrets (only if directories exist)
-      "-w /run/secrets -p rwxa -k sops_secrets"
-      "-w /run/secrets.d -p rwxa -k sops_secrets"
-
-      # Monitor network configuration changes
-      "-a always,exit -F arch=b64 -S sethostname -S setdomainname -k network"
-      "-a always,exit -F arch=b32 -S sethostname -S setdomainname -k network"
-
-      # Monitor time changes
       "-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change"
-      "-a always,exit -F arch=b32 -S adjtimex -S settimeofday -S stime -k time-change"
-      "-a always,exit -F arch=b64 -S clock_settime -k time-change"
-      "-a always,exit -F arch=b32 -S clock_settime -k time-change"
-
-      # Monitor SSH keys
-      "-w /root/.ssh -p rwxa -k ssh_keys"
-      "-w /home/ghuntley/.ssh -p rwxa -k ssh_keys"
-
-      # Monitor network and DNS configuration
-      "-w /etc/hosts -p wa -k network_config"
-      "-w /etc/resolv.conf -p wa -k network_config"
-      "-w /etc/nsswitch.conf -p wa -k network_config"
-
-      # Monitor certificate and trust stores (existing paths)
-      "-w /etc/ssl/certs -p wa -k certificates"
-
-      # Advanced syscall monitoring
-      "-a always,exit -F arch=b64 -S ptrace -k injection"
-      "-a always,exit -F arch=b32 -S ptrace -k injection"
-      "-a always,exit -F arch=b64 -S chmod -S fchmod -S fchmodat -k file_permissions"
-      "-a always,exit -F arch=b32 -S chmod -S fchmod -S fchmodat -k file_permissions"
-      "-a always,exit -F arch=b64 -S chown -S fchown -S lchown -S fchownat -k file_ownership"
-      "-a always,exit -F arch=b32 -S chown -S fchown -S lchown -S fchownat -k file_ownership"
-
-      # Monitor kernel module loading/unloading
-      "-a always,exit -F arch=b64 -S init_module -S delete_module -k modules"
-      "-a always,exit -F arch=b32 -S init_module -S delete_module -k modules"
-
-      # Monitor mount operations
-      "-a always,exit -F arch=b64 -S mount -S umount2 -k mount"
-      "-a always,exit -F arch=b32 -S mount -S umount -S umount2 -k mount"
+      "-w /etc/sudoers -p wa -k sudoers_changes"
+      "-w /etc/passwd -p wa -k passwd_changes"
+      "-w /etc/group -p wa -k group_changes"
+      "-w /etc/shadow -p wa -k shadow_changes"
+      "-w /etc/ssh/sshd_config -p wa -k sshd_config_changes"
     ];
   };
-
-  programs.regreet.settings.GTK = {
-    #cursor_theme_name = cfg.cursorTheme.name;
-    #font_name = "${cfg.font.name} ${toString cfg.font.size}";
-    #icon_theme_name = cfg.iconTheme.name;
-    #theme_name = cfg.theme.name;
+  security = {
+    sudo = {
+      enable = true;
+      wheelNeedsPassword = true;
+      execWheelOnly = true;
+    };
+    # apparmor.enable = true;
+    # lockKernelModules = true;
   };
+
   boot = {
 
     loader.systemd-boot.enable = true;
-    loader.systemd-boot.configurationLimit = 16;
+    loader.systemd-boot.configurationLimit = 10;
     loader.efi.canTouchEfiVariables = true;
 
     plymouth = {
@@ -488,6 +447,31 @@
       config.boot.kernelPackages.rtl88xxau-aircrack
     ];
   };
+  boot.kernelModules = [ "ideapad_laptop" ];
+  services.irqbalance.enable = lib.mkDefault true;
+  hardware.rasdaemon.enable = lib.mkDefault true;
+
+  nixpkgs.config.packageOverrides = pkgs: {
+    intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
+  };
+  hardware.opengl = {
+    enable = true;
+    extraPackages = with pkgs; [
+      intel-media-driver # LIBVA_DRIVER_NAME=iHD
+      intel-vaapi-driver # LIBVA_DRIVER_NAME=i965 (older but works better for Firefox/Chromium)
+      libva-vdpau-driver
+      libvdpau-va-gl
+    ];
+  };
+
+  networking.extraHosts = ''
+    127.0.0.2 twitter.com
+    127.0.0.2 mobile.twitter.com
+    wiki.nixos.org nixos.wiki
+    127.0.0.2 picknsave.com
+    127.0.0.2 quora.com
+  '';
+
   services.scx = {
     enable = true;
     scheduler = "scx_lavd";
@@ -508,15 +492,15 @@
     CLUTTER_PAINT = "disable-dynamic-max-render-time";
 
   };
-
-  programs.regreet = {
-    enable = true;
-    # For this example you'd need to have a version of Adwaita and the font Cantarell installed
-    #theme.name = "Adwaita";
-    #font = {
-    #  name = "Cantarell";
-    #  size = 16;
-    #};
-    #cursorTheme.name = "Adwaita";
-  };
+  hardware.firmware = [ pkgs.sof-firmware ];
+  #programs.regreet = {
+  #enable = true;
+  # For this example you'd need to have a version of Adwaita and the font Cantarell installed
+  #theme.name = "Adwaita";
+  #font = {
+  #  name = "Cantarell";
+  #  size = 16;
+  #};
+  #cursorTheme.name = "Adwaita";
+  #};
 }

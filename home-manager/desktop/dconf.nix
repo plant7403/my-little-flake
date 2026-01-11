@@ -10,7 +10,6 @@ with lib.hm.gvariant;
       bold-is-bright = false;
       hide-animation-duration = 0.15;
       hide-when-focus-lost = true;
-      hide-window-on-esc = true;
       panel-icon-type = "none";
       pointer-autohide = false;
       scrollback-lines = 20000;
@@ -19,6 +18,7 @@ with lib.hm.gvariant;
       tab-label-ellipsize-mode = "start";
       tab-label-width = 7.0e-2;
       window-maximize = false;
+      hide-window-on-esc = false;
     };
 
     "org/gnome/Extensions" = {
@@ -468,7 +468,14 @@ with lib.hm.gvariant;
       use-higher-precision = false;
     };
     "org/gnome/shell/extensions/pingbot" = {
-      ping-urls = [ "https://pak.academy" ];
+      ping-urls = [
+        "https://pak.academy"
+        "https://passwords.pak.academy"
+        "https://dash.pak.academy"
+        "https://git.pak.academy"
+        "https://expat.food"
+        "https://dev.expat.food"
+      ];
     };
 
     "org/gnome/shell/keybindings" = {

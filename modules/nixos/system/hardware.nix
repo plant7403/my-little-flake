@@ -43,7 +43,7 @@ in
     })
     (mkIf cfg.earlyoom {
       services.earlyoom.enable = true;
-      services.earlyoom.enableDebugInfo = true;
+      services.earlyoom.enableDebugInfo = false;
       services.earlyoom.enableNotifications = true;
       services.earlyoom.freeMemThreshold = 4;
       services.earlyoom.freeSwapThreshold = 2;
@@ -55,12 +55,13 @@ in
         let
           appsToAvoid = concatStringsSep "|" [
             "Gnome"
-            "ghostty"
+            #"ghostty"
             "cryptsetup"
             "dbus-daemon"
             "dbus-broker"
             # "Xwayland"
             "gpg-agent"
+            "plymouthd"
           ];
           appsToPrefer = concatStringsSep "|" [
             "Web Content"
@@ -154,27 +155,32 @@ in
       services.btrfs.autoScrub.interval = "weekly";
       services.btrfs.autoScrub.fileSystems = [ "/" ];
 
-      services.beesd.filesystems.root.spec = "/";
-      services.beesd.filesystems.root.hashTableSizeMB = 2048;
-      services.beesd.filesystems.root.verbosity = "info"; # crit
+      services.beesd.filesystems.root.spec = "LABEL=@ROOT";
+      services.beesd.filesystems.root.hashTableSizeMB = 4096; # 2048;
+      services.beesd.filesystems.root.verbosity = "crit"; # crit
       services.beesd.filesystems.root.extraOptions = [
         "--loadavg-target"
-        "5.0"
+        "2.0"
       ];
       services.btrbk.instances."home" = {
         onCalendar = "hourly";
-        settings.stream_compress = "lz4";
-        settings.snapshot_preserve_min = "1w";
-        settings.snapshot_preserve = "2w";
+        settings.stream_compress = "zstd"; # "lz4";
+        settings.snapshot_preserve = "6h 7d 4w 12m";
+        settings.snapshot_preserve_min = "3d";
+        settings.target_preserve = "6h 7d 4w 12m";
         settings.volume."/".snapshot_dir = "/.snapshots";
-        settings.volume."/".subvolume = "home";
+        settings.volume."/".subvolume = "@HOME";
       };
       systemd.tmpfiles.rules = [ "d /snapshots 0755 root root" ]; # Btrbk snapshot directories
 
-      zramSwap.enable = true;
-      zramSwap.memoryPercent = 100;
-      zramSwap.algorithm = "zstd";
-      #boot.tmp.useZram = true;
+      zramSwap = {
+        enable = true;
+        priority = 100;
+        algorithm = "lz4";
+        memoryPercent = 150;
+      };
+      #zwap.enable = true;
+      boot.tmp.useZram = true;
 
       services.fstrim.enable = true;
       services.smartd.notifications.systembus-notify.enable = true;

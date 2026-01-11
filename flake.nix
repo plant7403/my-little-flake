@@ -7,14 +7,13 @@
 
     # nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0";
     #determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
-
+    nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     # Home manager
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     #treefmt-nix.url = "github:numtide/treefmt-nix";
     systems.url = "github:nix-systems/default";
-    nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
     stylix.url = "github:danth/stylix";
 
@@ -72,6 +71,7 @@
       jovian,
       stylix,
       nix4vscode,
+      nixos-hardware,
 
       #determinate,
       ...
@@ -248,6 +248,8 @@
             sops-nix.nixosModules.sops
             disko.nixosModules.disko
             stylix.nixosModules.stylix
+            nixos-hardware.nixosModules.lenovo-ideapad-14imh9
+
             #{
             #  nixpkgs.overlays = [ nix4vscode.overlays.default ];
             #}

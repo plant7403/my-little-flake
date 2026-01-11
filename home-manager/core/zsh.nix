@@ -13,7 +13,7 @@
     ];
   };
 
-  home.packages =  [
+  home.packages = [
     pkgs.mosh
     pkgs.tmux
     pkgs.zsh-bd
@@ -105,7 +105,7 @@
 
           # fewer distractions
           unsetopt beep nomatch notify
-          fastfetch
+          #fastfetch
           eval "$(starship init zsh)"
         '')
       ];

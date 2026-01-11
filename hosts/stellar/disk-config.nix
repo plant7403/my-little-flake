@@ -50,49 +50,54 @@
           "/@ROOT" = {
             mountpoint = "/";
             mountOptions = [
-              "compress=zstd"
-              "noatime"
+              "compress=zstd:10"
+              "atime"
             ];
           };
           "/@HOME" = {
             mountpoint = "/home";
             mountOptions = [
-              "compress=zstd"
+              "compress=zstd:5"
               "noatime"
             ];
           };
           "/@NIX" = {
             mountpoint = "/nix";
             mountOptions = [
-              "compress=zstd"
+              "compress=zstd:10"
               "noatime"
             ];
           };
           "/@PERSIST" = {
             mountpoint = "/persist";
             mountOptions = [
-              "compress=zstd"
+              "compress=zstd:5"
               "noatime"
             ];
           };
           "/@LOG" = {
             mountpoint = "/var/log";
             mountOptions = [
-              "compress=zstd"
-              "noatime"
+              "compress=zstd:15"
+              "atime"
             ];
           };
           "/@SNAPSHOTS" = {
             mountpoint = "/.snapshots";
             mountOptions = [
-              "compress=zstd"
+              "compress=zstd:20"
               "noatime"
             ];
           };
-          "/@SWAP" = {
-            mountpoint = "/.swapvol";
-            swap.swapfile.size = "8G";
-          };
+          /*
+            "/@SWAP" = {
+              mountpoint = "/.swapvol";
+              swap.swapfile.size = "8G";
+              mountOptions = [
+                "noatime"
+              ];
+            };
+          */
         };
       };
     };

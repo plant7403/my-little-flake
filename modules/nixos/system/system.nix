@@ -88,7 +88,7 @@ in
       boot.plymouth.enable = true;
       #boot.plymouth.tpm2-totp.enable = true;
       #services.devmon.enable = true;
-      services.tuned.enable = true;
+      #services.tuned.enable = lib.mkDefault true;
       services.fwupd = {
         enable = true;
         daemonSettings.EspLocation = config.boot.loader.efi.efiSysMountPoint;
@@ -103,8 +103,37 @@ in
       hardware.bluetooth.powerOnBoot = true;
       hardware.bluetooth.settings.General."Experimental" = true;
 
+      users.motd = ''
+
+              ____
+             /___/\_
+            _\   \/_/\__   Welcome.
+          __\       \/_/\
+          \   __    __ \ \
+         __\  \_\   \_\ \ \   __
+        /_/\\   __   __  \ \_/_/\
+        \_\/_\__\/\__\/\__\/_\_\/
+           \_\/_/\       /_\_\/
+              \_\/       \_\/
+
+      '';
+
       # Enable networking
       networking.networkmanager.enable = true;
+      /*
+        services.dnsmasq = {
+          enable = true;
+          resolveLocalQueries = true;
+          settings = {
+            server = [
+              "1.1.1.1"
+              "1.0.0.1"
+              "8.8.8.8"
+              "8.8.4.4"
+            ];
+          };
+        };
+      */
       networking.firewall.enable = true;
       services.stubby.enable = true;
       services.stubby.settings = pkgs.stubby.passthru.settingsExample // {
