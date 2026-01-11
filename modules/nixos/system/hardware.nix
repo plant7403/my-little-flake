@@ -155,7 +155,7 @@ in
       services.btrfs.autoScrub.interval = "weekly";
       services.btrfs.autoScrub.fileSystems = [ "/" ];
 
-      services.beesd.filesystems.root.spec = "LABEL=@ROOT";
+      services.beesd.filesystems.root.spec = "/";
       services.beesd.filesystems.root.hashTableSizeMB = 4096; # 2048;
       services.beesd.filesystems.root.verbosity = "crit"; # crit
       services.beesd.filesystems.root.extraOptions = [
