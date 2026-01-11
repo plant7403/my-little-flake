@@ -86,7 +86,7 @@ in
       ];
 
       boot.plymouth.enable = true;
-      boot.plymouth.tpm2-totp.enable = true;
+      #boot.plymouth.tpm2-totp.enable = true;
       #services.devmon.enable = true;
       services.tuned.enable = true;
       services.fwupd = {

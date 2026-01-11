@@ -139,19 +139,22 @@ in
         useXkbConfig = true;
       };
       #services.xserver.enable = true;
+      /*
       services.greetd = {
         enable = true;
         useTextGreeter = true;
-        greeterManagesPlymouth = true;
+        #greeterManagesPlymouth = true;
         settings = {
-          /*
+          
             default_session = {
                      #command = "${lib.getExe pkgs.greetd.tuigreet} --cmd ${lib.getExe config.programs.hyprland.package}";
                      #user = "user";
                    };
-          */
+          
         };
       };
+      */
+      
       stylix = {
         ### STYLIX
 

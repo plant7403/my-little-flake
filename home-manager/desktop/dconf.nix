@@ -467,6 +467,9 @@ with lib.hm.gvariant;
       position-in-panel = 0;
       use-higher-precision = false;
     };
+    "org/gnome/shell/extensions/pingbot" = {
+      ping-urls = [ "https://pak.academy" ];
+    };
 
     "org/gnome/shell/keybindings" = {
       focus-active-notification = [ ];

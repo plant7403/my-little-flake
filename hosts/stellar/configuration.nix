@@ -110,12 +110,7 @@
   # this value at the release version of the first install of this system.
   # Before changing this value read the documentation for this option
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
-  system.stateVersion = "24.11"; # Did you read the comment?
-
-  # Bootloader.
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.systemd-boot.configurationLimit = 16;
-  boot.loader.efi.canTouchEfiVariables = true;
+  system.stateVersion = "24.11";
 
   #services.logrotate.checkConfig = false; # TODO check logrotate
 
@@ -373,7 +368,7 @@
   services.tumbler.enable = true;
 
   services.udev.enable = true;
-  services.envfs.enable = true;
+  #services.envfs.enable = true;
   services.dbus.enable = true;
   services.blueman.enable = true;
   services.gnome.localsearch.enable = true;
@@ -449,28 +444,50 @@
       "-a always,exit -F arch=b32 -S mount -S umount -S umount2 -k mount"
     ];
   };
+
   programs.regreet.settings.GTK = {
     #cursor_theme_name = cfg.cursorTheme.name;
     #font_name = "${cfg.font.name} ${toString cfg.font.size}";
     #icon_theme_name = cfg.iconTheme.name;
     #theme_name = cfg.theme.name;
   };
-  systemd.user.services = {
-    polkit-gnome-authentication-agent-1 = {
-      description = "polkit-gnome-authentication-agent-1";
-      wantedBy = [ "graphical-session.target" ];
-      wants = [ "graphical-session.target" ];
-      after = [ "graphical-session.target" ];
-      serviceConfig = {
-        Type = "simple";
-        ExecStart = "${pkgs.nym}/";
-        Restart = "on-failure";
-        RestartSec = 1;
-        TimeoutStopSec = 10;
-      };
+  boot = {
+
+    loader.systemd-boot.enable = true;
+    loader.systemd-boot.configurationLimit = 16;
+    loader.efi.canTouchEfiVariables = true;
+
+    plymouth = {
+      enable = true;
+      #theme = "rings";
+      #themePackages = with pkgs; [
+      #  # By default we would install all themes
+      #  (adi1090x-plymouth-themes.override {
+      #    selected_themes = [ "rings" ];
+      #  })
+      #];
     };
+
+    # Enable "Silent boot"
+    consoleLogLevel = 3;
+    initrd.verbose = false;
+    kernelParams = [
+      "quiet"
+      "splash"
+      "boot.shell_on_fail"
+      "udev.log_priority=3"
+      "rd.systemd.show_status=auto"
+    ];
+    # Hide the OS choice for bootloaders.
+    # It's still possible to open the bootloader list by pressing any key
+    # It will just not appear on screen unless a key is pressed
+    loader.timeout = 0;
+
+    extraModulePackages = [
+      config.boot.kernelPackages.v4l2loopback
+      config.boot.kernelPackages.rtl88xxau-aircrack
+    ];
   };
-  boot.loader.timeout = 0;
   services.scx = {
     enable = true;
     scheduler = "scx_lavd";
@@ -492,8 +509,14 @@
 
   };
 
-  boot.extraModulePackages = [
-    config.boot.kernelPackages.v4l2loopback
-    config.boot.kernelPackages.rtl88xxau-aircrack
-  ];
+  programs.regreet = {
+    enable = true;
+    # For this example you'd need to have a version of Adwaita and the font Cantarell installed
+    #theme.name = "Adwaita";
+    #font = {
+    #  name = "Cantarell";
+    #  size = 16;
+    #};
+    #cursorTheme.name = "Adwaita";
+  };
 }

@@ -16,6 +16,7 @@
   pkgs,
   inputs,
   outputs,
+  lib,
   ...
 }:
 {
@@ -225,6 +226,7 @@
   ];
 
   services.ollama = {
+    package = lib.mkForce pkgs.ollama-rocm;
     environmentVariables = {
       HCC_AMDGPU_TARGET = "gfx1033"; # used to be necessary, but doesn't seem to anymore
     };

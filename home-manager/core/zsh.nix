@@ -8,7 +8,7 @@
       # ".cache/nix-index"
     ];
     files = [
-      ".config/zsh/.zsh_history"
+      #".config/zsh/.zsh_history"
       #".zsh_history"
     ];
   };

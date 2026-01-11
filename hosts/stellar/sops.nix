@@ -13,7 +13,7 @@ _:
   # This is the actual specification of the secrets.
   #sops.secrets.example-key = {};
   sops.age.keyFile = "/persist/sops-nix/key.txt";
-
+/*
   systemd.services.sops-hack = {
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
@@ -24,5 +24,5 @@ _:
       Restart = "on-failure"; # because oneshot
       RestartSec = "10s";
     };
-  };
+  };*/
 }
