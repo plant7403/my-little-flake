@@ -47,9 +47,10 @@ in
       services.earlyoom.enableNotifications = true;
       services.earlyoom.freeMemThreshold = 4;
       services.earlyoom.freeSwapThreshold = 2;
-      # freeMemKillThreshold = "";
-      # freeSwapKillThreshold = "";
-      # reportInterval = "";
+      services.earlyoom.freeMemKillThreshold = 1;
+      services.earlyoom.freeSwapKillThreshold = 1;
+      services.earlyoom.reportInterval = 0;
+
       services.earlyoom.extraArgs =
         let
           appsToAvoid = concatStringsSep "|" [
@@ -80,6 +81,7 @@ in
         ];
       services.earlyoom.killHook = pkgs.writeShellScript "earlyoom-kill-hook" ''
         # syntax: sh
+        notify-send  "Low Memory" "Process $EARLYOOM_NAME ($EARLYOOM_PID) was killed"
         echo "Process $EARLYOOM_NAME ($EARLYOOM_PID) was killed"
       '';
 
@@ -178,6 +180,7 @@ in
       services.smartd.notifications.systembus-notify.enable = true;
       services.smartd.enable = true;
       services.smartd.devices = [ { device = "/dev/nvme0"; } ];
+      services.udisks2.enable = true;
     })
   ];
 }

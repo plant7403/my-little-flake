@@ -121,7 +121,17 @@
     xf86_input_wacom
     opentabletdriver
     pinta
-
+    wl-clipboard
+    gnome.nixos-gsettings-overrides
+    libnotify
+    (pkgs.anki.withAddons [
+      (pkgs.ankiAddons.passfail2.withConfig {
+        config = {
+          again_button_name = "Incorrect";
+          good_button_name = "Correct";
+        };
+      })
+    ])
     #easyeffects
     /*
       fprintd-tod
@@ -139,13 +149,11 @@
       pkgs.android-udev-rules
     ];
   */
-  programs.adb.enable = true;
+
   users.users.egor.extraGroups = [
-    "adbusers"
     "podman"
   ];
   users.users.inti.extraGroups = [
-    "adbusers"
     "podman"
   ];
 
@@ -223,8 +231,6 @@
   powerManagement.powertop.enable = true;
 
   services.thermald.enable = true;
-
-  hardware.graphics.enable = true;
 
   #services.dashy.virtualHost.enableNginx = true;
   services.dashy.enable = true;
@@ -334,5 +340,165 @@
     # Optional: You can configure the email address used with Let's Encrypt.
     # This way you get renewal reminders (automated by NixOS) as well as expiration emails.
     defaults.email = "ssl@egor.wtf";
+  };
+
+  /*
+    environment.systemPackages = with pkgs; [
+      (writeShellScriptBin "nixos-rebuild.sh" ''
+        // Script without shebang
+      '')
+    ];
+  */
+
+  hardware = {
+    graphics.enable = true;
+    brillo.enable = true;
+  };
+
+  environment = {
+    sessionVariables.NIXOS_OZONE_WL = 1;
+  };
+  services = {
+    gnome.gnome-keyring.enable = true;
+    graphical-desktop.enable = true;
+    udisks2.enable = true;
+  };
+  programs.nm-applet.indicator = true;
+
+  services.xserver = {
+    enable = false;
+    xkb = {
+      layout = "us";
+      variant = "";
+    };
+  };
+  services.libinput.enable = true;
+  services.tumbler.enable = true;
+
+  services.udev.enable = true;
+  services.envfs.enable = true;
+  services.dbus.enable = true;
+  services.blueman.enable = true;
+  services.gnome.localsearch.enable = true;
+  programs.bash.interactiveShellInit = ''
+    eval "$(starship init bash)"
+  '';
+  services.lorri.enable = true;
+  programs.mosh.enable = true;
+
+  hardware = {
+    #cpu.amd.updateMicrocode = true;
+    cpu.intel.updateMicrocode = true;
+    enableRedistributableFirmware = true;
+  };
+  security.auditd.enable = true;
+  security.audit = {
+    enable = true;
+    failureMode = "printk";
+    backlogLimit = 65536;
+    rateLimit = 0;
+    rules = [
+      # Monitor execve syscalls for process execution tracking
+      "-a exit,always -F arch=b64 -S execve"
+      "-a exit,always -F arch=b32 -S execve"
+
+      # Monitor file access on sensitive directories (only existing paths)
+      "-w /etc/passwd -p wa -k identity"
+      "-w /etc/shadow -p wa -k identity"
+      "-w /etc/group -p wa -k identity"
+      "-w /etc/sudoers -p wa -k sudo_changes"
+      "-w /etc/ssh/sshd_config -p wa -k sshd_config"
+
+      # Monitor secrets (only if directories exist)
+      "-w /run/secrets -p rwxa -k sops_secrets"
+      "-w /run/secrets.d -p rwxa -k sops_secrets"
+
+      # Monitor network configuration changes
+      "-a always,exit -F arch=b64 -S sethostname -S setdomainname -k network"
+      "-a always,exit -F arch=b32 -S sethostname -S setdomainname -k network"
+
+      # Monitor time changes
+      "-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change"
+      "-a always,exit -F arch=b32 -S adjtimex -S settimeofday -S stime -k time-change"
+      "-a always,exit -F arch=b64 -S clock_settime -k time-change"
+      "-a always,exit -F arch=b32 -S clock_settime -k time-change"
+
+      # Monitor SSH keys
+      "-w /root/.ssh -p rwxa -k ssh_keys"
+      "-w /home/ghuntley/.ssh -p rwxa -k ssh_keys"
+
+      # Monitor network and DNS configuration
+      "-w /etc/hosts -p wa -k network_config"
+      "-w /etc/resolv.conf -p wa -k network_config"
+      "-w /etc/nsswitch.conf -p wa -k network_config"
+
+      # Monitor certificate and trust stores (existing paths)
+      "-w /etc/ssl/certs -p wa -k certificates"
+
+      # Advanced syscall monitoring
+      "-a always,exit -F arch=b64 -S ptrace -k injection"
+      "-a always,exit -F arch=b32 -S ptrace -k injection"
+      "-a always,exit -F arch=b64 -S chmod -S fchmod -S fchmodat -k file_permissions"
+      "-a always,exit -F arch=b32 -S chmod -S fchmod -S fchmodat -k file_permissions"
+      "-a always,exit -F arch=b64 -S chown -S fchown -S lchown -S fchownat -k file_ownership"
+      "-a always,exit -F arch=b32 -S chown -S fchown -S lchown -S fchownat -k file_ownership"
+
+      # Monitor kernel module loading/unloading
+      "-a always,exit -F arch=b64 -S init_module -S delete_module -k modules"
+      "-a always,exit -F arch=b32 -S init_module -S delete_module -k modules"
+
+      # Monitor mount operations
+      "-a always,exit -F arch=b64 -S mount -S umount2 -k mount"
+      "-a always,exit -F arch=b32 -S mount -S umount -S umount2 -k mount"
+    ];
+  };
+  programs.regreet.settings.GTK = {
+    #cursor_theme_name = cfg.cursorTheme.name;
+    #font_name = "${cfg.font.name} ${toString cfg.font.size}";
+    #icon_theme_name = cfg.iconTheme.name;
+    #theme_name = cfg.theme.name;
+  };
+  user.services = {
+    polkit-gnome-authentication-agent-1 = {
+      description = "polkit-gnome-authentication-agent-1";
+      wantedBy = [ "graphical-session.target" ];
+      wants = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      serviceConfig = {
+        Type = "simple";
+        ExecStart = "${pkgs.nym}/";
+        Restart = "on-failure";
+        RestartSec = 1;
+        TimeoutStopSec = 10;
+      };
+    };
+  };
+  boot.loader.timeout = 0;
+  services.scx = {
+    enable = true;
+    scheduler = "scx_lavd";
+    package = pkgs.scx.rustscheds; # not interested in C scheds
+    extraArgs = [ "--autopower" ];
+  };
+  services.systemd-lock-handler.enable = true; # TODO maybe run some housekeeping tasks
+  environment.sessionVariables = {
+    XDG_SESSION_TYPE = "wayland"; # absolutly force wayland
+    QT_QPA_PLATFORM = "wayland";
+
+    # desynchronize mouse mouvement from desktop composition
+    MUTTER_DEBUG_FORCE_KMS_MODE = "simple";
+
+    # sacrifice a few milliseconds latency in order to gain a smoother frame rate
+    CLUTTER_PAINT = "disable-dynamic-max-render-time";
+
+    boot.loader = {
+      efi.canTouchEfiVariables = true;
+      systemd-boot = {
+        enable = true;
+        configurationLimit = 16;
+      };
+    };
+    boot.extraModulePackages = with config.boot.kernelPackages; [ v4l2loopback ];
+
   };
 }

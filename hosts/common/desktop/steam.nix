@@ -1,23 +1,12 @@
 { pkgs, ... }:
 {
-  environment.systemPackages = with pkgs; [
-    # support both 32- and 64-bit applications
-    wineWowPackages.stable
-
-    # support 32-bit only
-    wine
-
-    # support 64-bit only
-    (wine.override { wineBuild = "wine64"; })
-
-    # wine-staging (version with experimental features)
-    wineWowPackages.staging
-
-    # winetricks (all versions)
-    winetricks
-
-    # native wayland support (unstable)
-    wineWowPackages.waylandFull
+  environment.systemPackages = [
+    pkgs.wineWowPackages.stable
+    pkgs.wine
+    (pkgs.wine.override { wineBuild = "wine64"; })
+    pkgs.wineWowPackages.staging
+    pkgs.winetricks
+    pkgs.wineWowPackages.waylandFull
   ];
 
   programs.steam = {

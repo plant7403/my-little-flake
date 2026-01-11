@@ -29,7 +29,6 @@
 
     ./sops.nix
 
-    inputs.impermanence.homeManagerModules.impermanence
     inputs.direnv-instant.homeModules.direnv-instant
 
   ]
@@ -49,7 +48,7 @@
     libreoffice
     rnote
 
-    nixfmt-rfc-style
+    nixfmt
     nil
     nixd
 
@@ -528,7 +527,7 @@
 
   modules.syncthing.enable = true;
 
-  home.persistence."/persist/home/egor" = {
+  home.persistence."/persist" = {
     # blocksort
     directories = [
 
@@ -537,7 +536,6 @@
       ".config/Element"
       ".config/keepassxc"
 
-      ".config/obsidian"
       ".config/paperwm"
       ".config/rbw"
       ".config/Signal"
@@ -570,11 +568,13 @@
       "Projects"
       "Sync"
       "VirtualBox VMs"
+
+      ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
       #".local/share/Steam"
 
       {
         directory = ".local/share/Steam/userdata";
-        method = "symlink";
+
       }
       # ".cache/nix-index"
 
@@ -592,7 +592,6 @@
       ".config/gsconnect/certificate.pem"
       ".config/gsconnect/private.pem"
       ".config/sops/age/keys.txt"
-      ".config/sops/age/keys.txt"
       ".config/syncthingtray.ini"
       ".screenrc"
       ".z"
@@ -608,7 +607,6 @@
 
       #".nix-defexpr/channels"
     ];
-    allowOther = true;
   };
 
   xdg.userDirs.createDirectories = true;

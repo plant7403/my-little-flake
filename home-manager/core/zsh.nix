@@ -2,7 +2,7 @@
 {
   #home.file."${config.xdg.cacheHome}/oh-my-zsh/.keep".text = "";
 
-  home.persistence."/persist/home/egor" = {
+  home.persistence."/persist" = {
     directories = [
       #".cache/oh-my-zsh"
       # ".cache/nix-index"
@@ -13,14 +13,14 @@
     ];
   };
 
-  home.packages = with pkgs; [
-    mosh
-    tmux
-    zsh-bd
-    fzf
-    autojump
-    sqlite-interactive
-    zoxide
+  home.packages =  [
+    pkgs.mosh
+    pkgs.tmux
+    pkgs.zsh-bd
+    pkgs.fzf
+    pkgs.autojump
+    pkgs.sqlite-interactive
+    pkgs.zoxide
   ];
   programs.man = {
     enable = true;
@@ -90,7 +90,7 @@
           # history
           setopt share_history
 
-          export ANSI_MOTD_ART_DIR=/home/egor/Downloads
+          #export ANSI_MOTD_ART_DIR=/home/egor/Downloads
           # globbing
           setopt extended_glob
 
@@ -105,7 +105,7 @@
 
           # fewer distractions
           unsetopt beep nomatch notify
-
+          fastfetch
           eval "$(starship init zsh)"
         '')
       ];
@@ -187,16 +187,18 @@
             sha256 = "3hhZXL8/Ml7UlkkHBPpS5NfUGB5BqgO95UvtpptXf8E=";
           };
         }
-        {
-          name = "ansimotd";
-          file = "zsh-ansimotd.plugin.zsh";
-          src = pkgs.fetchFromGitHub {
-            owner = "yuhonas";
-            repo = "zsh-ansimotd";
-            rev = "2d1e85c75c8042182fe751f105a181043c4e9929";
-            hash = "sha256-VXB0JojkY9vl3iDTtjuHzDJkckK9yYf89I72La8L8v0=";
-          };
-        }
+        /*
+          {
+                 name = "ansimotd";
+                 file = "zsh-ansimotd.plugin.zsh";
+                 src = pkgs.fetchFromGitHub {
+                   owner = "yuhonas";
+                   repo = "zsh-ansimotd";
+                   rev = "2d1e85c75c8042182fe751f105a181043c4e9929";
+                   hash = "sha256-VXB0JojkY9vl3iDTtjuHzDJkckK9yYf89I72La8L8v0=";
+                 };
+               }
+        */
         {
           name = "zoxide"; # probably is already nixpkgs
           file = "zoxide.plugin.zsh";

@@ -11,8 +11,8 @@
     directBoot.enable = true;
     programs.virt-manager.enable = true;
     users.users.egor.extraGroups = [ "libvirtd" ];
-    environment.systemPackages = with pkgs; [
-      gnome-boxes
+    environment.systemPackages = [
+      pkgs.gnome-boxes
     ];
   };
 }

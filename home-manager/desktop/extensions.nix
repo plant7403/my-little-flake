@@ -53,6 +53,7 @@
     gnomeExtensions.systemd-manager
 
     gnomeExtensions.text-grabber
+    gnomeExtensions.ping-bot
 
     dconf2nix
   ];

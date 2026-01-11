@@ -1,16 +1,16 @@
 { pkgs, ... }:
 {
-  home.packages = with pkgs; [
-    yubico-piv-tool
-    yubikey-manager
-    yubikey-personalization
-    yubioath-flutter
-    yubikey-touch-detector
-    yubico-pam
-    gnupg
-    libfido2
-    libnotify
-    age
+  home.packages = [
+    pkgs.yubico-piv-tool
+    pkgs.yubikey-manager
+    pkgs.yubikey-personalization
+    pkgs.yubioath-flutter
+    pkgs.yubikey-touch-detector
+    pkgs.yubico-pam
+    pkgs.gnupg
+    pkgs.libfido2
+    pkgs.libnotify
+    pkgs.age
   ];
   programs.gpg = {
     scdaemonSettings.disable-ccid = true;

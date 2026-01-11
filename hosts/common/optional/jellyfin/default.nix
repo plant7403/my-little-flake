@@ -9,12 +9,12 @@
   };
   hardware.graphics = {
     enable = true;
-    extraPackages = with pkgs; [
-      intel-media-driver
-      vaapiIntel
-      vaapiVdpau
-      libvdpau-va-gl
-      intel-compute-runtime # OpenCL filter support (hardware tonemapping and subtitle burn-in)
+    extraPackages = [
+      pkgs.intel-media-driver
+      pkgs.vaapiIntel
+      pkgs.vaapiVdpau
+      pkgs.libvdpau-va-gl
+      pkgs.intel-compute-runtime # OpenCL filter support (hardware tonemapping and subtitle burn-in)
     ];
   };
 
@@ -66,8 +66,8 @@
     }
   ];
 
-  environment.systemPackages = with pkgs; [
-    jellyfin-ffmpeg
+  environment.systemPackages = [
+    pkgs.jellyfin-ffmpeg
   ];
   environment.persistence."/persist".directories = [
     "/var/lib/jellyfin"

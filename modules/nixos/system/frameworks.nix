@@ -61,11 +61,13 @@ in
             "@wheel"
           ];
           always-allow-substitutes = true;
+          require-sigs = true;
           substituters = lib.mkBefore [
             "https://nix-community.cachix.org"
             "https://viperml.cachix.org"
             "https://nixpkgs-unfree.cachix.org"
             "https://ghostty.cachix.org"
+            "https://devenv.cachix.org"
           ];
 
           trusted-public-keys = [
@@ -74,6 +76,8 @@ in
             "viperml.cachix.org-1:qZhKBMTfmcLL+OG6fj/hzsMEedgKvZVFRRAhq7j8Vh8="
             "nixpkgs-unfree.cachix.org-1:hqvoInulhbV4nJ9yJOEr+4wxhDV4xq2d1DK7S6Nj6rs="
             "ghostty.cachix.org-1:QB389yTa6gTyneehvqG58y0WnHjQOqgnA+wBnpWWxns="
+            "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
+
           ];
           auto-optimise-store = true;
           max-jobs = "auto";
@@ -145,7 +149,6 @@ in
       home-manager.users.egor = {
         home.enableNixpkgsReleaseCheck = false;
       };
-
     })
 
     (mkIf cfg.homeManager {

@@ -37,13 +37,14 @@ in
         IOSchedulingPriority = lib.mkForce 7;
       };
 
-      services.xserver.enable = true;
+      #services.xserver.enable = true;
+
       services.displayManager.gdm.enable = true;
       services.desktopManager.gnome.enable = true;
       services.gnome.sushi.enable = true;
 
-      services.gnome.core-apps.enable = true;
-      services.gnome.core-developer-tools.enable = true;
+      services.gnome.core-apps.enable = false;
+      services.gnome.core-developer-tools.enable = false;
       services.gnome.games.enable = false;
 
       environment.gnome.excludePackages = with pkgs; [
@@ -62,6 +63,8 @@ in
         gnome-initial-setup
         gnome-terminal
         gnome-console
+
+        evolution
       ];
 
       programs.dconf.enable = true;
@@ -102,6 +105,7 @@ in
         #ghostty
         refine
         pcscliteWithPolkit.out
+
       ];
       services.udev.packages = [
         pkgs.gnome-settings-daemon
@@ -114,6 +118,37 @@ in
         xkb.variant = "";
       };
 
+      console.enable = false;
+      services.kmscon = {
+        enable = true;
+        fonts = [
+          {
+            name = "Sarasa Term J";
+            package = pkgs.sarasa-gothic;
+          }
+          {
+            name = "Nerds Fire Code";
+            package = pkgs.nerd-fonts.fira-code;
+          }
+
+        ];
+        hwRender = true;
+        useXkbConfig = true;
+      };
+      services.xserver.enable = true;
+      services.greetd = {
+        enable = true;
+        useTextGreeter = true;
+        greeterManagesPlymouth = true;
+        settings = {
+          /*
+            default_session = {
+                     #command = "${lib.getExe pkgs.greetd.tuigreet} --cmd ${lib.getExe config.programs.hyprland.package}";
+                     #user = "user";
+                   };
+          */
+        };
+      };
       stylix = {
         ### STYLIX
 
@@ -238,14 +273,23 @@ in
         };
       };
       security.pam.services.login.enableGnomeKeyring = true;
-      services.dbus.enable = true;
+      services.dbus = {
+        enable = true;
+        # Use the faster dbus-broker instead of the classic dbus-daemon
+        implementation = "broker";
+        packages = builtins.attrValues {
+          inherit (pkgs)
+            dconf
+            gcr_4
+            udisks
+            # gnome-keyring
+            ;
+        };
+      };
       services.gnome.gnome-keyring.enable = true;
 
       services.accounts-daemon.enable = true;
-      services.dbus.packages = [
-        pkgs.gnome-keyring
-        pkgs.gcr
-      ];
+
     })
     (mkIf cfg.autologin {
       # Enable automatic login for the user.

@@ -303,6 +303,7 @@ with lib.hm.gvariant;
         "grand-theft-focus@zalckos.github.com"
         "window-commander@gnikolaos.gr"
         "textgrabber@pierrethibault.dev"
+        "pingbot@gudlenieks.lv"
       ];
       favorite-apps = [
         "com.mitchellh.ghostty.desktop"

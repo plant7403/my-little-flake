@@ -85,15 +85,20 @@ in
         "/share/applications"
       ];
 
-      programs.adb.enable = true;
-
       boot.plymouth.enable = true;
       boot.plymouth.tpm2-totp.enable = true;
       #services.devmon.enable = true;
       services.tuned.enable = true;
-      services.fwupd.enable = true;
+      services.fwupd = {
+        enable = true;
+        daemonSettings.EspLocation = config.boot.loader.efi.efiSysMountPoint;
+      };
       boot.crashDump.enable = true;
-
+      services.journald.extraConfig = ''
+        SystemMaxUse=100M
+        RuntimeMaxUse=50M
+        SystemMaxFileSize=50M
+      '';
       hardware.bluetooth.enable = true;
       hardware.bluetooth.powerOnBoot = true;
       hardware.bluetooth.settings.General."Experimental" = true;
@@ -279,6 +284,14 @@ in
         "net.ipv4.tcp_fastopen" = 3;
         "net.ipv4.tcp_congestion_control" = "bbr";
         "net.core.default_qdisc" = "cake";
+
+        "fs.file-max" = 100000;
+        "fs.inotify.max_user_instances" = 8192;
+        "fs.inotify.max_user_watches" = 524288;
+        "kern.maxproc" = 65536;
+        "kernel.pid_max" = 4194303; # 64-bit max
+        "net.core.rmem_max" = 4194304;
+        "net.core.wmem_max" = 1048576;
       };
     })
     (mkIf cfg.av {
