@@ -9,7 +9,7 @@
     ];
     files = [
       ".config/zsh/.zsh_history"
-      ".zsh_history"
+      #".zsh_history"
     ];
   };
 

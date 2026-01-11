@@ -106,6 +106,9 @@ in
         refine
         pcscliteWithPolkit.out
 
+        copyq
+        gpaste
+
       ];
       services.udev.packages = [
         pkgs.gnome-settings-daemon

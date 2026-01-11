@@ -25,7 +25,7 @@
 
     #gnomeExtensions.syncthing-indicator
 
-    gnomeExtensions.clipqr
+    #gnomeExtensions.clipqr
     gnomeExtensions.ddterm
 
     gnomeExtensions.duckduckbang
@@ -54,6 +54,10 @@
 
     gnomeExtensions.text-grabber
     gnomeExtensions.ping-bot
+    gnomeExtensions.copyous
+    libgda6
+    gsound
+    highlight
 
     dconf2nix
   ];

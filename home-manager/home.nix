@@ -553,7 +553,7 @@
 
       ".Secret"
       ".ssh"
-      ".steam"
+      #".steam"
 
       ".thunderbird"
 
@@ -570,12 +570,12 @@
       "VirtualBox VMs"
 
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
-      #".local/share/Steam"
+      ".local/share/Steam"
 
-      {
-        directory = ".local/share/Steam/userdata";
+      #{
+      #  directory = ".local/share/Steam/userdata";
 
-      }
+      #}
       # ".cache/nix-index"
 
       #".config/gsconnect"
@@ -589,8 +589,8 @@
     files = [
       ".cache/keepassxc/keepassxc.ini"
       ".config/easyeffects/db/easyeffectsrc"
-      ".config/gsconnect/certificate.pem"
-      ".config/gsconnect/private.pem"
+      #".config/gsconnect/certificate.pem"
+      #".config/gsconnect/private.pem"
       ".config/sops/age/keys.txt"
       ".config/syncthingtray.ini"
       ".screenrc"

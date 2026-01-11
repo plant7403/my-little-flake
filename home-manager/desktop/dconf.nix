@@ -292,7 +292,7 @@ with lib.hm.gvariant;
         "trayIconsReloaded@selfmade.pl"
         "gsconnect@andyholmes.github.io"
         "Vitals@CoreCoding.com"
-        "clipqr@drien.com"
+        #"clipqr@drien.com"
         "ddterm@amezin.github.com"
         "todoit@wassimbj.github.io"
         "paperwm@paperwm.github.com"

@@ -55,7 +55,7 @@
   modules.tailscale = {
     enable = true;
     exit = false;
-    hostname = "horizon";
+    hostname = "stellar";
     impermanence = true;
   };
 
@@ -66,7 +66,7 @@
     hardening = true;
     av = true;
     info = {
-      hostname = "horizon";
+      hostname = "stellar";
       user = "egor";
       flakePath = "/home/egor/my-little-flake";
     };
@@ -114,7 +114,9 @@
 
   # Bootloader.
   boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot.configurationLimit = 16;
   boot.loader.efi.canTouchEfiVariables = true;
+
   #services.logrotate.checkConfig = false; # TODO check logrotate
 
   environment.systemPackages = [
@@ -207,9 +209,7 @@
         "libfprint-2-tod1-goodix-550a"
       ];
   */
-  boot.extraModulePackages = with config.boot.kernelPackages; [
-    config.boot.kernelPackages.rtl88xxau-aircrack
-  ];
+
   # Enable common container config files in /etc/containers
   virtualisation.containers.enable = true;
   virtualisation = {
@@ -355,9 +355,6 @@
     brillo.enable = true;
   };
 
-  environment = {
-    sessionVariables.NIXOS_OZONE_WL = 1;
-  };
   services = {
     gnome.gnome-keyring.enable = true;
     graphical-desktop.enable = true;
@@ -366,7 +363,7 @@
   programs.nm-applet.indicator = true;
 
   services.xserver = {
-    enable = false;
+    #enable = true;
     xkb = {
       layout = "us";
       variant = "";
@@ -485,20 +482,18 @@
     XDG_SESSION_TYPE = "wayland"; # absolutly force wayland
     QT_QPA_PLATFORM = "wayland";
 
+    NIXOS_OZONE_WL = 1;
+
     # desynchronize mouse mouvement from desktop composition
     MUTTER_DEBUG_FORCE_KMS_MODE = "simple";
 
     # sacrifice a few milliseconds latency in order to gain a smoother frame rate
     CLUTTER_PAINT = "disable-dynamic-max-render-time";
 
-    boot.loader = {
-      efi.canTouchEfiVariables = true;
-      systemd-boot = {
-        enable = true;
-        configurationLimit = 16;
-      };
-    };
-    boot.extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];
-
   };
+
+  boot.extraModulePackages = [
+    config.boot.kernelPackages.v4l2loopback
+    config.boot.kernelPackages.rtl88xxau-aircrack
+  ];
 }
