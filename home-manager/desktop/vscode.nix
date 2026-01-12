@@ -91,7 +91,13 @@ let
 
     "jgclark.vscode-todo-highlight"
     "slysherz.comment-box"
+    "file-icons.file-icons"
+    "michami4uulipiski.mi4uokai"
+    "rylydou.sharp-icons"
 
+  ];
+  baseExtensions-prev = [
+    "castrogusttavo.symbols"
   ];
   baseExtensionsVS = [
 
@@ -123,6 +129,7 @@ in
             #arrterian.nix-env-selector
           ]
           ++ forOpenVsx baseExtensions
+          ++ forOpenVsx baseExtensions-prev
           ++ forVscode [ ]
           ++ forVscode baseExtensionsVS;
 
@@ -163,6 +170,7 @@ in
             "pranaygp.vscode-css-peek"
           ]
           ++ forOpenVsx baseExtensions
+          ++ forOpenVsx baseExtensions-prev
           ++ forVscode [ ]
           ++ forVscode baseExtensionsVS;
 
@@ -191,6 +199,7 @@ in
             #arrterian.nix-env-selector
           ]
           ++ forOpenVsx baseExtensions
+          ++ forOpenVsx baseExtensions-prev
           ++ forVscode [ ]
           ++ forVscode baseExtensionsVS;
         userSettings = {
@@ -251,6 +260,7 @@ in
             #arrterian.nix-env-selector
           ]
           ++ forOpenVsx baseExtensions
+          ++ forOpenVsx baseExtensions-prev
           ++ forVscode [ ]
           ++ forVscode baseExtensionsVS;
         userSettings = {
@@ -282,6 +292,7 @@ in
             "vadimcn.vscode-lldb"
           ]
           ++ forOpenVsx baseExtensions
+          ++ forOpenVsx baseExtensions-prev
           ++ forVscode [
             #"keyhr.42-c-format"
           ]
@@ -325,6 +336,7 @@ in
 
           ]
           ++ forOpenVsx baseExtensions
+          ++ forOpenVsx baseExtensions-prev
           ++ forVscode [
             #"keyhr.42-c-format"
           ]

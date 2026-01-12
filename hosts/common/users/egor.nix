@@ -10,6 +10,7 @@ in
   sops.secrets."users/egor/password".neededForUsers = true;
 
   users.mutableUsers = false;
+  users.users.egor.linger = true;
   users.users.egor = {
     isNormalUser = true;
     shell = pkgs.zsh;

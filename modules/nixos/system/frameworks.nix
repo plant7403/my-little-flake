@@ -88,7 +88,7 @@ in
           keep-derivations = true;
           warn-dirty = false;
           keep-going = true;
-          log-lines = 20;
+          log-lines = 10;
           download-buffer-size = mkIf (config.nix.package != pkgs.lixPackageSets.stable.lix) 524288000;
           #reexec = true;
           #NIX_SHOW_STATS=1

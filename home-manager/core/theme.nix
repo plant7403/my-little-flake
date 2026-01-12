@@ -28,9 +28,9 @@ in
         flatpakSupport.enable = true;
         extraCss = ''
           window {
-            --wm-border-width: 3px;
-            --wm-border-color: #6272a4;
-            --wm-border-radius: 12px;
+            border-width: 3px;
+            border-color: #6272a4;
+            border-radius: 12px;
           }
 
           window.maximized {
@@ -65,6 +65,29 @@ in
           window.ssd {
             border-radius: 12px;
             border: 4px solid #6272a4;
+          }
+
+
+          .titlebutton {
+          min-height: 20px;
+          min-width: 20px;
+            padding: 1px;
+            margin: 2.5px;
+          }
+
+          button.titlebutton.close {
+            background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fc5753), to(transparent));
+            color: transparent;
+          }
+
+          button.titlebutton.maximize {
+            background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fdbc40), to(transparent));
+            color: transparent;
+          }
+
+          button.titlebutton.minimize {
+            background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#33c748), to(transparent));
+            color: transparent;
           }
         '';
       };

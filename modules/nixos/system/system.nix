@@ -103,20 +103,97 @@ in
       hardware.bluetooth.powerOnBoot = true;
       hardware.bluetooth.settings.General."Experimental" = true;
 
-      users.motd = ''
+      users.motd = lib.mkForce "";
+      users.motdFile = lib.mkForce null;
+      programs.rust-motd.enable = true;
+      programs.rust-motd.settings = {
+        banner = {
+          color = "light_magenta";
+          command = ''
+            echo '                                                                         '
+            echo '  [===================================================================]  '
+            echo '  ||              ____                                               ||  '
+            echo '  ||             /___/\_                                             ||  '
+            echo '  ||            _\   \/_/\__             Welcome..                   ||  '
+            echo '  ||          __\       \/_/\                                        ||  '
+            echo '  ||          \   __    __ \ \                                       ||  '
+            echo '  ||        __\  \_\   \_\ \ \   __                                  ||  '
+            echo '  ||       /_/\\   __   __  \ \_/_/\                                 ||  '
+            echo '  ||       \_\/_\__\/\__\/\__\/_\_\/                                 ||  '
+            echo '  ||          \_\/_/\       /_\_\/                                   ||  '
+            echo '  ||             \_\/       \_\/                                     ||  '
+            echo '  ||                                                                 ||  '
+            echo '  [===================================================================]  '
 
-              ____
-             /___/\_
-            _\   \/_/\__   Welcome.
-          __\       \/_/\
-          \   __    __ \ \
-         __\  \_\   \_\ \ \   __
-        /_/\\   __   __  \ \_/_/\
-        \_\/_\__\/\__\/\__\/_\_\/
-           \_\/_/\       /_\_\/
-              \_\/       \_\/
+          '';
+        };
+        cg_stats = {
+          state_file = "cg_stats.toml";
+          threshold = 0.01;
+        };
+        /*
+          docker = {
+            "/nginx-nginx-1" = "Nginx";
+          };
+          docker_compose = {
+            "~/code/rust_motd/../rust_motd" = "Rust Motd";
+          };
+        */
+        /*
+          fail_2_ban = {
+            jails = [
+              "sshd"
+            ];
+          };
+        */
+        filesystems = {
+          root = "/";
+        };
+        memory = {
+          swap_pos = "beside";
+        };
+        load_avg = {
+          format = "Load (1, 5, 15 min.): {one:.02}, {five:.02}, {fifteen:.02}";
+        };
+        global = {
+          progress_empty_character = "=";
+          progress_full_character = "=";
+          progress_prefix = "[";
+          progress_suffix = "]";
+          time_format = "%Y-%m-%d %H:%M:%S %Z";
+        };
+        last_login = {
+          egor = 2;
+        };
+        last_run = {
+        };
 
-      '';
+        service_status = {
+          Accounts = "accounts-daemon";
+          Cron = "cronie";
+          Beesd = "beesd@root";
+          Tailscale = "tailscaled";
+        };
+        /*
+          ssl_certificates = {
+            sort_method = "alphabetical";
+            certs = {
+              "example.com" = "./cert.pem";
+            };
+          };
+        */
+        uptime = {
+          prefix = "Up";
+        };
+        /*
+          weather = {
+            loc = "Toronto,Canada";
+          };
+        */
+      };
+      #programs.rust-motd.refreshInterval
+      #programs.rust-motd.order = lib.mkAfter [''']
+      #programs.rust-motd.enableMotdInSSHD
 
       # Enable networking
       networking.networkmanager.enable = true;

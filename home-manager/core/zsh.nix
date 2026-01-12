@@ -21,6 +21,7 @@
     pkgs.autojump
     pkgs.sqlite-interactive
     pkgs.zoxide
+    pkgs.bat
   ];
   programs.man = {
     enable = true;
@@ -72,6 +73,7 @@
         control-l = "clear";
         clean = "clear";
         r2 = "aws --profile r2 --endpoint-url https://03af1b41c1aa6fe21d9b3a645dca423e.r2.cloudflarestorage.com";
+        cat = "bat";
       };
 
       initContent = lib.mkMerge [
@@ -106,6 +108,7 @@
           # fewer distractions
           unsetopt beep nomatch notify
           #fastfetch
+          cat /var/lib/rust-motd/motd
           eval "$(starship init zsh)"
         '')
       ];
@@ -231,177 +234,128 @@
   programs.starship.enable = true;
   programs.starship.enableZshIntegration = true;
   programs.starship.settings = {
-    "$schema" = "https://starship.rs/config-schema.json";
-    add_newline = true;
-    #scan_timeout = 5;
-
-    line_break.disabled = false;
-
-    hostname = {
-      ssh_only = true;
-      format = "[$hostname](bold blue) ";
-      disabled = false;
-    };
-
-    format = lib.concatStrings [
-      "[](#9A348E)"
-      "$os"
-      "$username"
-      "[](bg:#DA627D fg:#9A348E)"
-      "$directory"
-      "[](fg:#DA627D bg:#FCA17D)"
-      "$git_branch"
-      "$git_status"
-      "[](fg:#FCA17D bg:#86BBD8)"
-      "$c"
-      "$elixir"
-      "$elm"
-      "$golang"
-      "$gradle"
-      "$haskell"
-      "$java"
-      "$julia"
-      "$nodejs"
-      "$nim"
-      "$rust"
-      "$scala"
-      "[](fg:#86BBD8 bg:#06969A)"
-      "$docker_context"
-      "[](fg:#06969A bg:#33658A)"
-      /*
-        "$time"
-        "[ ](fg:#33658A)"
-      */
+    "$schema" = "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json";
+    blocks = [
+      {
+        alignment = "left";
+        segments = [
+          {
+            background = "#29315A";
+            foreground = "#3EC669";
+            leading_diamond = "";
+            options = {
+              style = "mixed";
+            };
+            style = "diamond";
+            template = " {{ .Path }}";
+            trailing_diamond = "";
+            type = "path";
+          }
+          {
+            background = "#29315A";
+            foreground = "#43CCEA";
+            foreground_templates = [
+              "{{ if or (.Working.Changed) (.Staging.Changed) }}#FF9248{{ end }}"
+              "{{ if and (gt .Ahead 0) (gt .Behind 0) }}#ff4500{{ end }}"
+              "{{ if gt .Ahead 0 }}#B388FF{{ end }}"
+              "{{ if gt .Behind 0 }}#B388FF{{ end }}"
+            ];
+            leading_diamond = " ";
+            options = {
+              branch_template = "{{ trunc 25 .Branch }}";
+              fetch_status = true;
+              fetch_upstream_icon = true;
+            };
+            style = "diamond";
+            template = " {{ .UpstreamIcon }}{{ .HEAD }}{{if .BranchStatus }} {{ .BranchStatus }}{{ end }}{{ if .Working.Changed }}  {{ .Working.String }}{{ end }}{{ if and (.Working.Changed) (.Staging.Changed) }} |{{ end }}{{ if .Staging.Changed }}  {{ .Staging.String }}{{ end }}{{ if gt .StashCount 0 }}  {{ .StashCount }}{{ end }} ";
+            trailing_diamond = "";
+            type = "git";
+          }
+          {
+            foreground = "#C94A16";
+            style = "plain";
+            template = "x ";
+            type = "status";
+          }
+        ];
+        type = "prompt";
+      }
+      {
+        alignment = "right";
+        segments = [
+          {
+            type = "node";
+            style = "plain";
+            foreground = "#88e570";
+            options = {
+              display_mode = "files";
+              fetch_package_manager = true;
+              fetch_version = true;
+              npm_icon = "<#e5272d> npm</> ";
+              yarn_icon = "<#37aee5> yarn</> ";
+              pnpm_icon = "<#e5a100>󰋁 pnpm</> ";
+            };
+            template = "{{ if .PackageManagerIcon }}{{ .PackageManagerIcon }} {{ end }} {{ .Full }}";
+          }
+          {
+            type = "nixos";
+            style = "plain";
+            foreground = "#70cbecff";
+            options = {
+              display_mode = "files";
+              fetch_package_manager = true;
+              fetch_version = true;
+              nixos_icon = "<#e5272d> nixos</> ";
+            };
+            template = "{{ if .PackageManagerIcon }}{{ .PackageManagerIcon }} {{ end }} {{ .Full }}";
+          }
+          {
+            foreground = "#4063D8";
+            options = {
+              display_mode = "files";
+              fetch_version = true;
+            };
+            style = "plain";
+            template = " {{ if .Error }}{{ .Error }}{{ else }}{{ .Full }}{{ end }}";
+            type = "crystal";
+          }
+          {
+            foreground = "#DE3F24";
+            options = {
+              display_mode = "files";
+              fetch_version = true;
+            };
+            style = "plain";
+            template = " {{ if .Error }}{{ .Error }}{{ else }}{{ .Full }}{{ end }}";
+            type = "ruby";
+          }
+          {
+            foreground = "#FED142";
+            options = {
+              display_mode = "context";
+              fetch_virtual_env = false;
+            };
+            style = "plain";
+            template = " {{ if .Error }}{{ .Error }}{{ else }}{{ .Full }}{{ end }}";
+            type = "python";
+          }
+        ];
+        type = "prompt";
+      }
+      {
+        alignment = "left";
+        newline = true;
+        segments = [
+          {
+            foreground = "#63F08C";
+            style = "plain";
+            template = "➜ ";
+            type = "text";
+          }
+        ];
+        type = "prompt";
+      }
     ];
-
-    # Disable the blank line at the start of the prompt
-    # add_newline = false
-
-    # You can also replace your username with a neat symbol like   or disable this
-    # and use the os module below
-    username = {
-      show_always = false;
-      style_user = "bg:#9A348E";
-      style_root = "bg:#9A348E";
-      format = "[$user ]($style)";
-      disabled = false;
-    };
-
-    # An alternative to the username module which displays a symbol that
-    # represents the current operating system
-    os = {
-      style = "bg:#9A348E";
-      disabled = false; # Disabled by default
-    };
-
-    directory = {
-      style = "bg:#DA627D";
-      format = "[ $path ]($style)";
-      truncation_length = 3;
-      truncation_symbol = "…/";
-    };
-
-    # Here is how you can shorten some long paths by text replacement
-    # similar to mapped_locations in Oh My Posh:
-    directory.substitutions = {
-      "Documents" = "󰈙 ";
-      "Downloads" = " ";
-      "Music" = " ";
-      "Pictures" = " ";
-    };
-    # Keep in mind that the order matters. For example:
-    # "Important Documents" = " 󰈙 "
-    # will not be replaced, because "Documents" was already substituted before.
-    # So either put "Important Documents" before "Documents" or use the substituted version:
-    # "Important 󰈙 " = " 󰈙 "
-
-    c = {
-      symbol = " ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    cpp = {
-      symbol = " ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-
-    docker_context = {
-      symbol = " ";
-      style = "bg:#06969A";
-      format = "[ $symbol $context ]($style)";
-    };
-
-    elixir = {
-      symbol = " ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    elm = {
-      symbol = " ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    git_branch = {
-      symbol = "";
-      style = "bg:#FCA17D";
-      format = "[ $symbol $branch ]($style)";
-    };
-    git_status = {
-      style = "bg:#FCA17D";
-      format = "[$all_status$ahead_behind ]($style)";
-    };
-    golang = {
-      symbol = " ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    gradle = {
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    haskell = {
-      symbol = " ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    java = {
-      symbol = " ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    julia = {
-      symbol = " ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    nodejs = {
-      symbol = "";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    nim = {
-      symbol = "󰆥 ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    rust = {
-      symbol = "";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    scala = {
-      symbol = " ";
-      style = "bg:#86BBD8";
-      format = "[ $symbol ($version) ]($style)";
-    };
-    /*
-      time = {
-         disabled = false;
-         time_format = "%R"; # Hour:Minute Format
-         style = "bg:#33658A";
-         format = "[ ♥ $time ]($style)";
-       };
-    */
+    #version = 4;
   };
 }

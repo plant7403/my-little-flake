@@ -8,14 +8,14 @@
   imports = [ ./dconf.nix ];
 
   home.packages = with pkgs; [
-    gnomeExtensions.user-themes
-    gnomeExtensions.tray-icons-reloaded
+    #gnomeExtensions.user-themes
+    #gnomeExtensions.tray-icons-reloaded
     gnomeExtensions.vitals
-    gnomeExtensions.grand-theft-focus
+    #gnomeExtensions.grand-theft-focus
 
-    gnomeExtensions.blur-my-shell
+    #gnomeExtensions.blur-my-shell
 
-    gnomeExtensions.appindicator
+    #gnomeExtensions.appindicator
     gnomeExtensions.caffeine
     #gnomeExtensions.tailscale-qs
     #gnomeExtensions.tailscale-status
@@ -28,35 +28,28 @@
     #gnomeExtensions.clipqr
     gnomeExtensions.ddterm
 
-    gnomeExtensions.duckduckbang
-    gnomeExtensions.folder-search-provider
-    gnomeExtensions.todo-list
-
     gnomeExtensions.paperwm
-    gnomeExtensions.dash-to-dock
-    gnomeExtensions.focus-follows-workspace
-    gnomeExtensions.switcher
-    #trayscale
+
     light
     emote
     gnome-tweaks
-    gnomeExtensions.quick-settings-tweaker
-    # gnomeExtensions.translate-indicator
-    gnomeExtensions.clipboard-indicator
-    gnomeExtensions.firefox-profiles
-    #gnomeExtensions.gestureImprovements
-    gnomeExtensions.just-perfection
-    gnomeExtensions.save-my-windows
-    gnomeExtensions.window-commander
-    ulauncher
-    gnomeExtensions.tweaks-in-system-menu
-    gnomeExtensions.systemd-manager
 
-    gnomeExtensions.text-grabber
+    #gnomeExtensions.gestureImprovements
+
+    ulauncher
+
     gnomeExtensions.ping-bot
     gnomeExtensions.copyous
+    gnomeExtensions.lilypad
+    gnomeExtensions.all-in-one-clipboard
+
+    gpaste
     libgda6
+    #libgda5
+    libgdata
+    #libgdamm
     gsound
+    gensio
     highlight
 
     dconf2nix
@@ -127,4 +120,14 @@
       };
   };
   xdg.configFile."mimeapps.list".force = true;
+
+  home.persistence."/persist" = {
+    # blocksort
+    directories = [
+    ];
+    files = [
+      "config/gsconnect/certificate.pem"
+      "config/gsconnect/private.pem"
+    ];
+  };
 }

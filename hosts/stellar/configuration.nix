@@ -42,6 +42,8 @@
     persist = true;
   };
 
+  modules.stylix.enable = true;
+
   modules.impermanence = {
     enable = true;
     disk = "nvme";
@@ -131,22 +133,8 @@
       })
     ])
     #easyeffects
-    /*
-      fprintd-tod
-       fprintd
-       open-fprintd
-       libfprint-tod
-       libfprint
-       libfprint-2-tod1-goodix-550a
-       libfprint-2-tod1-goodix
-    */
 
   ];
-  /*
-    services.udev.packages = [
-      pkgs.android-udev-rules
-    ];
-  */
 
   users.users.egor.extraGroups = [
     "podman"
@@ -154,57 +142,6 @@
   users.users.inti.extraGroups = [
     "podman"
   ];
-
-  #systemd.services.nix-daemon.serviceConfig.EnvironmentFile = "/etc/nixos/nix-daemon-environment";
-
-  /*
-    # Start the driver at boot
-    systemd.services.fprintd = {
-      wantedBy = [ "multi-user.target" ];
-      serviceConfig.Type = "simple";
-    };
-  */
-
-  /*
-    # Install the driver
-    services.fprintd.enable = true;
-    # If simply enabling fprintd is not enough, try enabling fprintd.tod...
-    services.fprintd.tod.enable = true;
-    # ...and use one of the next four drivers
-    services.fprintd.tod.driver = pkgs.libfprint-2-tod1-goodix; # Goodix driver module
-    #services.fprintd.tod.driver = pkgs.libfprint-2-tod1-elan; # Elan(04f3:0c4b) driver
-    #services.fprintd.tod.driver = pkgs.libfprint-2-tod1-vfs0090; # driver for 2016 ThinkPads
-    #services.fprintd.tod.driver = pkgs.libfprint-2-tod1-goodix-550a; # Goodix 550a driver (from Lenovo)
-    security.pam.services.login.fprintAuth = false;
-    security.pam.services.gdm-fingerprint = lib.mkIf (config.services.fprintd.enable) {
-      text = ''
-        auth       required                    pam_shells.so
-        auth       requisite                   pam_nologin.so
-        auth       requisite                   pam_faillock.so      preauth
-        auth       required                    ${pkgs.fprintd}/lib/security/pam_fprintd.so
-        auth       optional                    pam_permit.so
-        auth       required                    pam_env.so
-        auth       [success=ok default=1]      ${pkgs.gdm}/lib/security/pam_gdm.so
-        auth       optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so
-
-        account    include                     login
-
-        password   required                    pam_deny.so
-
-        session    include                     login
-        session    optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so auto_start
-      '';
-    };
-
-    nixpkgs.config.allowUnfreePredicate =
-      pkg:
-      builtins.elem (lib.getName pkg) [
-        "libfprint-2-tod1-goodix"
-        "libfprint-2-tod1-elan"
-        "libfprint-2-tod1-vfs0090"
-        "libfprint-2-tod1-goodix-550a"
-      ];
-  */
 
   # Enable common container config files in /etc/containers
   virtualisation.containers.enable = true;
@@ -346,7 +283,7 @@
   programs.nm-applet.indicator = true;
 
   services.xserver = {
-    #enable = true;
+    enable = true;
     xkb = {
       layout = "us";
       variant = "";
@@ -358,19 +295,53 @@
   services.udev.enable = true;
   #services.envfs.enable = true;
   services.dbus.enable = true;
-  services.blueman.enable = true;
+  #services.blueman.enable = true;
   services.gnome.localsearch.enable = true;
   programs.bash.interactiveShellInit = ''
     eval "$(starship init bash)"
   '';
   services.lorri.enable = true;
   programs.mosh.enable = true;
-  security.auditd.enable = true;
+  #services.journald.audit = "keep";
+  /*
+    services.logrotate = {
+      enable = true;
+      checkConfig = false; # auth.log is root owned
+      settings = {
+        header = {
+          dateext = true;
+        };
+        "/var/log/audit/audit.log" = {
+          frequency = "daily";
+          rotate = 4;
+          compress = true;
+          missingok = true;
+          notifempty = true;
+          create = "0600 root root";
+          postrotate = "systemctl reload auditd";
+        };
+      };
+    };
+  */
+  security.auditd = {
+    enable = true;
+    settings = {
+      local_events = "yes";
+      write_logs = "yes";
+      log_file = /var/log/audit/audit.log;
+      log_group = "root";
+      log_format = "RAW";
+      flush = "INCREMENTAL_ASYNC";
+      freq = 5; # after how many messages to explicitly flush
+      max_log_file = 8; # size in MB per one log file
+      num_logs = 5; # keep n amount of rotated logs
+    };
+  };
   security.audit = {
     enable = true;
     failureMode = "printk";
     backlogLimit = 65536;
-    rateLimit = 0;
+    rateLimit = 5;
     rules = [
       "-a exit,always -F arch=b64 -S execve"
       "-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change"
@@ -457,16 +428,6 @@
     CLUTTER_PAINT = "disable-dynamic-max-render-time";
 
   };
-  #programs.regreet = {
-  #enable = true;
-  # For this example you'd need to have a version of Adwaita and the font Cantarell installed
-  #theme.name = "Adwaita";
-  #font = {
-  #  name = "Cantarell";
-  #  size = 16;
-  #};
-  #cursorTheme.name = "Adwaita";
-  #};
   boot = {
     # Workaround: Out of the box, resuming from hibernation will break sounds.
     #             See https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/issues/766
@@ -513,27 +474,28 @@
     #             Note: to avoid unnecessary resets, we firstly check if integrated camera is presented
     #                   (Should always be there as it was built into machine!).
     #                   If not, just do the reset.
-    services.workaround-reset-xhci-driver-after-resume-if-needed = {
-      script = ''
-        result=$(${pkgs.usbutils}/bin/lsusb | ${pkgs.gnugrep}/bin/grep Chicony)
-        if [[ -z $result ]]; then
-          ${pkgs.kmod}/bin/rmmod xhci_pci xhci_hcd
-          ${pkgs.kmod}/bin/modprobe xhci_pci xhci_hcd
-        fi
-      '';
-      after = [
-        "suspend.target"
-        "hibernate.target"
-        "hybrid-sleep.target"
-      ];
-      wantedBy = [
-        "suspend.target"
-        "hibernate.target"
-        "hybrid-sleep.target"
-        "multi-user.target"
-      ];
-    };
-
+    /*
+      services.workaround-reset-xhci-driver-after-resume-if-needed = {
+        script = ''
+          result=$(${pkgs.usbutils}/bin/lsusb | ${pkgs.gnugrep}/bin/grep Chicony)
+          if [[ -z $result ]]; then
+            ${pkgs.kmod}/bin/rmmod xhci_pci xhci_hcd
+            ${pkgs.kmod}/bin/modprobe xhci_pci xhci_hcd
+          fi
+        '';
+        after = [
+          "suspend.target"
+          "hibernate.target"
+          "hybrid-sleep.target"
+        ];
+        wantedBy = [
+          "suspend.target"
+          "hibernate.target"
+          "hybrid-sleep.target"
+          "multi-user.target"
+        ];
+      };
+    */
     # Workaround: Lenovo seems write bad acpi power management firmware. Without this config,
     #             suspend (to ram / disk) will simply reboot instead of power off. :(
     /*
@@ -582,26 +544,87 @@
     #             TODO: This laptop actually support VRR (Variable refresh rate).
     #                   But I do not have any interests in supporting this.
     #                   PR is welecomed :)
-    /*
-      display = {
-         edid.packages = [
-           (pkgs.runCommand "edid-14imh9" { } ''
-             mkdir -p "$out/lib/firmware/edid"
-             base64 -d > "$out/lib/firmware/edid/14imh9.bin" <<'EOF'
-             AP///////wAObxYUAAAAAAAgAQS1HhN4AyEVqFNJnCUPUFQAAAABAQEBAQEBAQEBAQEBAQEBzodAoLAIanAwIDYALbwQAAAYAAAA/QAoeOXlRgEKICAgICAgAAAA/gBDU09UIFQzCiAgICAgAAAA/gBNTkUwMDdaQTEtNQogAa9wE3kAAAMBFJoPAQU/C58ALwAfAAcHaQACAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4kA==
-             EOF
-           '')
-         ];
-
-         outputs = {
-           "eDP-1".edid = "14imh9.bin";
-         };
-       };
-    */
     i2c.enable = lib.mkDefault true; # Touchpad
   };
   services = {
     fwupd.enable = lib.mkDefault true; # Firmware Upgrades. Partially supported.
     hardware.bolt.enable = lib.mkDefault true; # Thunderbolt
   };
+  #services.victoriametrics.stateDir
+  #services.victoriametrics.retentionPeriod
+  #services.victoriametrics.prometheusConfig
+  #services.victoriametrics.package
+  #services.victoriametrics.listenAddress
+  #services.victoriametrics.extraOptions = [];
+  services.victoriametrics.enable = true;
+  services.victoriametrics.checkConfig = true;
+  #services.victoriametrics.basicAuthUsername
+  #services.victoriametrics.basicAuthPasswordFile
+
+  /*
+    specialisation.NO-DCONF.configuration = {
+      home-manager.home.egor.dconf.settings = lib.mkForce { };
+    };
+  */
+  /*
+    specialisation.NO-EXTENSIONS.configuration = {
+      home-manager.home.egor.dconf.settings = lib.mkForce { };
+      home-manager.home.egor.dconf.settings = lib.mkForce { };
+    };
+  */
+  specialisation.NO-GUI.configuration = {
+    #home-manager.home.egor.dconf.settings = lib.mkForce { };
+    modules.gnome.enable = lib.mkForce false;
+    services.displayManager.enable = lib.mkForce false;
+    services.xserver.enable = lib.mkForce false;
+    programs.xwayland.enable = lib.mkForce false;
+    # Enable serial console on ttyS0
+    boot.kernelParams = [
+      "console=ttyS0,115200"
+    ];
+
+    # Disable the upstream getty module's automatic configuration for serial-getty@
+    # This prevents conflicts with our custom configuration
+    systemd.services."serial-getty@" = {
+      enable = false;
+    };
+
+    # Configure our own serial-getty@ttyS0 service
+    systemd.services."serial-getty@ttyS0" = {
+      enable = true;
+      wantedBy = [ "getty.target" ];
+      after = [ "systemd-user-sessions.service" ];
+      wants = [ "systemd-user-sessions.service" ];
+      serviceConfig = {
+        Type = "idle";
+        Restart = "always";
+        Environment = "TERM=vt220";
+        ExecStart = "${pkgs.util-linux}/bin/agetty --login-program ${pkgs.shadow}/bin/login --noclear --keep-baud ttyS0 115200,57600,38400,9600 vt220";
+        UtmpIdentifier = "ttyS0";
+        StandardInput = "tty";
+        StandardOutput = "tty";
+        TTYPath = "/dev/ttyS0";
+        TTYReset = "yes";
+        TTYVHangup = "yes";
+        IgnoreSIGPIPE = "no";
+        SendSIGHUP = "yes";
+      };
+    };
+
+    # Enable early console output during boot
+    #boot.consoleLogLevel = 7;  # Show all kernel messages
+    boot.initrd.verbose = true; # Show initrd messages
+  };
+  services.flatpak.enable = true;
+  systemd.services.flatpak-repo = {
+    wantedBy = [ "multi-user.target" ];
+    path = [ pkgs.flatpak ];
+    script = ''
+      flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    '';
+  };
+  nixpkgs.config.permittedInsecurePackages = [
+    "libsoup-2.74.3"
+  ];
+  xdg.portal.enable = true;
 }

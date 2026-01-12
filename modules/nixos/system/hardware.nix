@@ -45,10 +45,10 @@ in
       services.earlyoom.enable = true;
       services.earlyoom.enableDebugInfo = false;
       services.earlyoom.enableNotifications = true;
-      services.earlyoom.freeMemThreshold = 4;
-      services.earlyoom.freeSwapThreshold = 2;
-      services.earlyoom.freeMemKillThreshold = 1;
-      services.earlyoom.freeSwapKillThreshold = 1;
+      services.earlyoom.freeMemThreshold = 8;
+      services.earlyoom.freeSwapThreshold = 4;
+      services.earlyoom.freeMemKillThreshold = 2;
+      services.earlyoom.freeSwapKillThreshold = 2;
       services.earlyoom.reportInterval = 0;
 
       services.earlyoom.extraArgs =
@@ -71,6 +71,11 @@ in
             ".*.exe"
             "java"
             "pipewire(.*)"
+            ".librewolf-wrapped"
+            "WebExtensions"
+            "bees"
+            "beesd"
+            "beesd@root"
           ];
         in
         [
@@ -156,11 +161,11 @@ in
       services.btrfs.autoScrub.fileSystems = [ "/" ];
 
       services.beesd.filesystems.root.spec = "/";
-      services.beesd.filesystems.root.hashTableSizeMB = 4096; # 2048;
+      services.beesd.filesystems.root.hashTableSizeMB = 128; # 2048;
       services.beesd.filesystems.root.verbosity = "crit"; # crit
       services.beesd.filesystems.root.extraOptions = [
         "--loadavg-target"
-        "2.0"
+        "4.0"
       ];
       services.btrbk.instances."home" = {
         onCalendar = "hourly";
