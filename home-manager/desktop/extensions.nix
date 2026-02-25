@@ -13,12 +13,12 @@
     gnomeExtensions.vitals
     #gnomeExtensions.grand-theft-focus
 
-    #gnomeExtensions.blur-my-shell
+    gnomeExtensions.blur-my-shell
 
-    #gnomeExtensions.appindicator
+    gnomeExtensions.appindicator
     gnomeExtensions.caffeine
-    #gnomeExtensions.tailscale-qs
-    #gnomeExtensions.tailscale-status
+    gnomeExtensions.tailscale-qs
+    gnomeExtensions.tailscale-status
     gnomeExtensions.gsconnect
     #gnomeExtensions.syncthing-indicator
     #gnomeExtensions.syncthing-toggle
@@ -124,10 +124,11 @@
   home.persistence."/persist" = {
     # blocksort
     directories = [
+      ".config/gsconnect/"
     ];
     files = [
-      "config/gsconnect/certificate.pem"
-      "config/gsconnect/private.pem"
+      #".config/gsconnect/certificate.pem"
+      #".config/gsconnect/private.pem"
     ];
   };
 }

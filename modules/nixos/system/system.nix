@@ -78,6 +78,7 @@ in
         pkgs.git
         pkgs.nano
         pkgs.openssl
+        pkgs.git-crypt
       ];
 
       environment.pathsToLink = [
@@ -340,7 +341,7 @@ in
         gc.automatic = true;
         gc.dates = "Monday 01:00 UTC";
         gc.options = "--delete-older-than 2d";
-        extraOptions = ''min-free = ${toString (5000 * 1024 * 1024)}'';
+        extraOptions = "min-free = ${toString (5000 * 1024 * 1024)}";
       };
       systemd.services.clear-log = {
         description = "Clear >1 month-old logs every week";

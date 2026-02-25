@@ -298,18 +298,6 @@
             template = "{{ if .PackageManagerIcon }}{{ .PackageManagerIcon }} {{ end }} {{ .Full }}";
           }
           {
-            type = "nixos";
-            style = "plain";
-            foreground = "#70cbecff";
-            options = {
-              display_mode = "files";
-              fetch_package_manager = true;
-              fetch_version = true;
-              nixos_icon = "<#e5272d> nixos</> ";
-            };
-            template = "{{ if .PackageManagerIcon }}{{ .PackageManagerIcon }} {{ end }} {{ .Full }}";
-          }
-          {
             foreground = "#4063D8";
             options = {
               display_mode = "files";
@@ -356,6 +344,6 @@
         type = "prompt";
       }
     ];
-    #version = 4;
+    version = 4;
   };
 }

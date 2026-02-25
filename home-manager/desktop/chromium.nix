@@ -15,4 +15,16 @@
   #programs.chromium.finalPackage = pkgs.ungoogled-chromium;
   #programs.chromium.nativeMessagingHosts
   programs.chromium.package = pkgs.ungoogled-chromium;
+  /*
+    home.packages = with pkgs; [
+      ungoogled-chromium
+    ];
+  */
+
+  home.persistence."/persist" = {
+    # blocksort
+    directories = [
+      ".config/chromium"
+    ];
+  };
 }

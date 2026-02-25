@@ -1180,6 +1180,10 @@
                 name = "expat food";
                 url = "https://expat.food/";
               }
+              {
+                name = "dev expat food";
+                url = "https://dev.expat.food/";
+              }
             ];
           }
         ];

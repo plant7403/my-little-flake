@@ -190,16 +190,16 @@
     lfs = {
       enable = true;
     };
-    iniContent.gpg.format = lib.mkForce "ssh";
+    #iniContent.gpg.format = lib.mkForce "gpg";
     settings = {
       checkout.defaultRemote = "origin";
       core.eol = "lf";
-      gpg.format = lib.mkForce "ssh";
-      commit.gpgsign = true;
+      #gpg.format = lib.mkForce "gpg";
+      #commit.gpgsign = true;
       user = {
         email = "me@o.o";
         name = "me";
-        signingkey = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC4OqADgjR4tD/2BFBTfhoi8AchffLyayrr0X5FSKC00ONzNpYeynuw9+bVbZ5a+O1EI3PPyCXKlmC4U3ZGl/jJWauhyXvT0068LC+hVwJfBwrHNbaq9b1Urgz2Mcv2tX9jbpi0hnxHwCQDTNtXptgxDvSLdz86gc6cBg48Y0cntSeNbHbvWFrcZ0iXUJYMpSVHNKPyR25r7SeNtXFvXzPTjPq/+wGsfnhXqbNDwec41zMsc4TBxHVKELFa1AaQF4QQ2SPQsWLSJ151EkybM4OfBxLulgqCzBYkHfjlqWuQqCwN9DOgFimoFLWJT9f8PUOHsu8q0ryTx7viyiFXK51enMGvthP4uRLWn6WdDb7zhe48HGbkWkVXETx78u5bL7hyIlMu9L3AB8gWKI7BYD+FrUyZkasK/e+JO0ECoil4c6jasqInvLVcyQY0loVyppL89CGTZZfTreZLv4Tt6rFuF9sBQ/FqDuA2L2wRgPZKRj1HiO3pppiAKuu5EG2Faotoi49WqM+RJD6O1RG7jWjCYKHB8TfiqrObJt9YRjYBctbWlNzZQs6oC1hKsLkfx1fjSA8PLDevPvK5jPgU6cUEFK22GouVxbdp8ZicTsi7AK6xGxJ2uENPAMFIuh6tqU6u9nI7mceK0vv343Y3pvvc0MawH/nS4+kIG57lL8hnNQ== cardno:19_271_673";
+        #signingkey = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC4OqADgjR4tD/2BFBTfhoi8AchffLyayrr0X5FSKC00ONzNpYeynuw9+bVbZ5a+O1EI3PPyCXKlmC4U3ZGl/jJWauhyXvT0068LC+hVwJfBwrHNbaq9b1Urgz2Mcv2tX9jbpi0hnxHwCQDTNtXptgxDvSLdz86gc6cBg48Y0cntSeNbHbvWFrcZ0iXUJYMpSVHNKPyR25r7SeNtXFvXzPTjPq/+wGsfnhXqbNDwec41zMsc4TBxHVKELFa1AaQF4QQ2SPQsWLSJ151EkybM4OfBxLulgqCzBYkHfjlqWuQqCwN9DOgFimoFLWJT9f8PUOHsu8q0ryTx7viyiFXK51enMGvthP4uRLWn6WdDb7zhe48HGbkWkVXETx78u5bL7hyIlMu9L3AB8gWKI7BYD+FrUyZkasK/e+JO0ECoil4c6jasqInvLVcyQY0loVyppL89CGTZZfTreZLv4Tt6rFuF9sBQ/FqDuA2L2wRgPZKRj1HiO3pppiAKuu5EG2Faotoi49WqM+RJD6O1RG7jWjCYKHB8TfiqrObJt9YRjYBctbWlNzZQs6oC1hKsLkfx1fjSA8PLDevPvK5jPgU6cUEFK22GouVxbdp8ZicTsi7AK6xGxJ2uENPAMFIuh6tqU6u9nI7mceK0vv343Y3pvvc0MawH/nS4+kIG57lL8hnNQ== cardno:19_271_673";
       };
       diff.colorMoved = "zebra";
       fetch.prune = true;
@@ -229,12 +229,13 @@
       user.email = config.programs.git.settings.user.email;
       git.colocate = true;
 
-      signing = {
-        behavior = "own";
-        backend = "ssh";
-        key = config.programs.git.settings.user.signingkey;
-      };
-
+      /*
+        signing = {
+             behavior = "own";
+             backend = "ssh";
+             key = config.programs.git.settings.user.signingkey;
+           };
+      */
       colors = {
         commit_id = "magenta";
         change_id = "cyan";
@@ -370,7 +371,6 @@
       Browser = {
         Enabled = true;
         CustomProxyLocation = null;
-
         ShowNotification = true;
         UnlockDatabase = true;
         #UpdateBinaryPath = false;
@@ -378,11 +378,9 @@
         CustomBrowserType = "firefox";
         CustomBrowserLocation = "librewolf";
         AllowLocalhostWithPasskeys = true;
-
         #CustomExtensionId = "Ds+Kxi99E8PV7sjkisTgnfTkxy8wxQrI3mGLKazeqms=";
       };
       General.ConfigVersion = 2;
-
       GUI = {
         AdvancedSettings = true;
         ApplicationTheme = "classic";
@@ -394,12 +392,10 @@
         MinimizeOnStartup = true;
         MinimizeOnClose = true;
       };
-
       KeeShare = {
 
       };
       Security.QuickUnlock = true;
-
       SSHAgent.Enabled = true;
     };
   };
@@ -565,6 +561,8 @@
       "Pak-Unity"
       "Pictures"
 
+      "Bitwig Studio"
+      ".BitwigStudio"
       "Projects"
       "Sync"
       "VirtualBox VMs"
@@ -572,6 +570,8 @@
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
       ".local/share/Steam"
 
+      ".config/Bitwarden"
+      ".config/easyeffects"
       #{
       #  directory = ".local/share/Steam/userdata";
 
@@ -588,12 +588,11 @@
     # blocksort
     files = [
       ".cache/keepassxc/keepassxc.ini"
-      ".config/easyeffects/db/easyeffectsrc"
-      #".config/gsconnect/certificate.pem"
-      #".config/gsconnect/private.pem"
+
       ".config/sops/age/keys.txt"
       ".config/syncthingtray.ini"
       ".screenrc"
+
       ".z"
       /*
         ".config/distrobox/containers.ini"

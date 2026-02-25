@@ -442,7 +442,7 @@ with lib.hm.gvariant;
       minimap-scale = 0.15;
       minimap-shade-opacity = 100;
       overview-ensure-viewport-animation = 2;
-      overview-max-window-scale = 0.15;
+      overview-max-window-scale = 0.30;
       overview-min-windows-per-row = 15;
       restore-attach-modal-dialogs = "true";
       restore-edge-tiling = "true";

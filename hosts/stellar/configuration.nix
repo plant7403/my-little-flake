@@ -133,7 +133,9 @@
       })
     ])
     #easyeffects
-
+    pkgs.wifite2
+    pkgs.aircrack-ng
+    pkgs.wireshark
   ];
 
   users.users.egor.extraGroups = [
@@ -550,16 +552,58 @@
     fwupd.enable = lib.mkDefault true; # Firmware Upgrades. Partially supported.
     hardware.bolt.enable = lib.mkDefault true; # Thunderbolt
   };
+  programs.wireshark.dumpcap.enable = true;
+  programs.wireshark.enable = true;
+  programs.wireshark.usbmon.enable = true;
   #services.victoriametrics.stateDir
   #services.victoriametrics.retentionPeriod
-  #services.victoriametrics.prometheusConfig
+  ##services.victoriametrics.prometheusConfig
   #services.victoriametrics.package
   #services.victoriametrics.listenAddress
   #services.victoriametrics.extraOptions = [];
   services.victoriametrics.enable = true;
   services.victoriametrics.checkConfig = true;
-  #services.victoriametrics.basicAuthUsername
-  #services.victoriametrics.basicAuthPasswordFile
+  services.victoriametrics.basicAuthUsername = "Victoria";
+  services.victoriametrics.basicAuthPasswordFile = config.sops.secrets."metrics/victoria".path;
+  services.victoriametrics.prometheusConfig = {
+    global = {
+      #     scrape_intervals = "10s";
+    };
+    scrape_configs = [
+      {
+        job_name = "node-exporter";
+        # stream_parse = true;
+        scrape_interval = "60s";
+        static_configs = [
+          {
+            targets = [ "127.0.0.1:9100" ];
+            labels.type = "node";
+          }
+        ];
+      }
+      {
+        job_name = "victoriametrics";
+        # stream_parse = true;
+        scrape_interval = "60s";
+        static_configs = [ { targets = [ "http://127.0.0.1:8428/metrics" ]; } ];
+      }
+    ];
+  };
+
+  services.prometheus.exporters.node.enable = true;
+
+  # Default port: 9428
+  services.victorialogs = {
+    enable = true;
+    extraOptions = [
+      "-retentionPeriod=14d"
+    ];
+  };
+
+  services.journald.upload = {
+    enable = true;
+    settings.Upload.URL = "http://localhost:9428/insert/journald";
+  };
 
   /*
     specialisation.NO-DCONF.configuration = {
@@ -627,4 +671,5 @@
     "libsoup-2.74.3"
   ];
   xdg.portal.enable = true;
+  sops.secrets."metrics/victoria".neededForUsers = true;
 }
