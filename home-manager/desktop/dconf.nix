@@ -280,6 +280,7 @@ with lib.hm.gvariant;
         "pingbot@gudlenieks.lv"
         "lilypad@shendrew.github.io"
         "copyous@boerdereinar.dev"
+        "appindicatorsupport@rgcjonas.gmail.com"
       ];
       favorite-apps = [
         "com.mitchellh.ghostty.desktop"
