@@ -413,7 +413,7 @@ with lib.hm.gvariant;
       lilypad-order = [
         "sni"
         "appindicator_org_freedesktop_StatusNotifierItem"
-        "todoit"
+        #"todoit"
         #"keyboard"
         #"StatusNotifierItem"
         "copyous"
