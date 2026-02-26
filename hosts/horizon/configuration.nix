@@ -276,6 +276,9 @@
     #"/home/egor/.local/share/Steam"
     "/home/egor/.steam"
   ];
+  nixpkgs.config.permittedInsecurePackages = [
+    "libsoup-2.74.3"
+  ];
   #fileSystems."/home/egor/.local/share/Steam".neededForBoot = true;
   #fileSystems."/home/egor/.steam".neededForBoot = true;
 }
