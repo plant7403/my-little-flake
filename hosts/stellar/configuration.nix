@@ -124,14 +124,16 @@
     pkgs.wl-clipboard
     pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
-    (pkgs.anki.withAddons [
-      (pkgs.ankiAddons.passfail2.withConfig {
-        config = {
-          again_button_name = "Incorrect";
-          good_button_name = "Correct";
-        };
-      })
-    ])
+    /*
+      (pkgs.anki.withAddons [
+        (pkgs.ankiAddons.passfail2.withConfig {
+          config = {
+            again_button_name = "Incorrect";
+            good_button_name = "Correct";
+          };
+        })
+      ])
+    */
     #easyeffects
     pkgs.wifite2
     pkgs.aircrack-ng
