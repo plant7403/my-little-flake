@@ -422,6 +422,7 @@ with lib.hm.gvariant;
       rightbox-order = [
         "lilypad"
         "pingbot"
+        "keyboard"
       ];
       show-icons = false;
     };
