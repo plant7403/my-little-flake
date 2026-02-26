@@ -144,10 +144,6 @@
           file = "./share/zsh-autosuggestions/zsh-autosuggestions.zsh";
           src = pkgs.zsh-autosuggestions;
         }
-        {
-          name = pkgs.fzf-zsh.pname;
-          inherit (pkgs.fzf-zsh) src;
-        }
 
         {
           name = pkgs.zsh-syntax-highlighting.pname;
