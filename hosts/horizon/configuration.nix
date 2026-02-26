@@ -101,7 +101,7 @@
   };
 
   modules.yubikey.enable = true;
-
+  modules.stylix.enable = true;
   networking.firewall = {
     allowedTCPPorts = [
       #11434
