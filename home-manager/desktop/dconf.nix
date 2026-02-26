@@ -414,14 +414,14 @@ with lib.hm.gvariant;
         "sni"
         "appindicator_org_freedesktop_StatusNotifierItem"
         "todoit"
-        "keyboard"
-        "StatusNotifierItem"
+        #"keyboard"
+        #"StatusNotifierItem"
         "copyous"
       ];
       reorder = false;
       rightbox-order = [
-        "pingbot"
         "lilypad"
+        "pingbot"
       ];
       show-icons = false;
     };
