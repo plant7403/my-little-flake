@@ -44,7 +44,7 @@
     blender
 
     inkscape
-    krita
+    #krita
     libreoffice
     rnote
 
