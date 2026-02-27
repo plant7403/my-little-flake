@@ -24,7 +24,6 @@
   home.persistence."/persist" = {
     # blocksort
     directories = [
-      ".config/chromium"
       ".config/BraveSoftware"
     ];
   };
