@@ -129,7 +129,7 @@
         { name = "path"; }
         { name = "buffer"; }
       ];
-    };};
+
     plugins.web-devicons.enable = true;
     plugins.fzf-lua.enable = true;
     plugins.direnv.enable = true;
