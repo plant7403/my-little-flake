@@ -129,12 +129,12 @@
         { name = "path"; }
         { name = "buffer"; }
       ];
-    };
+    };};
     plugins.web-devicons.enable = true;
     plugins.fzf-lua.enable = true;
     plugins.direnv.enable = true;
     plugins.dap.enable = true;
-          plugins.dap-ui.enable = true
+    plugins.dap-ui.enable = true;
     #plugins.dap-view.enable = true;
     #plugins.dap-virtual-text.enable = true;
     #plugins.dap-rr.enable = true;
