@@ -25,7 +25,7 @@
     # blocksort
     directories = [
       ".config/chromium"
-      ".config/chromium"
+      ".config/BraveSoftware"
     ];
   };
 }
