@@ -6,7 +6,6 @@
   ];
   programs.chromium.dictionaries = [ pkgs.hunspellDictsChromium.en_US ];
   programs.chromium.enable = true;
-  programs.chromium.enable = true;
   /*
     programs.chromium.extensions.*.crxPath
     programs.chromium.extensions.*.id
@@ -21,6 +20,7 @@
       ungoogled-chromium
     ];
   */
+  programs.brave.enable = true;
 
   home.persistence."/persist" = {
     # blocksort
