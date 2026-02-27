@@ -6,6 +6,7 @@
   ];
   programs.chromium.dictionaries = [ pkgs.hunspellDictsChromium.en_US ];
   programs.chromium.enable = true;
+  programs.chromium.enable = true;
   /*
     programs.chromium.extensions.*.crxPath
     programs.chromium.extensions.*.id
