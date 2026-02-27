@@ -25,6 +25,7 @@
     # blocksort
     directories = [
       ".config/chromium"
+      ".config/chromium"
     ];
   };
 }
