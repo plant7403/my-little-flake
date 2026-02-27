@@ -14,13 +14,12 @@
   */
   #programs.chromium.finalPackage = pkgs.ungoogled-chromium;
   #programs.chromium.nativeMessagingHosts
-  programs.chromium.package = pkgs.ungoogled-chromium;
+  programs.chromium.package = pkgs.brave;
   /*
     home.packages = with pkgs; [
       ungoogled-chromium
     ];
   */
-  programs.brave.enable = true;
 
   home.persistence."/persist" = {
     # blocksort
