@@ -39,7 +39,7 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "bitwig-studio-unwrapped";
   version = "5.3.13";
 
-  src = /home/egor/Downloads;
+  src = "/home/egor/Downloads/Bitwig Studio v5.3.13 [WiN-MacOSX-LiNUX]/Bitwig Studio v5.3.13 LiNUX";
 
   nativeBuildInputs = [
     dpkg
