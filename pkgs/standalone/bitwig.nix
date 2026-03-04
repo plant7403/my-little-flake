@@ -124,7 +124,7 @@ stdenv.mkDerivation rec {
 
   postInstall = ''
     pwd
-    ls $out/bin/
+    ls $out/bin/BitwigStudio
     echo \n
     ls $out/bin
     echo \n
