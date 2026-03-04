@@ -126,6 +126,7 @@ stdenv.mkDerivation rec {
     pwd
     ls opt/bitwig-studio
     ls $out/bin
+    echo $crack
     cp $crack opt/bitwig-studio/bin/
   '';
 
