@@ -86,14 +86,13 @@ stdenv.mkDerivation rec {
     runHook preInstall
 
     mkdir -p $out/bin
+    ls opt
     cp -r opt/bitwig-studio $out/libexec
     ln -s $out/libexec/bitwig-studio $out/bin/bitwig-studio
     cp -r usr/share $out/share
     substitute usr/share/applications/com.bitwig.BitwigStudio.desktop \
       $out/share/applications/com.bitwig.BitwigStudio.desktop \
       --replace /usr/bin/bitwig-studio $out/bin/bitwig-studio
-    pwd
-    ls -la $out/bin/bitwig-studio
       runHook postInstall
   '';
 
