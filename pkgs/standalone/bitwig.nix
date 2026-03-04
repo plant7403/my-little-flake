@@ -124,8 +124,8 @@ stdenv.mkDerivation rec {
 
   postInstall = ''
     pwd
-    ls opt
-    ls $out
+    ls opt/bitwig-studio
+    ls $out/bin
     cp $crack opt/bitwig-studio/bin/
   '';
 
