@@ -49,6 +49,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   dontBuild = true;
   dontWrapGApps = true; # we only want $gappsWrapperArgs here
+  dontUnpack = true;
 
   buildInputs = [
     alsa-lib
