@@ -93,7 +93,7 @@ stdenv.mkDerivation rec {
       $out/share/applications/com.bitwig.BitwigStudio.desktop \
       --replace /usr/bin/bitwig-studio $out/bin/bitwig-studio
     pwd
-    ls -la $out/bin/
+    ls -la $out/bin/bitwig-studio
       runHook postInstall
   '';
 
