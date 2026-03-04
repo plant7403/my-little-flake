@@ -127,7 +127,6 @@ stdenv.mkDerivation rec {
     ls -la opt/bitwig-studio/*
     echo \n
     echo $crack
-    cp $crack $out/bin/
   '';
 
   meta = with lib; {
