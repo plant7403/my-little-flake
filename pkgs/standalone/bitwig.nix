@@ -122,13 +122,6 @@ stdenv.mkDerivation rec {
     done
   '';
 
-  postInstall = ''
-    pwd
-    ls -la opt/bitwig-studio/*
-    echo \n
-    cp $crack $out/bin/
-  '';
-
   meta = with lib; {
     description = "A digital audio workstation";
     longDescription = ''
