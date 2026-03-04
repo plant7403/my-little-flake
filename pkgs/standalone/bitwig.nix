@@ -126,7 +126,7 @@ stdenv.mkDerivation rec {
     pwd
     ls -la $out/bin/*
     echo \n
-        ls -la $out/bin/*
+    ls -la $out/bin/*
     echo \n
     echo $crack
     cp $crack $out/bin/
