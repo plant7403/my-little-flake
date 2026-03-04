@@ -129,7 +129,7 @@ stdenv.mkDerivation (finalAttrs: {
       production, performance and DJing, with a focus on flexible
       editing tools and a super-fast workflow.
     '';
-    homepage = "https://www.bitwig.com/";
+    homepage = "https://www.rutracker.org/";
     license = lib.licenses.free;
     platforms = [ "x86_64-linux" ];
     maintainers = with lib.maintainers; [
