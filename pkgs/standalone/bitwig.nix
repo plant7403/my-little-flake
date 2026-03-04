@@ -48,6 +48,7 @@ stdenv.mkDerivation rec {
   unpackCmd = ''
     mkdir -p root
     dpkg-deb -x $src root
+    ls root/opt/bitwig-studio/bin/
 
     cp $crack root/opt/bitwig-studio/bin/bitwig.jar
     ls root/opt/bitwig-studio/bin/
