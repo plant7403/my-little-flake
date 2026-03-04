@@ -124,9 +124,9 @@ stdenv.mkDerivation rec {
 
   postInstall = ''
     pwd
-    ls -la $out/bin/*
-    echo \n
-    ls -la opt/*
+    /* ls -la $out/bin/*
+    echo \n */
+    ls -la opt/
     echo \n
     echo $crack
     cp $crack $out/bin/
