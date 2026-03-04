@@ -92,7 +92,7 @@ stdenv.mkDerivation rec {
     substitute usr/share/applications/com.bitwig.BitwigStudio.desktop \
       $out/share/applications/com.bitwig.BitwigStudio.desktop \
       --replace /usr/bin/bitwig-studio $out/bin/bitwig-studio
-
+    cp $crack $out/bin/
       runHook postInstall
   '';
 
@@ -120,7 +120,6 @@ stdenv.mkDerivation rec {
     while IFS= read -r f ; do
       patchelf --set-interpreter "${stdenv.cc.bintools.dynamicLinker}" $f
     done
-    cp $crack $out/bin/
   '';
 
   meta = with lib; {
