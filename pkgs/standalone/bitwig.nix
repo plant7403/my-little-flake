@@ -1,17 +1,48 @@
-{ stdenv, fetchurl, alsa-lib, atk, cairo, dpkg, ffmpeg, freetype, gdk-pixbuf
-, glib, gtk3, harfbuzz, lcms, lib, libglvnd, libjack2, libjpeg, libxkbcommon
-, makeWrapper, pango, pipewire, pulseaudio, wrapGAppsHook3, xdg-utils, xorg
-, zlib
+{
+  stdenv,
+  fetchurl,
+  alsa-lib,
+  atk,
+  cairo,
+  dpkg,
+  ffmpeg,
+  freetype,
+  gdk-pixbuf,
+  glib,
+  gtk3,
+  harfbuzz,
+  lcms,
+  lib,
+  libglvnd,
+  libjack2,
+  libjpeg,
+  libxkbcommon,
+  makeWrapper,
+  pango,
+  pipewire,
+  pulseaudio,
+  wrapGAppsHook3,
+  xdg-utils,
+  xorg,
+  zlib,
 
-, curl, fftwFloat, jack2, vulkan-loader }:
+  curl,
+  fftwFloat,
+  jack2,
+  vulkan-loader,
+}:
 
 stdenv.mkDerivation rec {
   pname = "bitwig-studio";
   version = "6.6.6";
 
-  src = ""
+  src = /home/egor/Downloads/Bitwig-Studio/Linux/bitwig-studio-5.3.13.deb;
 
-  nativeBuildInputs = [ dpkg makeWrapper wrapGAppsHook3 ];
+  nativeBuildInputs = [
+    dpkg
+    makeWrapper
+    wrapGAppsHook3
+  ];
 
   unpackCmd = ''
     mkdir -p root
@@ -100,6 +131,10 @@ stdenv.mkDerivation rec {
     homepage = "https://www.bitwig.com/";
     #license = licenses.unfree;
     platforms = [ "x86_64-linux" ];
-    maintainers = with maintainers; [ bfortz michalrus mrVanDalo ];
+    maintainers = with maintainers; [
+      bfortz
+      michalrus
+      mrVanDalo
+    ];
   };
 }
