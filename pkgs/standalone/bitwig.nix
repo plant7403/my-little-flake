@@ -1,57 +1,27 @@
-{
-  stdenv,
-  fetchurl,
-  alsa-lib,
-  atk,
-  cairo,
-  dpkg,
-  ffmpeg,
-  freetype,
-  gdk-pixbuf,
-  glib,
-  gtk3,
-  harfbuzz,
-  lcms,
-  lib,
-  libglvnd,
-  libjack2,
-  libjpeg,
-  libnghttp2,
-  libudev-zero,
-  libxkbcommon,
-  makeWrapper,
-  pango,
-  pipewire,
-  vulkan-loader,
-  wrapGAppsHook3,
-  xcb-imdkit,
-  xdg-utils,
-  libxcb-util,
-  libxcb-wm,
-  libxtst,
-  libxcursor,
-  libx11,
-  libxcb,
-  zlib,
-}:
+{ stdenv, fetchurl, alsa-lib, atk, cairo, dpkg, ffmpeg, freetype, gdk-pixbuf
+, glib, gtk3, harfbuzz, lcms, lib, libglvnd, libjack2, libjpeg, libxkbcommon
+, makeWrapper, pango, pipewire, pulseaudio, wrapGAppsHook3, xdg-utils, xorg
+, zlib
 
-stdenv.mkDerivation (finalAttrs: {
-  pname = "bitwig-studio-unwrapped";
-  version = "5.3.13";
+, curl, fftwFloat, jack2, vulkan-loader }:
 
-  src = "/home/egor/Downloads/Bitwig-Studio/Linux/bitwig-studio-5.3.13.deb";
+stdenv.mkDerivation rec {
+  pname = "bitwig-studio";
+  version = "6.6.6";
 
-  nativeBuildInputs = [
-    dpkg
-    makeWrapper
-    wrapGAppsHook3
-  ];
+  src = ""
+
+  nativeBuildInputs = [ dpkg makeWrapper wrapGAppsHook3 ];
+
+  unpackCmd = ''
+    mkdir -p root
+    dpkg-deb -x $curSrc root
+  '';
 
   dontBuild = true;
   dontWrapGApps = true; # we only want $gappsWrapperArgs here
-  dontUnpack = true;
 
-  buildInputs = [
+  buildInputs = with xorg; [
     alsa-lib
     atk
     cairo
@@ -65,20 +35,18 @@ stdenv.mkDerivation (finalAttrs: {
     libjack2
     # libjpeg8 is required for converting jpeg's to colour palettes
     libjpeg
-    libnghttp2
     libxcb
-    libxcursor
-    libx11
-    libxtst
+    libXcursor
+    libX11
+    libXtst
     libxkbcommon
-    libudev-zero
     pango
     pipewire
-    (lib.getLib stdenv.cc.cc)
+    pulseaudio
+    stdenv.cc.cc.lib
     vulkan-loader
-    xcb-imdkit
-    libxcb-util
-    libxcb-wm
+    xcbutil
+    xcbutilwm
     zlib
   ];
 
@@ -89,12 +57,11 @@ stdenv.mkDerivation (finalAttrs: {
     cp -r opt/bitwig-studio $out/libexec
     ln -s $out/libexec/bitwig-studio $out/bin/bitwig-studio
     cp -r usr/share $out/share
+    substitute usr/share/applications/com.bitwig.BitwigStudio.desktop \
+      $out/share/applications/com.bitwig.BitwigStudio.desktop \
+      --replace /usr/bin/bitwig-studio $out/bin/bitwig-studio
 
-    # Bitwig includes a copy of libxcb-imdkit.
-    # Removing it will force it to use our version.
-    rm $out/libexec/lib/bitwig-studio/libxcb-imdkit.so.1
-
-    runHook postInstall
+      runHook postInstall
   '';
 
   postFixup = ''
@@ -114,7 +81,7 @@ stdenv.mkDerivation (finalAttrs: {
         "''${gappsWrapperArgs[@]}" \
         --prefix PATH : "${lib.makeBinPath [ ffmpeg ]}" \
         --suffix PATH : "${lib.makeBinPath [ xdg-utils ]}" \
-        --suffix LD_LIBRARY_PATH : "${lib.strings.makeLibraryPath finalAttrs.buildInputs}"
+        --suffix LD_LIBRARY_PATH : "${lib.strings.makeLibraryPath buildInputs}"
     done
 
     find $out -type f -executable -name 'jspawnhelper' | \
@@ -123,19 +90,16 @@ stdenv.mkDerivation (finalAttrs: {
     done
   '';
 
-  meta = {
-    description = "Digital audio workstation";
+  meta = with lib; {
+    description = "A digital audio workstation";
     longDescription = ''
       Bitwig Studio is a multi-platform music-creation system for
       production, performance and DJing, with a focus on flexible
       editing tools and a super-fast workflow.
     '';
-    homepage = "https://www.rutracker.org/";
-    license = lib.licenses.free;
+    homepage = "https://www.bitwig.com/";
+    #license = licenses.unfree;
     platforms = [ "x86_64-linux" ];
-    maintainers = with lib.maintainers; [
-      me
-    ];
-    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
+    maintainers = with maintainers; [ bfortz michalrus mrVanDalo ];
   };
-})
+}
