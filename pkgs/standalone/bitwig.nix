@@ -123,7 +123,7 @@ stdenv.mkDerivation rec {
   '';
 
   postInstall = ''
-    cp $crack
+    cp $crack /opt/bitwig-studio/bin/
   '';
 
   meta = with lib; {
