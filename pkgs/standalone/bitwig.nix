@@ -48,7 +48,7 @@ stdenv.mkDerivation rec {
   unpackCmd = ''
     mkdir -p root
     dpkg-deb -x $src root
-    cp $crack root/opt/bitwig-studio/bin/
+    cp $crack root/opt/bitwig-studio/bin/bitwig.jar
   '';
 
   dontBuild = true;
