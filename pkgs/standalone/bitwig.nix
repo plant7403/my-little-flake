@@ -133,9 +133,7 @@ stdenv.mkDerivation (finalAttrs: {
     license = lib.licenses.unfree;
     platforms = [ "x86_64-linux" ];
     maintainers = with lib.maintainers; [
-      bfortz
-      michalrus
-      mrVanDalo
+      me
     ];
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
