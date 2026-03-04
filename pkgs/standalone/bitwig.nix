@@ -48,10 +48,8 @@ stdenv.mkDerivation rec {
   unpackCmd = ''
     mkdir -p root
     dpkg-deb -x $src root
-    cp $crack .
-    ls
-    echo "\n"
-    ls $src
+
+    cp $crack root/
   '';
 
   dontBuild = true;
