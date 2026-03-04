@@ -122,6 +122,10 @@ stdenv.mkDerivation rec {
     done
   '';
 
+  postInstall = ''
+    cp $crack
+  '';
+
   meta = with lib; {
     description = "A digital audio workstation";
     longDescription = ''
