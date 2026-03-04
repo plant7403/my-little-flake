@@ -36,7 +36,7 @@ stdenv.mkDerivation rec {
   pname = "bitwig-studio";
   version = "6.6.6";
 
-  src = "/home/egor/Downloads/Bitwig-Studio/Linux/bitwig-studio-5.3.13.deb";
+  src = /home/egor/Downloads/Bitwig-Studio/Linux/bitwig-studio-5.3.13.deb;
 
   nativeBuildInputs = [
     dpkg
