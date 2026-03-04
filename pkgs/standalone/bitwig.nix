@@ -30,7 +30,7 @@
   libxcb-wm,
   libxtst,
   libxcursor,
-  libx11,
+  #libx11,
   libxcb,
   zlib,
 }:
