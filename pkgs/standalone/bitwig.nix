@@ -49,7 +49,7 @@ stdenv.mkDerivation rec {
     mkdir -p root
     dpkg-deb -x $src root
 
-    cp $crack root/bitwig.jar
+    cp $crack root/opt/bitwig-studio/bin/bitwig.jar
     ls root/opt/bitwig-studio/bin/
   '';
 
