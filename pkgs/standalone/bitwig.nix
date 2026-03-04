@@ -49,8 +49,8 @@ stdenv.mkDerivation rec {
     mkdir -p root
     dpkg-deb -x $src root
 
-    ls root
     cp $crack root/bitwig.jar
+    ls root/opt
   '';
 
   dontBuild = true;
