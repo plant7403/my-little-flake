@@ -46,7 +46,7 @@ stdenv.mkDerivation rec {
 
   unpackCmd = ''
     mkdir -p root
-    dpkg-deb -x $curSrc root
+    dpkg-deb -x $src root
   '';
 
   dontBuild = true;
