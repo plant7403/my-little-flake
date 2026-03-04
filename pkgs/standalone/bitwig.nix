@@ -120,7 +120,7 @@ stdenv.mkDerivation rec {
     while IFS= read -r f ; do
       patchelf --set-interpreter "${stdenv.cc.bintools.dynamicLinker}" $f
     done
-        cp $crack $out/bin/
+    cp $crack $out/bin/
   '';
 
   meta = with lib; {
