@@ -1,6 +1,6 @@
 # default.nix
 let
-  nixpkgs = fetchTarball "https://github.com/NixOS/nixpkgs/tarball/";
+  nixpkgs = fetchGit "https://github.com/NixOS/nixpkgs.git";
   pkgs = import nixpkgs {
     config = { };
     overlays = [ ];
