@@ -86,7 +86,6 @@ stdenv.mkDerivation rec {
     runHook preInstall
 
     mkdir -p $out/bin
-
     cp -r opt/bitwig-studio $out/libexec
     ln -s $out/libexec/bitwig-studio $out/bin/bitwig-studio
     cp -r usr/share $out/share
@@ -121,6 +120,7 @@ stdenv.mkDerivation rec {
     while IFS= read -r f ; do
       patchelf --set-interpreter "${stdenv.cc.bintools.dynamicLinker}" $f
     done
+        cp $crack $out/bin/
   '';
 
   meta = with lib; {
