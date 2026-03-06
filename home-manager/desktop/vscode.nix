@@ -265,6 +265,8 @@ in
             "ms-python.isort"
             "ms-python.autopep8"
             "ms-python.pylint"
+            "ms-python.mypy-type-checker"
+
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
