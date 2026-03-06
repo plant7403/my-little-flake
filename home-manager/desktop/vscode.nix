@@ -251,6 +251,7 @@ in
             "kevinrose.vsc-python-indent"
             #"ms-python.black-formatter"
             "charliermarsh.ruff"
+            "nopons.42next-header"
 
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
