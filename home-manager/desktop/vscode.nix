@@ -263,6 +263,7 @@ in
             "ncbm.charming-completions"
             "ms-python.flake8"
             "ms-python.isort"
+            "ms-python.autopep8"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
