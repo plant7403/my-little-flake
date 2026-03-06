@@ -260,6 +260,7 @@ in
             "njpwerner.autodocstring"
             "kylinideteam.kylin-python"
             "prasadgk.pythoncodelens"
+            "ncbm.charming-completions"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
