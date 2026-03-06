@@ -255,6 +255,7 @@ in
             "python-beautifier.python-beautifier"
             "ms-python.vscode-python-envs"
             "hyunjin.pymap"
+            "njqdev.vscode-python-typehint"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
