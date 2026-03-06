@@ -254,7 +254,7 @@ in
             "nopons.42next-header"
             "python-beautifier.python-beautifier"
             "ms-python.vscode-python-envs"
-
+            "hyunjin.pymap"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
