@@ -264,6 +264,7 @@ in
             "ms-python.flake8"
             "ms-python.isort"
             "ms-python.autopep8"
+            "ms-python.pylint"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
