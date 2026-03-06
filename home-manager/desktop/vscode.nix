@@ -245,7 +245,8 @@ in
             #Stuff
             "ms-python.python"
             "ms-python.debugpy"
-            "nopons.42next-header"
+            "
+            "
             #"redhat.vscode-xml"
             #"prateekmahendrakar.prettyxml"
             "dotjoshjohnson.xml"
