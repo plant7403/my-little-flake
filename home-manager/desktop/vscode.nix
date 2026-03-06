@@ -261,6 +261,7 @@ in
             "kylinideteam.kylin-python"
             "prasadgk.pythoncodelens"
             "ncbm.charming-completions"
+            "ms-python.flake8"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
