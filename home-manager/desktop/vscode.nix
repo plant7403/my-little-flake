@@ -258,7 +258,7 @@ in
             "njqdev.vscode-python-typehint"
             "almenon.arepl"
             "njpwerner.autodocstring"
-
+            "kylinideteam.kylin-python"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
