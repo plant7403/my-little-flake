@@ -257,6 +257,8 @@ in
             "hyunjin.pymap"
             "njqdev.vscode-python-typehint"
             "almenon.arepl"
+            "njpwerner.autodocstring"
+
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
