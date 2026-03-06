@@ -259,6 +259,7 @@ in
             "almenon.arepl"
             "njpwerner.autodocstring"
             "kylinideteam.kylin-python"
+            "prasadgk.pythoncodelens"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
