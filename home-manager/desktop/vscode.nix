@@ -285,7 +285,7 @@ in
           "workbench.colorTheme" = "Cobalt2";
           #"telemetry.enableTelemetry" = false;
             "[python]"=  {
-    "editor.defaultFormatter": "charliermarsh.ruff"
+    "editor.defaultFormatter"= "charliermarsh.ruff";
   }
         }
         // baseSettings;
