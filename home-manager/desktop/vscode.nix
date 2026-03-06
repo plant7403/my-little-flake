@@ -284,7 +284,7 @@ in
           # This is all that matters
           "workbench.colorTheme" = "Cobalt2";
           #"telemetry.enableTelemetry" = false;
-            "[python]": {
+            "[python]"=  {
     "editor.defaultFormatter": "charliermarsh.ruff"
   }
         }
