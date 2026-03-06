@@ -252,6 +252,7 @@ in
             #"ms-python.black-formatter"
             "charliermarsh.ruff"
             "nopons.42next-header"
+            "python-beautifier.python-beautifier"
 
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
