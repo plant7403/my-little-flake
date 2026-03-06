@@ -262,6 +262,7 @@ in
             "prasadgk.pythoncodelens"
             "ncbm.charming-completions"
             "ms-python.flake8"
+            "ms-python.isort"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
