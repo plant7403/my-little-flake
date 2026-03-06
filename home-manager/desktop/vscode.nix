@@ -246,6 +246,15 @@ in
             "ms-python.python"
             "ms-python.debugpy"
             "
+
+
+
+
+
+
+
+
+
             "
             #"redhat.vscode-xml"
             #"prateekmahendrakar.prettyxml"
