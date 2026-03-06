@@ -253,6 +253,7 @@ in
             "charliermarsh.ruff"
             "nopons.42next-header"
             "python-beautifier.python-beautifier"
+            "ms-python.vscode-python-envs"
 
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
