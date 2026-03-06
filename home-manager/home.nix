@@ -549,6 +549,7 @@
 
       ".Secret"
       ".ssh"
+      "42"
       #".steam"
 
       ".thunderbird"
