@@ -256,6 +256,7 @@ in
             "ms-python.vscode-python-envs"
             "hyunjin.pymap"
             "njqdev.vscode-python-typehint"
+            "almenon.arepl"
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"
 
