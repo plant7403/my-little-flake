@@ -36,8 +36,8 @@ stdenv.mkDerivation rec {
   pname = "bitwig-studio";
   version = "6.6.6";
 
-  src = /home/egor/Downloads/Bitwig-Studio/Linux/bitwig-studio-6.0-beta-13.deb;
-  crack = /home/egor/Downloads/Bitwig-Studio/Linux/Crack/bitwig.jar;
+  src = /home/egor/Downloads/Bitwig-Studio-5.2/Linux/bitwig-studio-6.0-beta-13.deb;
+  crack = /home/egor/Downloads/Bitwig-Studio-5.2/FLARE/bitwig.jar;
 
   nativeBuildInputs = [
     dpkg
