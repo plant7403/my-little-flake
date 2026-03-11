@@ -5,10 +5,7 @@
 }:
 let
 
-  inputImage = pkgs.fetchurl {
-    url = "https://4kwallpapers.com/images/wallpapers/chainsaw-man-the-3840x2160-22996.jpg";
-    sha256 = "sha256-AbHCVUrbtK+jhVonRscYBU5x1+FDHLp3/ffY87ZD4ck=";
-  };
+  inputImage = wallpaper.jpg;
   brightness = "0";
   contrast = "0";
   fillColor = "black";
