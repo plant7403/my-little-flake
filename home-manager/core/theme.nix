@@ -5,7 +5,7 @@
 }:
 let
 
-  inputImage = wallpaper.jpg;
+  inputImage = ./wallpaper.jpg;
   brightness = "0";
   contrast = "0";
   fillColor = "black";
