@@ -93,8 +93,8 @@ with lib.hm.gvariant;
     "org/gnome/desktop/background" = {
       color-shading-type = "solid";
       picture-options = "zoom";
-      picture-uri = lib.mkForce "file:///nix/store/jadjpc2j9x54kqasr1iwz6ci5bmvr71a-dimmed-background.png";
-      picture-uri-dark = lib.mkForce "file:///nix/store/jadjpc2j9x54kqasr1iwz6ci5bmvr71a-dimmed-background.png";
+      #picture-uri = lib.mkForce "file:///nix/store/jadjpc2j9x54kqasr1iwz6ci5bmvr71a-dimmed-background.png";
+      #picture-uri-dark = lib.mkForce "file:///nix/store/jadjpc2j9x54kqasr1iwz6ci5bmvr71a-dimmed-background.png";
     };
 
     "org/gnome/desktop/input-sources" = {
