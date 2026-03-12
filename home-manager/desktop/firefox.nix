@@ -1187,7 +1187,12 @@
               {
                 name = 42;
                 toolbar = true;
-                bookmarks = [ ];
+                bookmarks = [
+                  {
+                    name = "dev expat food";
+                    url = "https://dev.expat.food/";
+                  }
+                ];
               }
             ];
           }
