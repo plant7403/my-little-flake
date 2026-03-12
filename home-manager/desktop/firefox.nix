@@ -1189,8 +1189,8 @@
                 toolbar = true;
                 bookmarks = [
                   {
-                    name = "dev expat food";
-                    url = "https://dev.expat.food/";
+                    name = "Libft";
+                    url = "https://none/";
                   }
                 ];
               }
