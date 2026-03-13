@@ -9,6 +9,11 @@
     guitarix
     #godot_4
     #flatpak
+    blender
+
+    inkscape
+    #krita
+    libreoffice
   ];
 
 }
