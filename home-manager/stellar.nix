@@ -27,6 +27,10 @@
 
     dbeaver-bin
     signal-desktop
+
+    sptlrx # add ff extention
+    bustle
+    sushi
   ];
 
 }
