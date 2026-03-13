@@ -45,12 +45,9 @@
     nil
     nixd
 
-    simplex-chat-desktop
     sirikali
 
     transmission_4-gtk
-
-    gnome-boxes
 
     deploy-rs
     gnome-decoder
