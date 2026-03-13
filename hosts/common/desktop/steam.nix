@@ -1,12 +1,12 @@
 { pkgs, lib, ... }:
 {
   environment.systemPackages = [
-    pkgs.wineWowPackages.stable
+    pkgs.wineWow64Packages.stable
     pkgs.wine
     (pkgs.wine.override { wineBuild = "wine64"; })
-    pkgs.wineWowPackages.staging
+    pkgs.wineWow64Packages.staging
     pkgs.winetricks
-    pkgs.wineWowPackages.waylandFull
+    pkgs.wineWow64Packages.waylandFull
   ];
 
   programs.steam = {
