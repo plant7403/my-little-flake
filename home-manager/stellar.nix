@@ -20,6 +20,7 @@
 
     gnome-boxes
     gnome-decoder
+    thunderbird
   ];
 
 }
