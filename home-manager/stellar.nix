@@ -21,6 +21,9 @@
     gnome-boxes
     gnome-decoder
     thunderbird
+
+    libresprite
+    #pixelorama
   ];
 
 }
