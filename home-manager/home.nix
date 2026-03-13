@@ -41,11 +41,7 @@
 
   home.packages = with pkgs; [
     bitwarden-desktop
-    blender
 
-    inkscape
-    #krita
-    libreoffice
     rnote
 
     nixfmt
