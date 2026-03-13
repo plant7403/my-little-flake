@@ -14,6 +14,7 @@
     inkscape
     #krita
     libreoffice
+    rnote
   ];
 
 }
