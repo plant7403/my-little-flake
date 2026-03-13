@@ -102,7 +102,7 @@ in
         libsecret
         xorg.xprop
         gdm-settings
-        snoop
+        #snoop
         #ghostty
         refine
         pcscliteWithPolkit.out
