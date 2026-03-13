@@ -15,6 +15,8 @@
     #krita
     libreoffice
     rnote
+
+    bitwarden-desktop
   ];
 
 }
