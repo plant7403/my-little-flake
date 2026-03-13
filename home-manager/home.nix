@@ -55,8 +55,6 @@
 
     nmap
 
-    libresprite
-    #pixelorama
     vlc
 
     prismlauncher
