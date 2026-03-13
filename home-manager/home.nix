@@ -63,10 +63,6 @@
 
     nym
 
-    sptlrx # add ff extention
-    bustle
-    sushi
-
     grayjay
 
     boxbuddy
