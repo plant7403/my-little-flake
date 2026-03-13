@@ -30,7 +30,7 @@
 
     gnomeExtensions.paperwm
 
-    light
+    #light
     emote
     gnome-tweaks
 
