@@ -50,7 +50,7 @@
     transmission_4-gtk
 
     deploy-rs
-    gnome-decoder
+
     usbguard-notifier
     thunderbird
 

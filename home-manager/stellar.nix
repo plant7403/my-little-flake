@@ -17,6 +17,8 @@
     rnote
 
     bitwarden-desktop
+
+    gnome-boxes
   ];
 
 }
