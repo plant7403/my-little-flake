@@ -24,6 +24,9 @@
 
     libresprite
     #pixelorama
+
+    dbeaver-bin
+    signal-desktop
   ];
 
 }
