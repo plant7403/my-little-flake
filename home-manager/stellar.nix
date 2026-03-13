@@ -19,6 +19,7 @@
     bitwarden-desktop
 
     gnome-boxes
+    gnome-decoder
   ];
 
 }

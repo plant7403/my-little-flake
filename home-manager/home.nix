@@ -52,7 +52,6 @@
     deploy-rs
 
     usbguard-notifier
-    thunderbird
 
     nmap
 
