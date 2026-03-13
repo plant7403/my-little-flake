@@ -42,8 +42,6 @@
   home.packages = with pkgs; [
     bitwarden-desktop
 
-    rnote
-
     nixfmt
     nil
     nixd
