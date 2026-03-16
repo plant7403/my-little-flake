@@ -283,9 +283,9 @@ in
           # This is all that matters
           "workbench.colorTheme" = "Cobalt2";
           #"telemetry.enableTelemetry" = false;
-           "[python]": {
-              "editor.defaultFormatter" = "ms-python.autopep8";
-            };
+          "[python]" = {
+            "editor.defaultFormatter" = "ms-python.autopep8";
+          };
         }
         // baseSettings;
       };
