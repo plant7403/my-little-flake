@@ -284,8 +284,8 @@ in
           "workbench.colorTheme" = "Cobalt2";
           #"telemetry.enableTelemetry" = false;
            "[python]": {
-    "editor.defaultFormatter": "ms-python.autopep8"
-  },
+              "editor.defaultFormatter" = "ms-python.autopep8";
+            };
         }
         // baseSettings;
       };
