@@ -97,7 +97,7 @@ in
       };
       nixpkgs.config.allowUnfree = true;
     }
-    (mkIf (cfg.lix) (mkDefault {
+    (mkIf cfg.lix (mkDefault {
       nix.package = pkgs.lixPackageSets.stable.lix;
       nixpkgs.overlays = [
         (_final: prev: {

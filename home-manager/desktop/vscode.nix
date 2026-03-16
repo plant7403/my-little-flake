@@ -267,7 +267,6 @@ in
             "ms-python.autopep8"
             "ms-python.pylint"
             "ms-python.mypy-type-checker"
-            "george-ogden.xray"
 
             #"github.copilot"
             #"folke.vscode-monorepo-workspace"

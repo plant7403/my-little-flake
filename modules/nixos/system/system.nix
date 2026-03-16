@@ -337,7 +337,7 @@ in
       };
     })
     (lib.mkIf cfg.cleanup {
-      nix = lib.mkIf (config.programs.nh.clean.enable != true) {
+      nix = lib.mkIf (!config.programs.nh.clean.enable) {
         gc.automatic = true;
         gc.dates = "Monday 01:00 UTC";
         gc.options = "--delete-older-than 2d";
