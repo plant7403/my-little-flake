@@ -79,15 +79,10 @@ in
 	  xdg-desktop-portal-gnome
           xdg-desktop-portal-gtk
         ];
-        #config = {
-        #  common.default = "*";
-        #};
+        config = {
+          common.default = "*";
+        };
       };
-      environment.systemPackages = with pkgs; [
-	xdg-desktop-portal
-	xdg-desktop-portal-gtk
-	xdg-desktop-portal-gnome
-      ];
 	#services.gvfs.enable = true;
       /*
             nixpkgs.overlays = [
@@ -117,6 +112,10 @@ in
         copyq
         gpaste
         nautilus
+
+	xdg-desktop-portal
+	xdg-desktop-portal-gnome
+	xdg-desktop-portal-gtk
       ];
       #++ builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
 
