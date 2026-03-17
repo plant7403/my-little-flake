@@ -71,18 +71,18 @@ in
 
       xdg.mime.enable = true;
 
-      #xdg.portal = {
-      #  enable = true;
-	#xdgOpenUsePortal= true;
-        #extraPortals = with pkgs; [
-         # xdg-desktop-portal
-	 # xdg-desktop-portal-gnome
-         # xdg-desktop-portal-gtk
-        #];
+      xdg.portal = {
+        enable = true;
+	xdgOpenUsePortal= true;
+        extraPortals = with pkgs; [
+          xdg-desktop-portal
+	  xdg-desktop-portal-gnome
+          xdg-desktop-portal-gtk
+        ];
         #config = {
         #  common.default = "*";
         #};
-      #};
+      };
       #services.gvfs.enable = true;
       /*
             nixpkgs.overlays = [
@@ -127,7 +127,7 @@ in
       #};
 
       #services.xserver.enable = true;
-
+      programs.xwayland.enable = true;
       programs.kdeconnect = {
         enable = true;
         package = pkgs.gnomeExtensions.gsconnect;
