@@ -198,6 +198,7 @@ in
 
       # Enable networking
       networking.networkmanager.enable = true;
+      networking.networkmanager.ethernet.macAddress = "random";
       /*
         services.dnsmasq = {
           enable = true;
