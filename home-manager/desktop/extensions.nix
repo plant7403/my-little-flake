@@ -15,12 +15,12 @@
 
     #gnomeExtensions.blur-my-shell
 
-    #gnomeExtensions.appindicator
-    #gnomeExtensions.caffeine
-    #gnomeExtensions.tailscale-qs
+    gnomeExtensions.appindicator
+    gnomeExtensions.caffeine
+    gnomeExtensions.tailscale-qs
     #gnomeExtensions.tailscale-status
-    #gnomeExtensions.gsconnect
-    #gnomeExtensions.syncthing-indicator
+    gnomeExtensions.gsconnect
+    gnomeExtensions.syncthing-indicator
     #gnomeExtensions.syncthing-toggle
 
     #gnomeExtensions.syncthing-indicator
