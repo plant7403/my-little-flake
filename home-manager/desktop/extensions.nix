@@ -40,7 +40,7 @@
 
     #gnomeExtensions.ping-bot
     #gnomeExtensions.copyous
-    #gnomeExtensions.lilypad
+    gnomeExtensions.lilypad
     #gnomeExtensions.all-in-one-clipboard
 
     #gpaste
