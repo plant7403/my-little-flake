@@ -83,7 +83,12 @@ in
         #  common.default = "*";
         #};
       };
-      #services.gvfs.enable = true;
+      environment.systemPackages = with pkgs; {
+	xdg-desktop-portal
+	xdg-desktop-portal-gtk
+	xdg-desktop-portal-gnome
+      };
+	#services.gvfs.enable = true;
       /*
             nixpkgs.overlays = [
               (_final: prev: {
