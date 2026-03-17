@@ -244,7 +244,7 @@
       ];
     }
   '';
-  services.dashy.virtualHost.domain = "localhost";
+  services.dashy.virtualHost.domain = "stellar.internal";
   services.dashy.finalDrv = "/var/lib/dashy";
 
   services.nginx = {
@@ -252,7 +252,7 @@
     virtualHosts."stellar.internal" = {
       #enableACME = true;
       #forceSSL = true;
-      root = "/var/www/blog";
+      root = "/var/www/dashy";
     };
     virtualHosts."test.stellar.internal" = {
       #enableACME = true;
@@ -286,13 +286,13 @@
   };
   programs.nm-applet.indicator = true;
 
-  services.xserver = {
-    enable = true;
-    xkb = {
-      layout = "us";
-      variant = "";
-    };
-  };
+  #services.xserver = {
+  #  enable = true;
+  #  xkb = {
+  #    layout = "us";
+  #    variant = "";
+  #  };
+  #};
   services.libinput.enable = true;
   services.tumbler.enable = true;
 
@@ -347,11 +347,11 @@
     backlogLimit = 65536;
     rateLimit = 5;
     rules = [
-      "-a exit,always -F arch=b64 -S execve"
-      "-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change"
+      #"-a exit,always -F arch=b64 -S execve"
+      #"-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change"
       "-w /etc/sudoers -p wa -k sudoers_changes"
       "-w /etc/passwd -p wa -k passwd_changes"
-      "-w /etc/group -p wa -k group_changes"
+      #"-w /etc/group -p wa -k group_changes"
       "-w /etc/shadow -p wa -k shadow_changes"
       "-w /etc/ssh/sshd_config -p wa -k sshd_config_changes"
     ];
@@ -367,11 +367,9 @@
   };
 
   boot = {
-
     loader.systemd-boot.enable = true;
     loader.systemd-boot.configurationLimit = 10;
     loader.efi.canTouchEfiVariables = true;
-
     plymouth = {
       enable = true;
       #theme = "rings";
@@ -658,7 +656,7 @@
     };
 
     # Enable early console output during boot
-    #boot.consoleLogLevel = 7;  # Show all kernel messages
+    boot.consoleLogLevel = 7;  # Show all kernel messages
     boot.initrd.verbose = true; # Show initrd messages
   };
   services.flatpak.enable = true;
