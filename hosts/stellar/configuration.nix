@@ -159,7 +159,7 @@
     };
   };
   # LAPTOP STUFF - NEW
-  services.logind.settings.Login.HandleLidSwitch = "poweroff";
+  services.logind.settings.Login.HandleLidSwitch = "sleep";
   services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
   #services.logind.lidSwitchDocked = "ignore";
   # one of "ignore", "poweroff", "reboot", "halt", "kexec", "suspend", "hibernate", "hybrid-sleep", "suspend-then-hibernate", "lock"
@@ -656,7 +656,7 @@
     };
 
     # Enable early console output during boot
-    boot.consoleLogLevel = lib.mkForce 7;  # Show all kernel messages
+    boot.consoleLogLevel = lib.mkForce 7; # Show all kernel messages
     boot.initrd.verbose = true; # Show initrd messages
   };
   services.flatpak.enable = true;
