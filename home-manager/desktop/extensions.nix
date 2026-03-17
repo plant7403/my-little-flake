@@ -28,7 +28,7 @@
     #gnomeExtensions.clipqr
     #gnomeExtensions.ddterm
 
-    #gnomeExtensions.paperwm
+    gnomeExtensions.paperwm
 
     #light
     #emote
