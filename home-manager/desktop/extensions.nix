@@ -10,49 +10,49 @@
   home.packages = with pkgs; [
     #gnomeExtensions.user-themes
     #gnomeExtensions.tray-icons-reloaded
-    gnomeExtensions.vitals
+    #gnomeExtensions.vitals
     #gnomeExtensions.grand-theft-focus
 
-    gnomeExtensions.blur-my-shell
+    #gnomeExtensions.blur-my-shell
 
-    gnomeExtensions.appindicator
-    gnomeExtensions.caffeine
-    gnomeExtensions.tailscale-qs
-    gnomeExtensions.tailscale-status
-    gnomeExtensions.gsconnect
+    #gnomeExtensions.appindicator
+    #gnomeExtensions.caffeine
+    #gnomeExtensions.tailscale-qs
+    #gnomeExtensions.tailscale-status
+    #gnomeExtensions.gsconnect
     #gnomeExtensions.syncthing-indicator
     #gnomeExtensions.syncthing-toggle
 
     #gnomeExtensions.syncthing-indicator
 
     #gnomeExtensions.clipqr
-    gnomeExtensions.ddterm
+    #gnomeExtensions.ddterm
 
-    gnomeExtensions.paperwm
+    #gnomeExtensions.paperwm
 
     #light
-    emote
-    gnome-tweaks
+    #emote
+    #gnome-tweaks
 
     #gnomeExtensions.gestureImprovements
 
-    ulauncher
+    #ulauncher
 
-    gnomeExtensions.ping-bot
-    gnomeExtensions.copyous
-    gnomeExtensions.lilypad
-    gnomeExtensions.all-in-one-clipboard
+    #gnomeExtensions.ping-bot
+    #gnomeExtensions.copyous
+    #gnomeExtensions.lilypad
+    #gnomeExtensions.all-in-one-clipboard
 
-    gpaste
-    libgda6
+    #gpaste
+    #libgda6
     #libgda5
-    libgdata
+    #libgdata
     #libgdamm
-    gsound
-    gensio
-    highlight
+    #gsound
+    #gensio
+    #highlight
 
-    dconf2nix
+    #dconf2nix
   ];
 
   services.polkit-gnome.enable = true;
