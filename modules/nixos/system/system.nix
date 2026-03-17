@@ -171,7 +171,7 @@ in
 
         service_status = {
           Accounts = "accounts-daemon";
-          Cron = "cronie";
+          #Cron = "cronie";
           Beesd = "beesd@root";
           Tailscale = "tailscaled";
         };
