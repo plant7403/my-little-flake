@@ -166,6 +166,7 @@
         vimdoc
         xml
         yaml
+	python
       ];
     };
 
@@ -174,7 +175,8 @@
 
     };
     lsp.servers.clangd.enable = true;
-
+    lsp.servers.nix.enable = true;
+    lsp.servers.python.enable = true;
     /*
       performance = {
          byteCompileLua = {
