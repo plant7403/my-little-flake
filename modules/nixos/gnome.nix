@@ -71,18 +71,18 @@ in
 
       xdg.mime.enable = true;
 
-      xdg.portal = {
-        enable = true;
-	xdgOpenUsePortal= true;
-        extraPortals = with pkgs; [
-          xdg-desktop-portal
-	  xdg-desktop-portal-gnome
-          xdg-desktop-portal-gtk
-        ];
-        config = {
-          common.default = "*";
-        };
-      };
+      #xdg.portal = {
+      #  enable = true;
+	#xdgOpenUsePortal= true;
+        #extraPortals = with pkgs; [
+         # xdg-desktop-portal
+	 # xdg-desktop-portal-gnome
+         # xdg-desktop-portal-gtk
+        #];
+        #config = {
+        #  common.default = "*";
+        #};
+      #};
       #services.gvfs.enable = true;
       /*
             nixpkgs.overlays = [
