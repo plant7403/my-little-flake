@@ -26,7 +26,7 @@
     #gnomeExtensions.syncthing-indicator
 
     #gnomeExtensions.clipqr
-    #gnomeExtensions.ddterm
+    gnomeExtensions.ddterm
 
     gnomeExtensions.paperwm
 
