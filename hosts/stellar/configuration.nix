@@ -159,7 +159,7 @@
     };
   };
   # LAPTOP STUFF - NEW
-  services.logind.settings.Login.HandleLidSwitch = "sleep";
+  services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
   services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
   #services.logind.lidSwitchDocked = "ignore";
   # one of "ignore", "poweroff", "reboot", "halt", "kexec", "suspend", "hibernate", "hybrid-sleep", "suspend-then-hibernate", "lock"
