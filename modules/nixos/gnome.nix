@@ -100,7 +100,7 @@ in
       environment.systemPackages = with pkgs; [
         gnome-tweaks
         libsecret
-        xorg.xprop
+        #xorg.xprop
         gdm-settings
         #snoop
         #ghostty
@@ -119,10 +119,10 @@ in
       services.sysprof.enable = true;
       hardware.sensor.iio.enable = true;
       # Configure keymap in X11
-      services.xserver = {
-        xkb.layout = "us";
-        xkb.variant = "";
-      };
+      #services.xserver = {
+      #  xkb.layout = "us";
+      #  xkb.variant = "";
+      #};
 
       #services.xserver.enable = true;
 
@@ -198,9 +198,9 @@ in
 
       services.gnome.gnome-remote-desktop.enable = true;
 
-      services.xrdp.enable = true;
-      services.xrdp.defaultWindowManager = "${pkgs.gnome-session}/bin/gnome-session";
-      services.xrdp.openFirewall = true;
+      #services.xrdp.enable = true;
+      #services.xrdp.defaultWindowManager = "${pkgs.gnome-session}/bin/gnome-session";
+      #services.xrdp.openFirewall = true;
 
       environment.systemPackages = with pkgs; [
         gnome-session
