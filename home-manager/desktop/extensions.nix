@@ -29,7 +29,6 @@
     gnomeExtensions.ddterm
 
     gnomeExtensions.paperwm
-
     #light
     #emote
     #gnome-tweaks
