@@ -10,7 +10,7 @@
   home.packages = with pkgs; [
     #gnomeExtensions.user-themes
     #gnomeExtensions.tray-icons-reloaded
-    #gnomeExtensions.vitals
+    gnomeExtensions.vitals
     #gnomeExtensions.grand-theft-focus
 
     #gnomeExtensions.blur-my-shell
