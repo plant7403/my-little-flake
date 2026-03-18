@@ -85,7 +85,7 @@
     };
   };
   modules.frameworks = {
-    lix = true;
+    lix = false;
     nh = true;
     ghtoken = true;
     flakeHub = true;
