@@ -525,6 +525,7 @@
       ".local/share/rbw"
       ".local/share/zsh"
       ".local/state/syncthing"
+      ".local/share/DBeaverData"
       ".radicle"
 
       ".Secret"
