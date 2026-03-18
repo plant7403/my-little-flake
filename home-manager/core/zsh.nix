@@ -106,8 +106,11 @@
 
           # fewer distractions
           unsetopt beep nomatch notify
-          #fastfetch
+
+          # neofetch
           cat /var/lib/rust-motd/motd
+
+          # starship
           eval "$(starship init zsh)"
         '')
       ];
