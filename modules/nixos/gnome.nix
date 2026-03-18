@@ -73,17 +73,17 @@ in
 
       xdg.portal = {
         enable = true;
-	xdgOpenUsePortal= true;
+        xdgOpenUsePortal = true;
         extraPortals = with pkgs; [
           xdg-desktop-portal
-	  xdg-desktop-portal-gnome
+          xdg-desktop-portal-gnome
           xdg-desktop-portal-gtk
         ];
         config = {
           common.default = "*";
         };
       };
-	#services.gvfs.enable = true;
+      #services.gvfs.enable = true;
       /*
             nixpkgs.overlays = [
               (_final: prev: {
@@ -103,19 +103,19 @@ in
         gnome-tweaks
         libsecret
         #xorg.xprop
-        gdm-settings
+        #gdm-settings
         #snoop
         #ghostty
-        refine
+        #refine
         pcscliteWithPolkit.out
 
-        copyq
-        gpaste
+        #copyq
+        #gpaste
         nautilus
 
-	xdg-desktop-portal
-	xdg-desktop-portal-gnome
-	xdg-desktop-portal-gtk
+        xdg-desktop-portal
+        xdg-desktop-portal-gnome
+        xdg-desktop-portal-gtk
       ];
       #++ builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
 
