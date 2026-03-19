@@ -76,7 +76,12 @@ let
     };
     "files.autoSaveWhenNoErrors" = true;
     "files.autoSave" = "onFocusChange";
-
+    "[nix]" = {
+      "editor.defaultFormatter" = "jnoortheen.nix-ide";
+    };
+    "[jsonc]" = {
+      "editor.defaultFormatter" = "1nVitr0.blocksort";
+    };
   };
   baseExtensions = [
     "pkief.material-icon-theme"
