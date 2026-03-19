@@ -295,14 +295,7 @@ in
             #"signageos.signageos-vscode-sops"
             "mkhl.direnv"
 
-            "llvm-vs-code-extensions.vscode-clangd"
             "kylinideteam.kylin-clangd"
-            #"kylinideteam.cppdebug"
-
-            "babyfox1306.pdf-forge"
-            "kube.42header"
-            #"mariusvanwijk-joppekoers.codam-norminette-3"
-            "brittanychiang.halcyon-vscode"
 
           ]
           ++ forOpenVsx baseExtensions
