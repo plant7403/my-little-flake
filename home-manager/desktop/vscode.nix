@@ -344,6 +344,7 @@ in
             "prasadgk.pythoncodelens"
             "python-beautifier.python-beautifier"
             "detachhead.basedpyright"
+            "tamasfe.even-better-toml"
 
           ]
           ++ forOpenVsx baseExtensions
