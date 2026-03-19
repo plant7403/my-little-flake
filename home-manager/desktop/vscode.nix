@@ -291,6 +291,13 @@ in
           "[python]" = {
             "editor.defaultFormatter" = "ms-python.autopep8";
           };
+              "pythonIndent.keepHangingBracketOnLine": true,
+    "pythonIndent.useTabOnHangingIndent": true,
+    "editor.autoIndent": "full",
+    "editor.guides.indentation": true,
+    "[python]": {
+        "editor.defaultFormatter": "KylinIDETeam.kylin-python"
+    }
         }
         // baseSettings;
       };
