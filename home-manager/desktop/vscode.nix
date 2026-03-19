@@ -79,9 +79,9 @@ let
     "[nix]" = {
       "editor.defaultFormatter" = "jnoortheen.nix-ide";
     };
-    #"[jsonc]" = {
-    #  "editor.defaultFormatter" = "1nVitr0.blocksort";
-    #};
+    "[jsonc]" = {
+      "editor.defaultFormatter" = "vscode.json-language-features";
+    };
   };
   baseExtensions = [
     "pkief.material-icon-theme"
