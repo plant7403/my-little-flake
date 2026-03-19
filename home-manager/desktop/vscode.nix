@@ -297,8 +297,8 @@ in
     "editor.guides.indentation"= true;
     "[python]"= {
         "editor.defaultFormatter"= "KylinIDETeam.kylin-python"
-    };
-        };
+
+        }
         // baseSettings;
       };
       C = {
