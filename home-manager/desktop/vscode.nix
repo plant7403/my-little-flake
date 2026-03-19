@@ -334,7 +334,7 @@ in
         userSettings = {
 
           # This is all that matters
-          "workbench.colorTheme" = "wendreof.ufo";
+          "workbench.colorTheme" = "Wendreof";
 
           "editor.renderWhitespace" = "all";
 
