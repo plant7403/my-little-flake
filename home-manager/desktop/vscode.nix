@@ -326,6 +326,7 @@ in
             "dotjoshjohnson.xml"
             "hyunjin.pymap"
             "kevinrose.vsc-python-indent"
+
             "ms-python.autopep8"
             "ms-python.black-formatter"
             "ms-python.debugpy"
@@ -336,6 +337,7 @@ in
             "ms-python.python"
             "ms-python.python"
             "ms-python.vscode-python-envs"
+
             "ncbm.charming-completions"
             "njpwerner.autodocstring"
             "njqdev.vscode-python-typehint"
