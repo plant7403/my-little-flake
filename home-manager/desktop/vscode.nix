@@ -74,6 +74,8 @@ let
       value = ""; # "compressed.tracemonkey-pldi-09.pdf"
       kind = "OptionKind.VIEWER";
     };
+    "files.autoSaveWhenNoErrors" = true;
+    "files.autoSave" = "onFocusChange";
 
   };
   baseExtensions = [
