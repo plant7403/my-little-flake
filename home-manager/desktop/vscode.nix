@@ -321,6 +321,7 @@ in
             "13xforever.language-x86-64-assembly"
             "jbenden.c-cpp-flylint"
             "sr-team.vscode-clangd-codelens"
+            "carlos-algms.make-task-provider"
 
           ]
           ++ forOpenVsx baseExtensions
