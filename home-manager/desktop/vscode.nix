@@ -322,7 +322,7 @@ in
             "jbenden.c-cpp-flylint"
             "sr-team.vscode-clangd-codelens"
             "carlos-algms.make-task-provider"
-            "wendreof.ufo"
+            "unthrottled.doki-theme"
 
           ]
           ++ forOpenVsx baseExtensions
