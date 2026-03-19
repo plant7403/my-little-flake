@@ -347,12 +347,6 @@ in
             #"ms-python.pylint"
             #"ms-python.mypy-type-checker"
 
-            #"github.copilot"
-            #"folke.vscode-monorepo-workspace"
-
-            #"trinhanhngoc.vscode-odoo"
-
-            #arrterian.nix-env-selector
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
