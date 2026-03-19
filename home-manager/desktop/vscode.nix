@@ -259,6 +259,7 @@ in
             "wesbos.theme-cobalt2"
             "signageos.signageos-vscode-sops"
             "mkhl.direnv"
+            "io-github-oops418.nix-env-picker"
 
             #Stuff
             "almenon.arepl"
