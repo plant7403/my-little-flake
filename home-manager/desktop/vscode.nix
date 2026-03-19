@@ -297,7 +297,7 @@ in
 
             "kylinideteam.kylin-clangd"
             "kylinideteam.cppdebug"
-            "franneck94.vscode-c-cpp-config"
+            "jeff-hykin.better-cpp-syntax"
 
           ]
           ++ forOpenVsx baseExtensions
