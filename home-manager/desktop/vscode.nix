@@ -299,7 +299,7 @@ in
             "kylinideteam.cppdebug"
             "jeff-hykin.better-cpp-syntax"
             "13xforever.language-x86-64-assembly"
-            "ierjbenden.c-cpp-flylint"
+            "jbenden.c-cpp-flylint"
 
           ]
           ++ forOpenVsx baseExtensions
