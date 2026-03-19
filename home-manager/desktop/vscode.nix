@@ -166,6 +166,9 @@ in
           # "nix.hiddenLanguageServerErrors" = [
           # "  Code: -32603 "
           # ];
+          "material-icon-theme.folders.color" = "#3974ff";
+          "material-icon-theme.folders.theme" = "specific";
+          "material-icon-theme.hidesExplorerArrows" = true;
 
         }
         // baseSettings;
