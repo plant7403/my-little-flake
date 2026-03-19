@@ -300,6 +300,7 @@ in
             "jeff-hykin.better-cpp-syntax"
             "13xforever.language-x86-64-assembly"
             "jbenden.c-cpp-flylint"
+            "sr-team.vscode-clangd-codelens"
 
           ]
           ++ forOpenVsx baseExtensions
