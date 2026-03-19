@@ -288,16 +288,14 @@ in
           # This is all that matters
           "workbench.colorTheme" = "Cobalt2";
           #"telemetry.enableTelemetry" = false;
-          "[python]" = {
-            "editor.defaultFormatter" = "ms-python.autopep8";
-          };
-              "pythonIndent.keepHangingBracketOnLine"= true;
-    "pythonIndent.useTabOnHangingIndent"= true;
-    "editor.autoIndent"= "full";
-    "editor.guides.indentation"= true;
-    "[python]"= {
-        "editor.defaultFormatter"= "KylinIDETeam.kylin-python";
 
+          "pythonIndent.keepHangingBracketOnLine" = true;
+          "pythonIndent.useTabOnHangingIndent" = true;
+          "editor.autoIndent" = "full";
+          "editor.guides.indentation" = true;
+          "[python]" = {
+            "editor.defaultFormatter" = "KylinIDETeam.kylin-python";
+          };
         }
         // baseSettings;
       };
