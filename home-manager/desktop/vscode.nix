@@ -296,6 +296,7 @@ in
           "workbench.colorTheme" = "Cobalt2";
           #"telemetry.enableTelemetry" = false;
 
+          "python.useEnvironmentsExtension" = true;
           "pythonIndent.keepHangingBracketOnLine" = true;
           "pythonIndent.useTabOnHangingIndent" = true;
           "editor.autoIndent" = "full";
