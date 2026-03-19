@@ -70,6 +70,10 @@ let
     "nixEnvSelector.args" = null; # Custom args string for nix-shell. EX: -A <something> --pure
     #"nixEnvSelector.nixShellPath" = null; # Custom path for nix-shell executable
     "nixEnvSelector.useFlakes" = true;
+    defaultUrl = {
+      value = ""; # "compressed.tracemonkey-pldi-09.pdf"
+      kind = "OptionKind.VIEWER";
+    };
   };
   baseExtensions = [
     "pkief.material-icon-theme"
