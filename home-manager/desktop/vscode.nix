@@ -372,7 +372,7 @@ in
           "source.js constant.other.object.key.js string.unquoted.label.js"
         ];
         "settings"= {
-          "fontStyle"= "italic";
+          "fontStyle"= "italic";}
       }
     ];
   };
