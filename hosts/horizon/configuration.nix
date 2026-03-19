@@ -161,7 +161,7 @@
        pkgs.maliit-keyboard
     */
     # support both 32- and 64-bit applications
-    pkgs.wineWowPackages.stable
+    pkgs.wineWow64Packages.stable
 
     # support 32-bit only
     pkgs.wine
@@ -170,17 +170,17 @@
     (pkgs.wine.override { wineBuild = "wine64"; })
 
     # wine-staging (version with experimental features)
-    pkgs.wineWowPackages.staging
+    pkgs.wineWow64Packages.staging
 
     # winetricks (all versions)
     pkgs.winetricks
 
-    # native wayland support (unstable)
-    pkgs.wineWowPackages.waylandFull
+    # native wa64yland support (unstable)
+    pkgs.wineWow64Packages.waylandFull
 
     pkgs.lz4
 
-    pkgs.gtksourceview
+   # pkgs.gtksourceview
     pkgs.fontconfig
   ];
 
