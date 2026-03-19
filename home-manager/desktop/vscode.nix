@@ -337,7 +337,7 @@ in
             "njqdev.vscode-python-typehint"
             "almenon.arepl"
             "njpwerner.autodocstring"
-
+            "kylinideteam.kylin-python"
             "prasadgk.pythoncodelens"
             "ncbm.charming-completions"
 
