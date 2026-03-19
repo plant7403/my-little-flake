@@ -313,6 +313,66 @@ in
         }
         // baseSettings;
       };
+      Python-ms = {
+        extensions =
+          forOpenVsx [
+            "wesbos.theme-cobalt2"
+            "signageos.signageos-vscode-sops"
+            "mkhl.direnv"
+
+            #Stuff
+            #"ms-python.python"
+            #"ms-python.debugpy"
+            "nopons.42next-header"
+            #"redhat.vscode-xml"
+            #"prateekmahendrakar.prettyxml"
+            "dotjoshjohnson.xml"
+            "kevinrose.vsc-python-indent"
+            #"ms-python.black-formatter"
+            "charliermarsh.ruff"
+            "nopons.42next-header"
+            "python-beautifier.python-beautifier"
+            #"ms-python.vscode-python-envs"
+            "hyunjin.pymap"
+            "njqdev.vscode-python-typehint"
+            "almenon.arepl"
+            "njpwerner.autodocstring"
+            "kylinideteam.kylin-python"
+            "prasadgk.pythoncodelens"
+            "ncbm.charming-completions"
+
+            #"ms-python.flake8"
+            #"ms-python.isort"
+            #"ms-python.autopep8"
+            #"ms-python.pylint"
+            #"ms-python.mypy-type-checker"
+
+            #"github.copilot"
+            #"folke.vscode-monorepo-workspace"
+
+            #"trinhanhngoc.vscode-odoo"
+
+            #arrterian.nix-env-selector
+          ]
+          ++ forOpenVsx baseExtensions
+          ++ forOpenVsx baseExtensions-prev
+          ++ forVscode [ ]
+          ++ forVscode baseExtensionsVS;
+        userSettings = {
+          # This is all that matters
+          "workbench.colorTheme" = "Cobalt2";
+          #"telemetry.enableTelemetry" = false;
+
+          "pythonIndent.keepHangingBracketOnLine" = true;
+          "pythonIndent.useTabOnHangingIndent" = true;
+          "editor.autoIndent" = "full";
+          "editor.guides.indentation" = true;
+          "[python]" = {
+            "editor.defaultFormatter" = "KylinIDETeam.kylin-python";
+          };
+        }
+        // baseSettings;
+      };
       C = {
         extensions =
           forOpenVsx [
