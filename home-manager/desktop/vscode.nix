@@ -343,6 +343,7 @@ in
             "nopons.42next-header"
             "prasadgk.pythoncodelens"
             "python-beautifier.python-beautifier"
+            "detachhead.basedpyright"
 
           ]
           ++ forOpenVsx baseExtensions
