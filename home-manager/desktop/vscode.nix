@@ -298,7 +298,7 @@ in
     "[python]"= {
         "editor.defaultFormatter"= "KylinIDETeam.kylin-python"
     };
-        }
+        };
         // baseSettings;
       };
       C = {
