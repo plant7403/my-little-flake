@@ -341,7 +341,6 @@ in
             "njpwerner.autodocstring"
             "njqdev.vscode-python-typehint"
             "nopons.42next-header"
-            "nopons.42next-header"
             "prasadgk.pythoncodelens"
             "python-beautifier.python-beautifier"
             "detachhead.basedpyright"
