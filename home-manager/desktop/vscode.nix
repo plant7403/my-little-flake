@@ -298,6 +298,7 @@ in
             "kylinideteam.kylin-clangd"
             "kylinideteam.cppdebug"
             "jeff-hykin.better-cpp-syntax"
+            "13xforever.language-x86-64-assembly"
 
           ]
           ++ forOpenVsx baseExtensions
