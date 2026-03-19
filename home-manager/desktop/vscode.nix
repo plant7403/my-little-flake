@@ -373,7 +373,7 @@ in
         ];
         "settings"= {
           "fontStyle"= "italic";
-      };
+      }
     ];
   };
 
