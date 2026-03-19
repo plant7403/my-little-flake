@@ -339,11 +339,11 @@ in
           "nixEnvSelector.packages" = [ ]; # List packages using as -p nix-shell args
           "nixEnvSelector.args" = null; # Custom args string for nix-shell. EX: -A <something> --pure
           #"nixEnvSelector.nixShellPath" = null; # Custom path for nix-shell executable
-           "clangd.arguments": [
-    "--malloc-trim"
-  ],
-  "outline.showFunctions": true,
-  "editor.suggest.showFunctions": true,
+          "clangd.arguments" = [
+            "--malloc-trim"
+          ];
+          "outline.showFunctions" = true;
+          "editor.suggest.showFunctions" = true;
         }
         // baseSettings;
       };
