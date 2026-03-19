@@ -74,6 +74,7 @@ let
       value = ""; # "compressed.tracemonkey-pldi-09.pdf"
       kind = "OptionKind.VIEWER";
     };
+
   };
   baseExtensions = [
     "pkief.material-icon-theme"
@@ -99,6 +100,8 @@ let
     "file-icons.file-icons"
     "michami4uulipiski.mi4uokai"
     "rylydou.sharp-icons"
+
+    "usernamehw.errorlens"
 
   ];
   baseExtensions-prev = [
@@ -312,7 +315,7 @@ in
             "jbenden.c-cpp-flylint"
             "sr-team.vscode-clangd-codelens"
 
-          ];
+          ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
           ++ forVscode [
