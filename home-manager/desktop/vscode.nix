@@ -75,6 +75,7 @@ let
     "pkief.material-icon-theme"
     "tonybaloney.vscode-pets"
     "visbydev.folder-path-color"
+    "tomoki1207.pdf"
 
     "mkhl.direnv"
     #"arrterian.nix-env-selector"
