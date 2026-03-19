@@ -543,6 +543,7 @@
       "my-little-flake"
       "Pak-Unity"
       "Pictures"
+      "Campus"
 
       "Bitwig Studio"
       ".BitwigStudio"
