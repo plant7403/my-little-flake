@@ -302,6 +302,7 @@ in
           "[python]" = {
             "editor.defaultFormatter" = "KylinIDETeam.kylin-python";
           };
+          "python.locator" = "js";
         }
         // baseSettings;
       };
