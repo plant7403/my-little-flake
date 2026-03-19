@@ -323,7 +323,6 @@ in
             #Stuff
             "almenon.arepl"
             "charliermarsh.ruff"
-            "dotjoshjohnson.xml"
             "hyunjin.pymap"
             "kevinrose.vsc-python-indent"
 
