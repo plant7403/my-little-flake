@@ -322,6 +322,7 @@ in
             "jbenden.c-cpp-flylint"
             "sr-team.vscode-clangd-codelens"
             "carlos-algms.make-task-provider"
+            "wendreof.ufo"
 
           ]
           ++ forOpenVsx baseExtensions
@@ -333,7 +334,7 @@ in
         userSettings = {
 
           # This is all that matters
-          "workbench.colorTheme" = "Halcyon";
+          "workbench.colorTheme" = "wendreof.ufo";
 
           "editor.renderWhitespace" = "all";
 
