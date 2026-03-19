@@ -321,7 +321,7 @@ in
             "mkhl.direnv"
 
             #Stuff
-            #"ms-python.python"
+            "ms-python.python"
             #"ms-python.debugpy"
             "nopons.42next-header"
             #"redhat.vscode-xml"
@@ -341,11 +341,12 @@ in
             "prasadgk.pythoncodelens"
             "ncbm.charming-completions"
 
-            #"ms-python.flake8"
-            #"ms-python.isort"
-            #"ms-python.autopep8"
-            #"ms-python.pylint"
-            #"ms-python.mypy-type-checker"
+            "ms-python.python"
+            "ms-python.flake8"
+            "ms-python.isort"
+            "ms-python.autopep8"
+            "ms-python.pylint"
+            "ms-python.mypy-type-checker"
 
           ]
           ++ forOpenVsx baseExtensions
