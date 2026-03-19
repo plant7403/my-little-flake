@@ -312,7 +312,7 @@ in
             "jbenden.c-cpp-flylint"
             "sr-team.vscode-clangd-codelens"
 
-          ]
+          ];
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
           ++ forVscode [
