@@ -318,6 +318,7 @@ in
             #"signageos.signageos-vscode-sops"
             "mkhl.direnv"
 
+            "llvm-vs-code-extensions.vscode-clangd"
             "kylinideteam.kylin-clangd"
             "kylinideteam.cppdebug"
             "jeff-hykin.better-cpp-syntax"
