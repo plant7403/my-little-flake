@@ -121,10 +121,10 @@
       autoStart = true;
       user = "egor";
       desktopSession = "gnome";
-      updater.splash = "jovian";
+      #updater.splash = "jovian";
     };
     decky-loader = {
-      enable = true;
+      enable = false;
       package = pkgs.decky-loader-prerelease;
     };
     devices.steamdeck = {
