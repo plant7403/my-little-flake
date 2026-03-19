@@ -296,6 +296,7 @@ in
             "mkhl.direnv"
 
             "kylinideteam.kylin-clangd"
+            "kylinideteam.cppdebug"
 
           ]
           ++ forOpenVsx baseExtensions
