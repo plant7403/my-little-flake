@@ -91,6 +91,7 @@
     htop
     smartmontools
     perf
+
   ];
 
   programs.home-manager.enable = true;
