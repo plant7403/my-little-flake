@@ -338,6 +338,8 @@ in
 
           # This is all that matters
 
+          "workbench.colorTheme" = "fb25d871-4a7c-49f5-9426-1f7eb00c2699";
+
           "editor.renderWhitespace" = "all";
 
           /*
