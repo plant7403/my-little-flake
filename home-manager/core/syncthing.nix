@@ -6,7 +6,7 @@
     directories = [
       ".local/state/syncthing"
       "Sync"
-
+      "Pictures"
     ];
     files = [
 

@@ -31,7 +31,7 @@
       "Music"
       "my-little-flake"
       "Pak-Unity"
-      "Pictures"
+
       "Projects"
 
       "VirtualBox VMs"
