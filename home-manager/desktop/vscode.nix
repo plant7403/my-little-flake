@@ -345,6 +345,7 @@ in
             "mistrybhaumik.python-facts-and-teacher"
             "george-ogden.xray"
             "ericsia.pythonsnippets3"
+            "yonatannethanel.python-inheritance-navigator"
 
           ]
           ++ forOpenVsx baseExtensions
