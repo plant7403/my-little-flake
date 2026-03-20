@@ -37,6 +37,7 @@
   };
   home.persistence."/persist" = {
     directories = [
+      ".config/keepassxc"
       ".cache/keepassxc/keepassxc.ini"
       # ".mozilla/native-messaging-hosts/org.keepassxc.keepassxc_browser.json"
 
