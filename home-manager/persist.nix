@@ -1,59 +1,102 @@
-{ pkgs, ... }:
-{
-  home.packages = with pkgs; [
+home.persistence."/persist" = {
+    # blocksort
+    directories = [
 
-    nixfmt
-    nil
-    nixd
+      ".cache/thumbnails"
+      ".config/.mozilla/thunderbird"
+      ".config/Element"
+      ".config/keepassxc"
 
-    sirikali
+      ".config/paperwm"
+      ".config/rbw"
+      ".config/Signal"
 
-    transmission_4-gtk
+      ".config/VSCodium/User"
+      ".DecSync"
+      ".gnupg"
+      ".librewolf/default"
+      ".local/share/direnv"
+      ".local/share/keyrings"
+      ".local/share/rbw"
+      ".local/share/zsh"
+      ".local/state/syncthing"
+      ".local/share/DBeaverData"
 
-    deploy-rs
+      ".radicle"
 
-    usbguard-notifier
+      ".Secretprograms.direnv = {
+    #config = "
+      true
+      ";
+    enable = true;
+    enableZshIntegration = true;
+    mise.enable = true;
+    nix-direnv.enable = true;
+    silent = true;
+    #stdlib = "
+      true
+      ";
+  };
 
-    nmap
+  programs.direnv-instant.enable = true;"
+      ".ssh"
+      "42"
+      #".steam"
 
-    vlc
+      ".thunderbird"
 
-    prismlauncher
-    jdk25_headless
-    #alfis
+      "DCIM"
+      "Documents"
+      "Downloads"
+      "Music"
+      "my-little-flake"
+      "Pak-Unity"
+      "Pictures"
+      "Campus"
 
-    nym
+      "Bitwig Studio"
+      ".BitwigStudio"
+      "Projects"
+      "Sync"
+      "VirtualBox VMs"
 
-    grayjay
+      ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
+      ".local/share/Steam"
 
-    boxbuddy
-    crun
-    distroshelf
+      ".config/Bitwarden"
+      ".config/easyeffects"
+      #{
+      #  directory = ".local/share/Steam/userdata";
 
-    toml2nix
-    textsnatcher
-    normcap
+      #}
+      # ".cache/nix-index"
 
-    doctl
-    keep-sorted
-    prek # or -> pre-commit
+      #".config/gsconnect"
+      #".config/zsh"
 
-    bat
-    lsd
-    delta
-    duf
-    fd
-    ripgrep
-    jq
-    tldr
-    gtop
-    gping
-    procs
-    htop
-    smartmontools
-    perf
+      #".local/state"
+      #".steam"
 
-    zathura # pdf
+    ];
+    # blocksort
+    files = [
+      ".cache/keepassxc/keepassxc.ini"
 
-  ];
-}
+      ".config/sops/age/keys.txt"
+      ".config/syncthingtray.ini"
+      ".screenrc"
+
+      ".z"
+      /*
+        ".config/distrobox/containers.ini"
+        ".config/distrobox/distrobox.conf"
+      */
+
+      # ".config/chromium/NativeMessagingHosts"
+
+      # ".mozilla/native-messaging-hosts/org.keepassxc.keepassxc_browser.json"
+      #".nix-defexpr/channels_root"
+
+      #".nix-defexpr/channels"
+    ];
+  };
