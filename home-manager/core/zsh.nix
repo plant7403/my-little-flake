@@ -2,17 +2,6 @@
 {
   #home.file."${config.xdg.cacheHome}/oh-my-zsh/.keep".text = "";
 
-  home.persistence."/persist" = {
-    directories = [
-      #".cache/oh-my-zsh"
-      # ".cache/nix-index"
-    ];
-    files = [
-      #".config/zsh/.zsh_history"
-      #".zsh_history"
-    ];
-  };
-
   home.packages = [
     pkgs.mosh
     pkgs.tmux
