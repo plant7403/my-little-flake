@@ -35,4 +35,10 @@
       SSHAgent.Enabled = true;
     };
   };
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
