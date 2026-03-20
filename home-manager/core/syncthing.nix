@@ -11,6 +11,7 @@
       "Campus"
       "DCIM"
       "Documents"
+      ".Secret"
     ];
     files = [
 

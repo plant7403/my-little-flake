@@ -10,7 +10,7 @@
       ".config/Element"
       ".config/paperwm"
       ".config/Signal"
-      ".DecSync"
+
       ".gnupg"
       ".librewolf/default"
       ".local/share/DBeaverData"
