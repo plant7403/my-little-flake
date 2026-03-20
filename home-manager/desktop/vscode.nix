@@ -382,7 +382,7 @@ in
           "editor.autoIndent" = "full";
           "editor.guides.indentation" = true;
           "[python]" = {
-            "editor.defaultFormatter" = "KylinIDETeam.kylin-python";
+            "editor.defaultFormatter" = "ms-python.black-formatter";
           };
           "python.locator" = "js";
           "pyScope.firstLastLineOpacity" = 0.03;
