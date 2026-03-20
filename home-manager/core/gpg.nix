@@ -99,6 +99,7 @@
   };
   home.persistence."/persist" = {
     directories = [
+      ".gnupg"
     ];
     files = [
     ];
