@@ -14,17 +14,16 @@
       ".local/share/keyrings"
       ".local/share/Steam"
 
+      "VirtualBox VMs"
+
       "Bitwig Studio"
       ".BitwigStudio"
 
       "Downloads"
 
-      "my-little-flake"
-      "Pak-Unity"
-
       "Projects"
-
-      "VirtualBox VMs"
+      "Pak-Unity"
+      "my-little-flake"
 
     ];
     # blocksort
