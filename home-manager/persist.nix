@@ -11,7 +11,7 @@
       ".config/Signal"
 
       ".gnupg"
-      ".librewolf/default"
+
       ".local/share/DBeaverData"
       ".local/share/direnv"
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
