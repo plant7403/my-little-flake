@@ -4,15 +4,15 @@
     directories = [
 
       ".cache/thumbnails"
+      ".local/share/keyrings"
+
       ".config/Bitwarden"
       ".config/Signal"
+      ".local/share/DBeaverData"
+      ".local/share/Steam"
 
       ".config/paperwm"
-
-      ".local/share/DBeaverData"
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
-      ".local/share/keyrings"
-      ".local/share/Steam"
 
       "VirtualBox VMs"
 
