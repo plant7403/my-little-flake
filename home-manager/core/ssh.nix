@@ -31,6 +31,5 @@
       User = "git";
       IdentityFile = "~/.ssh/git-disroot";
     };
-
   };
 }
