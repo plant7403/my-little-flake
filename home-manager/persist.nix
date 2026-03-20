@@ -11,13 +11,13 @@
       ".local/share/DBeaverData"
       ".local/share/Steam"
 
+      "Bitwig Studio"
+      ".BitwigStudio"
+
       ".config/paperwm"
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
 
       "VirtualBox VMs"
-
-      "Bitwig Studio"
-      ".BitwigStudio"
 
       "Downloads"
 
