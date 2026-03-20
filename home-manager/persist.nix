@@ -16,7 +16,6 @@
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
       ".local/share/keyrings"
       ".local/share/Steam"
-      ".radicle"
 
       "42"
       "Bitwig Studio"
