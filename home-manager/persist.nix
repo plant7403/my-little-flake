@@ -4,7 +4,7 @@
     directories = [
 
       ".cache/thumbnails"
-      ".config/.mozilla/thunderbird"
+
       ".config/Element"
       ".config/keepassxc"
 
