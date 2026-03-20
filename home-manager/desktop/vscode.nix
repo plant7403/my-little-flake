@@ -113,6 +113,7 @@ let
     "theqtcompany.qt-python"
     "theqtcompany.qt-core"
     "theqtcompany.qt-qml"
+    "theqtcompany.qt-ui"
   ];
   baseExtensions-prev = [
     "castrogusttavo.symbols"
