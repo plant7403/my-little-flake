@@ -110,6 +110,7 @@ let
 
     "usernamehw.errorlens"
 
+    "theqtcompany.qt-python"
     "theqtcompany.qt-core"
   ];
   baseExtensions-prev = [
