@@ -10,7 +10,6 @@
       ".config/Signal"
 
       ".local/share/DBeaverData"
-      ".local/share/direnv"
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
       ".local/share/keyrings"
       ".local/share/Steam"
