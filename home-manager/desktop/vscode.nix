@@ -343,6 +343,7 @@ in
             "tamasfe.even-better-toml"
 
             "mistrybhaumik.python-facts-and-teacher"
+            "george-ogden.xray"
 
           ]
           ++ forOpenVsx baseExtensions
