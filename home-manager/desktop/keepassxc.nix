@@ -37,6 +37,7 @@
   };
   home.persistence."/persist" = {
     directories = [
+      ".cache/keepassxc/keepassxc.ini"
     ];
     files = [
     ];

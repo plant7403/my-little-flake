@@ -76,7 +76,6 @@
 
       # ".config/chromium/NativeMessagingHosts"
 
-      # ".mozilla/native-messaging-hosts/org.keepassxc.keepassxc_browser.json"
       #".nix-defexpr/channels_root"
 
       #".nix-defexpr/channels"
