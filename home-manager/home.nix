@@ -44,12 +44,6 @@
 
   programs.home-manager.enable = true;
 
-  /*
-    programs.ssh = {
-      agentPKCS11Whitelist = "${pkgs.tpm2-pkcs11-esapi}/lib/*";
-    };
-  */
-
   modules.yubikey-unlock = {
     enable = true;
   };
