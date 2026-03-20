@@ -29,4 +29,10 @@
       };
     };
   };
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
