@@ -32,4 +32,10 @@
       IdentityFile = "~/.ssh/git-disroot";
     };
   };
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
