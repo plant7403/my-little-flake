@@ -13,16 +13,10 @@
   };
 
   home.persistence."/persist" = {
-    # blocksort
     directories = [
-
       ".local/share/rbw"
-
     ];
-    # blocksort
     files = [
-
     ];
   };
-
 }
