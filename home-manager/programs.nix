@@ -58,4 +58,10 @@
     zathura # pdf
 
   ];
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
