@@ -15,6 +15,7 @@
   home.persistence."/persist" = {
     directories = [
       ".local/share/rbw"
+      ".config/rbw"
     ];
     files = [
     ];
