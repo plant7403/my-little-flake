@@ -12,7 +12,6 @@
       ".config/rbw"
       ".config/Signal"
 
-      ".config/VSCodium/User"
       ".DecSync"
       ".gnupg"
       ".librewolf/default"
