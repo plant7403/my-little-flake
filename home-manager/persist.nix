@@ -17,7 +17,6 @@
       ".local/share/direnv"
       ".local/share/keyrings"
       ".local/share/zsh"
-      ".local/state/syncthing"
       ".local/share/DBeaverData"
 
       ".radicle"
