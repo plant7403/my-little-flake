@@ -23,7 +23,6 @@
 
       "Projects"
       "Pak-Unity"
-      "my-little-flake"
 
     ];
     # blocksort
