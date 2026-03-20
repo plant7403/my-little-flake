@@ -353,7 +353,7 @@ in
             "yonatannethanel.python-inheritance-navigator"
             "cilladev.python-reference-lens"
             "nisargshah.python-debug-visualizer"
-            "howcasperwhat.mathjax-intellisense-python"
+            #"howcasperwhat.mathjax-intellisense-python"
             "kaustubhpaturi.py-scope"
             "laike9m.cyberbrain"
 
