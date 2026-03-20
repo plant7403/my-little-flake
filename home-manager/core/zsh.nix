@@ -344,4 +344,10 @@
     ];
     version = 4;
   };
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
