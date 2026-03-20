@@ -18,7 +18,6 @@
       ".local/share/Steam"
       ".radicle"
 
-      ".ssh"
       "42"
       "Bitwig Studio"
       ".BitwigStudio"
