@@ -62,7 +62,6 @@
     # blocksort
     files = [
 
-      ".config/sops/age/keys.txt"
       ".screenrc"
 
       ".z"
