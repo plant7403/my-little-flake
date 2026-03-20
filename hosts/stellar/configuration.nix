@@ -670,5 +670,6 @@
     "libsoup-2.74.3"
   ];
   xdg.portal.enable = true;
+  xdg.portal.configPackages = {inherit};
   sops.secrets."metrics/victoria".neededForUsers = true;
 }
