@@ -117,9 +117,11 @@ in
     "org/gnome/desktop/interface" = {
       accent-color = "teal";
     };
-    "org/gnome/desktop/input-sources" = {
-      xkb-options = [ "ctrl:nocaps" ];
-    };
+    /*
+      "org/gnome/desktop/input-sources" = {
+        xkb-options = [ "ctrl:nocaps" ];
+      };
+    */
   };
 
   /*
