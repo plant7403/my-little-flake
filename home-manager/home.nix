@@ -48,8 +48,6 @@
     enable = true;
   };
 
-  modules.syncthing.enable = true;
-
   xdg.userDirs.createDirectories = true;
   xdg.userDirs.enable = true;
 
