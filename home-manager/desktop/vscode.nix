@@ -511,7 +511,7 @@ in
 
   home.persistence."/persist" = {
     directories = [
-      ".local/share/rbw"
+      ".config/VSCodium/User"
     ];
     files = [
     ];
