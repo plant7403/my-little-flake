@@ -351,6 +351,7 @@ in
 
             "howcasperwhat.mathjax-intellisense-python"
             "kaustubhpaturi.py-scope"
+            "laike9m.cyberbrain"
 
             "ms-toolsai.jupyter-renderers"
             "ms-toolsai.jupyter-keymap"
