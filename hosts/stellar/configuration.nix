@@ -519,7 +519,6 @@
       ];
     */
 
-    graphics.enable = true;
     brillo.enable = true;
 
     #cpu.amd.updateMicrocode = true;
