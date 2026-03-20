@@ -130,10 +130,4 @@
       #".config/gsconnect/private.pem"
     ];
   };
-  home.persistence."/persist" = {
-    directories = [
-    ];
-    files = [
-    ];
-  };
 }
