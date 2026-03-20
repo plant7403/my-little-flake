@@ -31,6 +31,7 @@
   };
   home.persistence."/persist" = {
     directories = [
+      "42"
     ];
     files = [
     ];
