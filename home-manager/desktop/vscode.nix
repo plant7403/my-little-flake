@@ -342,6 +342,8 @@ in
             "detachhead.basedpyright"
             "tamasfe.even-better-toml"
 
+            "mistrybhaumik.python-facts-and-teacher"
+
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
