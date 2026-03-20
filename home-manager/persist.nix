@@ -63,7 +63,6 @@
     ];
     # blocksort
     files = [
-      ".cache/keepassxc/keepassxc.ini"
 
       ".config/sops/age/keys.txt"
       ".config/syncthingtray.ini"
