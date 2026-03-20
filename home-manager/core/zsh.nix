@@ -336,18 +336,20 @@
 
   home.persistence."/persist" = {
     directories = [
+
+    ];
+    files = [
+
+    ];
+  };
+  home.persistence."/persist" = {
+    directories = [
       #".cache/oh-my-zsh"
       # ".cache/nix-index"
     ];
     files = [
       #".config/zsh/.zsh_history"
       #".zsh_history"
-    ];
-  };
-  home.persistence."/persist" = {
-    directories = [
-    ];
-    files = [
     ];
   };
 }
