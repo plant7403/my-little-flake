@@ -346,6 +346,7 @@ in
             "george-ogden.xray"
             "ericsia.pythonsnippets3"
             "yonatannethanel.python-inheritance-navigator"
+            "cilladev.python-reference-lens"
 
           ]
           ++ forOpenVsx baseExtensions
