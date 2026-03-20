@@ -350,7 +350,7 @@ in
             "mistrybhaumik.python-facts-and-teacher"
             #"george-ogden.xray"
             "ericsia.pythonsnippets3"
-            "yonatannethanel.python-inheritance-navigator"
+            #"yonatannethanel.python-inheritance-navigator"
             "cilladev.python-reference-lens"
             "nisargshah.python-debug-visualizer"
             #"howcasperwhat.mathjax-intellisense-python"
@@ -365,7 +365,7 @@ in
             "ms-toolsai.vscode-jupyter-cell-tags"
             "ms-toolsai.vscode-jupyter-powertoys"
 
-            "ms-vscode.test-adapter-converter"
+            #"ms-vscode.test-adapter-converter"
 
           ]
           ++ forOpenVsx baseExtensions
