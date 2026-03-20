@@ -682,6 +682,7 @@
   };
 
   services.easyeffects.preset = "my-preset";
+
   home.persistence."/persist" = {
     directories = [
     ];

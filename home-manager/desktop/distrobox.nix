@@ -28,4 +28,10 @@
       skip_workdir = "0";
     };
   };
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
