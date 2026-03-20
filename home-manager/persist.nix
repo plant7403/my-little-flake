@@ -6,7 +6,6 @@
       ".cache/thumbnails"
 
       ".config/Element"
-      ".config/keepassxc"
 
       ".config/paperwm"
 
