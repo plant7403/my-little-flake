@@ -10,4 +10,11 @@
   };
 
   programs.direnv-instant.enable = true;
+
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
