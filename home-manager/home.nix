@@ -92,6 +92,8 @@
     smartmontools
     perf
 
+    zathura # pdf
+
   ];
 
   programs.home-manager.enable = true;
