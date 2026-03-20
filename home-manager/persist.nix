@@ -28,7 +28,7 @@
       "DCIM"
       "Documents"
       "Downloads"
-      "Music"
+
       "my-little-flake"
       "Pak-Unity"
 
