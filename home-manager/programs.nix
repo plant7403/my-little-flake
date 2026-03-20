@@ -6,6 +6,8 @@
     nil
     nixd
 
+    gonzo
+    dnsutils
     sirikali
 
     transmission_4-gtk
