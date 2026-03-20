@@ -5,14 +5,14 @@
     # blocksort
     directories = [
       ".local/state/syncthing"
-      "Sync"
-      "Pictures"
-      "Music"
       "Campus"
       "DCIM"
       "Documents"
-      ".Secret"
       ".DecSync"
+      "Music"
+      "Pictures"
+      "Sync"
+      ".Secret"
     ];
     files = [
 
