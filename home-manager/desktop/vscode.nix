@@ -253,6 +253,63 @@ in
         }
         // baseSettings;
       };
+      /*
+        Python = {
+          extensions =
+            forOpenVsx [
+              "wesbos.theme-cobalt2"
+              "signageos.signageos-vscode-sops"
+              "mkhl.direnv"
+              "io-github-oops418.nix-env-picker"
+
+              #Stuff
+              "almenon.arepl"
+              "charliermarsh.ruff"
+              "hyunjin.pymap"
+              "kevinrose.vsc-python-indent"
+
+              "ms-python.autopep8"
+              "ms-python.black-formatter"
+              "ms-python.debugpy"
+              "ms-python.flake8"
+              "ms-python.isort"
+              "ms-python.mypy-type-checker"
+              "ms-python.pylint"
+              "ms-python.python"
+              "ms-python.vscode-python-envs"
+
+              "ncbm.charming-completions"
+              "njpwerner.autodocstring"
+              "njqdev.vscode-python-typehint"
+              "nopons.42next-header"
+              "prasadgk.pythoncodelens"
+              "python-beautifier.python-beautifier"
+              "detachhead.basedpyright"
+              "tamasfe.even-better-toml"
+
+            ]
+            ++ forOpenVsx baseExtensions
+            ++ forOpenVsx baseExtensions-prev
+            ++ forVscode [ ]
+            ++ forVscode baseExtensionsVS;
+          userSettings = {
+            # This is all that matters
+            "workbench.colorTheme" = "Cobalt2";
+            #"telemetry.enableTelemetry" = false;
+
+            "python.useEnvironmentsExtension" = false;
+            "pythonIndent.keepHangingBracketOnLine" = true;
+            "pythonIndent.useTabOnHangingIndent" = true;
+            "editor.autoIndent" = "full";
+            "editor.guides.indentation" = true;
+            "[python]" = {
+              "editor.defaultFormatter" = "KylinIDETeam.kylin-python";
+            };
+            "python.locator" = "js";
+          }
+          // baseSettings;
+        };
+      */
       Python = {
         extensions =
           forOpenVsx [
