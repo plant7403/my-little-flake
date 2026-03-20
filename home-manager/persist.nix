@@ -5,9 +5,9 @@
 
       ".cache/thumbnails"
       ".config/Bitwarden"
+      ".config/Signal"
 
       ".config/paperwm"
-      ".config/Signal"
 
       ".local/share/DBeaverData"
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
