@@ -25,16 +25,4 @@
     sops
   ];
 
-  /*
-    home.activation.setupEtc = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-      /run/current-system/sw/bin/systemctl start --user sops-nix
-    '';
-  */
-  # systemd.user.services.mbsync.Unit.After = [ "sops-nix.service" ];
-  /*
-    sops.secrets."users/stellar/yubikey" = {
-      sopsFile = ./secrets.yaml;
-    }; # REMOVE
-  */
-
 }
