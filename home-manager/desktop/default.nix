@@ -8,5 +8,7 @@
     ./ghostty.nix
     ./obsidian.nix
     ./chromium.nix
+    ./thunderbird.nix
+    ./keepassxc.nix
   ];
 }
