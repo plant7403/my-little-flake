@@ -2,6 +2,7 @@
   inputs,
   pkgs,
   osConfig,
+  lib,
   ...
 }:
 let   age_key = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
