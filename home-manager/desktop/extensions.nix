@@ -128,7 +128,6 @@
     ];
     files = [
       ".config/syncthingtray.ini"
-
     ];
   };
 }
