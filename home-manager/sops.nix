@@ -22,7 +22,8 @@ in
       gnupg = {
       home = "~/.gnupg";
       sshKeyPaths = [ ];
-    }; */
+      };
+      */
     defaultSopsFile = ./secrets/${osConfig.networking.hostName}/secrets.yaml; # ${config.networking.hostname}
       defaultSopsFormat = "yaml";
       secrets = {
