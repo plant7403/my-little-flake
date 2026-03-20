@@ -9,7 +9,7 @@
       ".config/keepassxc"
 
       ".config/paperwm"
-      ".config/rbw"
+
       ".config/Signal"
 
       ".DecSync"
@@ -17,7 +17,6 @@
       ".librewolf/default"
       ".local/share/direnv"
       ".local/share/keyrings"
-      ".local/share/rbw"
       ".local/share/zsh"
       ".local/state/syncthing"
       ".local/share/DBeaverData"
