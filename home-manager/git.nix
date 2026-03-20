@@ -1,5 +1,7 @@
 { pkgs, ... }:
 {
+  programs.gitui.enable = true;
+
   programs.git = {
     enable = true;
     lfs = {
