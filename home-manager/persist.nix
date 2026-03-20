@@ -29,8 +29,6 @@
       "42"
       #".steam"
 
-      ".thunderbird"
-
       "DCIM"
       "Documents"
       "Downloads"
