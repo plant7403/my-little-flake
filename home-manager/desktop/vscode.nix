@@ -348,10 +348,11 @@ in
             "yonatannethanel.python-inheritance-navigator"
             "cilladev.python-reference-lens"
             "nisargshah.python-debug-visualizer"
-            "hbenl.vscode-test-explorer"
             "howcasperwhat.mathjax-intellisense-python"
             "kaustubhpaturi.py-scope"
             "laike9m.cyberbrain"
+
+            "hbenl.vscode-test-explorer"
             "littlefoxteam.vscode-python-test-adapter"
 
             "ms-toolsai.jupyter-renderers"
