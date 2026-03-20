@@ -81,6 +81,7 @@ let
     "[jsonc]" = {
       "editor.defaultFormatter" = "vscode.json-language-features";
     };
+    "terminal.integrated.stickyScroll.enabled" = false;
   };
   baseExtensions = [
     "pkief.material-icon-theme"
