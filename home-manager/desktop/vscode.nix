@@ -359,6 +359,8 @@ in
             "ms-toolsai.jupyter-keymap"
             "ms-toolsai.vscode-jupyter-cell-tags"
 
+            "ms-vscode.test-adapter-converter"
+
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
