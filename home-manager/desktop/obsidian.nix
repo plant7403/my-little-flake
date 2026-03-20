@@ -11,11 +11,8 @@
   };
 
   home.persistence."/persist" = {
-    # blocksort
-    directories = [ ".config/obsidian" ];
-  };
-  home.persistence."/persist" = {
     directories = [
+      ".config/obsidian"
     ];
     files = [
     ];
