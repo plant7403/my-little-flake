@@ -1,4 +1,59 @@
 { pkgs, ... }:
 {
+  home.packages = with pkgs; [
 
+    nixfmt
+    nil
+    nixd
+
+    sirikali
+
+    transmission_4-gtk
+
+    deploy-rs
+
+    usbguard-notifier
+
+    nmap
+
+    vlc
+
+    prismlauncher
+    jdk25_headless
+    #alfis
+
+    nym
+
+    grayjay
+
+    boxbuddy
+    crun
+    distroshelf
+
+    toml2nix
+    textsnatcher
+    normcap
+
+    doctl
+    keep-sorted
+    prek # or -> pre-commit
+
+    bat
+    lsd
+    delta
+    duf
+    fd
+    ripgrep
+    jq
+    tldr
+    gtop
+    gping
+    procs
+    htop
+    smartmontools
+    perf
+
+    zathura # pdf
+
+  ];
 }

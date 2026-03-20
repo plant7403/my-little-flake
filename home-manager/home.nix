@@ -28,6 +28,7 @@
     ./nvim/nvim.nix
 
     ./sops.nix
+
     ./programs.nix
     ./persist.nix
 
