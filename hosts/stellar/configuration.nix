@@ -671,5 +671,6 @@
   ];
   xdg.portal.enable = true;
   xdg.portal.config.common.default = "*";
+
   sops.secrets."metrics/victoria".neededForUsers = true;
 }
