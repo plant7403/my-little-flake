@@ -33,7 +33,7 @@
       "Pak-Unity"
       "Pictures"
       "Projects"
-      "Sync"
+
       "VirtualBox VMs"
 
     ];
