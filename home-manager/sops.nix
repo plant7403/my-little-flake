@@ -13,10 +13,7 @@ in
   ];
 
   sops = {
-    gnupg = {
-      home = "~/.gnupg";
-      sshKeyPaths = [ ];
-    };
+
     #defaultSymlinkPath = "/run/user/1000/secrets";
     #defaultSecretsMountPoint = "/run/user/1000/secrets.d";
     #defaultSopsFormat = "yaml";
@@ -25,6 +22,10 @@ in
     sops = lib.mkMerge [
     # Default
     (lib.mkIf true {
+      /*     gnupg = {
+      home = "~/.gnupg";
+      sshKeyPaths = [ ];
+    }; */
     defaultSopsFile = ./secrets/${osConfig.networking.hostName}/secrets.yaml; # ${config.networking.hostname}
       defaultSopsFormat = "yaml";
       secrets = {
