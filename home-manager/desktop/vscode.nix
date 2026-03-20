@@ -110,6 +110,7 @@ let
 
     "usernamehw.errorlens"
 
+    "theqtcompany.qt-core"
   ];
   baseExtensions-prev = [
     "castrogusttavo.symbols"
