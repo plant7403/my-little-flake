@@ -6,7 +6,7 @@
       ".cache/thumbnails"
       ".config/Bitwarden"
       ".config/easyeffects"
-      ".config/Element"
+
       ".config/paperwm"
       ".config/Signal"
 
