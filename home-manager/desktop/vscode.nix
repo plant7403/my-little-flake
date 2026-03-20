@@ -357,15 +357,14 @@ in
             "kaustubhpaturi.py-scope"
             "laike9m.cyberbrain"
 
-            "hbenl.vscode-test-explorer"
-            "littlefoxteam.vscode-python-test-adapter"
+            #"hbenl.vscode-test-explorer"
+            #"littlefoxteam.vscode-python-test-adapter"
+            #"ms-vscode.test-adapter-converter"
 
             "ms-toolsai.jupyter-renderers"
             "ms-toolsai.jupyter-keymap"
             "ms-toolsai.vscode-jupyter-cell-tags"
             "ms-toolsai.vscode-jupyter-powertoys"
-
-            #"ms-vscode.test-adapter-converter"
 
           ]
           ++ forOpenVsx baseExtensions
