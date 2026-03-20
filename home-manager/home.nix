@@ -201,21 +201,7 @@
 
       ".radicle"
 
-      ".Secretprograms.direnv = {
-    #config = "
-      true
-      ";
-    enable = true;
-    enableZshIntegration = true;
-    mise.enable = true;
-    nix-direnv.enable = true;
-    silent = true;
-    #stdlib = "
-      true
-      ";
-  };
-
-  programs.direnv-instant.enable = true;"
+      ".Secret"
       ".ssh"
       "42"
       #".steam"
