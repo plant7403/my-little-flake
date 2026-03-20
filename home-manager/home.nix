@@ -51,18 +51,6 @@
   */
   programs.gitui.enable = true;
 
-  programs.direnv = {
-    #config = "true";
-    enable = true;
-    enableZshIntegration = true;
-    mise.enable = true;
-    nix-direnv.enable = true;
-    silent = true;
-    #stdlib = "true";
-  };
-
-  programs.direnv-instant.enable = true;
-
   programs.rbw = {
     enable = true;
     settings = {
@@ -213,7 +201,21 @@
 
       ".radicle"
 
-      ".Secret"
+      ".Secretprograms.direnv = {
+    #config = "
+      true
+      ";
+    enable = true;
+    enableZshIntegration = true;
+    mise.enable = true;
+    nix-direnv.enable = true;
+    silent = true;
+    #stdlib = "
+      true
+      ";
+  };
+
+  programs.direnv-instant.enable = true;"
       ".ssh"
       "42"
       #".steam"
