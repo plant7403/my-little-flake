@@ -348,7 +348,7 @@ in
             "tamasfe.even-better-toml"
 
             "mistrybhaumik.python-facts-and-teacher"
-            "george-ogden.xray"
+            #"george-ogden.xray"
             "ericsia.pythonsnippets3"
             "yonatannethanel.python-inheritance-navigator"
             "cilladev.python-reference-lens"
