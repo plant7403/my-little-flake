@@ -350,6 +350,7 @@ in
             "nisargshah.python-debug-visualizer"
 
             "howcasperwhat.mathjax-intellisense-python"
+            "kaustubhpaturi.py-scope"
 
           ]
           ++ forOpenVsx baseExtensions
