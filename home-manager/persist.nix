@@ -20,7 +20,7 @@
       ".local/share/Steam"
       ".local/share/zsh"
       ".radicle"
-      ".Secret"
+
       ".ssh"
       "42"
       "Bitwig Studio"

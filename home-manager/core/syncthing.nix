@@ -8,6 +8,9 @@
       "Sync"
       "Pictures"
       "Music"
+      "Campus"
+      "DCIM"
+      "Documents"
     ];
     files = [
 
