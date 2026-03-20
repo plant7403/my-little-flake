@@ -24,6 +24,7 @@
   };
   home.persistence."/persist" = {
     directories = [
+      ".radicle"
     ];
     files = [
     ];
