@@ -5,7 +5,6 @@
     # blocksort
     directories = [
       ".local/state/syncthing"
-      ".config/syncthingtray.ini"
 
     ];
     files = [
