@@ -4,6 +4,8 @@
   home.persistence."/persist" = {
     # blocksort
     directories = [
+      ".local/state/syncthing"
+
     ];
     files = [
 

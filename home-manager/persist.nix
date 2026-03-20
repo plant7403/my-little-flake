@@ -63,7 +63,6 @@
     files = [
 
       ".config/sops/age/keys.txt"
-      ".config/syncthingtray.ini"
       ".screenrc"
 
       ".z"
