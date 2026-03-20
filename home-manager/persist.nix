@@ -4,13 +4,9 @@
     directories = [
 
       ".cache/thumbnails"
-
       ".config/Element"
-
       ".config/paperwm"
-
       ".config/Signal"
-
       ".DecSync"
       ".gnupg"
       ".librewolf/default"
@@ -24,7 +20,6 @@
       ".Secret"
       ".ssh"
       "42"
-      #".steam"
 
       "DCIM"
       "Documents"
@@ -46,17 +41,6 @@
 
       ".config/Bitwarden"
       ".config/easyeffects"
-      #{
-      #  directory = ".local/share/Steam/userdata";
-
-      #}
-      # ".cache/nix-index"
-
-      #".config/gsconnect"
-      #".config/zsh"
-
-      #".local/state"
-      #".steam"
 
     ];
     # blocksort
