@@ -352,6 +352,7 @@ in
             "howcasperwhat.mathjax-intellisense-python"
             "kaustubhpaturi.py-scope"
             "laike9m.cyberbrain"
+            "littlefoxteam.vscode-python-test-adapter"
 
             "ms-toolsai.jupyter-renderers"
             "ms-toolsai.jupyter-keymap"
