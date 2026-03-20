@@ -99,7 +99,7 @@ let
     "phil294.git-log--graph"
     "lang2hong.githd"
 
-    "mondersky.tabscolor"
+    #"mondersky.tabscolor"
     "offensiveedge.regex-le"
 
     "jgclark.vscode-todo-highlight"
