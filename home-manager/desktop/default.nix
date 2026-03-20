@@ -10,5 +10,8 @@
     ./chromium.nix
     ./thunderbird.nix
     ./keepassxc.nix
+    ./element.nix
+    ./freetube.nix
+    ./rbw.nix
   ];
 }
