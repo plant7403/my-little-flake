@@ -19,14 +19,13 @@ in
     };
     #defaultSymlinkPath = "/run/user/1000/secrets";
     #defaultSecretsMountPoint = "/run/user/1000/secrets.d";
-    defaultSopsFile = ./secrets/${osConfig.networking.hostName}/secrets.yaml; # ${config.networking.hostname}
     #defaultSopsFormat = "yaml";
     #age.keyFile = ~/.config/sops/age/keys.txt;
   };
     sops = lib.mkMerge [
     # Default
     (lib.mkIf true {
-      defaultSopsFile = ../secrets/secrets.yaml;
+    defaultSopsFile = ./secrets/${osConfig.networking.hostName}/secrets.yaml; # ${config.networking.hostname}
       defaultSopsFormat = "yaml";
       secrets = {
       };
