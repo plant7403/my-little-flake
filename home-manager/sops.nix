@@ -28,6 +28,7 @@
     directories = [
     ];
     files = [
+      ".config/sops/age/keys.txt"
     ];
   };
 }
