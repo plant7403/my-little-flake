@@ -6,25 +6,25 @@
   config,
   ...
 }:
-let   age_key = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
-  key_exists = (builtins.pathExists age_key);;
+let
+  age_key = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
+  key_exists = (builtins.pathExists age_key);
 in
 {
   imports = [
     inputs.sops-nix.homeManagerModules.sops
   ];
 
-
-    sops = lib.mkMerge [
+  sops = lib.mkMerge [
     # Default
     (lib.mkIf true {
       /*
-      gnupg = {
-      home = "~/.gnupg";
-      sshKeyPaths = [ ];
-      };
+        gnupg = {
+        home = "~/.gnupg";
+        sshKeyPaths = [ ];
+        };
       */
-    defaultSopsFile = ./secrets/${osConfig.networking.hostName}/secrets.yaml; # ${config.networking.hostname}
+      defaultSopsFile = ./secrets/${osConfig.networking.hostName}/secrets.yaml; # ${config.networking.hostname}
       defaultSopsFormat = "yaml";
       secrets = {
       };
