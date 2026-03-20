@@ -5,6 +5,7 @@
     # blocksort
     directories = [
       ".local/state/syncthing"
+      "Sync"
 
     ];
     files = [
