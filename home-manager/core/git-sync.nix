@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, config, ... }:
 {
   services.git-sync = {
     enable = true;
@@ -33,7 +33,8 @@
     directories = [
       "my-little-flake"
       "42"
-    ];
+    ]
+    ++ config.services.git-sync.repositories;
     files = [
     ];
   };
