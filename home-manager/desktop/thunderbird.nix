@@ -5,6 +5,7 @@
   };
   home.persistence."/persist" = {
     directories = [
+      ".config/.mozilla/thunderbird"
     ];
     files = [
     ];
