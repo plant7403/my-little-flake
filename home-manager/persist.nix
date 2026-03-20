@@ -14,7 +14,6 @@
       ".local/share/keyrings"
       ".local/share/Steam"
 
-      "42"
       "Bitwig Studio"
       ".BitwigStudio"
 
