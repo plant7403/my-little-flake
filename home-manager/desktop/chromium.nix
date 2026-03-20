@@ -27,4 +27,10 @@
       ".config/BraveSoftware"
     ];
   };
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
