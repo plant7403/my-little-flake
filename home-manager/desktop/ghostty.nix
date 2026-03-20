@@ -32,4 +32,10 @@
     };
     systemd.enable = true;
   };
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
