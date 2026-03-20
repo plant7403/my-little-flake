@@ -24,5 +24,11 @@
   home.packages = with pkgs; [
     sops
   ];
-
+  home.persistence."/persist" = {
+    directories = [
+      ".config/VSCodium/User"
+    ];
+    files = [
+    ];
+  };
 }
