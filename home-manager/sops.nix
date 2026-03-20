@@ -18,7 +18,8 @@ in
     sops = lib.mkMerge [
     # Default
     (lib.mkIf true {
-      /*     gnupg = {
+      /*
+      gnupg = {
       home = "~/.gnupg";
       sshKeyPaths = [ ];
     }; */
