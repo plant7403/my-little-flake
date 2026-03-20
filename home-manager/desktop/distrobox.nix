@@ -32,6 +32,10 @@
     directories = [
     ];
     files = [
+      /*
+        ".config/distrobox/containers.ini"
+        ".config/distrobox/distrobox.conf"
+      */
     ];
   };
 }

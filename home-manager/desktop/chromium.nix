@@ -22,13 +22,8 @@
   */
 
   home.persistence."/persist" = {
-    # blocksort
     directories = [
       ".config/BraveSoftware"
-    ];
-  };
-  home.persistence."/persist" = {
-    directories = [
     ];
     files = [
     ];
