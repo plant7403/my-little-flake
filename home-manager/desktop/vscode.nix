@@ -352,6 +352,7 @@ in
             "howcasperwhat.mathjax-intellisense-python"
             "kaustubhpaturi.py-scope"
 
+            "ms-toolsai.jupyter-renderers"
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
