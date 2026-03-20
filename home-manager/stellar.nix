@@ -32,5 +32,10 @@
     bustle
     sushi
   ];
-
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
