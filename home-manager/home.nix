@@ -28,6 +28,8 @@
     ./nvim/nvim.nix
 
     ./sops.nix
+    ./programs.nix
+    ./persist.nix
 
     inputs.direnv-instant.homeModules.direnv-instant
 
