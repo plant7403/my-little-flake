@@ -1,4 +1,5 @@
-home.persistence."/persist" = {
+{
+  home.persistence."/persist" = {
     # blocksort
     directories = [
 
@@ -100,3 +101,4 @@ home.persistence."/persist" = {
       #".nix-defexpr/channels"
     ];
   };
+}
