@@ -33,6 +33,7 @@
   };
   home.persistence."/persist" = {
     directories = [
+      ".config/Element"
     ];
     files = [
     ];
