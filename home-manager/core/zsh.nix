@@ -338,6 +338,8 @@
     directories = [
       #".cache/oh-my-zsh"
       # ".cache/nix-index"
+      ".local/share/zsh"
+
     ];
     files = [
       #".config/zsh/.zsh_history"

@@ -4,7 +4,6 @@
   ...
 }:
 let
-
   inputImage = ./wallpaper.jpg;
   brightness = "0";
   contrast = "0";
