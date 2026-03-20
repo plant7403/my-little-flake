@@ -387,6 +387,7 @@ in
           "python.locator" = "js";
           "pyScope.blockHighlightOpacity" = 0.03;
           "pyScope.firstLastLineOpacity" = 0.08;
+          "direnv.restart.automatic" = true;
         }
         // baseSettings;
       };
