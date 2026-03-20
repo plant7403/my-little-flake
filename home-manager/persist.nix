@@ -9,8 +9,6 @@
       ".config/paperwm"
       ".config/Signal"
 
-      ".gnupg"
-
       ".local/share/DBeaverData"
       ".local/share/direnv"
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
