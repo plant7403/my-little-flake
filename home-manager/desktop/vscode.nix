@@ -386,8 +386,8 @@ in
             "editor.defaultFormatter" = "KylinIDETeam.kylin-python";
           };
           "python.locator" = "js";
-          "pyScope.blockHighlightOpacity" = 0.03;
-          "pyScope.firstLastLineOpacity" = 0.08;
+          "pyScope.blockHighlightOpacity" = 0.01;
+          "pyScope.firstLastLineOpacity" = 0.03;
           "direnv.restart.automatic" = true;
         }
         // baseSettings;
