@@ -124,12 +124,11 @@
     # blocksort
     directories = [
       ".config/gsconnect/"
-      ".config/syncthingtray.ini"
 
     ];
     files = [
-      #".config/gsconnect/certificate.pem"
-      #".config/gsconnect/private.pem"
+      ".config/syncthingtray.ini"
+
     ];
   };
 }
