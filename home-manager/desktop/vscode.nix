@@ -347,6 +347,7 @@ in
             "ericsia.pythonsnippets3"
             "yonatannethanel.python-inheritance-navigator"
             "cilladev.python-reference-lens"
+            "nisargshah.python-debug-visualizer"
 
           ]
           ++ forOpenVsx baseExtensions
