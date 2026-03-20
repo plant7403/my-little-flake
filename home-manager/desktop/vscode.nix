@@ -353,6 +353,8 @@ in
             "kaustubhpaturi.py-scope"
 
             "ms-toolsai.jupyter-renderers"
+            "ms-toolsai.jupyter-keymap"
+
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
