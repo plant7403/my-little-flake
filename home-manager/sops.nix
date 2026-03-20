@@ -12,13 +12,7 @@ in
     inputs.sops-nix.homeManagerModules.sops
   ];
 
-  sops = {
 
-    #defaultSymlinkPath = "/run/user/1000/secrets";
-    #defaultSecretsMountPoint = "/run/user/1000/secrets.d";
-    #defaultSopsFormat = "yaml";
-    #age.keyFile = ~/.config/sops/age/keys.txt;
-  };
     sops = lib.mkMerge [
     # Default
     (lib.mkIf true {
