@@ -349,6 +349,8 @@ in
             "cilladev.python-reference-lens"
             "nisargshah.python-debug-visualizer"
 
+            "howcasperwhat.mathjax-intellisense-python"
+
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
