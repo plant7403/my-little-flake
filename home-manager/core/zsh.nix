@@ -336,14 +336,6 @@
 
   home.persistence."/persist" = {
     directories = [
-
-    ];
-    files = [
-
-    ];
-  };
-  home.persistence."/persist" = {
-    directories = [
       #".cache/oh-my-zsh"
       # ".cache/nix-index"
     ];
