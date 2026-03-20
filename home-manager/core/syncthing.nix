@@ -1,0 +1,1 @@
+{ modules.syncthing.enable = true; }
