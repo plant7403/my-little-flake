@@ -49,7 +49,6 @@
       agentPKCS11Whitelist = "${pkgs.tpm2-pkcs11-esapi}/lib/*";
     };
   */
-  programs.gitui.enable = true;
 
   modules.yubikey-unlock = {
     enable = true;
