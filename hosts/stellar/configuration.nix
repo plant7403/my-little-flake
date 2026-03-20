@@ -670,5 +670,6 @@
     "libsoup-2.74.3"
   ];
   xdg.portal.enable = true;
+  xdg.portal.config.common.default = "*";
   xdg.portal.sops.secrets."metrics/victoria".neededForUsers = true;
 }
