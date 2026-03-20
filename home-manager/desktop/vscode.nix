@@ -363,6 +363,7 @@ in
             "ms-toolsai.jupyter-renderers"
             "ms-toolsai.jupyter-keymap"
             "ms-toolsai.vscode-jupyter-cell-tags"
+            "ms-toolsai.vscode-jupyter-powertoys"
 
             "ms-vscode.test-adapter-converter"
 
