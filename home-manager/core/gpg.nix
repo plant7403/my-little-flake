@@ -97,4 +97,10 @@
     '';
     pinentry.package = pkgs.pinentry-gnome3;
   };
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
