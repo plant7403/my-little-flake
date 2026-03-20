@@ -24,9 +24,7 @@
       ".ssh"
       "42"
       "Bitwig Studio"
-      "Campus"
-      "DCIM"
-      "Documents"
+
       "Downloads"
 
       "my-little-flake"

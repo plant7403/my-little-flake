@@ -7,6 +7,7 @@
       ".local/state/syncthing"
       "Sync"
       "Pictures"
+      "Music"
     ];
     files = [
 
