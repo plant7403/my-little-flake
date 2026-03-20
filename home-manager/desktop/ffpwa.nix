@@ -41,4 +41,10 @@
       with inputs.firefox-addons.packages.${pkgs.system};
       [ firefoxpwa ];
   };
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
