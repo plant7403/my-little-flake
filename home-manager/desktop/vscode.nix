@@ -354,6 +354,7 @@ in
 
             "ms-toolsai.jupyter-renderers"
             "ms-toolsai.jupyter-keymap"
+            "ms-toolsai.vscode-jupyter-cell-tags"
 
           ]
           ++ forOpenVsx baseExtensions
