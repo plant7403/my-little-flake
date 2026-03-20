@@ -22,5 +22,10 @@
     node.lazy.enable = true;
     node.lazy.exitIdleTime = "30min";
   };
-
+  home.persistence."/persist" = {
+    directories = [
+    ];
+    files = [
+    ];
+  };
 }
