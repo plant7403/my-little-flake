@@ -121,7 +121,7 @@ in
 {
   programs.vscode = {
     enable = true;
-    package = pkgs.vscodium-insiders;
+    package = pkgs.vscodium-insider;
     #mutableExtensionsDir = true;
     profiles = {
       default = {
