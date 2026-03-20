@@ -40,10 +40,6 @@
       ".screenrc"
 
       ".z"
-      /*
-        ".config/distrobox/containers.ini"
-        ".config/distrobox/distrobox.conf"
-      */
 
       # ".config/chromium/NativeMessagingHosts"
 

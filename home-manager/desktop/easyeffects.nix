@@ -685,6 +685,7 @@
 
   home.persistence."/persist" = {
     directories = [
+      ".config/easyeffects"
     ];
     files = [
     ];
