@@ -389,6 +389,13 @@ in
           "pyScope.blockHighlightOpacity" = 0.02;
           "pyScope.blockHighlightColor" = "175, 175, 275";
           "direnv.restart.automatic" = true;
+          "python.languageServer" = "None";
+          "basedpyright.disableLanguageServices" = false;
+          "basedpyright.importStrategy" = "useBundled";
+          "basedpyright.analysis.useTypingExtensions" = true;
+          "basedpyright.analysis.diagnosticMode" = "workspace";
+          "basedpyright.analysis.inlayHints.callArgumentNamesMatching" = true;
+          "basedpyright.analysis.typeCheckingMode" = "recommended";
         }
         // baseSettings;
       };
