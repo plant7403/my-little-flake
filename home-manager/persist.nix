@@ -3,24 +3,28 @@
     # blocksort
     directories = [
 
+      ".BitwigStudio"
       ".cache/thumbnails"
+      ".config/Bitwarden"
+      ".config/easyeffects"
       ".config/Element"
       ".config/paperwm"
       ".config/Signal"
       ".DecSync"
       ".gnupg"
       ".librewolf/default"
-      ".local/share/direnv"
-      ".local/share/keyrings"
-      ".local/share/zsh"
       ".local/share/DBeaverData"
-
+      ".local/share/direnv"
+      ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
+      ".local/share/keyrings"
+      ".local/share/Steam"
+      ".local/share/zsh"
       ".radicle"
-
       ".Secret"
       ".ssh"
       "42"
-
+      "Bitwig Studio"
+      "Campus"
       "DCIM"
       "Documents"
       "Downloads"
@@ -28,19 +32,9 @@
       "my-little-flake"
       "Pak-Unity"
       "Pictures"
-      "Campus"
-
-      "Bitwig Studio"
-      ".BitwigStudio"
       "Projects"
       "Sync"
       "VirtualBox VMs"
-
-      ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
-      ".local/share/Steam"
-
-      ".config/Bitwarden"
-      ".config/easyeffects"
 
     ];
     # blocksort
