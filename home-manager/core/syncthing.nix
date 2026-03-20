@@ -1,1 +1,3 @@
-{ modules.syncthing.enable = true; }
+{
+  modules.syncthing.enable = true;
+}
