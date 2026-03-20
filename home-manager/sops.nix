@@ -26,7 +26,6 @@
   ];
   home.persistence."/persist" = {
     directories = [
-      ".config/VSCodium/User"
     ];
     files = [
     ];
