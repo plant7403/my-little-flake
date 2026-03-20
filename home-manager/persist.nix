@@ -3,7 +3,6 @@
     # blocksort
     directories = [
 
-      ".BitwigStudio"
       ".cache/thumbnails"
       ".config/Bitwarden"
       ".config/easyeffects"
@@ -24,6 +23,7 @@
       ".ssh"
       "42"
       "Bitwig Studio"
+      ".BitwigStudio"
 
       "Downloads"
 

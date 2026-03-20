@@ -12,6 +12,7 @@
       "DCIM"
       "Documents"
       ".Secret"
+      ".DecSync"
     ];
     files = [
 
