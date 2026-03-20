@@ -16,7 +16,6 @@
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
       ".local/share/keyrings"
       ".local/share/Steam"
-      ".local/share/zsh"
       ".radicle"
 
       ".ssh"
