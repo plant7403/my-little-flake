@@ -111,7 +111,10 @@ in
     };
   };
 
-  gtk.gtk4.theme = null;
+  gtk.theme = {
+    package = pkgs.adw-gtk3;
+    name = "adw-gtk3";
+  };
   xdg.userDirs.setSessionVariables = false;
   dconf.enable = true;
   dconf.settings = {
