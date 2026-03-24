@@ -111,6 +111,7 @@ in
     };
   };
 
+  gtk.gtk4.theme = null;
   dconf.enable = true;
   dconf.settings = {
     "org/gnome/desktop/interface" = {
