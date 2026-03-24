@@ -415,7 +415,7 @@ in
             "sr-team.vscode-clangd-codelens"
             "carlos-algms.make-task-provider"
             "unthrottled.doki-theme"
-            "webfreak.debug"
+            "kylinideteam.kylin-debug"
             "mcu-debug.memory-view"
 
           ]
