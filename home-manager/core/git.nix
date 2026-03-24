@@ -23,7 +23,7 @@
       init.defaultBranch = "main";
       rebase.autostash = true;
       rebase.autoSquash = true;
-      pull.rebase = true;
+      pull.rebase = false;
       push.autoSetupRemote = true;
       merge.tool = "vscode";
       merge.conflictStyle = "diff3";
