@@ -416,6 +416,7 @@ in
             "carlos-algms.make-task-provider"
             "unthrottled.doki-theme"
             "webfreak.debug"
+            "mcu-debug.memory-view"
 
           ]
           ++ forOpenVsx baseExtensions
