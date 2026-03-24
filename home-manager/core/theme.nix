@@ -116,6 +116,7 @@ in
     "org/gnome/desktop/interface" = {
       accent-color = "teal";
     };
+    gtk.gtk4.theme = null;
     /*
       "org/gnome/desktop/input-sources" = {
         xkb-options = [ "ctrl:nocaps" ];
