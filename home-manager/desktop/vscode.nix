@@ -415,6 +415,7 @@ in
             "sr-team.vscode-clangd-codelens"
             "carlos-algms.make-task-provider"
             "unthrottled.doki-theme"
+            "webfreak.debug"
 
           ]
           ++ forOpenVsx baseExtensions
