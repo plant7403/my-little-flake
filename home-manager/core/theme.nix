@@ -115,7 +115,7 @@ in
     package = pkgs.adw-gtk3;
     name = "adw-gtk3";
   };
-  xdg.userDirs.setSessionVariables = false;
+  xdg.userDirs.setSessionVariables = true;
   dconf.enable = true;
   dconf.settings = {
     "org/gnome/desktop/interface" = {
