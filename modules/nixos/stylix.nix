@@ -13,6 +13,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    gtk.gtk4.theme = null;
     stylix = {
       enable = true;
       autoEnable = true;
