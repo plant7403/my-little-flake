@@ -8,6 +8,7 @@
       enable = true;
     };
     #iniContent.gpg.format = lib.mkForce "gpg";
+    signing.format = "openpgp";
     settings = {
       checkout.defaultRemote = "origin";
       core.eol = "lf";
