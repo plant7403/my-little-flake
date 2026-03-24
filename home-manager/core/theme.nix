@@ -111,6 +111,7 @@ in
     };
   };
 
+  gtk.gtk4.theme = null;
   xdg.userDirs.setSessionVariables = false;
   dconf.enable = true;
   dconf.settings = {
