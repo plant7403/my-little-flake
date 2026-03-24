@@ -111,7 +111,7 @@ in
     };
   };
 
-  gtk.theme = {
+  gtk.theme = lib.mkForce {
     package = pkgs.adw-gtk3;
     name = "adw-gtk3";
   };
