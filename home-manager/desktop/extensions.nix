@@ -38,7 +38,7 @@
     #ulauncher
 
     gnomeExtensions.ping-bot
-    gnomeExtensions.copyous
+    #gnomeExtensions.copyous
     gnomeExtensions.lilypad
     #gnomeExtensions.all-in-one-clipboard
 
