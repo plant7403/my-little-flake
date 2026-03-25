@@ -273,7 +273,7 @@ with lib.hm.gvariant;
       enabled-extensions = [
         "caffeine@patapon.info"
         "drive-menu@gnome-shell-extensions.gcampax.github.com"
-        #"blur-my-shell@aunetx"
+        "blur-my-shell@aunetx"
         "screenshot-window-sizer@gnome-shell-extensions.gcampax.github.com"
         #"tailscale@joaophi.github.com"
         "gsconnect@andyholmes.github.io"
