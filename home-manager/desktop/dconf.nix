@@ -212,7 +212,7 @@ with lib.hm.gvariant;
         "Workspace 4"
       ];
     };
-    "org/gnome/desktop/wm/preferences"
+    "org/gnome/desktop/wm/preferences" =
     [focus-mode = "sloppy";];
 
     "org/gnome/eog/view" = {
