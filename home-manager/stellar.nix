@@ -11,7 +11,7 @@
     #flatpak
     blender
 
-    inkscape
+    #inkscape
     #krita
     libreoffice
     rnote
