@@ -90,6 +90,7 @@ with lib.hm.gvariant;
       translate = true;
     };
 
+
     "org/gnome/desktop/background" = {
       color-shading-type = "solid";
       picture-options = "zoom";
@@ -211,6 +212,8 @@ with lib.hm.gvariant;
         "Workspace 4"
       ];
     };
+    "org/gnome/desktop/wm/preferences"
+    [focus-mode = "sloppy";];
 
     "org/gnome/eog/view" = {
       background-color = "#241b26";
