@@ -13,7 +13,7 @@
     gnomeExtensions.vitals
     gnomeExtensions.grand-theft-focus
 
-    gnomeExtensions.blur-my-shell
+    #gnomeExtensions.blur-my-shell
 
     gnomeExtensions.appindicator
     gnomeExtensions.caffeine
@@ -38,7 +38,7 @@
     #ulauncher
 
     gnomeExtensions.ping-bot
-    #gnomeExtensions.copyous
+    gnomeExtensions.copyous
     gnomeExtensions.lilypad
     #gnomeExtensions.all-in-one-clipboard
 
