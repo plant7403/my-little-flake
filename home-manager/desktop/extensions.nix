@@ -13,7 +13,7 @@
     gnomeExtensions.vitals
     gnomeExtensions.grand-theft-focus
 
-    #gnomeExtensions.blur-my-shell
+    gnomeExtensions.blur-my-shell
 
     gnomeExtensions.appindicator
     gnomeExtensions.caffeine
