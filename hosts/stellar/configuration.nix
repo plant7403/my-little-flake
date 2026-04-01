@@ -24,6 +24,7 @@
     ./../common/users/root.nix
     #./../common/desktop/steam.nix
     ./../common/desktop/virtualbox.nix
+    ./../common/optional/forgejo-runner.nix
 
     #./odoo-test.nix # add to specializations or flake/shell
     #nixosModules
