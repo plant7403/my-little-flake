@@ -160,6 +160,6 @@
     };
   */
   environment.persistence."/persist".directories = [
-    "/var/lib/gi"
+    "/var/lib/gitea-runner"
   ];
 }
