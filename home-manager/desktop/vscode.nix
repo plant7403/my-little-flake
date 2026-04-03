@@ -418,6 +418,8 @@ in
             "kylinideteam.kylin-debug"
             "mcu-debug.memory-view"
 
+            "vadimcn.vscode-lldb"
+
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
