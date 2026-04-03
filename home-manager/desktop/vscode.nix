@@ -419,6 +419,7 @@ in
             "mcu-debug.memory-view"
 
             "vadimcn.vscode-lldb"
+            "farrese.midas"
 
           ]
           ++ forOpenVsx baseExtensions
