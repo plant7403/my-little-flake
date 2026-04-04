@@ -422,6 +422,8 @@ in
             "farrese.midas"
             "webfreak.debug"
 
+            "arrterian.nix-env-selector"
+
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
