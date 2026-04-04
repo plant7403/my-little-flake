@@ -424,6 +424,7 @@ in
 
             "arrterian.nix-env-selector"
             "mcu-debug.debug-tracker-vscode"
+            "moosecasa.vscode-acutest-test-adapter"
 
           ]
           ++ forOpenVsx baseExtensions
