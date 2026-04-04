@@ -423,6 +423,7 @@ in
             "webfreak.debug"
 
             "arrterian.nix-env-selector"
+            "mcu-debug.debug-tracker-vscode"
 
           ]
           ++ forOpenVsx baseExtensions
