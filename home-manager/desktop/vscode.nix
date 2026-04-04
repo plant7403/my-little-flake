@@ -420,6 +420,7 @@ in
 
             "vadimcn.vscode-lldb"
             "farrese.midas"
+            "webfreak.debug"
 
           ]
           ++ forOpenVsx baseExtensions
