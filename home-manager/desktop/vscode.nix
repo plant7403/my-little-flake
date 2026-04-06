@@ -461,8 +461,8 @@ in
           "outline.showFunctions" = true;
           "editor.suggest.showFunctions" = true;
 
-            "42header.username": "egkuznet",
-  "42header.email": "egkuznet@student.42madrid.com",
+          "42header.username" = "egkuznet";
+          "42header.email" = "egkuznet@student.42madrid.com";
         }
         // baseSettings;
       };
