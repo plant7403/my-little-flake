@@ -84,6 +84,8 @@ let
     "terminal.integrated.stickyScroll.enabled" = false;
   };
   baseExtensions = [
+    mariusvanwijk-joppekoers.codam-norminette-3
+
     "pkief.material-icon-theme"
     "tonybaloney.vscode-pets"
     "visbydev.folder-path-color"
@@ -426,6 +428,7 @@ in
             "mcu-debug.debug-tracker-vscode"
             "moosecasa.vscode-acutest-test-adapter"
             "kube.42header"
+            "mariusvanwijk-joppekoers.codam-norminette-3"
 
           ]
           ++ forOpenVsx baseExtensions
