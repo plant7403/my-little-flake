@@ -84,8 +84,6 @@ let
     "terminal.integrated.stickyScroll.enabled" = false;
   };
   baseExtensions = [
-    mariusvanwijk-joppekoers.codam-norminette-3
-
     "pkief.material-icon-theme"
     "tonybaloney.vscode-pets"
     "visbydev.folder-path-color"
