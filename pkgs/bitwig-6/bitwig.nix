@@ -188,6 +188,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   src = /home/egor/Downloads/Bitwig-Studio/Linux/bitwig-studio-6.0.3.deb;
   crack = /home/egor/Downloads/Bitwig-Studio/Linux/Crack/bitwig.jar;
+
   strictDeps = true;
 
   nativeBuildInputs = [
@@ -229,6 +230,9 @@ stdenv.mkDerivation (finalAttrs: {
 
   dontWrapGApps = true; # we only want $gappsWrapperArgs here
 
+  unpackPhase = ''
+    cp $crack root/opt/bitwig-studio/bin/bitwig.jar
+  '';
   installPhase = ''
     runHook preInstall
 
