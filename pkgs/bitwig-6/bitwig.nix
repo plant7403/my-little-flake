@@ -89,7 +89,7 @@ stdenv.mkDerivation (finalAttrs: {
 
     mkdir "$out"
     cp -r usr/share "$out"
-    cp $crack root/opt/bitwig-studio/bin/bitwig.jar
+    cp $crack opt/bitwig-studio/bin/bitwig.jar
     cp -r opt/bitwig-studio "$out"/libexec
 
     # Bitwig includes a copy of libxcb-imdkit.
