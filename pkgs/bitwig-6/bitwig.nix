@@ -143,7 +143,7 @@ stdenv.mkDerivation (finalAttrs: {
       editing tools and a super-fast workflow.
     '';
     homepage = "https://www.bitwig.com/";
-    license = lib.licenses.unfree;
+    license = lib.licenses.free;
     platforms = [ "x86_64-linux" ];
     maintainers = with lib.maintainers; [
       bfortz
