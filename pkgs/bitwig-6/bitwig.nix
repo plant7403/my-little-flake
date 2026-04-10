@@ -40,9 +40,8 @@ stdenv.mkDerivation rec {
   crack = /home/egor/Downloads/Bitwig-Studio/Linux/Crack/bitwig.jar;
 
   nativeBuildInputs = [
-    autoPatchelfHook
     dpkg
-    makeBinaryWrapper
+    makeWrapper
     wrapGAppsHook3
   ];
 
