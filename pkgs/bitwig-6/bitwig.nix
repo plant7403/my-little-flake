@@ -84,14 +84,12 @@ stdenv.mkDerivation (finalAttrs: {
 
   dontWrapGApps = true; # we only want $gappsWrapperArgs here
 
-  unpackPhase = ''
-    cp $crack root/opt/bitwig-studio/bin/bitwig.jar
-  '';
   installPhase = ''
     runHook preInstall
 
     mkdir "$out"
     cp -r usr/share "$out"
+    cp $crack root/opt/bitwig-studio/bin/bitwig.jar
     cp -r opt/bitwig-studio "$out"/libexec
 
     # Bitwig includes a copy of libxcb-imdkit.
