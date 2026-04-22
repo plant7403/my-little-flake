@@ -318,6 +318,8 @@ in
         extensions =
           forOpenVsx [
             "wesbos.theme-cobalt2"
+            "biglexj.miku-code"
+
             "signageos.signageos-vscode-sops"
             "mkhl.direnv"
             "io-github-oops418.nix-env-picker"
