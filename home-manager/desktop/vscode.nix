@@ -319,6 +319,7 @@ in
           forOpenVsx [
             "wesbos.theme-cobalt2"
             "biglexj.miku-code"
+            "shalldie.background"
 
             "signageos.signageos-vscode-sops"
             "mkhl.direnv"
