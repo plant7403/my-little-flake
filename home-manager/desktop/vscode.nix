@@ -339,6 +339,7 @@ in
             "ms-python.mypy-type-checker"
             "ms-python.pylint"
             "ms-python.python"
+            0
             #"ms-python.vscode-python-envs"
 
             "ncbm.charming-completions"
