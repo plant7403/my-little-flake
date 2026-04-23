@@ -71,25 +71,25 @@ in
           "Sync" = {
             id = "Sync";
             devices = all_devices;
-            path = "~/Sync";
+            #path = "${config.home.homeDirectory}/Sync";
           };
 
           ".Secret" = {
             id = ".Secret";
             devices = all_devices;
-            path = "~/.Secret";
+            #path = "${config.home.homeDirectory}/.Secret";
           };
           ".DecSync" = {
             id = ".DecSync";
             devices = all_devices;
-            path = "~/.DecSync";
+            #path = "${config.home.homeDirectory}/.DecSync";
           };
           "DCIM" = {
             id = "DCIM";
             devices = [
               "pixel8"
             ];
-            path = "~/DCIM";
+            #path = "${config.home.homeDirectory}/DCIM";
           };
         };
         options = {
