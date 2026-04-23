@@ -82,7 +82,7 @@ in
           ".DecSync" = {
             id = ".DecSync";
             devices = all_devices;
-            path = ~/.DecSync;
+            path = "~/.DecSync";
           };
           "DCIM" = {
             id = "DCIM";
