@@ -33,6 +33,7 @@ in
       key = config.sops.secrets."syncthing/key".path;
       overrideDevices = true;
       overrideFolders = true;
+      guiCredentials.passwordFile = "inti";
       guiCredentials.passwordFile = config.sops.secrets."syncthing/password".path;
       settings = {
         devices = {
