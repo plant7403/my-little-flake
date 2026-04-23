@@ -40,7 +40,7 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "bitwig-studio6";
   version = "6.0";
 
-  src = /home/egor/Downloads/Bitwig-Studio/Linux/bitwig-studio-6.0.3.deb;
+  src = /home/egor/Downloads/Bitwig-Studio/Linux/bitwig-studio-6.0.0.deb;
   crack = /home/egor/Downloads/Bitwig-Studio/Linux/Crack/bitwig.jar;
 
   strictDeps = true;
