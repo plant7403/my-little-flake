@@ -89,7 +89,7 @@ in
             devices = [
               "pixel8"
             ];
-            path = ${config.home.homeDirectory}/DCIM;
+            path = config.home.homeDirectory/DCIM;
           };
         };
         options = {
