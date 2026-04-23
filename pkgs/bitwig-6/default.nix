@@ -7,5 +7,5 @@ let
   };
 in
 {
-  bitwig = pkgs.callPackage ./bitwig.nix { };
+  default = pkgs.callPackage ./bitwig.nix { };
 }
