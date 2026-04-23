@@ -126,9 +126,11 @@ with lib.hm.gvariant;
           "es"
         ])
       ];
-      xkb-options = [
-        "ctrl:nocaps"
-      ];
+      /*
+        xkb-options = [
+             "ctrl:nocaps"
+           ];
+      */
     };
 
     "org/gnome/desktop/interface" = {
