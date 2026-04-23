@@ -7,5 +7,5 @@ let
   };
 in
 {
-  hello = pkgs.callPackage ./bitwig.nix { };
+  bitwig = pkgs.callPackage ./bitwig.nix { };
 }
