@@ -33,7 +33,7 @@ in
       key = config.sops.secrets."syncthing/key".path;
       overrideDevices = true;
       overrideFolders = true;
-      guiCredentials = config.lib.file.mkOutOfStoreSymlink config.sops.secrets."syncthing/password".path;
+      guiCredentials.passwordFile = config.sops.secrets."syncthing/password".path;
       settings = {
         devices = {
           immortal = {
