@@ -138,7 +138,7 @@
     #easyeffects
     pkgs.wifite2
     pkgs.aircrack-ng
-    pkgs.wireshark
+    #pkgs.wireshark
   ];
 
   users.users.egor.extraGroups = [
