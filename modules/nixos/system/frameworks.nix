@@ -34,9 +34,14 @@ in
       type = types.bool;
       default = false;
     };
-    homeManager = { enable = mkOption {
-      type = types.bool;
-      default = false;
+    homeManager = {
+      enable = mkOption {
+        type = types.bool;
+        default = false;
+      };
+      variant = mkOption {
+        type = types.str;
+      };
     };
     distributed = mkOption {
       type = types.bool;
