@@ -38,9 +38,6 @@ in
       type = types.bool;
       default = false;
     };
-    homeManager.variant = mkOption {
-
-    };
     distributed = mkOption {
       type = types.bool;
       default = false;
