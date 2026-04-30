@@ -1191,7 +1191,7 @@
                 bookmarks = [
                   {
                     name = "Libft";
-                    url = "https://none/";
+                    url = "https://localhost/";
                   }
                 ];
               }
