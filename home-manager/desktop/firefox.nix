@@ -1203,7 +1203,7 @@
   };
   home.persistence."/persist" = {
     directories = [
-      ".librewolf/default"
+      ".librewolf/"
     ];
     files = [
     ];
