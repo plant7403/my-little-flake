@@ -160,7 +160,7 @@ in
     (mkIf cfg.homeManager.enable {
       home-manager.useGlobalPkgs = true;
       home-manager.useUserPackages = true;
-      home-manager.users.egor = import ../../../home-manager/${variant};
+      home-manager.users.egor = import "../../../home-manager/${variant}";
       #../home-manager/saturn.nix;
       home-manager.extraSpecialArgs = { inherit inputs outputs; };
       home-manager.backupFileExtension = "backup";
