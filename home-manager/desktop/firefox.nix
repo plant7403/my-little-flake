@@ -42,7 +42,7 @@
   */
   programs.librewolf = {
     enable = true;
-    config.languagePacks = [
+    languagePacks = [
       "es-ES"
       "en-US"
     ];
