@@ -92,7 +92,7 @@
     flakeHub = true;
     homeManager = {
       enable = true;
-      variant = "stellar.nix"
+      variant = "stellar.nix";
     };
     distributed = false;
   };
