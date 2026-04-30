@@ -157,7 +157,7 @@ in
       };
     })
 
-    (mkIf cfg.homeManager {
+    (mkIf cfg.homeManager.enable {
       home-manager.useGlobalPkgs = true;
       home-manager.useUserPackages = true;
       home-manager.users.egor = import ../../../home-manager/${variant};
