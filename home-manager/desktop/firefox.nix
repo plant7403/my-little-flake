@@ -1120,8 +1120,8 @@
         settings = [
           {
             name = "Nix sites";
-            #force = true;
-            #toolbar = true;
+            force = true;
+            toolbar = true;
             bookmarks = [
               {
                 name = "homepage";
