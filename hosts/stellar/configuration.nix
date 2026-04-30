@@ -90,7 +90,10 @@
     nh = true;
     ghtoken = true;
     flakeHub = true;
-    homeManager = true;
+    homeManager = {
+      enable = true;
+      variant = "stellar.nix"
+    };
     distributed = false;
   };
 
