@@ -275,14 +275,14 @@
                 };
               }
             )
-            inputs.musnix.nixosModules.musnix
-            {
-              musnix.enable = true;
-              musnix.alsaSeq.enable = true;
-              musnix.ffado.enable = true;
-              musnix.rtcqs.enable = true;
-              musnix.kernel.realtime = false;
-            }
+            #inputs.musnix.nixosModules.musnix
+            #{
+            #  musnix.enable = true;
+            #  musnix.alsaSeq.enable = true;
+            #  musnix.ffado.enable = true;
+            #  musnix.rtcqs.enable = true;
+            #  musnix.kernel.realtime = false;
+            #}
           ];
         };
         #pluto = nixpkgs.lib.nixosSystem {
