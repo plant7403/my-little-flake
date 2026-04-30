@@ -6,14 +6,14 @@
 
   home.packages = with pkgs; [
     #ardour
-    guitarix
+    #guitarix
     #godot_4
     #flatpak
-    blender
+    #blender
 
     #inkscape
     #krita
-    libreoffice
+    #libreoffice
     rnote
 
     bitwarden-desktop
@@ -22,7 +22,7 @@
     gnome-decoder
     thunderbird
 
-    libresprite
+    #libresprite
     #pixelorama
 
     dbeaver-bin
