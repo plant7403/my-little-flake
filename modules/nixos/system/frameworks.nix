@@ -34,7 +34,7 @@ in
       type = types.bool;
       default = false;
     };
-    homeManager = mkOption {
+    homeManager = { enable = mkOption {
       type = types.bool;
       default = false;
     };
