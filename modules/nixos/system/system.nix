@@ -104,9 +104,6 @@ in
       hardware.bluetooth.powerOnBoot = true;
       hardware.bluetooth.settings.General."Experimental" = true;
 
-      programs.adb.enable = true;
-      users.users.egor.extraGroups = [ "adbusers kvm" ];
-
       users.motd = lib.mkForce "";
       users.motdFile = lib.mkForce null;
       programs.rust-motd.enable = true;
