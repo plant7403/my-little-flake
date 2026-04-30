@@ -26,11 +26,11 @@
     #pixelorama
 
     dbeaver-bin
-    signal-desktop
+    #signal-desktop
 
-    sptlrx # add ff extention
-    bustle
-    sushi
+    #sptlrx # add ff extention
+    #bustle
+    #sushi
   ];
   home.persistence."/persist" = {
     directories = [
