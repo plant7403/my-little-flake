@@ -1185,15 +1185,16 @@
                 name = "dev expat food";
                 url = "https://dev.expat.food/";
               }
+
+            ];
+          }
+          {
+            name = 42;
+            toolbar = true;
+            bookmarks = [
               {
-                name = 42;
-                toolbar = true;
-                bookmarks = [
-                  {
-                    name = "Libft";
-                    url = "https://localhost/";
-                  }
-                ];
+                name = "Libft";
+                url = "https://localhost/";
               }
             ];
           }
