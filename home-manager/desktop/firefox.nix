@@ -11,7 +11,7 @@
     !!!
   */
 
-  imports = [ ./ffpwa.nix ];
+  #imports = [ ./ffpwa.nix ];
 
   stylix.targets.librewolf = {
     enable = true;
