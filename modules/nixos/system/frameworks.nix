@@ -38,6 +38,9 @@ in
       type = types.bool;
       default = false;
     };
+    homeManager.variant = mkOption {
+
+    };
     distributed = mkOption {
       type = types.bool;
       default = false;
@@ -154,7 +157,7 @@ in
     (mkIf cfg.homeManager {
       home-manager.useGlobalPkgs = true;
       home-manager.useUserPackages = true;
-      home-manager.users.egor = import ../../../home-manager/home.nix;
+      home-manager.users.egor = import ../../../home-manager/${variant};
       #../home-manager/saturn.nix;
       home-manager.extraSpecialArgs = { inherit inputs outputs; };
       home-manager.backupFileExtension = "backup";
