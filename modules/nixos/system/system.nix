@@ -79,6 +79,7 @@ in
         pkgs.nano
         pkgs.openssl
         pkgs.git-crypt
+        pkgs.android-tools
       ];
 
       environment.pathsToLink = [
