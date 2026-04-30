@@ -280,10 +280,10 @@
           }
         '';
       */
-      userContent = ''
-        /* Hide scrollbar in FF Quantum */
-        *{scrollbar-width:none !important}
-      '';
+      #userContent = ''
+      #  /* Hide scrollbar in FF Quantum */
+      #  *{scrollbar-width:none !important}
+      #'';
       #containersForce = true;
       extensions = {
         force = true;
