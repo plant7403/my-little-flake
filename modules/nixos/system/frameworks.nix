@@ -41,6 +41,7 @@ in
       };
       variant = mkOption {
         type = types.str;
+        default = "home.nix";
       };
     };
     distributed = mkOption {
