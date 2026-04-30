@@ -3,7 +3,7 @@
   imports = [
     ./easyeffects.nix
     ./extensions.nix
-    #./firefox.nix
+    ./firefox.nix
     ./vscode.nix
     ./ghostty.nix
     ./obsidian.nix
@@ -14,6 +14,5 @@
     ./freetube.nix
     ./rbw.nix
     ./distrobox.nix
-
   ];
 }
