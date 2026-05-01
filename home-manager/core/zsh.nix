@@ -262,8 +262,8 @@
         src = lib.fetchFromGitHub {
           owner = "tylerreckart";
           repo = "hyperzsh";
-          rev = "9c9af38";
-          sha256 = "sha256-/129c9af38ddf20d742da43ba8438fe0a002cc5b9b1=";
+          rev = "bb5fa0e997e02083d78fd1a7f7550857259c569b";
+          hash = "sha256-gBp9VBcwvh8KHD7M2s6s9Idb/GdJNb45dNVn1iwL4AQ=";
         };
       }
       {
