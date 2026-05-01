@@ -40,6 +40,7 @@
         otter-nvim.enable = true;
         presets = {
           basedpyright.enable = true;
+
         };
       };
 
