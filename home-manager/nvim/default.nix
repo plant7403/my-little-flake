@@ -35,6 +35,7 @@
         lightbulb.enable = true;
         lspconfig.enable = true;
         null-ls.enable = true;
+        nvim-docs-view.enable = true;
 
       };
 
