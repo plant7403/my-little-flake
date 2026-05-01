@@ -131,7 +131,7 @@ in
       programs.nh.flake = "/home/egor/my-little-flake";
       programs.nh.clean = {
         enable = true;
-        extraArgs = "--keep-since 4d --keep 3";
+        extraArgs = "--keep-since 7d --keep 3";
         dates = "daily";
       };
       nix.options = ''
