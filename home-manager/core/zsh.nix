@@ -171,7 +171,7 @@
         cat /var/lib/rust-motd/motd
 
         # source $(dirname $(which colorls))/tab_complete.sh
-        ZSH_THEME=amreshpro-zsh-theme
+        ZSH_THEME=amreshpro-zsh-theme/amreshpro-zsh-theme.plugin.zsh
       '')
       ''
         # disable sort when completing `git checkout`
