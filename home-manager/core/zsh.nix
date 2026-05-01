@@ -76,6 +76,10 @@
           fi
           autoload -Uz compinit && compinit
           autoload -U colors && colors
+
+          # ohmyposh
+          eval "$(oh-my-posh init zsh)"
+
           #alias ls='ls -G'
 
           # history
@@ -102,8 +106,7 @@
           # starship
           # eval "$(starship init zsh)"
 
-          # ohmyposh
-          eval "$(oh-my-posh init zsh)"
+
         '')
       ];
 
