@@ -343,7 +343,7 @@
       {
         name = "async";
         file = "async.zsh";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "mafredri";
           repo = "zsh-async";
           rev = "3ba6e2d1ea874bfb6badb8522ab86c1ae272923d";
