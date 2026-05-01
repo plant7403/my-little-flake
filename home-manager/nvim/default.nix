@@ -41,8 +41,9 @@
         presets = {
           python.enable = true;
         };
-
       };
+
+      vim.dashboard.dashboard-nvim.enable = true;
 
     };
     # vim.extraPlugins = { };
