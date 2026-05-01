@@ -162,7 +162,7 @@ in
 
       services.beesd.filesystems."root".spec = "UUID=7368d562-47be-4e1e-acdd-b4126f0ad7c8";
       services.beesd.filesystems."root".hashTableSizeMB = 128; # 2048;
-      services.beesd.filesystems."root".verbosity = "crit"; # crit
+      services.beesd.filesystems."root".verbosity = "info"; # crit
       services.beesd.filesystems."root".extraOptions = [
         "--loadavg-target"
         "4.0"
