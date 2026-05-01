@@ -43,6 +43,11 @@
 
         };
       };
+      languages = {
+        nix = {
+          enable = true;
+        };
+      };
 
       vim.dashboard.dashboard-nvim.enable = true;
 
