@@ -258,6 +258,15 @@
         };
       }
       {
+        name = "hyperzsh";
+        src = pkgs.fetchFromGitHub {
+          owner = "halfo";
+          repo = "lambda-mod-zsh-theme";
+          rev = "9c9af38";
+          sha256 = "sha256-/9c9af38ddf20d742da43ba8438fe0a002cc5b9b1=";
+        };
+      }
+      {
         name = pkgs.zsh-fast-syntax-highlighting.pname;
         inherit (pkgs.zsh-fast-syntax-highlighting) src;
       }
