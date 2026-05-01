@@ -39,7 +39,7 @@
         nvim-docs-view.enable = true;
         otter-nvim.enable = true;
         presets = {
-          python.enable = true;
+          basedpyright.enable = true;
         };
       };
 
