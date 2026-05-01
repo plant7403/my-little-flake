@@ -289,7 +289,7 @@
         src = pkgs.fetchFromGitHub {
           owner = "ChesterYue";
           repo = "ohmyzsh-theme-passion";
-          rev = "9c9af38";
+          rev = "7f06398";
           sha256 = "sha256-7f06398c0a3c046f80f6162047b64a1c0ab7f76d";
         };
       }
