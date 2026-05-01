@@ -114,6 +114,7 @@ in
         nautilus
         gnome-disk-utility
         eog
+        gnome-calculator
 
         xdg-desktop-portal
         xdg-desktop-portal-gnome
