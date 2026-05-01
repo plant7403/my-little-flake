@@ -240,7 +240,7 @@
       #}
       {
         name = "classy-touch";
-
+        src = "https://github.com/yarisgutierrez/classyTouch_oh-my-zsh.git";
       }
       {
         name = pkgs.zsh-fast-syntax-highlighting.pname;
