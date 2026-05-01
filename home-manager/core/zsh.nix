@@ -119,7 +119,7 @@
 
     shellAliases = {
       vim = "nvim";
-      ls = "ls --color";
+      ls = "ls --color -G";
       ctrl-l = "clear";
       C-l = "ctrl-l";
       control-l = "clear";
@@ -140,7 +140,7 @@
         autoload -Uz compinit && compinit
         autoload -U colors && colors
 
-        alias ls='ls -G'
+
 
         # history
         setopt share_history
