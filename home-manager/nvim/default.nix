@@ -16,7 +16,9 @@
         context.enable = true;
         enable = true;
         fold = true;
-        highlight = true;
+        highlight = {
+          enable = true;
+        };
 
       };
     };
