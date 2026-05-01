@@ -199,10 +199,10 @@ in
           "/var/lib/flatpak"
           "/var/lib/fwupd"
           "/var/lib/gitea-runner"
+          "/var/lib/lastlog"
 
         ];
         files = [
-          "/var/lib/lastlog"
           "/var/lib/logrotate.status"
         ];
       };
