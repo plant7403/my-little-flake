@@ -57,7 +57,7 @@
       }
       {
         plugin = tmuxPlugins.tilish;
-        extraConfig = "test ";
+        #extraConfig = "test ";
       }
 
       tmuxPlugins.tmux-which-key
