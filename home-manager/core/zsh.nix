@@ -235,8 +235,7 @@
     enableFishIntegration = true;
     enableNushellIntegration = true;
     enableZshIntegration = true;
-    useTheme = "cloud-context";
-
+    useTheme = "1_shell";
   };
 
   home.persistence."/persist" = {
