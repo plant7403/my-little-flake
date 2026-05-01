@@ -12,6 +12,7 @@
         enable = true;
       };
     };
+    extraPlugins = { };
     lazy.plugins = {
 
     };
