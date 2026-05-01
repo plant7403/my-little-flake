@@ -112,6 +112,7 @@
     envExtra = ''
       umask 077
     '';
+    theme = "amreshpro-zsh-theme";
 
     #dotDir = "${config.xdg.configHome}/zsh";
     autosuggestion.highlight = "fg=#ff00ff,bg=cyan,bold,underline";
