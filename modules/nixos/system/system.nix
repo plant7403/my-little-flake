@@ -81,7 +81,7 @@ in
         pkgs.git-crypt
         pkgs.android-tools
         pkgs.net-tools
-        pkgs.nix-convert
+        pkgs.nix-converter
       ];
 
       environment.pathsToLink = [
