@@ -46,7 +46,9 @@
       languages = {
         nix = {
           enable = true;
-
+          extraDiagnostics = {
+            enable = true;
+          };
         };
       };
 
