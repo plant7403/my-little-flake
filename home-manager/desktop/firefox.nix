@@ -1119,6 +1119,10 @@
         force = true;
         settings = [
           {
+            name = "42 Intra";
+            url = "https://pak.academy/";
+          }
+          {
             name = "Nix sites";
             #force = true;
             toolbar = true;
