@@ -5,8 +5,8 @@
     pkgs.alejandra
     pkgs.tree-sitter
     pkgs.tree-sitter-grammars.tree-sitter-nix
-    pkgs.tree-sitter-grammars.tree-sitter-python
-    pkgs.tree-sitter-grammars.tree-sitter-c
+    #pkgs.tree-sitter-grammars.tree-sitter-python
+    #pkgs.tree-sitter-grammars.tree-sitter-c
 
   ];
   programs.nvf = {
