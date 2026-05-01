@@ -4,7 +4,7 @@
   home.packages = [
     pkgs.alejandra
     pkgs.tree-sitter
-    pkgs.tree-sitter-grammars
+
     #pkgs.tree-sitter-grammars.tree-sitter-python
     #pkgs.tree-sitter-grammars.tree-sitter-c
 
