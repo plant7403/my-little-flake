@@ -343,8 +343,8 @@ in
         gc.dates = "weekly";
         gc.options = "--delete-older-than 2d";
         extraOptions = ''
-          min-free = ${toString (100 * 1024 * 1024)}
-          max-free = ${toString (1024 * 1024 * 1024)}
+          min-free = ${toString (512 * 1024 * 1024)}
+          max-free = ${toString (5120 * 1024 * 1024)}
         '';
       };
       systemd.services.clear-log = {
