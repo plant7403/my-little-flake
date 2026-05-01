@@ -196,10 +196,11 @@
 
         zstyle $pattern list-format '%F%P%r%(h.%I%i. -> %L%l%r)'
       ''
-      #(lib.mkAfter ''
-      #  # ohmyposh
-      #  eval "$(oh-my-posh init zsh)"
-      #'')
+      (lib.mkAfter ''
+        # ohmyposh
+        #eval "$(oh-my-posh init zsh)"
+                ZSH_THEME=amreshpro-zsh-theme/amresh.zsh-theme
+      '')
     ];
 
     history = {
