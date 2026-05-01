@@ -25,6 +25,7 @@
     };
 
     nixvim.url = "github:nix-community/nixvim";
+    Neve.url = "github:redyf/Neve";
     # kickstart-nixvim.url = "github:JMartJonesy/kickstart.nixvim"; # !! IM NOT USING IT
     #nix-flatpak.url = "github:gmodena/nix-flatpak"; # unstable branch. Use github:gmodena/nix-flatpak/?ref=<tag> to pin releases.
     #flatpaks.url = "github:GermanBread/declarative-flatpak/stable";
