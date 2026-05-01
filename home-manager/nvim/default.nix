@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, pkgs, ... }:
 {
   imports = [ inputs.nvf.homeManagerModules.default ];
   environment.systemPackages = [
