@@ -332,15 +332,15 @@
   security.auditd = {
     enable = true;
     settings = {
-      local_events = "yes";
-      write_logs = "yes";
-
-      log_group = "root";
-      log_format = "RAW";
-      flush = "INCREMENTAL_ASYNC";
-      freq = 5; # after how many messages to explicitly flush
-      max_log_file = 8; # size in MB per one log file
-      num_logs = 5; # keep n amount of rotated logs
+      # local_events = "yes";
+      # write_logs = "yes";
+      # log_file = /var/log/audit/audit.log;
+      #log_group = "root";
+      # log_format = "RAW";
+      # flush = "INCREMENTAL_ASYNC";
+      # freq = 5; # after how many messages to explicitly flush
+      # max_log_file = 8; # size in MB per one log file
+      # num_logs = 5; # keep n amount of rotated logs
     };
   };
   security.audit = {
