@@ -245,7 +245,7 @@
           owner = "yarisgutierrez";
           repo = "classyTouch_oh-my-zsh";
           rev = "9c9af38";
-          sha256 = "sha256-/xx9c9af38ddf20d742da43ba8438fe0a002cc5b9b1=";
+          sha256 = "sha256-RESUBhfAwQwfp0z74I/ZEjrMSVs+iE7nGM6DiwASvNY=";
         };
       }
       {
