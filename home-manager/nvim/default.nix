@@ -20,6 +20,7 @@
           enable = true;
         };
         intent.enable = true;
+        textobjects.enable = true;
 
       };
     };
