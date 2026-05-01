@@ -277,12 +277,12 @@
       }
       {
         name = "ultima.zsh-theme";
-        src = fetchFromGitHub {
-  owner = "egorlem";
-  repo = "ultima.zsh-theme";
-  rev = "9626145bcccc617d0c1e2b2d9e65036d3d6a7d20";
-  hash = "sha256-97jrXoHhbK72+1ebmY5E6cze7WyaEKhwCnEOPWDzvpA=";
-}
+        src = lib.fetchFromGitHub {
+          owner = "egorlem";
+          repo = "ultima.zsh-theme";
+          rev = "9626145bcccc617d0c1e2b2d9e65036d3d6a7d20";
+          hash = "sha256-97jrXoHhbK72+1ebmY5E6cze7WyaEKhwCnEOPWDzvpA=";
+        };
       }
       {
         name = "ohmyzsh-theme-passion";
