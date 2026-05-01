@@ -236,7 +236,7 @@
     enableNushellIntegration = true;
     enableZshIntegration = true;
     useTheme = "cloud-context";
-    config = { };
+    settings = { };
   };
 
   home.persistence."/persist" = {
