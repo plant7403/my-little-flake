@@ -342,7 +342,10 @@ in
         gc.automatic = true;
         gc.dates = "weekly";
         gc.options = "--delete-older-than 2d";
-        extraOptions = "min-free = ${toString (5000 * 1024 * 1024)}";
+        extraOptions = ''
+          min-free = ${toString (100 * 1024 * 1024)}
+          max-free = ${toString (1024 * 1024 * 1024)}
+        '';
       };
       systemd.services.clear-log = {
         description = "Clear >1 month-old logs every week";
