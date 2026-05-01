@@ -170,7 +170,7 @@
         # neofetch
         cat /var/lib/rust-motd/motd
 
-        source $(dirname $(which colorls))/tab_complete.sh
+        #source $(dirname $(which colorls))/tab_complete.sh
 
       '')
       ''
