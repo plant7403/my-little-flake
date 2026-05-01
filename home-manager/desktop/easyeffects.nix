@@ -987,7 +987,6 @@
         };
       };
     };
-
   };
 
   home.persistence."/persist" = {
