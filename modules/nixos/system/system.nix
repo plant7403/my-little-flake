@@ -255,6 +255,7 @@ in
         pkgs.cheat
         pkgs.cht-sh
         pkgs.navi
+        pkgs.nurl
       ];
       documentation.nixos.enable = true;
       documentation.man.enable = true;
