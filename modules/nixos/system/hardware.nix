@@ -160,7 +160,7 @@ in
       services.btrfs.autoScrub.interval = "weekly";
       services.btrfs.autoScrub.fileSystems = [ "/" ];
 
-      services.beesd.filesystems."/".spec = "LABEL=/dev/mapper/nvme-crypt[/@ROOT]";
+      services.beesd.filesystems."/".spec = "UUID=7368d562-47be-4e1e-acdd-b4126f0ad7c8";
       services.beesd.filesystems."/".hashTableSizeMB = 128; # 2048;
       services.beesd.filesystems."/".verbosity = "crit"; # crit
       services.beesd.filesystems."/".extraOptions = [
