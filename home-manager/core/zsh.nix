@@ -114,7 +114,7 @@
     '';
 
     #dotDir = "${config.xdg.configHome}/zsh";
-    autosuggestion.highlight = "fg=#ee00ee,bg=cyan,bold,underline";
+    autosuggestion.highlight = "fg=#ad00ad,bg=cyan,bold,underline";
     autosuggestion.enable = true;
     enableCompletion = true;
     enableVteIntegration = true;
