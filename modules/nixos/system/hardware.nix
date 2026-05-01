@@ -198,7 +198,7 @@ in
           "/var/lib/clamav"
           "/var/lib/flatpak"
           "/var/lib/fwupd"
-          "/var/lib/gitea-runner"
+
           "/var/lib/lastlog"
 
         ];
