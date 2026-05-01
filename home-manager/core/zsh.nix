@@ -1,7 +1,7 @@
 {
   pkgs,
   lib,
-  fetchFromGitHub,
+
   ...
 }:
 {
@@ -255,7 +255,7 @@
       }
       {
         name = "Lambda-mod";
-        src = fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "halfo";
           repo = "lambda-mod-zsh-theme";
           rev = "f8b6ca5e348b15d1a1ffd5174747ea77f542bd4b";
@@ -264,7 +264,7 @@
       }
       {
         name = "hyperzsh";
-        src = fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "tylerreckart";
           repo = "hyperzsh";
           rev = "bb5fa0e997e02083d78fd1a7f7550857259c569b";
@@ -273,7 +273,7 @@
       }
       {
         name = "quantum";
-        src = fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "calebephrem";
           repo = "quantum-zsh";
           rev = "28cd3e651ba21434e9fcf3a473a0dee2f343842e";
@@ -282,7 +282,7 @@
       }
       {
         name = "ultima.zsh-theme";
-        src = fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "egorlem";
           repo = "ultima.zsh-theme";
           rev = "9626145bcccc617d0c1e2b2d9e65036d3d6a7d20";
@@ -291,7 +291,7 @@
       }
       {
         name = "ohmyzsh-theme-passion";
-        src = fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "ChesterYue";
           repo = "ohmyzsh-theme-passion";
           rev = "7f06398c0a3c046f80f6162047b64a1c0ab7f76d";
@@ -300,7 +300,7 @@
       }
       {
         name = "amreshpro-zsh-theme";
-        src = fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "amreshpro";
           repo = "zsh-theme";
           rev = "a7de6a35c1b67288686ffaefa7cd81e4da1e418b";
@@ -309,7 +309,7 @@
       }
       {
         name = "ykali-zsh";
-        src = fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "JeffreyYAJ";
           repo = "ykali-zsh";
           rev = "cbe702bf750adef0c29c7172f44a5989c82085d6";
@@ -348,7 +348,7 @@
       {
         name = "async";
         file = "async.zsh";
-        src = fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "mafredri";
           repo = "zsh-async";
           rev = "3ba6e2d1ea874bfb6badb8522ab86c1ae272923d";
@@ -370,7 +370,7 @@
       {
         name = "zoxide"; # probably is already nixpkgs
         file = "zoxide.plugin.zsh";
-        src = fetchFromGitHub {
+        src = pkgs.fetchFromGitHub {
           owner = "ajeetdsouza";
           repo = "zoxide";
           rev = "f00fe0f0aeaeaf8fda48ca467c706a5174830b77";
