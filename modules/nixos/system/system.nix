@@ -412,8 +412,8 @@ in
       services.clamav.updater.enable = true;
       services.clamav.scanner.enable = true;
       services.clamav.scanner.scanDirectories =
-        lib.mkList
-          config.environment.persistence."/persist".directories;
+        builtins.catAttrs "dirPath"
+          outputs.nixosConfigurations.stellar.config.environment.persistence."/persist".directories;
     })
   ];
 }
