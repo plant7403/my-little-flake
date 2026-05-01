@@ -135,7 +135,8 @@ in
         dates = "weekly";
       };
       nix.options = ''
-
+        min-free = ${toString (512 * 1024 * 1024)}
+        max-free = ${toString (5120 * 1024 * 1024)}
       '';
       environment.sessionVariables = {
         NH_NO_CHECKS = "true";
