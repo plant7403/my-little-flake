@@ -12,8 +12,7 @@
         enable = true;
       };
     };
-    lazy.plugins = ''
-      {
+    lazy.plugins = {
       toggleterm-nvim = {
         package = "toggleterm-nvim";
         setupModule = "toggleterm";
@@ -22,7 +21,6 @@
         after = "require('toggleterm').do_something()";
         cmd = [ "ToggleTerm" ];
       };
-    }
-    ''
+    };
   };
 }
