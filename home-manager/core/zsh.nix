@@ -55,10 +55,10 @@
           set -g @continuum-save-interval '60' # minutes
         '';
       }
-      {plugin = tmuxPlugins.tilish }
-      {plugin = tmuxPlugins.tmux-which-key}
-      {plugin = tmuxPlugins.fuzzback}
-      {plugin = tmuxPlugins.tmux-thumbs}
+      { plugin = tmuxPlugins.tilish; }
+      { plugin = tmuxPlugins.tmux-which-key; }
+      { plugin = tmuxPlugins.fuzzback; }
+      { plugin = tmuxPlugins.tmux-thumbs; }
     ];
   };
   programs.zsh = {
