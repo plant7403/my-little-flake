@@ -109,7 +109,7 @@
 
         '')
         ''
-                    # disable sort when completing `git checkout`
+          # disable sort when completing `git checkout`
           zstyle ':completion:*:git-checkout:*' sort false
           # set descriptions format to enable group support
           # NOTE: don't use escape sequences (like '%F{red}%d%f') here, fzf-tab will ignore them
