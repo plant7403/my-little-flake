@@ -282,7 +282,7 @@
       }
       {
         name = "ultima.zsh-theme";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "egorlem";
           repo = "ultima.zsh-theme";
           rev = "9626145bcccc617d0c1e2b2d9e65036d3d6a7d20";
