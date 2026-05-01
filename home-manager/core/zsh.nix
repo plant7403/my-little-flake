@@ -39,7 +39,7 @@
   home.shell = {
     enableZshIntegration = true;
   };
-
+  programs.tmux = [ ];
   programs.zsh = {
     enable = true;
     envExtra = ''
