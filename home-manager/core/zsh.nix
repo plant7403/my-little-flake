@@ -236,9 +236,7 @@
     enableNushellIntegration = true;
     enableZshIntegration = true;
     useTheme = "cloud-context";
-    settings = builtins.toJSON ''
-      "streaming": 100
-    '';
+
   };
 
   home.persistence."/persist" = {
