@@ -107,6 +107,7 @@
     '';
 
     #dotDir = "${config.xdg.configHome}/zsh";
+    autosuggestion.highlight = "fg=#ff00ff,bg=cyan,bold,underline";
     autosuggestion.enable = true;
     enableCompletion = true;
     enableVteIntegration = true;
@@ -205,8 +206,7 @@
       "pkill *"
       "cp *"
     ];
-    autosuggestion.highlight = "fg=#ff00ff,bg=cyan,bold,underline";
-    autosuggestion.enable = true;
+
     #ANSI_MOTD_ART_DIR
     # With Oh-My-Zsh:
     oh-my-zsh = {
