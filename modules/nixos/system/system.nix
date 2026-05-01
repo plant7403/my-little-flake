@@ -412,7 +412,7 @@ in
       services.clamav.updater.enable = true;
       services.clamav.scanner.enable = true;
       services.clamav.scanner.scanDirectories = [
-        config.environment.persistence."/persistent".directories
+        config.environment.persistence./persistent.directories
       ];
     })
   ];
