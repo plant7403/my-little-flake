@@ -59,10 +59,9 @@
         plugin = tmuxPlugins.tilish;
         extraConfig = "test ";
       }
-      {
+
         plugin = tmuxPlugins.tmux-which-key;
-        extraConfig = "test ";
-      }
+
       {
         plugin = tmuxPlugins.fuzzback;
         extraConfig = "test ";
