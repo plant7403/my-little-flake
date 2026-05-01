@@ -11,7 +11,9 @@
       vim.lsp = {
         enable = true;
       };
-      vim.treesitter = { };
+      vim.treesitter = {
+        addDefaultGrammars = true;
+      };
     };
     extraPlugins = { };
     lazy.plugins = {
