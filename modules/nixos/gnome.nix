@@ -113,6 +113,7 @@ in
         #gpaste
         nautilus
         gnome-disk-utility
+        eog
 
         xdg-desktop-portal
         xdg-desktop-portal-gnome
