@@ -1,7 +1,7 @@
 { inputs, pkgs, ... }:
 {
   imports = [ inputs.nvf.homeManagerModules.default ];
-  environment.systemPackages = [
+  home.packages = [
     pkgs.alejandra
     pkgs.tree-sitter
     pkgs.tree-sitter-grammars.tree-sitter-nix
