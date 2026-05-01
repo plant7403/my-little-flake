@@ -45,6 +45,7 @@
       };
       languages = {
         enableFormat = true;
+        enableTreesitter = true;
         nix = {
           enable = true;
           extraDiagnostics = {
