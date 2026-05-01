@@ -199,7 +199,7 @@
       (lib.mkAfter ''
         # ohmyposh
         #eval "$(oh-my-posh init zsh)"
-        ZSH_THEME="amreshpro-zsh-theme/amresh"
+        ZSH_THEME="hyperzsh"
       '')
     ];
 
