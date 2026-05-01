@@ -48,6 +48,10 @@
           enable = true;
           extraDiagnostics = {
             enable = true;
+
+          };
+          format = {
+
           };
         };
       };
