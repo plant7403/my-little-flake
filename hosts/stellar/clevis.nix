@@ -15,6 +15,7 @@
     # "iwlwifi"
     "nvme"
     "rtsx_pci_sdmmc"
+
   ]; # some kernel modules required for networking in initrd, the latter two I obtained by running `lspci -v | grep -iA8 'network\|ethernet' | grep 'Kernel modules'`
 
   #boot.plymouth.enable = true;
