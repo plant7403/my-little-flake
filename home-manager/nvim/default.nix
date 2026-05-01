@@ -51,7 +51,7 @@
 
         };
       };
-      languages = {
+      vim.languages = {
         enableFormat = true;
         enableTreesitter = true;
         nix = {
