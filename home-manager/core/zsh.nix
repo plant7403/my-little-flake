@@ -119,7 +119,7 @@
 
     shellAliases = {
       vim = "nvim";
-      ls = "ls --color -G";
+      #ls = "ls --color -G";
       ctrl-l = "clear";
       C-l = "ctrl-l";
       control-l = "clear";
