@@ -170,7 +170,7 @@
         # neofetch
         cat /var/lib/rust-motd/motd
 
-        # source $(dirname ${pkgs})/tab_complete.sh
+         source $(dirname ${pkgs.colorls})/tab_complete.sh
 
       '')
       ''
