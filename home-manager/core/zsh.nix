@@ -205,6 +205,7 @@
       "pkill *"
       "cp *"
     ];
+    autosuggestion.highlight = "fg=#ff00ff,bg=cyan,bold,underline";
     #ANSI_MOTD_ART_DIR
     # With Oh-My-Zsh:
     oh-my-zsh = {
