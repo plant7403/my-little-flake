@@ -134,7 +134,7 @@ in
         extraArgs = "--keep-since 7d --keep 3";
         dates = "daily";
       };
-      nix.options = ''
+      nix.extraOptions = ''
         min-free = ${toString (512 * 1024 * 1024)}
         max-free = ${toString (5120 * 1024 * 1024)}
       '';
