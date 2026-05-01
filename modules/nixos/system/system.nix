@@ -340,7 +340,7 @@ in
     (lib.mkIf cfg.cleanup {
       nix = lib.mkIf (!config.programs.nh.clean.enable) {
         gc.automatic = true;
-        gc.dates = "Monday 01:00 UTC";
+        gc.dates = "weekly";
         gc.options = "--delete-older-than 2d";
         extraOptions = "min-free = ${toString (5000 * 1024 * 1024)}";
       };
