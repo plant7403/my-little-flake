@@ -46,6 +46,7 @@
       envExtra = ''
         umask 077
       '';
+
       #dotDir = "${config.xdg.configHome}/zsh";
       autosuggestion.enable = true;
       enableCompletion = true;
@@ -128,6 +129,8 @@
           zstyle ':fzf-tab:*' use-fzf-default-opts yes
           # switch group using `<` and `>`
           zstyle ':fzf-tab:*' switch-group '<' '>'
+
+          zstyle $pattern list-format '%F%P%r%(h.%I%i. -> %L%l%r)'
         ''
       ];
 
