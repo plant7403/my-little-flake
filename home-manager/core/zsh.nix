@@ -221,7 +221,7 @@
   programs.starship.enable = true;
   programs.starship.enableZshIntegration = true;
   programs.starship.enableBashIntegration = true;
-  programs.starship.enableNuIntegration = true;
+  programs.starship.enableNushellIntegration = true;
   programs.starship.settings = {
     "cmd_duration" = {
       "format" = "[◄ $duration ](italic white)";
