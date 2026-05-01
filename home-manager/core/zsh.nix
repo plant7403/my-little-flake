@@ -112,7 +112,6 @@
     envExtra = ''
       umask 077
     '';
-    theme = "amreshpro-zsh-theme";
 
     #dotDir = "${config.xdg.configHome}/zsh";
     autosuggestion.highlight = "fg=#ff00ff,bg=cyan,bold,underline";
@@ -172,7 +171,7 @@
         cat /var/lib/rust-motd/motd
 
         # source $(dirname $(which colorls))/tab_complete.sh
-
+        ZSH_THEME=robbyrussell
       '')
       ''
         # disable sort when completing `git checkout`
