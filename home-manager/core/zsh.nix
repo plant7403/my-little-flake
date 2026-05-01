@@ -221,118 +221,82 @@
   programs.starship.enable = true;
   programs.starship.enableZshIntegration = true;
   programs.starship.settings = {
-    "$schema" = "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json";
-    blocks = [
-      {
-        alignment = "left";
-        segments = [
-          {
-            background = "#29315A";
-            foreground = "#3EC669";
-            leading_diamond = "";
-            options = {
-              style = "mixed";
-            };
-            style = "diamond";
-            template = " {{ .Path }}";
-            trailing_diamond = "";
-            type = "path";
-          }
-          {
-            background = "#29315A";
-            foreground = "#43CCEA";
-            foreground_templates = [
-              "{{ if or (.Working.Changed) (.Staging.Changed) }}#FF9248{{ end }}"
-              "{{ if and (gt .Ahead 0) (gt .Behind 0) }}#ff4500{{ end }}"
-              "{{ if gt .Ahead 0 }}#B388FF{{ end }}"
-              "{{ if gt .Behind 0 }}#B388FF{{ end }}"
-            ];
-            leading_diamond = " ";
-            options = {
-              branch_template = "{{ trunc 25 .Branch }}";
-              fetch_status = true;
-              fetch_upstream_icon = true;
-            };
-            style = "diamond";
-            template = " {{ .UpstreamIcon }}{{ .HEAD }}{{if .BranchStatus }} {{ .BranchStatus }}{{ end }}{{ if .Working.Changed }}  {{ .Working.String }}{{ end }}{{ if and (.Working.Changed) (.Staging.Changed) }} |{{ end }}{{ if .Staging.Changed }}  {{ .Staging.String }}{{ end }}{{ if gt .StashCount 0 }}  {{ .StashCount }}{{ end }} ";
-            trailing_diamond = "";
-            type = "git";
-          }
-          {
-            foreground = "#C94A16";
-            style = "plain";
-            template = "x ";
-            type = "status";
-          }
-        ];
-        type = "prompt";
-      }
-      {
-        alignment = "right";
-        segments = [
-          {
-            type = "node";
-            style = "plain";
-            foreground = "#88e570";
-            options = {
-              display_mode = "files";
-              fetch_package_manager = true;
-              fetch_version = true;
-              npm_icon = "<#e5272d> npm</> ";
-              yarn_icon = "<#37aee5> yarn</> ";
-              pnpm_icon = "<#e5a100>󰋁 pnpm</> ";
-            };
-            template = "{{ if .PackageManagerIcon }}{{ .PackageManagerIcon }} {{ end }} {{ .Full }}";
-          }
-          {
-            foreground = "#4063D8";
-            options = {
-              display_mode = "files";
-              fetch_version = true;
-            };
-            style = "plain";
-            template = " {{ if .Error }}{{ .Error }}{{ else }}{{ .Full }}{{ end }}";
-            type = "crystal";
-          }
-          {
-            foreground = "#DE3F24";
-            options = {
-              display_mode = "files";
-              fetch_version = true;
-            };
-            style = "plain";
-            template = " {{ if .Error }}{{ .Error }}{{ else }}{{ .Full }}{{ end }}";
-            type = "ruby";
-          }
-          {
-            foreground = "#FED142";
-            options = {
-              display_mode = "context";
-              fetch_virtual_env = false;
-            };
-            style = "plain";
-            template = " {{ if .Error }}{{ .Error }}{{ else }}{{ .Full }}{{ end }}";
-            type = "python";
-          }
-        ];
-        type = "prompt";
-      }
-      {
-        alignment = "left";
-        newline = true;
-        segments = [
-          {
-            foreground = "#63F08C";
-            style = "plain";
-            template = "➜ ";
-            type = "text";
-          }
-        ];
-        type = "prompt";
-      }
-    ];
-    #version = 4;
-  };
+      format = "$directory$all$cmd_duration$jobs$status$shell$line_break$env_var$username$sudo$character";
+      right_format = "$battery$time";
+      add_newline = true;
+      character = {
+        format = "$symbol ";
+        success_symbol = "[●](bright-green)";
+        error_symbol = "[●](red)";
+        vicmd_symbol = "[◆](blue)";
+      };
+      sudo = {
+        format = "[$symbol]($style)";
+        style = "bright-purple";
+        symbol = ":";
+        disabled = false;
+      };
+      username = {
+        style_user = "yellow bold";
+        style_root = "purple bold";
+        format = "[$user]($style) ▻ ";
+        disabled = false;
+        show_always = false;
+      };
+      directory = {
+        home_symbol = "⌂";
+        truncation_length = 2;
+        truncation_symbol = "□ ";
+        read_only = " △";
+        use_os_path_sep = true;
+        style = "bright-blue";
+      };
+      git_branch = {
+        format = "[$symbol $branch(:$remote_branch)]($style) ";
+        symbol = "[△](green)";
+        style = "green";
+      };
+      git_status = {
+        format = "($ahead_behind$staged$renamed$modified$untracked$deleted$conflicted$stashed)";
+        conflicted = "[◪ ]( bright-magenta)";
+        ahead = "[▲ [$count](bold white) ](green)";
+        behind = "[▼ [$count](bold white) ](red)";
+        diverged = "[◇ [$ahead_count](bold green)/[$behind_count](bold red) ](bright-magenta)";
+        untracked = "[○ ](bright-yellow)";
+        stashed = "[$count ](bold white)";
+        renamed = "[● ](bright-blue)";
+        modified = "[● ](yellow)";
+        staged = "[● ](bright-cyan)";
+        deleted = "[✕ ](red)";
+      };
+      deno = {
+        format = "deno [∫ $version](blue ) ";
+        version_format = "$major.$minor";
+      };
+      nodejs = {
+        format = "node [◫ ($version)]( bright-green) ";
+        detect_files = [ "package.json" ];
+        version_format = "$major.$minor";
+      };
+      rust = {
+        format = "rs [$symbol$version]($style) ";
+        symbol = "⊃ ";
+        version_format = "$major.$minor";
+        style = "red";
+      };
+      package = {
+        format = "pkg [$symbol$version]($style) ";
+        version_format = "$major.$minor";
+        symbol = "◫ ";
+        style = "bright-yellow ";
+      };
+      nix_shell = {
+        symbol = "⊛ ";
+        format = "nix [$symbol$state $name]($style) ";
+      };
+      aws.disabled = true;
+    };
+  }
 
   home.persistence."/persist" = {
     directories = [
