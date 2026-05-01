@@ -39,8 +39,11 @@
   home.shell = {
     enableZshIntegration = true;
   };
-  programs.tmux = { };
-  programs.zsh = {
+  programs.tmux = {
+    enable = true;
+
+  };
+  programs.programs.zsh = {
     enable = true;
     envExtra = ''
       umask 077
