@@ -11,7 +11,7 @@ with lib;
   };
 
   config = {
-    users.users."egor".shell = lib.mkForce "${pkgs.xonsh}/bin/xonsh";
+    #users.users."egor".shell = lib.mkForce "${pkgs.xonsh}/bin/xonsh";
     programs.xonsh = {
       config = ''
 
