@@ -28,6 +28,7 @@
         friendly-snippets.enable = true;
       };
       vim.utility.snacks-nvim.enable = true;
+      vim.utility.smart-splits.enable = true;
 
     };
     # vim.extraPlugins = { };
