@@ -41,7 +41,7 @@
   };
   programs.tmux = {
     enable = true;
-
+    extraConfig = "";
   };
   programs.zsh = {
     enable = true;
