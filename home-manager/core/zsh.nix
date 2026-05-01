@@ -227,6 +227,9 @@
     programs.starship.settings = { };
   */
   programs.oh-my-posh = {
+    programs.oh-my-posh.enableFishIntegration = true;
+    programs.oh-my-posh.enableNushellIntegration = true;
+    programs.oh-my-posh.enableZshIntegration = true;
     useTheme = "cloud-context";
   };
 
