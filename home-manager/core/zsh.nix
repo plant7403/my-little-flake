@@ -60,11 +60,13 @@
         extraConfig = "test ";
       }
 
-        tmuxPlugins.tmux-which-key;
+      tmuxPlugins.tmux-which-key
 
       {
         plugin = tmuxPlugins.fuzzback;
-        extraConfig = "test ";
+        extraConfig = ''
+          set -g @fuzzback-popup 1
+        '';
       }
       {
         plugin = tmuxPlugins.tmux-thumbs;
