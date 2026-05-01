@@ -8,9 +8,7 @@
     settings = {
       vim.viAlias = false;
       vim.vimAlias = true;
-      vim.lsp = {
-        enable = true;
-      };
+
       vim.treesitter = {
         addDefaultGrammars = true;
         context.enable = true;
