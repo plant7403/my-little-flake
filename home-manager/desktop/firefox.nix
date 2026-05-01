@@ -1120,7 +1120,7 @@
         settings = [
           {
             name = "42 Intra";
-            url = "https://pak.academy/";
+            url = "https://profile.intra.42.fr/";
           }
           {
             name = "Nix sites";
