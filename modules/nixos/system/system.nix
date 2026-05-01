@@ -80,6 +80,7 @@ in
         pkgs.openssl
         pkgs.git-crypt
         pkgs.android-tools
+        pkgs.net-tools
       ];
 
       environment.pathsToLink = [
