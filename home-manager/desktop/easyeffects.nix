@@ -4,6 +4,7 @@
     easyeffects
   ];
   services.easyeffects.enable = true;
+  services.easyeffects.preset = "my-preset"
   services.easyeffects.extraPresets = {
     my-preset = {
       input = {
@@ -681,7 +682,6 @@
     };
   };
 
-  services.easyeffects.preset = "my-preset";
 
   home.persistence."/persist" = {
     directories = [
