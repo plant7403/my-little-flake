@@ -304,11 +304,11 @@
       }
       {
         name = "ykali-zsh";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "JeffreyYAJ";
-          repo = "JeffreyYAJ";
-          rev = "9c9af38";
-          sha256 = "sha256-/129c9af38ddf20d742da43ba8438fe0a002cc5b9b1=";
+          repo = "ykali-zsh";
+          rev = "cbe702bf750adef0c29c7172f44a5989c82085d6";
+          hash = "sha256-PFLE6p92r+mKfATBWRarRIdNABqHC4Yn8ZflbdzK4TA=";
         };
       }
       {
