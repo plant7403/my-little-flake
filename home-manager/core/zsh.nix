@@ -214,6 +214,7 @@
     oh-my-zsh = {
       enable = true;
       theme = "Amresh";
+      # Amresh
       plugins = [
         "git"
         "sudo"
