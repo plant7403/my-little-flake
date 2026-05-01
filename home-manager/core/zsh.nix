@@ -218,12 +218,6 @@
     # With Oh-My-Zsh:
     oh-my-zsh = {
       enable = true;
-      theme = pkgs.fetchFromGitHub {
-        owner = "ChesterYue";
-        repo = "ohmyzsh-theme-passion";
-        rev = "7f06398c0a3c046f80f6162047b64a1c0ab7f76d";
-        hash = "sha256-uFEGxcqkdWCroZ0L3h4G4uE6C75bG6IDbDnptkbxgj0=";
-      };
       /*
         Amresh
         jovial
