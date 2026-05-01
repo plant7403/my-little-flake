@@ -4,7 +4,6 @@
 
   home.packages = [
     pkgs.mosh
-    pkgs.tmux
     pkgs.zsh-bd
     pkgs.fzf
     pkgs.autojump
