@@ -11,6 +11,7 @@
     pkgs.zoxide
     pkgs.bat
     pkgs.cod
+    pkgs.eza
   ];
   programs.man = {
     enable = true;
