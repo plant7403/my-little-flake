@@ -3,7 +3,7 @@
   imports = [ inputs.nvf.homeManagerModules.default ];
   environment.systemPackages = [
     pkgs.alejandra
-    pkgs
+    pkgs.tree-sitter
   ];
   programs.nvf = {
     enable = true;
