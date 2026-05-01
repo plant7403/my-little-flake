@@ -222,7 +222,7 @@
   programs.starship.enableZshIntegration = true;
   programs.starship.enableBashIntegration = true;
   programs.starship.enableNushellIntegration = true;
-  programs.starship.presets = [ "jetpack" ];
+  programs.starship.presets = [ "nerd-font-symbols" ];
   programs.starship.settings = { };
 
   home.persistence."/persist" = {
