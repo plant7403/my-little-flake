@@ -112,6 +112,7 @@
     enableCompletion = true;
     enableVteIntegration = true;
     syntaxHighlighting.enable = true;
+
     historySubstringSearch.enable = true;
     autocd = true;
 
