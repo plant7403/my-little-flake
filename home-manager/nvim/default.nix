@@ -36,6 +36,8 @@
         lspconfig.enable = true;
         null-ls.enable = true;
         nvim-docs-view.enable = true;
+        otter-nvim.enable = true;
+        presets = { };
 
       };
 
