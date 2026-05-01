@@ -268,12 +268,12 @@
       }
       {
         name = "quantum";
-        src = fetchFromGitHub {
-  owner = "calebephrem";
-  repo = "quantum-zsh";
-  rev = "28cd3e651ba21434e9fcf3a473a0dee2f343842e";
-  hash = "sha256-m1dqOd0kd5OkpTDStCeK/Ra/g1sDdSF1DIbJQCc2Uww=";
-}
+        src = lib.fetchFromGitHub {
+          owner = "calebephrem";
+          repo = "quantum-zsh";
+          rev = "28cd3e651ba21434e9fcf3a473a0dee2f343842e";
+          hash = "sha256-m1dqOd0kd5OkpTDStCeK/Ra/g1sDdSF1DIbJQCc2Uww=";
+        };
       }
       {
         name = "ultima.zsh-theme";
