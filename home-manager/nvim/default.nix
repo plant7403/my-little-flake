@@ -24,7 +24,7 @@
 
       };
     };
-    extraPlugins = { };
+    vim.extraPlugins = { };
     lazy.plugins = {
 
     };
