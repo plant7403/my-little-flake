@@ -239,14 +239,14 @@
       #  inherit (pkgs.zsh-syntax-highlighting) src;
       #}
       {
-        name = "classy-touch";
+        name = "";
         src = "https://github.com/yarisgutierrez/classyTouch_oh-my-zsh.git";
       }
       {
-        name = "zsh-autocomplete";
+        name = "classy-touch";
         src = pkgs.fetchFromGitHub {
-          owner = "marlonrichert";
-          repo = "zsh-autocomplete";
+          owner = "yarisgutierrez";
+          repo = "classyTouch_oh-my-zsh";
           rev = "23.07.13";
           sha256 = "sha256-/6V6IHwB5p0GT1u5SAiUa20LjFDSrMo731jFBq/bnpw=";
         };
