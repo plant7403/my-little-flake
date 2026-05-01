@@ -412,7 +412,8 @@ in
       services.clamav.updater.enable = true;
       services.clamav.scanner.enable = true;
       services.clamav.scanner.scanDirectories =
-        builtins.catAttrs "dirPath" (config.environment.persistence."/persist".directories) ++ "/home";
+        builtins.catAttrs "dirPath" (config.environment.persistence."/persist".directories)
+        ++ [ "/home" ];
     })
   ];
 }
