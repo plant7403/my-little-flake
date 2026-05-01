@@ -227,7 +227,7 @@
     programs.starship.settings = { };
   */
   programs.oh-my-posh = {
-
+    useTheme = "cloud-context";
   };
 
   home.persistence."/persist" = {
