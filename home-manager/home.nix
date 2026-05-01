@@ -25,7 +25,7 @@
     # ./core/radicle.nix
     ./core
 
-    #./nvim/nvim.nix
+    ./nvim/default.nix
 
     ./sops.nix
 
