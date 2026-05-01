@@ -243,6 +243,15 @@
         src = "https://github.com/yarisgutierrez/classyTouch_oh-my-zsh.git";
       }
       {
+        name = "zsh-autocomplete";
+        src = pkgs.fetchFromGitHub {
+          owner = "marlonrichert";
+          repo = "zsh-autocomplete";
+          rev = "23.07.13";
+          sha256 = "sha256-/6V6IHwB5p0GT1u5SAiUa20LjFDSrMo731jFBq/bnpw=";
+        };
+      }
+      {
         name = pkgs.zsh-fast-syntax-highlighting.pname;
         inherit (pkgs.zsh-fast-syntax-highlighting) src;
       }
