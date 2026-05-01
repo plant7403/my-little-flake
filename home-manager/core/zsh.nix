@@ -221,80 +221,268 @@
   programs.starship.enable = true;
   programs.starship.enableZshIntegration = true;
   programs.starship.settings = {
-    format = "$directory$all$cmd_duration$jobs$status$shell$line_break$env_var$username$sudo$character";
-    right_format = "$battery$time";
-    add_newline = true;
-    character = {
-      format = "$symbol ";
-      success_symbol = "[●](bright-green)";
-      error_symbol = "[●](red)";
-      vicmd_symbol = "[◆](blue)";
+    "cmd_duration" = {
+      "format" = "[◄ $duration ](italic white)";
     };
-    sudo = {
-      format = "[$symbol]($style)";
-      style = "bright-purple";
-      symbol = ":";
-      disabled = false;
+    "rust" = {
+      "format" = " [rs](italic) [$symbol$version]($style)";
+      "symbol" = "⊃ ";
+      "version_format" = "\${raw}";
+      "style" = "bold red";
     };
-    username = {
-      style_user = "yellow bold";
-      style_root = "purple bold";
-      format = "[$user]($style) ▻ ";
-      disabled = false;
-      show_always = false;
+    "swift" = {
+      "version_format" = "\${raw}";
+      "format" = " [sw](italic) [\${symbol}\${version}]($style)";
+      "symbol" = "◁ ";
+      "style" = "bold bright-red";
     };
-    directory = {
-      home_symbol = "⌂";
-      truncation_length = 2;
-      truncation_symbol = "□ ";
-      read_only = " △";
-      use_os_path_sep = true;
-      style = "bright-blue";
+    "aws" = {
+      "style" = "bold blue";
+      "symbol" = "▲ ";
+      "disabled" = true;
+      "format" = " [aws](italic) [$symbol $profile $region]($style)";
     };
-    git_branch = {
-      format = "[$symbol $branch(:$remote_branch)]($style) ";
-      symbol = "[△](green)";
-      style = "green";
+    "c" = {
+      "format" = " [$symbol($version(-$name))]($style)";
+      "symbol" = "ℂ ";
     };
-    git_status = {
-      format = "($ahead_behind$staged$renamed$modified$untracked$deleted$conflicted$stashed)";
-      conflicted = "[◪ ]( bright-magenta)";
-      ahead = "[▲ [$count](bold white) ](green)";
-      behind = "[▼ [$count](bold white) ](red)";
-      diverged = "[◇ [$ahead_count](bold green)/[$behind_count](bold red) ](bright-magenta)";
-      untracked = "[○ ](bright-yellow)";
-      stashed = "[$count ](bold white)";
-      renamed = "[● ](bright-blue)";
-      modified = "[● ](yellow)";
-      staged = "[● ](bright-cyan)";
-      deleted = "[✕ ](red)";
+    "cpp" = {
+      "symbol" = "ℂ ";
+      "format" = " [$symbol($version(-$name))]($style)";
     };
-    deno = {
-      format = "deno [∫ $version](blue ) ";
-      version_format = "$major.$minor";
+    "git_status" = {
+      "diverged" =
+        "[◇ ▴┤[\${ahead_count}](regular white)│▿┤[\${behind_count}](regular white)│](italic bright-magenta)";
+      "stashed" = "[◃◈](italic white)";
+      "staged" = "[▪┤[$count](bold white)│](italic bright-cyan)";
+      "format" =
+        "([⎪$ahead_behind$staged$modified$untracked$renamed$deleted$conflicted$stashed⎥]($style))";
+      "conflicted" = "[◪◦](italic bright-magenta)";
+      "untracked" = "[◌◦](italic bright-yellow)";
+      "modified" = "[●◦](italic yellow)";
+      "renamed" = "[◎◦](italic bright-blue)";
+      "deleted" = "[✕](italic red)";
+      "style" = "bold italic bright-blue";
+      "ahead" = "[▴│[\${count}](bold white)│](italic green)";
+      "behind" = "[▿│[\${count}](bold white)│](italic red)";
     };
-    nodejs = {
-      format = "node [◫ ($version)]( bright-green) ";
-      detect_files = [ "package.json" ];
-      version_format = "$major.$minor";
+    "lua" = {
+      "format" = " [lua](italic) [\${symbol}\${version}]($style)";
+      "version_format" = "\${raw}";
+      "symbol" = "⨀ ";
+      "style" = "bold bright-yellow";
     };
-    rust = {
-      format = "rs [$symbol$version]($style) ";
-      symbol = "⊃ ";
-      version_format = "$major.$minor";
-      style = "red";
+    "bun" = {
+      "format" = " [bun](italic) [◫ ($version)](bold bright-green)";
+      "version_format" = "\${raw}";
     };
-    package = {
-      format = "pkg [$symbol$version]($style) ";
-      version_format = "$major.$minor";
-      symbol = "◫ ";
-      style = "bright-yellow ";
+    "buf" = {
+      "symbol" = "■ ";
+      "format" = " [buf](italic) [$symbol $version $buf_version]($style)";
     };
-    nix_shell = {
-      symbol = "⊛ ";
-      format = "nix [$symbol$state $name]($style) ";
+    "pixi" = {
+      "symbol" = "■ ";
+      "format" = " pixi [$symbol$version ($environment )]($style)";
     };
-    aws.disabled = true;
+    "java" = {
+      "symbol" = "∪ ";
+      "format" = " java [\${symbol}(\${version} )]($style)";
+    };
+    "$schema" = "https://starship.rs/config-schema.json";
+    "battery" = {
+      "full_symbol" = "█";
+      "charging_symbol" = "[↑](italic bold green)";
+      "discharging_symbol" = "↓";
+      "unknown_symbol" = "░";
+      "empty_symbol" = "▃";
+      "display" = [
+        {
+          "style" = "italic bold red";
+          "threshold" = 20;
+        }
+        {
+          "threshold" = 60;
+          "style" = "italic dimmed bright-purple";
+        }
+        {
+          "threshold" = 70;
+          "style" = "italic dimmed yellow";
+        }
+      ];
+      "format" = "[ $percentage $symbol]($style)";
+    };
+    "git_branch" = {
+      "format" = " [$branch(:$remote_branch)]($style)";
+      "symbol" = "[△](bold italic bright-blue)";
+      "style" = "italic bright-blue";
+      "truncation_symbol" = "⋯";
+      "truncation_length" = 11;
+      "ignore_branches" = [
+        "main"
+        "master"
+      ];
+      "only_attached" = true;
+    };
+    "ruby" = {
+      "symbol" = "◆ ";
+      "version_format" = "\${raw}";
+      "style" = "bold red";
+      "format" = " [rb](italic) [\${symbol}\${version}]($style)";
+    };
+    "package" = {
+      "symbol" = "◨ ";
+      "style" = "dimmed yellow italic bold";
+      "format" = " [pkg](italic dimmed) [$symbol$version]($style)";
+      "version_format" = "\${raw}";
+    };
+    "elm" = {
+      "format" = " elm [$symbol($version )]($style)";
+      "symbol" = "◩ ";
+    };
+    "memory_usage" = {
+      "symbol" = "▪▫▪ ";
+      "format" = " mem [\${ram}( \${swap})]($style)";
+    };
+    "nim" = {
+      "symbol" = "▴▲▴ ";
+      "format" = " nim [$symbol($version )]($style)";
+    };
+    "character" = {
+      "vimcmd_symbol" = "[■](italic dimmed green)";
+      "vimcmd_replace_one_symbol" = "◌";
+      "vimcmd_replace_symbol" = "□";
+      "vimcmd_visual_symbol" = "▼";
+      "format" = "$symbol ";
+      "success_symbol" = "[◎](bold italic bright-yellow)";
+      "error_symbol" = "[○](italic purple)";
+    };
+    "time" = {
+      "disabled" = false;
+      "format" = "[ $time]($style)";
+      "time_format" = "%R";
+      "utc_time_offset" = "local";
+      "style" = "italic dimmed white";
+    };
+    "spack" = {
+      "symbol" = "◇ ";
+      "format" = " spack [$symbol$environment]($style)";
+    };
+    "env_var" = {
+      "VIMSHELL" = {
+        "format" = "[$env_value]($style)";
+        "style" = "green italic";
+      };
+    };
+    "localip" = {
+      "ssh_only" = true;
+      "format" = " ◯[$localipv4](bold magenta)";
+      "disabled" = false;
+    };
+    "conda" = {
+      "symbol" = "◯ ";
+      "format" = " conda [$symbol$environment]($style)";
+    };
+    "dart" = {
+      "symbol" = "◁◅ ";
+      "format" = " dart [$symbol($version )]($style)";
+    };
+    "nix_shell" = {
+      "pure_msg" = "[⌾](bold dimmed green)";
+      "unknown_msg" = "[◌](bold dimmed yellow)";
+      "style" = "bold italic dimmed blue";
+      "symbol" = "✶";
+      "format" = "[$symbol nix⎪$state⎪]($style) [$name](italic dimmed white)";
+      "impure_msg" = "[⌽](bold dimmed red)";
+    };
+    "jobs" = {
+      "format" = "[$symbol$number]($style) ";
+      "style" = "white";
+      "symbol" = "[▶](blue italic)";
+    };
+    "deno" = {
+      "format" = " [deno](italic) [∫ $version](green bold)";
+      "version_format" = "\${raw}";
+    };
+    "docker_context" = {
+      "symbol" = "◧ ";
+      "format" = " docker [$symbol$context]($style)";
+    };
+    "elixir" = {
+      "symbol" = "△ ";
+      "format" = " exs [$symbol $version OTP $otp_version ]($style)";
+    };
+    "julia" = {
+      "format" = " jl [$symbol($version )]($style)";
+      "symbol" = "◎ ";
+    };
+    "continuation_prompt" = "[▸▹ ](dimmed white)";
+    "golang" = {
+      "symbol" = "∩ ";
+      "format" = " go [$symbol($version )]($style)";
+    };
+    "haskell" = {
+      "symbol" = "❯λ ";
+      "format" = " hs [$symbol($version )]($style)";
+    };
+    "format" = ''
+      ($nix_shell$container$fill$git_metrics
+      )$cmd_duration$hostname$localip$shlvl$shell$env_var$jobs$sudo$username$character'';
+    "right_format" =
+      "$singularity$kubernetes$directory$vcsh$fossil_branch$git_branch$git_commit$git_state$git_status$hg_branch$pijul_channel$docker_context$package$c$cpp$cmake$cobol$daml$dart$deno$dotnet$elixir$elm$erlang$fennel$fortran$golang$guix_shell$haskell$haxe$helm$java$julia$kotlin$gradle$lua$maven$nim$nodejs$bun$ocaml$opa$perl$php$pulumi$purescript$python$raku$rlang$red$ruby$rust$scala$solidity$swift$terraform$vlang$vagrant$xmake$zig$buf$conda$pixi$meson$spack$memory_usage$aws$gcloud$openstack$azure$crystal$custom$status$os$battery$time";
+    "fill" = {
+      "symbol" = " ";
+    };
+    "sudo" = {
+      "symbol" = "⋈┈";
+      "disabled" = false;
+      "format" = "[$symbol]($style)";
+      "style" = "bold italic bright-purple";
+    };
+    "username" = {
+      "format" = "[⭘ $user]($style) ";
+      "disabled" = false;
+      "show_always" = false;
+      "style_user" = "bright-yellow bold italic";
+      "style_root" = "purple bold italic";
+    };
+    "git_metrics" = {
+      "format" = "([▴$added]($added_style))([▿$deleted]($deleted_style))";
+      "added_style" = "italic dimmed green";
+      "deleted_style" = "italic dimmed red";
+      "ignore_submodules" = true;
+      "disabled" = false;
+    };
+    "nodejs" = {
+      "detect_extensions" = [ ];
+      "format" = " [node](italic) [◫ ($version)](bold bright-green)";
+      "version_format" = "\${raw}";
+      "detect_files" = [
+        "package-lock.json"
+        "yarn.lock"
+      ];
+      "detect_folders" = [
+        "node_modules"
+      ];
+    };
+    "python" = {
+      "format" = " [py](italic) [\${symbol}\${version}]($style)";
+      "symbol" = "[⌉](bold bright-blue)⌊ ";
+      "version_format" = "\${raw}";
+      "style" = "bold bright-yellow";
+    };
+    "add_newline" = true;
+    "directory" = {
+      "home_symbol" = "⌂";
+      "truncation_length" = 2;
+      "read_only" = " ◈";
+      "use_os_path_sep" = true;
+      "style" = "italic blue";
+      "repo_root_style" = "bold blue";
+      "truncation_symbol" = "□ ";
+      "format" = "[$path]($style)[$read_only]($read_only_style)";
+      "repo_root_format" =
+        "[$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) [△](bold bright-blue)";
+    };
   };
 
   home.persistence."/persist" = {
