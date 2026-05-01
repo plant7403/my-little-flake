@@ -253,8 +253,8 @@
         src = lib.fetchFromGitHub {
           owner = "halfo";
           repo = "lambda-mod-zsh-theme";
-          rev = "9c9af38";
-          sha256 = "sha256-/129c9af38ddf20d742da43ba8438fe0a002cc5b9b1=";
+          rev = "f8b6ca5e348b15d1a1ffd5174747ea77f542bd4b";
+          hash = "sha256-owMfGcy0CC5+ZiMQKCa121pOEznS+/ZWqI6vqSfzFb8=";
         };
       }
       {
