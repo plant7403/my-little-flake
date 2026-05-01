@@ -134,6 +134,9 @@ in
         extraArgs = "--keep-since 4d --keep 3";
         dates = "weekly";
       };
+      nix.options = ''
+
+      '';
       environment.sessionVariables = {
         NH_NO_CHECKS = "true";
         # NH_LOG = "nh=trace";
