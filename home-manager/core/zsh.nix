@@ -331,7 +331,7 @@
         type = "prompt";
       }
     ];
-    version = 4;
+    #version = 4;
   };
 
   home.persistence."/persist" = {
