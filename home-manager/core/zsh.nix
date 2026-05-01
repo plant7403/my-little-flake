@@ -230,6 +230,15 @@
         "history"
         "systemd"
         "fzf"
+        {
+          name = "Lambda-mod";
+          src = pkgs.fetchFromGitHub {
+            owner = "halfo";
+            repo = "lambda-mod-zsh-theme";
+            rev = "f8b6ca5e348b15d1a1ffd5174747ea77f542bd4b";
+            hash = "sha256-owMfGcy0CC5+ZiMQKCa121pOEznS+/ZWqI6vqSfzFb8=";
+          };
+        }
       ];
     };
     plugins = [
