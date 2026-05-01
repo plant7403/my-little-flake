@@ -218,7 +218,7 @@
     # With Oh-My-Zsh:
     oh-my-zsh = {
       enable = true;
-      theme = "Amresh";
+      theme = "amresh";
       /*
         Amresh
         jovial
