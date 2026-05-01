@@ -19,6 +19,7 @@
         highlight = {
           enable = true;
         };
+        intent.enable = true;
 
       };
     };
