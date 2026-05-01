@@ -246,7 +246,7 @@ in
     }
     (lib.mkIf cfg.shell {
       users.defaultUserShell = pkgs.zsh;
-      programs.zoxide.enableZshIntegration = true;
+      #programs.zoxide.enableZshIntegration = true;
       environment.shells = [ pkgs.zsh ];
       environment.pathsToLink = [
         "/share/zsh"
