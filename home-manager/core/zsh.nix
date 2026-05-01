@@ -238,7 +238,7 @@
       #  name = pkgs.zsh-syntax-highlighting.pname;
       #  inherit (pkgs.zsh-syntax-highlighting) src;
       #}
-
+      { }
       {
         name = pkgs.zsh-fast-syntax-highlighting.pname;
         inherit (pkgs.zsh-fast-syntax-highlighting) src;
