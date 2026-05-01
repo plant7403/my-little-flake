@@ -3,6 +3,7 @@
   virtualisation.virtualbox.host.enable = true;
   #virtualisation.virtualbox.host.enableKvm = true;
   users.extraGroups.vboxusers.members = [ "egor" ];
+
   virtualisation.libvirtd = {
     enable = true;
     qemu = {
