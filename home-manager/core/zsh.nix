@@ -114,7 +114,7 @@
     enableCompletion = true;
     enableVteIntegration = true;
     syntaxHighlighting.enable = true;
-    zprof.enable = true;
+    #zprof.enable = true;
     historySubstringSearch.enable = true;
     autocd = true;
 
