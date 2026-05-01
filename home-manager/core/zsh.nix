@@ -291,7 +291,7 @@
       }
       {
         name = "ohmyzsh-theme-passion";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "ChesterYue";
           repo = "ohmyzsh-theme-passion";
           rev = "7f06398c0a3c046f80f6162047b64a1c0ab7f76d";
