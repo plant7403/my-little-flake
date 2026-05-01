@@ -219,10 +219,7 @@
     # With Oh-My-Zsh:
     oh-my-zsh = {
       enable = true;
-      /*
-        Amresh
-        jovial
-      */
+      custom = "";
       plugins = [
         "git"
         "sudo"
