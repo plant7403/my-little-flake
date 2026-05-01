@@ -214,7 +214,10 @@
     oh-my-zsh = {
       enable = true;
       theme = "Amresh";
-      # Amresh
+      /*
+        Amresh
+        jovial
+      */
       plugins = [
         "git"
         "sudo"
