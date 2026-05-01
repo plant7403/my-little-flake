@@ -27,7 +27,7 @@
         enable = true;
         friendly-snippets.enable = true;
       };
-      vim.utility.snacks-nvim = { };
+      vim.utility.snacks-nvim.enable = true;
 
     };
     # vim.extraPlugins = { };
