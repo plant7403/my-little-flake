@@ -60,7 +60,7 @@
         extraConfig = "test ";
       }
 
-        plugin = tmuxPlugins.tmux-which-key;
+        tmuxPlugins.tmux-which-key;
 
       {
         plugin = tmuxPlugins.fuzzback;
