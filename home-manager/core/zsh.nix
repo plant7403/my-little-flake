@@ -42,6 +42,7 @@
   programs.tmux = {
     enable = true;
     extraConfig = "";
+    plugins = with pkgs; [ ];
   };
   programs.zsh = {
     enable = true;
