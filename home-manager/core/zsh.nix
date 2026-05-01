@@ -228,6 +228,10 @@
         file = "./share/zsh-autosuggestions/zsh-autosuggestions.zsh";
         src = pkgs.zsh-autosuggestions;
       }
+      #{
+      #  name = pkgs.zsh-syntax-highlighting.pname;
+      #  inherit (pkgs.zsh-syntax-highlighting) src;
+      #}
       {
         name = pkgs.zsh-syntax-highlighting.pname;
         inherit (pkgs.zsh-syntax-highlighting) src;
