@@ -238,9 +238,15 @@
       #  name = pkgs.zsh-syntax-highlighting.pname;
       #  inherit (pkgs.zsh-syntax-highlighting) src;
       #}
+
       {
-        name = "";
-        src = "https://github.com/yarisgutierrez/classyTouch_oh-my-zsh.git";
+        name = "classy-touch";
+        src = pkgs.fetchFromGitHub {
+          owner = "yarisgutierrez";
+          repo = "classyTouch_oh-my-zsh";
+          rev = "9c9af38";
+          sha256 = "sha256-/9c9af38ddf20d742da43ba8438fe0a002cc5b9b1=";
+        };
       }
       {
         name = "classy-touch";
