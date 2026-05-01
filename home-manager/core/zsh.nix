@@ -130,7 +130,7 @@
           zstyle $pattern list-format '%F%P%r%(h.%I%i. -> %L%l%r)'
         ''
         (lib.mkBefore ''
-                    # ohmyposh
+          # ohmyposh
           eval "$(oh-my-posh init zsh)"
         '')
       ];
