@@ -198,9 +198,11 @@ in
         "/var/lib/flatpak"
         "/var/lib/fwupd"
         "/var/lib/gitea-runner"
+        "/var/lib/nixos"
 
         "/var/lib/lastlog"
         "/var/lib/logrotate.status"
+
       ];
     })
   ];
