@@ -334,7 +334,7 @@
     settings = {
       local_events = "yes";
       write_logs = "yes";
-      log_file = /var/log/audit/audit.log;
+
       log_group = "root";
       log_format = "RAW";
       flush = "INCREMENTAL_ASYNC";
