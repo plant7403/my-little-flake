@@ -78,9 +78,6 @@
           autoload -Uz compinit && compinit
           autoload -U colors && colors
 
-          # ohmyposh
-          eval "$(oh-my-posh init zsh)"
-
           #alias ls='ls -G'
 
           # history
@@ -132,6 +129,10 @@
 
           zstyle $pattern list-format '%F%P%r%(h.%I%i. -> %L%l%r)'
         ''
+        (lib.mkBefore ''
+                    # ohmyposh
+          eval "$(oh-my-posh init zsh)"
+        '')
       ];
 
       history = {
