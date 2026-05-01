@@ -1,6 +1,7 @@
 { pkgs, ... }:
 {
   virtualisation.virtualbox.host.enable = true;
+  virtualisation.virtualbox.enableKvm = true;
   users.extraGroups.vboxusers.members = [ "egor" ];
   virtualisation.libvirtd = {
     enable = true;
