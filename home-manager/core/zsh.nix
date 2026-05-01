@@ -343,7 +343,7 @@
       {
         name = "async";
         file = "async.zsh";
-        src = pkgs.fetchFromGitHub {
+        src = lib.fetchFromGitHub {
           owner = "mafredri";
           repo = "zsh-async";
           rev = "3ba6e2d1ea874bfb6badb8522ab86c1ae272923d";
@@ -365,7 +365,7 @@
       {
         name = "zoxide"; # probably is already nixpkgs
         file = "zoxide.plugin.zsh";
-        src = pkgs.fetchFromGitHub {
+        src = lib.fetchFromGitHub {
           owner = "ajeetdsouza";
           repo = "zoxide";
           rev = "f00fe0f0aeaeaf8fda48ca467c706a5174830b77";
