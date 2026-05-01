@@ -3,6 +3,7 @@
   imports = [ inputs.nvf.homeManagerModules.default ];
   environment.systemPackages = [
     pkgs.alejandra
+    pkgs
   ];
   programs.nvf = {
     enable = true;
