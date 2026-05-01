@@ -226,6 +226,10 @@
     programs.starship.presets = [ "nerd-font-symbols" ];
     programs.starship.settings = { };
   */
+  programs.oh-my-posh = {
+
+  };
+
   home.persistence."/persist" = {
     directories = [
       #".cache/oh-my-zsh"
