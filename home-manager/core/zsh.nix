@@ -101,6 +101,9 @@
 
           # starship
           # eval "$(starship init zsh)"
+
+          # ohmyposh
+          eval "$(oh-my-posh init zsh)"
         '')
       ];
 
