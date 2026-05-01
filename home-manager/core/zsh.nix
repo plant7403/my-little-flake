@@ -300,7 +300,7 @@
       }
       {
         name = "amreshpro-zsh-theme";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "amreshpro";
           repo = "zsh-theme";
           rev = "a7de6a35c1b67288686ffaefa7cd81e4da1e418b";
