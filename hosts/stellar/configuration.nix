@@ -308,27 +308,24 @@
 
   services.lorri.enable = true;
   programs.mosh.enable = true;
-  #services.journald.audit = "keep";
-  /*
-    services.logrotate = {
-      enable = true;
-      checkConfig = false; # auth.log is root owned
-      settings = {
-        header = {
-          dateext = true;
-        };
-        "/var/log/audit/audit.log" = {
-          frequency = "daily";
-          rotate = 4;
-          compress = true;
-          missingok = true;
-          notifempty = true;
-          create = "0600 root root";
-          postrotate = "systemctl reload auditd";
-        };
-      };
+
+  # Configure audit log rotation
+  services.logrotate = {
+    enable = true;
+    settings.audit = {
+      files = "/var/log/audit/*.log";
+      frequency = "daily";
+      rotate = 7;
+      compress = true;
+      delaycompress = true;
+      missingok = true;
+      notifempty = true;
+      create = "640 root root";
+      postrotate = ''
+        /bin/kill -HUP `cat /var/run/auditd.pid 2> /dev/null` 2> /dev/null || true
+      '';
     };
-  */
+  };
   security.auditd = {
     enable = true;
     settings = {
