@@ -66,6 +66,7 @@
         plugin = tmuxPlugins.fuzzback;
         extraConfig = ''
           set -g @fuzzback-popup 1
+          set -g @fuzzback-popup-size '90%'
         '';
       }
       {
