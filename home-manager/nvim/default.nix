@@ -46,6 +46,7 @@
       languages = {
         nix = {
           enable = true;
+
         };
       };
 
