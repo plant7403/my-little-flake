@@ -346,7 +346,7 @@
   security.audit = {
     enable = true;
     failureMode = "printk";
-    backlogLimit = 65536;
+    backlogLimit = 8192;
     rateLimit = 5;
     rules = [
       #"-a exit,always -F arch=b64 -S execve"
