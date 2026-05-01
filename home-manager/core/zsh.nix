@@ -72,7 +72,7 @@
         extraConfig = "test ";
       }
       {
-        plugin = tmuxPlugins.tmux-thumbs;
+        plugin = tmuxPlugins.dotbar;
         extraConfig = "test ";
       }
     ];
