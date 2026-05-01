@@ -21,7 +21,7 @@
   programs.btop = {
     enable = true;
     settings = {
-      # color_theme = "default";
+      #color_theme = "default";
       theme_background = false;
       vim_keys = true;
       shown_boxes = "proc cpu";
