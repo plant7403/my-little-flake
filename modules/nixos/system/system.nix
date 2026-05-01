@@ -411,7 +411,7 @@ in
       services.clamav.daemon.enable = true;
       services.clamav.updater.enable = true;
       services.clamav.scanner.enable = true;
-      services.clamav.scanner.scanDirectories = inherit config.environment.persistence."/persist".directories [];
+      services.clamav.scanner.scanDirectories = inherit config.environment.persistence."/persist".directories; [];
     })
   ];
 }
