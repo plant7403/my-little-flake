@@ -201,6 +201,8 @@ in
           "/var/lib/gitea-runner"
           "/var/lib/nixos"
 
+        ];
+        files = [
           "/var/lib/lastlog"
           "/var/lib/logrotate.status"
         ];
