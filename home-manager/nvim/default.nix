@@ -34,6 +34,7 @@
         inlayHints.enable = true;
         lightbulb.enable = true;
         lspconfig.enable = true;
+        null-ls.enable = true;
 
       };
 
