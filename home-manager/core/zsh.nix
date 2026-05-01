@@ -319,7 +319,7 @@
     programs.starship.settings = { };
   */
   programs.oh-my-posh = {
-    enable = true;
+    enable = false;
     enableBashIntegration = true;
     enableFishIntegration = true;
     enableNushellIntegration = true;
