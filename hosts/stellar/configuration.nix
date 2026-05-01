@@ -415,7 +415,6 @@
     package = pkgs.scx.rustscheds; # not interested in C scheds
     extraArgs = [ "--autopower" ];
   };
-  boot.kernelPackages = pkgs.linuxPackages_latest.virtualbox;
   services.systemd-lock-handler.enable = true; # TODO maybe run some housekeeping tasks
   environment.sessionVariables = {
     XDG_SESSION_TYPE = "wayland"; # absolutly force wayland
