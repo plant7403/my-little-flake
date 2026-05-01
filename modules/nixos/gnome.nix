@@ -112,6 +112,7 @@ in
         #copyq
         #gpaste
         nautilus
+        gnome-disk-utility
 
         xdg-desktop-portal
         xdg-desktop-portal-gnome
