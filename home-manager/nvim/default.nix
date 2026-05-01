@@ -11,6 +11,7 @@
       vim.lsp = {
         enable = true;
       };
+      vim.treesitter = { };
     };
     extraPlugins = { };
     lazy.plugins = {
