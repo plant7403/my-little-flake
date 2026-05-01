@@ -305,9 +305,7 @@
   services.dbus.enable = true;
   #services.blueman.enable = true;
   services.gnome.localsearch.enable = true;
-  programs.bash.interactiveShellInit = ''
-    eval "$(starship init bash)"
-  '';
+
   services.lorri.enable = true;
   programs.mosh.enable = true;
   #services.journald.audit = "keep";
