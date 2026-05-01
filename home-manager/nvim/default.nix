@@ -4,6 +4,7 @@
   environment.systemPackages = [
     pkgs.alejandra
     pkgs.tree-sitter
+    pkgs.tree-sitter-grammars
   ];
   programs.nvf = {
     enable = true;
