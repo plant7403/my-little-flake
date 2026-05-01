@@ -22,8 +22,7 @@
         after = "require('toggleterm').do_something()";
         cmd = [ "ToggleTerm" ];
       };
+    }
     ''
-    };
-
   };
 }
