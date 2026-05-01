@@ -23,6 +23,10 @@
         textobjects.enable = true;
 
       };
+      vim.autocomplete.blink-cmp = {
+        friendly-snippets.enable = true;
+      };
+
     };
     # vim.extraPlugins = { };
     # lazy.plugins = {
