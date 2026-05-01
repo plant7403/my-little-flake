@@ -6,8 +6,8 @@
   services.easyeffects.enable = true;
   services.easyeffects.preset = "my-preset";
   services.easyeffects.extraPresets = {
-    my-preset = {
-      /*
+    /*
+      my-preset = {
         input = {
           blocklist = [
 
@@ -680,8 +680,8 @@
             "limiter"
           ];
         };
-      */
-    };
+      };
+    */
   };
 
   home.persistence."/persist" = {
