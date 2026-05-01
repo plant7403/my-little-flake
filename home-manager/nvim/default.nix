@@ -13,6 +13,8 @@
       };
       vim.treesitter = {
         addDefaultGrammars = true;
+        context.enable = true;
+
       };
     };
     extraPlugins = { };
