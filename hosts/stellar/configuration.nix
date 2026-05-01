@@ -392,7 +392,7 @@
     extraModulePackages = [
       config.boot.kernelPackages.v4l2loopback
       #config.boot.kernelPackages.rtl88xxau-aircrack
-
+      config.boot.linuxPackages_latest.virtualbox
     ];
   };
   boot.kernelModules = [ "ideapad_laptop" ];
