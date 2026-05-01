@@ -12,6 +12,7 @@
     pkgs.bat
     pkgs.cod
     pkgs.eza
+    pkgs.colorls
   ];
   programs.man = {
     enable = true;
