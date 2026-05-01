@@ -192,18 +192,19 @@ in
       services.smartd.enable = true;
       services.smartd.devices = [ { device = "/dev/nvme0"; } ];
       services.udisks2.enable = true;
-      environment.persistence."/persist".directories = [
-        "/var/lib/btrfs"
-        "/var/lib/clamav"
-        "/var/lib/flatpak"
-        "/var/lib/fwupd"
-        "/var/lib/gitea-runner"
-        "/var/lib/nixos"
+      environment.persistence."/persist" = {
+        directories = [
+          "/var/lib/btrfs"
+          "/var/lib/clamav"
+          "/var/lib/flatpak"
+          "/var/lib/fwupd"
+          "/var/lib/gitea-runner"
+          "/var/lib/nixos"
 
-        "/var/lib/lastlog"
-        "/var/lib/logrotate.status"
-
-      ];
+          "/var/lib/lastlog"
+          "/var/lib/logrotate.status"
+        ];
+      };
     })
   ];
 }
