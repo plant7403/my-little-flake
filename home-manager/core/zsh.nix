@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  pkgs,
+  lib,
+  fetchFromGitHub,
+  ...
+}:
 {
   #home.file."${config.xdg.cacheHome}/oh-my-zsh/.keep".text = "";
 
@@ -304,7 +309,7 @@
       }
       {
         name = "ykali-zsh";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "JeffreyYAJ";
           repo = "ykali-zsh";
           rev = "cbe702bf750adef0c29c7172f44a5989c82085d6";
@@ -365,7 +370,7 @@
       {
         name = "zoxide"; # probably is already nixpkgs
         file = "zoxide.plugin.zsh";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "ajeetdsouza";
           repo = "zoxide";
           rev = "f00fe0f0aeaeaf8fda48ca467c706a5174830b77";
