@@ -43,7 +43,7 @@
     enable = true;
 
   };
-  programs.programs.zsh = {
+  programs.zsh = {
     enable = true;
     envExtra = ''
       umask 077
