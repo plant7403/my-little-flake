@@ -68,7 +68,7 @@
     autoupdate = true;
     cleanup = true;
     hardening = true;
-    av = true;
+    av = false;
     info = {
       hostname = "stellar";
       user = "egor";
