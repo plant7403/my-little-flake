@@ -215,6 +215,24 @@
       "cp *"
     ];
 
+    #ANSI_MOTD_ART_DIR
+    # With Oh-My-Zsh:
+    oh-my-zsh = {
+      enable = true;
+      /*
+        Amresh
+        jovial
+      */
+      plugins = [
+        "git"
+        "sudo"
+        "command-not-found"
+        "z"
+        "history"
+        "systemd"
+        "fzf"
+      ];
+    };
     plugins = [
       {
         name = "zsh-autosuggestions";
