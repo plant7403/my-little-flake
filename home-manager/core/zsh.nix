@@ -241,7 +241,7 @@
 
       {
         name = "classy-touch";
-        src = fetchFromGitHub {
+        src = lib.fetchFromGitHub {
           owner = "yarisgutierrez";
           repo = "classyTouch_oh-my-zsh";
           rev = "9c9af38ddf20d742da43ba8438fe0a002cc5b9b1";
