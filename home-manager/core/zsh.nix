@@ -165,7 +165,7 @@
         # neofetch
         cat /var/lib/rust-motd/motd
 
-
+        source $(dirname $(gem which colorls))/tab_complete.sh
 
       '')
       ''
