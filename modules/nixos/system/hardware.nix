@@ -192,6 +192,9 @@ in
       services.smartd.enable = true;
       services.smartd.devices = [ { device = "/dev/nvme0"; } ];
       services.udisks2.enable = true;
-    })
+
+       environment.persistence."/persist".directories = [
+    "/var/lib/unbound"
+  ];)
   ];
 }
