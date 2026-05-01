@@ -216,15 +216,16 @@
 
   #programs.starship.configPath
 
-  programs.starship.enableInteractive = true;
-  programs.starship.enableTransience = true;
-  programs.starship.enable = true;
-  programs.starship.enableZshIntegration = true;
-  programs.starship.enableBashIntegration = true;
-  programs.starship.enableNushellIntegration = true;
-  programs.starship.presets = [ "nerd-font-symbols" ];
-  programs.starship.settings = { };
-
+  /*
+    programs.starship.enableInteractive = true;
+    programs.starship.enableTransience = true;
+    programs.starship.enable = true;
+    programs.starship.enableZshIntegration = true;
+    programs.starship.enableBashIntegration = true;
+    programs.starship.enableNushellIntegration = true;
+    programs.starship.presets = [ "nerd-font-symbols" ];
+    programs.starship.settings = { };
+  */
   home.persistence."/persist" = {
     directories = [
       #".cache/oh-my-zsh"
