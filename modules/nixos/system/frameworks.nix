@@ -132,7 +132,7 @@ in
       programs.nh.clean = {
         enable = true;
         extraArgs = "--keep-since 4d --keep 3";
-        dates = "weekly";
+        dates = "daily";
       };
       nix.options = ''
         min-free = ${toString (512 * 1024 * 1024)}
