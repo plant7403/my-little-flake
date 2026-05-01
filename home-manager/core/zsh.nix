@@ -71,6 +71,10 @@
         plugin = tmuxPlugins.tmux-thumbs;
         extraConfig = "test ";
       }
+      {
+        plugin = tmuxPlugins.tmux-thumbs;
+        extraConfig = "test ";
+      }
     ];
   };
   programs.zsh = {
