@@ -269,8 +269,8 @@
       {
         name = "quantum";
         src = pkgs.fetchFromGitHub {
-          owner = "tylerreckart";
-          repo = "hyperzsh";
+          owner = "calebephrem";
+          repo = "quantum-zsh";
           rev = "9c9af38";
           sha256 = "sha256-/129c9af38ddf20d742da43ba8438fe0a002cc5b9b1=";
         };
