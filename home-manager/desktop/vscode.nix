@@ -83,7 +83,7 @@ let
     };
     "terminal.integrated.stickyScroll.enabled" = false;
     "terminal.integrated.fontLigatures.enabled" = true;
-    "terminal.integrated.fontFamily" = nixosConfigurations.stellar.config.stylix.fonts.monospace;
+    "terminal.integrated.fontFamily" = config.stylix.fonts.monospace;
   };
   baseExtensions = [
     "pkief.material-icon-theme"
