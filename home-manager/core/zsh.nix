@@ -238,7 +238,10 @@
       #  name = pkgs.zsh-syntax-highlighting.pname;
       #  inherit (pkgs.zsh-syntax-highlighting) src;
       #}
-      { }
+      {
+        name = "classy-touch";
+
+      }
       {
         name = pkgs.zsh-fast-syntax-highlighting.pname;
         inherit (pkgs.zsh-fast-syntax-highlighting) src;
