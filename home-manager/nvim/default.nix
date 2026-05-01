@@ -27,6 +27,7 @@
       };
       vim.utility.snacks-nvim.enable = true;
       vim.utility.smart-splits.enable = true;
+      vim.binds.whichKey.enable = true;
 
       vim.lsp = {
         enable = true;
