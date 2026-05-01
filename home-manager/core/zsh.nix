@@ -67,6 +67,7 @@
         extraConfig = ''
           set -g @fuzzback-popup 1
           set -g @fuzzback-popup-size '90%'
+          set -g @fuzzback-fzf-colors 'bg+:#100E23,gutter:#323F4E,pointer:#F48FB1,info:#ffe6b3,hl:#F48FB1,hl+:#63f2f1'
         '';
       }
       {
