@@ -246,7 +246,7 @@
 
       {
         name = "classy-touch";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "yarisgutierrez";
           repo = "classyTouch_oh-my-zsh";
           rev = "9c9af38ddf20d742da43ba8438fe0a002cc5b9b1";
@@ -255,7 +255,7 @@
       }
       {
         name = "Lambda-mod";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "halfo";
           repo = "lambda-mod-zsh-theme";
           rev = "f8b6ca5e348b15d1a1ffd5174747ea77f542bd4b";
@@ -264,7 +264,7 @@
       }
       {
         name = "hyperzsh";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "tylerreckart";
           repo = "hyperzsh";
           rev = "bb5fa0e997e02083d78fd1a7f7550857259c569b";
@@ -273,7 +273,7 @@
       }
       {
         name = "quantum";
-        src = lib.fetchFromGitHub {
+        src = fetchFromGitHub {
           owner = "calebephrem";
           repo = "quantum-zsh";
           rev = "28cd3e651ba21434e9fcf3a473a0dee2f343842e";
