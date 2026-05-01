@@ -267,7 +267,8 @@
         };
       }
       {
-        fetchFromGitHub {
+        name = "quantum";
+        src = fetchFromGitHub {
   owner = "calebephrem";
   repo = "quantum-zsh";
   rev = "28cd3e651ba21434e9fcf3a473a0dee2f343842e";
