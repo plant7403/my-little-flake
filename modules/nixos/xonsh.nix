@@ -26,7 +26,7 @@ with lib;
         #xonsh.xontribs.prompt_starship
         #xonsh.xontribs.zoxide
         ps.xonsh.xontribs.xontrib-fish-completer
-        ps.xontrib-prompt-starship
+        ps.xonsh.xontribs.xontrib-prompt-starship
         /*
           xonsh.xontribs.xontrib-z
           xonsh.xontribs.xontrib-hist_navigator
