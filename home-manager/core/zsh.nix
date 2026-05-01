@@ -140,7 +140,7 @@
         autoload -Uz compinit && compinit
         autoload -U colors && colors
 
-        #alias ls='ls -G'
+        alias ls='ls -G'
 
         # history
         setopt share_history
@@ -163,8 +163,6 @@
         # neofetch
         cat /var/lib/rust-motd/motd
 
-        # starship
-        # eval "$(starship init zsh)"
 
 
       '')
