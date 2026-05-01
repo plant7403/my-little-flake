@@ -10,6 +10,7 @@
     pkgs.sqlite-interactive
     pkgs.zoxide
     pkgs.bat
+    pkgs.cod
   ];
   programs.man = {
     enable = true;
