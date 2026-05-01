@@ -11,7 +11,7 @@ with lib;
   };
 
   config = {
-    programs.xonsh = {
+    users.users.programs.xonsh = {
       config = ''
 
       '';
