@@ -286,7 +286,7 @@
       }
       {
         name = "ohmyzsh-theme-passion";
-        src = fetchFromGitHub {
+        src = lib.fetchFromGitHub {
           owner = "ChesterYue";
           repo = "ohmyzsh-theme-passion";
           rev = "7f06398c0a3c046f80f6162047b64a1c0ab7f76d";
@@ -298,8 +298,8 @@
         src = pkgs.fetchFromGitHub {
           owner = "amreshpro";
           repo = "zsh-theme";
-          rev = "9c9af38";
-          sha256 = "sha256-/129c9af38ddf20d742da43ba8438fe0a002cc5b9b1=";
+          rev = "a7de6a35c1b67288686ffaefa7cd81e4da1e418b";
+          hash = "sha256-r1iCog3brq3drOl8ja7EoGCIthZmVRMtPB2QutxsgSQ=";
         };
       }
       {
