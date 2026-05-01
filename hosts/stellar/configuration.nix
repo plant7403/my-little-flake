@@ -119,7 +119,7 @@
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
   system.stateVersion = "24.11";
 
-  #services.logrotate.checkConfig = false; # TODO check logrotate
+  services.logrotate.checkConfig = true; # TODO check logrotate
 
   environment.systemPackages = [
     pkgs.xf86_input_wacom
