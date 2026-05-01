@@ -19,7 +19,7 @@
         highlight = {
           enable = true;
         };
-        intent.enable = true;
+        indent.enable = true;
         textobjects.enable = true;
 
       };
