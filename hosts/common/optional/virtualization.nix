@@ -1,6 +1,9 @@
 { pkgs, ... }:
 {
-  users.extraGroups.vboxusers.members = [ "egor" ];
+  users.extraGroups.vboxusers.members = [
+    "egor"
+    "inti"
+  ];
   virtualisation = {
     virtualbox.host.enable = true;
     tpm.enable = true;
