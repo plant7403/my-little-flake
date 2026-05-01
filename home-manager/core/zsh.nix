@@ -131,7 +131,7 @@
     initContent = lib.mkMerge [
       (lib.mkBefore ''
         HISTDB_FILE=''${XDG_DATA_HOME-$HOME/.local/share}/zsh/history.db
-        source <(cod init $$ zsh)
+        #source <(cod init $$ zsh)
         # Do this early so fast-syntax-highlighting can wrap and override this
         if autoload history-search-end; then
           zle -N history-beginning-search-backward-end history-search-end
