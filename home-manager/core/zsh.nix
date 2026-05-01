@@ -82,11 +82,16 @@
           set -g @tmux-dotbar-fg-prefix "#cba6f7"
 
           set -g @tmux-dotbar-position top
+
           # Move session indicator to the right (defaults to "left")
           set -g @tmux-dotbar-session-position "right"
 
           # Change the text (default to " #S ") while keeping the prefix highlight logic
           set -g @tmux-dotbar-session-text "[#S]"
+
+          set -g @tmux-dotbar-ssh-icon '󰌘'
+          set -g @tmux-dotbar-ssh-icon-only false
+          set -g @tmux-dotbar-ssh-enabled true
         '';
       }
     ];
