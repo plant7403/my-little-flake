@@ -81,7 +81,7 @@
       }
       {
         plugin = tmuxPlugins.tmux-thumbs;
-        extraConfig = "test ";
+        extraConfig = "";
       }
       {
         plugin = tmuxPlugins.dotbar;
