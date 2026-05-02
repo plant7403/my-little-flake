@@ -32,7 +32,7 @@
       User = "git";
       IdentityFile = "~/.ssh/git-pak";
     };
-    one_monkey = lib.hm.dag.entryBefore [ "git.pak.academy" ] {
+    one_monkey = lib.hm.dag.entryBefore [ "arbitrage" ] {
       PreferredAuthentications = "publickey";
       Host = "100.64.0.10"; # 72.60.211.15
       IdentitiesOnly = "yes";
