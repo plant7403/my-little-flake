@@ -80,11 +80,11 @@ in
         passwordFilesLocation = "/var/lib/nixos/userborn";
       };
       users.users = {
-        "newuser" = {
+        "inti" = {
           homeMode = "755";
           uid = 1000;
           isNormalUser = true;
-          description = "New user account";
+          description = "inti";
           extraGroups = [
             "networkmanager"
             "wheel"
