@@ -81,7 +81,7 @@ in
       };
 
       system.activationScripts.setupSecrets.text = ''
-
+        "/var/lib/secrets"
       '';
 
       users.users."inti" = {
