@@ -201,7 +201,7 @@ in
           "/var/lib/fwupd"
           #"/var/lib/gitea-runner"
           "/var/lib/lastlog"
-          services.beesd.filesystems."root".workDir
+          config.services.beesd.filesystems."root".workDir
 
         ];
         files = [
