@@ -87,6 +87,7 @@ in
           ];
           after = [
             "initrd-root-device.target"
+            "systemd-cryptsetup@enc.service"
           ];
           before = [ "sysroot.mount" ];
           unitConfig.DefaultDependencies = "no";
