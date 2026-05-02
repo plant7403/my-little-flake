@@ -219,7 +219,7 @@
     # With Oh-My-Zsh:
     oh-my-zsh = {
       enable = true;
-      custom = "${config.home.homeDirectory}/.zsh";
+      custom = "${config.home.homeDirectory}/.zsh/";
       plugins = [
         "git"
         "sudo"
