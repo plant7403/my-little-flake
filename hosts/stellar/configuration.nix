@@ -591,6 +591,7 @@
     #powerManagement.powertop.postStart = [ ];
     services.logind.settings.Login.HandleLidSwitch = lib.mkForce "poweroff";
     services.logind.settings.Login.HandleLidSwitchExternalPower = lib.mkForce "poweroff";
+    services.tlp.enable = lib.mkForce false;
     hardware = {
       brillo.enable = lib.mkForce true;
       cpu.intel.updateMicrocode = lib.mkForce true;
