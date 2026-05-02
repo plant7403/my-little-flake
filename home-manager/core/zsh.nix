@@ -116,11 +116,11 @@
       umask 077
     '';
     dirHashes = {
-
-      docs = "$\{config.home.homeDirectory}/Documents";
-      vids = "$\{config.home.homeDirectory}/Videos";
-      dl = "$\{config.home.homeDirectory}/Downloads";
-
+      docs = "${config.home.homeDirectory}/Documents";
+      vids = "${config.home.homeDirectory}/Videos";
+      dl = "${config.home.homeDirectory}/Downloads";
+      flake = "${config.home.homeDirectory}/my_little_flake";
+      p = "${config.home.homeDirectory}/Downloads";
     };
 
     #dotDir = "${config.xdg.configHome}/zsh";
