@@ -129,14 +129,14 @@ in
     enable = true;
     daemon.enable = true;
     theme = {
-  "my-theme" = {
-    theme.name = "My Theme";
-    colors = {
-      Base = "#000000";
-      Title = "#FFFFFF";
+      "my-theme" = {
+        theme.name = "My Theme";
+        colors = {
+          Base = "#22233c";
+          Title = "#FFFFFF";
+        };
+      };
     };
-  };
-}
 
   };
   programs.zsh = {
