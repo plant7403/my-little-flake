@@ -587,8 +587,8 @@
     powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
     #powerManagement.powertop.preStart = [ ];
     #powerManagement.powertop.postStart = [ ];
-    services.logind.settings.Login.HandleLidSwitch = "";
-    services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
+    services.logind.settings.Login.HandleLidSwitch = "poweroff";
+    services.logind.settings.Login.HandleLidSwitchExternalPower = "poweroff";
     # Configure our own serial-getty@ttyS0 service
     systemd.services."serial-getty@ttyS0" = {
       enable = true;
