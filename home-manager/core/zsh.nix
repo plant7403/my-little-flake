@@ -134,7 +134,7 @@
       clean = "clear";
       r2 = "aws --profile r2 --endpoint-url https://03af1b41c1aa6fe21d9b3a645dca423e.r2.cloudflarestorage.com";
       cat = "bat";
-      ls = "colorsls";
+      ls = "colorls";
     };
 
     initContent = lib.mkMerge [
