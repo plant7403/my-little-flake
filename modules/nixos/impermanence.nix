@@ -154,20 +154,7 @@ in
           '';
         };
       }; # hm-activate-egor
-      boot.initrd.systemd.services."rootfs-cleanup" = {
-        wantedBy = [
-          "initrd.target"
-        ];
-        after = [
-          "initrd-root-device.target"
-        ];
-        before = [
-          "sysroot.mount"
-        ];
-        unitConfig.DefaultDependencies = "no";
-        serviceConfig.Type = "oneshot";
-        script = cleanupBtrfs;
-      };
+
     })
     (mkIf (regularSecrets != { } && config.environment.persistence != { }) {
       system.activationScripts.setupSecrets.deps = [ "persist-files" ];
