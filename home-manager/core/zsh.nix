@@ -244,6 +244,7 @@ in
     # With Oh-My-Zsh:
     oh-my-zsh = {
       enable = true;
+      theme = "my_theme";
       custom = "${customDir}";
       plugins = [
         "git"
