@@ -17,7 +17,7 @@
     pkgs.zoxide
     pkgs.bat
     pkgs.cod
-    pkgs.eza
+    #pkgs.eza
     pkgs.colorls
   ];
   programs.man = {
