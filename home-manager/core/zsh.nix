@@ -447,7 +447,8 @@ in
       # ".cache/nix-index"
       ".local/share/zsh"
       ".config/atuin"
-      ".local/share"
+      ".local/share/atuin"
+      ".atuin"
 
     ];
     files = [
