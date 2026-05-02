@@ -20,7 +20,7 @@
     ./clevis.nix
 
     ./../common/users/egor.nix
-    ./../common/users/inti.nix
+    #./../common/users/inti.nix
     ./../common/users/root.nix
     #./../common/desktop/steam.nix
     ./../common/desktop/virtualbox.nix
