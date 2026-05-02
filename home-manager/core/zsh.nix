@@ -426,14 +426,6 @@ in
     programs.starship.presets = [ "nerd-font-symbols" ];
     programs.starship.settings = { };
   */
-  programs.oh-my-posh = {
-    enable = false;
-    enableBashIntegration = true;
-    enableFishIntegration = true;
-    enableNushellIntegration = true;
-    enableZshIntegration = true;
-    useTheme = "1_shell";
-  };
 
   home.persistence."/persist" = {
     directories = [
