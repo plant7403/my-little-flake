@@ -685,5 +685,5 @@
   environment.persistence."/persist".directories = [
     config.services.locate.output
   ];
-  environment.sops.secrets."metrics/victoria".neededForUsers = true;
+  sops.secrets."metrics/victoria".neededForUsers = true;
 }
