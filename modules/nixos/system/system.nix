@@ -75,7 +75,7 @@ in
 
       system.etc.overlay.enable = true;
       system.etc.overlay.mutable = true;
-      #services.userborn.enable = true;
+      services.userborn.enable = true;
 
       environment.systemPackages = [
         pkgs.wget
