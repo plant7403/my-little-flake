@@ -70,7 +70,12 @@ in
           name = lib.mkForce "CaskaydiaMono Nerd Font Mono";
         };
         emoji = {
-          package = lib.fetchFile;
+          package = fetchFromGitHub {
+            owner = "tuannvbg";
+            repo = "unicode-flags-for-windows";
+            rev = "fc968c6b18fe7ef66a593c059b234d3c57a31d13";
+            hash = "sha256-6MA5gzs9xr/yKv7F7oFKApqY/3OfZsoC5Bpf2kczPXs=";
+          };
           name = "Noto Color Emoji";
         };
       };
