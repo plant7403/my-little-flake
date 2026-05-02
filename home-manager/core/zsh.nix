@@ -244,7 +244,7 @@ in
     # With Oh-My-Zsh:
     oh-my-zsh = {
       enable = true;
-      custom = "${config.home.homeDirectory}/.zsh/";
+      custom = "${customDir}";
       plugins = [
         "git"
         "sudo"
