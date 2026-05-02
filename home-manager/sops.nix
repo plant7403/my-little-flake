@@ -41,9 +41,9 @@ in
       gnupg.home = "${config.home.homeDirectory}/.gnupg";
     })
   ];
-  systemd.user.services.sops-nix.Service.Environment = lib.mkForce [
-    "SOPS_GPG_EXEC=${pkgs.coreutils}/bin/false"
-  ];
+  #ssystemd.user.services.sops-nix.Service.Environment = lib.mkForce [
+  #s  "SOPS_GPG_EXEC=${pkgs.coreutils}/bin/false"
+  #s];
   home.packages = with pkgs; [
     sops
   ];
