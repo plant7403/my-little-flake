@@ -172,7 +172,7 @@ in
         autoload -Uz compinit && compinit
         autoload -U colors && colors
 
-        export FPATH="${pkgs.eza}/completions/zsh:$FPATH"
+        #export FPATH="${pkgs.eza}/completions/zsh:$FPATH"
 
         # history
         setopt share_history
