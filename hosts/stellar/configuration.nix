@@ -618,7 +618,7 @@
     #home-manager.home.egor.dconf.settings = lib.mkForce { };
     modules.gnome.enable = lib.mkForce false;
     services.displayManager.enable = lib.mkForce false;
-    services.xserver.enable = lib.mkForce false;
+    services.services.xserver.enable = lib.mkForce false;
     programs.xwayland.enable = lib.mkForce false;
     # Enable serial console on ttyS0
     boot.kernelParams = [
