@@ -27,7 +27,7 @@ in
         mode = "0600";
         inInitrd = true;
       };
-}
+
   preservation.preserveAt.${config.persistence.disk}.directories =
     lib.optional config.persistence.enable
       {
