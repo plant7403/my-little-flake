@@ -577,7 +577,7 @@
     powerManagement.enable = true;
     powerManagement.cpufreq.max = [ ];
     #powerManagement.cpufreq.min = [ ];
-    powerManagement.bootCommands = [ ];
+    powerManagement.bootCommands = "${pkgs.networkmanager}/bin/nmcli radio wifi on";
     powerManagement.resumeCommands = [ ];
     powerManagement.scsiLinkPolicy = [ ];
     powerManagement.cpuFreqGovernor = [ ];
