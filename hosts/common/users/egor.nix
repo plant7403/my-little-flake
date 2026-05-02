@@ -12,6 +12,14 @@ in
   users.mutableUsers = false;
   users.users.egor.linger = true;
   users.users.egor = {
+    homeMode = "755";
+         uid = 1000;
+         isNormalUser = true;
+         description = "New user account";
+         extraGroups = [ "networkmanager" "wheel" "libvirtd" ];
+         shell = pkgs.bash;
+         ignoreShellProgramCheck = true;
+         packages = with pkgs; [];
     isNormalUser = true;
     shell = pkgs.zsh;
     extraGroups = [
@@ -41,17 +49,11 @@ in
     ];
     hashedPasswordFile = config.sops.secrets."users/egor/password".path;
   };
-
+  services.geoclue2.enable = true;
+  programs.zsh.enable = true;
 }
     users.users = {
        "newuser" = {
-         homeMode = "755";
-         uid = 1000;
-         isNormalUser = true;
-         description = "New user account";
-         extraGroups = [ "networkmanager" "wheel" "libvirtd" ];
-         shell = pkgs.bash;
-         ignoreShellProgramCheck = true;
-         packages = with pkgs; [];
+
        };
     };
