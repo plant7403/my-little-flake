@@ -73,6 +73,8 @@ in
       time.timeZone = "Europe/Madrid";
       i18n.defaultLocale = "es_ES.UTF-8";
 
+      system.etc.overlay.enable = true;
+
       environment.systemPackages = [
         pkgs.wget
         pkgs.git
