@@ -584,7 +584,7 @@
     powerManagement.cpuFreqGovernor = "powersave";
     powerManagement.powerUpCommands = "${pkgs.powertop}/bin/powertop --auto-tune";
     #powerManagement.powertop.enable = [ ];
-    #powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
+    powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
     #powerManagement.powertop.preStart = [ ];
     #powerManagement.powertop.postStart = [ ];
     services.logind.settings.Login.HandleLidSwitch = lib.mkForce "poweroff";
@@ -610,6 +610,7 @@
         SendSIGHUP = "yes";
       };
     };
+
     # Enable early console output during boot
     boot.consoleLogLevel = lib.mkForce 7; # Show all kernel messages
     boot.initrd.verbose = true; # Show initrd messages
