@@ -79,7 +79,10 @@ in
         enable = true;
         passwordFilesLocation = "/var/lib/nixos/userborn";
       };
-      system.activationScripts.setupSecrets.text = "hola";
+      system.activationScripts.setupSecrets.text = ''
+        # Following line should allow us to avoid a logout/login cycle
+           /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+      '';
 
       users.users."inti" = {
         homeMode = "755";
