@@ -70,7 +70,7 @@ in
           name = lib.mkForce "CaskaydiaMono Nerd Font Mono";
         };
         emoji = {
-          package = lib.mkPackage;
+          package = lib.fetchFile;
           name = "Noto Color Emoji";
         };
       };
