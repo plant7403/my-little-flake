@@ -122,7 +122,7 @@
   vids  = "$\{config.home.homeDirectory}/Videos";
   dl    = "$\{config.home.homeDirectory}/Downloads";
 
-    }
+    };
 
     #dotDir = "${config.xdg.configHome}/zsh";
     autosuggestion.highlight = "fg=#ad00ad,bg=cyan,bold,underline";
