@@ -427,6 +427,20 @@ in
           "/persist"
         ]; # :-)
     })
-    environment.persistence."/persist".directories = [123];
+     environment.persistence."/persist" = {
+        directories = [
+          "/var/lib/btrfs"
+          "/var/lib/clamav"
+          "/var/lib/flatpak"
+          "/var/lib/fwupd"
+          #"/var/lib/gitea-runner"
+          "/var/lib/lastlog"
+          config.services.beesd.filesystems."root".workDir
+
+        ];
+        files = [
+          "/var/lib/logrotate.status"
+        ];
+      };
   ];
 }
