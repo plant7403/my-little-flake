@@ -12,15 +12,14 @@ let
     }) (lib.genAttrs units (name: name));
 in
 {
-  /*
-    sops = {
-      defaultSopsFormat = "yaml";
-      age = {
-        keyFile = "/var/lib/secrets/master_host_key";
-        generateKey = true;
-      };
+
+  sops = {
+    defaultSopsFormat = "yaml";
+    age = {
+      keyFile = "/var/lib/secrets/master_host_key";
+      generateKey = true;
     };
-  */
+  };
 
   system.etc.overlay.enable = true;
   system.etc.overlay.mutable = false;
@@ -57,7 +56,7 @@ in
     "sops-install-secrets"
   ] "/var/lib/secrets";
 
-  environment.persistence."/persist".directories = [ "/var/lib/secrets" ];
+  environment.persistence."/persist".directories = [ /var/lib/secrets ];
 
   fileSystems."/var/lib/secrets".neededForBoot = true;
 }
