@@ -89,6 +89,7 @@ in
         pkgs.android-tools
         pkgs.net-tools
         pkgs.nix-converter
+        pkgs.nurl
       ];
 
       environment.pathsToLink = [
