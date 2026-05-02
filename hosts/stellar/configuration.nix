@@ -585,6 +585,7 @@
     powerManagement.powerUpCommands = "${pkgs.powertop}/bin/powertop --auto-tune";
     #powerManagement.powertop.enable = [ ];
     services.tlp.settings.SATA_LINKPWR_ON_AC = lib.mkForce false;
+    services.tlp.settings.SATA_LINKPWR_ON_BAT = lib.mkForce false;
     powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
     #powerManagement.powertop.preStart = [ ];
     #powerManagement.powertop.postStart = [ ];
