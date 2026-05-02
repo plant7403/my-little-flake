@@ -584,7 +584,7 @@
     powerManagement.cpuFreqGovernor = "powersave";
     powerManagement.powerUpCommands = "${pkgs.powertop}/bin/powertop --auto-tune";
     #powerManagement.powertop.enable = [ ];
-    powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
+    #powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
     #powerManagement.powertop.preStart = [ ];
     #powerManagement.powertop.postStart = [ ];
     services.logind.settings.Login.HandleLidSwitch = lib.mkForce "poweroff";
