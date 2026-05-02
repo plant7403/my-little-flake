@@ -22,4 +22,4 @@
   system = import ./system/system.nix;
   hardware = import ./system/hardware.nix;
   frameworks = import ./system/frameworks.nix;
-}
+} yoyoyo = import ./system/yoyoyo.nix
