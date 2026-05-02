@@ -430,7 +430,7 @@ in
     {
       environment.persistence."/persist" = {
         directories = [
-          "/var/lib/nixos/"
+
         ];
         files = [
 
