@@ -128,6 +128,7 @@
     shellAliases = {
       vim = "nvim";
       #ls = "ls --color -G";
+      nano = "nvim";
       ctrl-l = "clear";
       C-l = "ctrl-l";
       control-l = "clear";
