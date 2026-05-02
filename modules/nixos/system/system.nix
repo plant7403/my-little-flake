@@ -81,7 +81,7 @@ in
       };
 
       system.activationScripts.setupSecrets.text = ''
-        "/var/lib/nixos/userborn"
+        "some-service"
       '';
 
       users.users."inti" = {
