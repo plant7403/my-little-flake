@@ -470,10 +470,8 @@
   # TPM2 module
   security.tpm2.enable = lib.mkDefault true;
   hardware = {
-
     brillo.enable = true;
-
-    #cpu.amd.updateMicrocode = true;
+;
     cpu.intel.updateMicrocode = true;
 
     rasdaemon.enable = lib.mkDefault true;
