@@ -17,7 +17,7 @@ let
     phases = [ "buildPhase" ];
     buildPhase = ''
       mkdir -p $out/themes
-      cp ${my_theme}/y-kali.zsh-theme $out/themes/my_theme.zsh-theme
+      cp ${my_theme}/quantum.zsh-theme $out/themes/my_theme.zsh-theme
     '';
   };
 in
