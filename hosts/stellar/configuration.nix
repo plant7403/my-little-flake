@@ -556,8 +556,8 @@
     modules.gnome.enable = lib.mkForce false;
     services.displayManager.enable = lib.mkForce false;
     modules.hardware.btrfs = false;
-    services.locate.enable = lib.mkForce true;
-    services.flatpak.enable = true;
+    services.locate.enable = lib.mkForce false;
+    services.flatpak.enable = lib.mkForce false;
 
     modules.frameworks.homeManager.variant = lib.mkForce "home.nix";
 
