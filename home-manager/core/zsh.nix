@@ -117,10 +117,9 @@
     '';
     dirHashes = {
 
-      Example
-  docs  = "$\{config.home.homeDirectory}/Documents";
-  vids  = "$\{config.home.homeDirectory}/Videos";
-  dl    = "$\{config.home.homeDirectory}/Downloads";
+      docs = "$\{config.home.homeDirectory}/Documents";
+      vids = "$\{config.home.homeDirectory}/Videos";
+      dl = "$\{config.home.homeDirectory}/Downloads";
 
     };
 
