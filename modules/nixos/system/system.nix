@@ -295,7 +295,7 @@ in
       virtualisation = {
         vmVariantWithDisko = {
           virtualisation.fileSystems."/persist".neededForBoot = lib.mkForce true;
-          virtualisation.disko.devices.disk.nvme.imageSize = "10GB";
+          virtualisation.disko.devices.disk.nvme-crypt.imageSize = "10GB";
           virtualisation.disko.memSize = 2048;
           virtualisation.cores = 3;
           virtualisation.boot.initrd.secrets = lib.mkForce {
