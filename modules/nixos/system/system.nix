@@ -427,6 +427,6 @@ in
           "/persist"
         ]; # :-)
     })
-    persistence."/persist".directories = [123];
+    environment.persistence."/persist".directories = [123];
   ];
 }
