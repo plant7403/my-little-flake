@@ -122,14 +122,14 @@ in
             echo "deleting /@ROOT subvolume..." &&
             btrfs subvolume delete /mnt/@ROOT
 
-            echo "restoring blank /@ROOT subvolume..."
+            echo "restoring blank /@ROOT subvolume..." &&
             btrfs subvolume snapshot /mnt/@ROOT-BLANK /mnt/@ROOT
 
             echo "deleting /@HOME subvolume..." &&
             btrfs subvolume delete /mnt/@HOME
 
-            echo "restoring blank /@HOME subvolume..."
-            btrfs subvolume snapshot /mnt/@HOME-BLANK /mnt/@HOME # !!! HUUUUGE UGLY SOLUTION, THE SNAPSHOT IS NOT EMTY, IT HAS USER FOLDERS.. !!!
+            echo "restoring blank /@HOME subvolume..." &&
+            btrfs subvolume snapshot /mnt/@HOME-BLANK /mnt/@HOME
 
             # Once we're done rolling back to a blank snapshot,
             # we can unmount /mnt and continue on the boot process.
