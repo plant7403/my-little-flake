@@ -556,6 +556,7 @@
     modules.gnome.enable = lib.mkForce false;
     services.displayManager.enable = lib.mkForce false;
     modules.hardware.btrfs = false;
+    home-manager.users.egor = import ../../../home-manager/${config.home-manager};
 
     services.xserver.enable = lib.mkForce false;
     programs.xwayland.enable = lib.mkForce false;
