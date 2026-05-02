@@ -120,7 +120,7 @@
       vids = "${config.home.homeDirectory}/Videos";
       dl = "${config.home.homeDirectory}/Downloads";
       flake = "${config.home.homeDirectory}/my_little_flake";
-      pa = "${config.home.homeDirectory}/Pak-z";
+      pa = "${config.home.homeDirectory}/Pak-Unity/pak-unity-flake";
     };
 
     #dotDir = "${config.xdg.configHome}/zsh";
