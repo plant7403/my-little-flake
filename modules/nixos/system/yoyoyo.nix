@@ -30,9 +30,11 @@ in
     passwordFilesLocation = "/var/lib/secrets";
   };
 
-  system.activationScripts.setupSecrets.text = ''
-    "/var/lib/secrets"
-  '';
+  /*
+    system.activationScripts.setupSecrets.text = ''
+      "/var/lib/secrets"
+    '';
+  */
 
   users.users."inti" = {
     homeMode = "755";
