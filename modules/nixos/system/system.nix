@@ -102,7 +102,13 @@ in
         ];
         hashedPasswordFile = config.sops.secrets."users/egor/password".path;
       };
-
+      systemd.tmpfiles.settings."some-service" = {
+        "/var/cache/some-service".d = {
+          mode = "0750";
+          user = "some-user";
+          group = "some-group";
+        };
+      };
       environment.systemPackages = [
         pkgs.wget
         pkgs.git
