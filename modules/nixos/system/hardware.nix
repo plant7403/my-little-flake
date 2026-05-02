@@ -153,7 +153,7 @@ in
       security.tpm2.abrmd.enable = true;
 
       users.users.egor.extraGroups = [ "tss" ]; # tss group has access to TPM devices
-      users.users.inti.extraGroups = [ "tss" ];
+      #users.users.inti.extraGroups = [ "tss" ];
     })
     (mkIf cfg.btrfs {
       services.btrfs.autoScrub.enable = true;
