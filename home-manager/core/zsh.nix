@@ -6,7 +6,7 @@
   ...
 }:
 let
-  my_theme = builtins.fetchFromGitHub {
+  my_theme = pkg.fetchFromGitHub {
     owner = "JeffreyYAJ";
     repo = "ykali-zsh";
     rev = "cbe702bf750adef0c29c7172f44a5989c82085d6";
