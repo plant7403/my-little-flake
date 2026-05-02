@@ -197,7 +197,7 @@
       (lib.mkAfter ''
         # ohmyposh
         #eval "$(oh-my-posh init zsh)"
-        ZSH_THEME="hyperzsh"
+        ZSH_THEME="ykali-zsh/ykali-zsh.plugin.zsh"
       '')
     ];
 
