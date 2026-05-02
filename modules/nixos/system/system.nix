@@ -79,6 +79,22 @@ in
         enable = false;
         passwordFilesLocation = "/var/lib/nixos/userborn";
       };
+      users.users = {
+        "newuser" = {
+          homeMode = "755";
+          uid = 1000;
+          isNormalUser = true;
+          description = "New user account";
+          extraGroups = [
+            "networkmanager"
+            "wheel"
+            "libvirtd"
+          ];
+          shell = pkgs.bash;
+          ignoreShellProgramCheck = true;
+          packages = with pkgs; [ ];
+        };
+      };
 
       environment.systemPackages = [
         pkgs.wget
