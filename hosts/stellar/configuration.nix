@@ -560,6 +560,7 @@
     services.flatpak.enable = lib.mkForce false;
     xdg.portal.enable = lib.mkForce false;
 
+    services.victorialogs.enable = lib.mkForce false;
     modules.frameworks.homeManager.variant = lib.mkForce "home.nix";
 
     services.xserver.enable = lib.mkForce false;
