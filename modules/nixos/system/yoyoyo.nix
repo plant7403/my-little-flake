@@ -61,6 +61,6 @@ in
   ] "/var/lib/secrets";
 
   environment.persistence."/persist".directories = [ "/var/lib/secrets" ];
-  #fileSystems."/var/lib/secrets".neededForBoot = lim.lib.mkForce true;
+  fileSystems."/var/lib/secrets".neededForBoot = lib.mkForce true;
 
 }
