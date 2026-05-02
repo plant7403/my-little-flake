@@ -582,7 +582,7 @@
     powerManagement.scsiLinkPolicy = "min_power";
     powerManagement.cpuFreqGovernor = "powersave";
     powerManagement.powerUpCommands = "${pkgs.powertop}/bin/powertop --auto-tune";
-    powerManagement.powertop.enable = [ ];
+    #powerManagement.powertop.enable = [ ];
     powerManagement.powerDownCommands = [ ];
     powerManagement.powertop.preStart = [ ];
     powerManagement.powertop.postStart = [ ];
