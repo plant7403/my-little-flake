@@ -176,7 +176,7 @@ in
         settings.volume."/".snapshot_dir = "/.snapshots";
         settings.volume."/".subvolume = "@HOME";
       };
-      systemd.tmpfiles.rules = [ "d /snapshots 0755 root root" ]; # Btrbk snapshot directories
+      systemd.tmpfiles.rules = [ "d /.snapshots 0755 root root" ]; # Btrbk snapshot directories
 
       zramSwap = {
         enable = true;
