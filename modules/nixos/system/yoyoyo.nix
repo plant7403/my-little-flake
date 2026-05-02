@@ -13,13 +13,15 @@ let
 in
 {
 
-  sops = {
-    defaultSopsFormat = "yaml";
-    age = {
-      keyFile = "/var/lib/secrets/master_host_key";
-      generateKey = true;
+  /*
+    sops = {
+      defaultSopsFormat = "yaml";
+      age = {
+        keyFile = "/var/lib/secrets/master_host_key";
+        generateKey = true;
+      };
     };
-  };
+  */
 
   #system.etc.overlay.enable = true;
   #system.etc.overlay.mutable = false;
