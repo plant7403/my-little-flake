@@ -20,3 +20,4 @@ in
     "sops-install-secrets-for-users"
     "sops-install-secrets"
   ] "/var/lib/secrets";
+}
