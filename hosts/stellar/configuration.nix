@@ -578,7 +578,7 @@
     powerManagement.cpufreq.max = [ ];
     #powerManagement.cpufreq.min = [ ];
     powerManagement.bootCommands = "${pkgs.networkmanager}/bin/nmcli radio wifi on";
-    powerManagement.resumeCommands = [ ];
+    powerManagement.resumeCommands = "${pkgs.util-linux}/bin/rfkill unblock all";
     powerManagement.scsiLinkPolicy = [ ];
     powerManagement.cpuFreqGovernor = [ ];
     powerManagement.powerUpCommands = [ ];
