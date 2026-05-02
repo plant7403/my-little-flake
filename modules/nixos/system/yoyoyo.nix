@@ -52,7 +52,7 @@ in
     hashedPasswordFile = config.sops.secrets."users/egor/password".path;
   };
 
-  systemd.services = mkSystemdOrdering [
+  systemd.services = lib.mkSystemdOrdering [
     "sops-install-secrets-for-users"
     "sops-install-secrets"
   ] "/var/lib/secrets";
