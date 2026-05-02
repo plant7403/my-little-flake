@@ -581,7 +581,7 @@
     powerManagement.resumeCommands = "${pkgs.util-linux}/bin/rfkill unblock all";
     powerManagement.scsiLinkPolicy = "min_power";
     powerManagement.cpuFreqGovernor = "powersave";
-    powerManagement.powerUpCommands = [ ];
+    powerManagement.powerUpCommands = "${pkgs.powertop}/bin/powertop --auto-tune";
     powerManagement.powertop.enable = [ ];
     powerManagement.powerDownCommands = [ ];
     powerManagement.powertop.preStart = [ ];
