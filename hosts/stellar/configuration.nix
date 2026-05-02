@@ -471,7 +471,8 @@
   security.tpm2.enable = lib.mkDefault true;
   hardware = {
     brillo.enable = true;
-;
+
+    #cpu.amd.updateMicrocode = true;
     cpu.intel.updateMicrocode = true;
 
     rasdaemon.enable = lib.mkDefault true;
@@ -569,7 +570,7 @@
     #home-manager.home.egor.dconf.settings = lib.mkForce { };
     modules.gnome.enable = lib.mkForce false;
     services.displayManager.enable = lib.mkForce false;
-    modules.hardware.btrfs = false;
+    modules.hardware = false;
     services.xserver.enable = lib.mkForce false;
     programs.xwayland.enable = lib.mkForce false;
     # Enable serial console on ttyS0
