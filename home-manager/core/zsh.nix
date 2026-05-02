@@ -170,9 +170,6 @@
 
         # neofetch
         cat /var/lib/rust-motd/motd
-
-
-
       '')
       ''
         # disable sort when completing `git checkout`
