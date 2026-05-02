@@ -157,25 +157,20 @@ in
           '';
         };
       }; # hm-activate-egor
-      /*
-        systemd.services.foo = {
-             enable = true;
-             #wantedBy = [ "multi-user.target" ];
-             # ...
-             #preStart = "${pkgs.host}/bin/host firecat53.net"; # Check network connectivity
-             #serviceConfig = {
-             #  Restart = "on-failure";
-             #  RestartSec = "120";
-             #};
-             unitConfig = {
-               StartLimitIntervalSec = 600;
-               StartLimitBurst = 2;
-             };
-             #after = [ "flake-update.service" ];
-             #wants = [ "flake-update.service" ];
-             #path = [ pkgs.host ];
-           };
-      */
+      boot.initrd.systemd.services."rootfs-cleanup" = {
+        wantedBy = [
+          "initrd.target"
+        ];
+        after = [
+          "initrd-root-device.target"
+        ];
+        before = [
+          "sysroot.mount"
+        ];
+        unitConfig.DefaultDependencies = "no";
+        serviceConfig.Type = "oneshot";
+        script = cleanupBtrfs;
+      };
     })
     (mkIf (regularSecrets != { } && config.environment.persistence != { }) {
       system.activationScripts.setupSecrets.deps = [ "persist-files" ];
