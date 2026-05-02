@@ -4,7 +4,7 @@
   config,
 
   ...
-}:
+}: # ### https://github.com/nix-community/home-manager/issues/1224 #####
 let
   my_theme = builtins.fetchurl {
     url = "https://gist.githubusercontent.com/chisui/0d12bd51a5fd8e6bb52e6e6a43d31d5e/raw/a97b74ce17c5f1befabe266ccf02a972cab2911b/agnoster-nix.zsh-theme";
