@@ -132,8 +132,6 @@ in
             echo "restoring blank /@ROOT subvolume..." &&
             btrfs subvolume snapshot /mnt/@ROOT-BLANK /mnt/@ROOT
 
-
-
             # Once we're done rolling back to a blank snapshot,
             # we can unmount /mnt and continue on the boot process. &&
             umount /mnt
