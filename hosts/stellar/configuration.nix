@@ -147,9 +147,11 @@
   users.users.egor.extraGroups = [
     "podman"
   ];
-  users.users.inti.extraGroups = [
-    "podman"
-  ];
+  /*
+    users.users.inti.extraGroups = [
+      "podman"
+    ];
+  */
 
   # Enable common container config files in /etc/containers
   virtualisation.containers.enable = true;
