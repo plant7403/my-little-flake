@@ -161,6 +161,7 @@ in
       services.btrfs.autoScrub.fileSystems = [ "/" ];
 
       services.beesd.filesystems."root".spec = "UUID=7368d562-47be-4e1e-acdd-b4126f0ad7c8";
+      services.beesd.filesystems."root".workDir = "/.bee";
       services.beesd.filesystems."root".hashTableSizeMB = 128; # 2048;
       services.beesd.filesystems."root".verbosity = "info"; # crit
       services.beesd.filesystems."root".extraOptions = [
