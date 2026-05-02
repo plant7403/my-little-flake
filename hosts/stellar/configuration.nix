@@ -649,7 +649,7 @@
   #services.locate.pruneNames = [ ];
   #services.locate.prunePaths = [ ];
 
-  environment.persistence."/persist".directories = [
+  environment.persistence."/persist".files = [
     config.services.locate.output
   ];
   sops.secrets."metrics/victoria".neededForUsers = true;
