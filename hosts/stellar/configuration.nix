@@ -555,7 +555,7 @@
     #home-manager.home.egor.dconf.settings = lib.mkForce { };
     modules.gnome.enable = lib.mkForce false;
     services.displayManager.enable = lib.mkForce false;
-    modules.hardware.btrfs = false;
+    modules.hardware.btrfs = lib.mkForce false;
     services.locate.enable = lib.mkForce false;
     services.flatpak.enable = lib.mkForce false;
     xdg.portal.enable = lib.mkForce false;
