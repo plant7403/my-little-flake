@@ -591,6 +591,12 @@
     #powerManagement.powertop.postStart = [ ];
     services.logind.settings.Login.HandleLidSwitch = lib.mkForce "poweroff";
     services.logind.settings.Login.HandleLidSwitchExternalPower = lib.mkForce "poweroff";
+    hardware = {
+      brillo.enable = true;
+      cpu.intel.updateMicrocode = true;
+      rasdaemon.enable = lib.mkDefault true;
+      graphics.enable = true;
+    };
     # Configure our own serial-getty@ttyS0 service
     systemd.services."serial-getty@ttyS0" = {
       enable = true;
