@@ -427,7 +427,8 @@ in
           "/persist"
         ]; # :-)
     })
-     environment.persistence."/persist" = {
+    {
+      environment.persistence."/persist" = {
         directories = [
           "/var/lib/btrfs"
           "/var/lib/clamav"
@@ -442,5 +443,6 @@ in
           "/var/lib/logrotate.status"
         ];
       };
+    }
   ];
 }
