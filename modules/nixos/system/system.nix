@@ -82,7 +82,7 @@ in
 
       users.users."inti" = {
         homeMode = "755";
-        uid = 1000;
+        uid = 1001;
         isNormalUser = true;
         description = "inti";
         extraGroups = [
