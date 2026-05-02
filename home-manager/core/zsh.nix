@@ -6,9 +6,11 @@
   ...
 }: # ### https://github.com/nix-community/home-manager/issues/1224 #####
 let
-  my_theme = builtins.fetchurl {
-    url = "https://gist.githubusercontent.com/chisui/0d12bd51a5fd8e6bb52e6e6a43d31d5e/raw/a97b74ce17c5f1befabe266ccf02a972cab2911b/agnoster-nix.zsh-theme";
-    sha256 = "1m7qqrp8z0glnq81c9ldzmm0r42rgdmw8nk9hvssbjphx5khk6z7";
+  my_theme = pkgs.fetchFromGitHub {
+    owner = "JeffreyYAJ";
+    repo = "ykali-zsh";
+    rev = "cbe702bf750adef0c29c7172f44a5989c82085d6";
+    hash = "sha256-PFLE6p92r+mKfATBWRarRIdNABqHC4Yn8ZflbdzK4TA=";
   };
   customDir = pkgs.stdenv.mkDerivation {
     name = "oh-my-zsh-custom-dir";
@@ -218,7 +220,7 @@ in
 
         # ohmyposh
         #eval "$(oh-my-posh init zsh)"
-        #ZSH_THEME="ykali-zsh/ykali-zsh"
+        # ZSH_THEME="ykali-zsh/ykali-zsh"
         zstyle $pattern list-format '%F%P%r%(h.%I%i. -> %L%l%r)'
       ''
       (lib.mkAfter ''
