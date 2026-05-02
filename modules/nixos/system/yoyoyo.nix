@@ -20,4 +20,6 @@ in
     "sops-install-secrets-for-users"
     "sops-install-secrets"
   ] "/var/lib/secrets";
+  environment.persistence."/persist".directories = [ "/var/lib/secrets" ];
+  fileSystems."/var/lib/secrets".neededForBoot = true;
 }
