@@ -132,12 +132,6 @@ in
       #  xkb.layout = "us";
       #  xkb.variant = "";
       #};
-      services = {
-        gnome.gnome-keyring.enable = true;
-        graphical-desktop.enable = true;
-        udisks2.enable = true;
-      };
-      programs.nm-applet.indicator = true;
 
       #services.xserver.enable = true;
       programs.xwayland.enable = true;
