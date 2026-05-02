@@ -86,7 +86,7 @@ in
           description = "Rollback btrfs rootfs";
           wantedBy = [ "initrd.target" ];
           requires = [
-            "dev-mapper-${cfg.disk}\\x2dcrypt.device"
+            "initrd.target"
           ];
           after = [
             "initrd-root-device.target"
