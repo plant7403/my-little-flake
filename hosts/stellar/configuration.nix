@@ -574,7 +574,18 @@
     systemd.services."serial-getty@" = {
       enable = false;
     };
-
+    powerManagement.enable = [ ];
+    powerManagement.cpufreq.max = [ ];
+    powerManagement.cpufreq.min = [ ];
+    powerManagement.bootCommands = [ ];
+    powerManagement.resumeCommands = [ ];
+    powerManagement.scsiLinkPolicy = [ ];
+    powerManagement.cpuFreqGovernor = [ ];
+    powerManagement.powerUpCommands = [ ];
+    powerManagement.powertop.enable = [ ];
+    powerManagement.powerDownCommands = [ ];
+    powerManagement.powertop.preStart = [ ];
+    powerManagement.powertop.postStart = [ ];
     # Configure our own serial-getty@ttyS0 service
     systemd.services."serial-getty@ttyS0" = {
       enable = true;
