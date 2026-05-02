@@ -55,9 +55,9 @@ in
   systemd.services = mkSystemdOrdering [
     "sops-install-secrets-for-users"
     "sops-install-secrets"
-  ] /var/lib/secrets;
+  ] "/var/lib/secrets";
 
   fileSystems."/var/lib/secrets".neededForBoot = lim.lib.mkForce true;
-  environment.persistence."/persist".directories = [ /var/lib/secrets ];
+  environment.persistence."/persist".directories = [ "/var/lib/secrets" ];
 
 }
