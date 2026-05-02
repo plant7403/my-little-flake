@@ -59,15 +59,15 @@ in
       fonts = {
         sansSerif = {
           package = pkgs.nerd-fonts.caskaydia-mono;
-          name = lib.mkForce "CaskaydiaMono Nerd Font Mono Italic";
+          name = lib.mkForce "CaskaydiaMono Nerd Font Mono";
         };
         serif = {
           package = pkgs.nerd-fonts.caskaydia-mono;
-          name = lib.mkForce "CaskaydiaMono Nerd Font Mono Italic";
+          name = lib.mkForce "CaskaydiaMono Nerd Font Mono";
         };
         monospace = {
           package = pkgs.nerd-fonts.caskaydia-mono;
-          name = lib.mkForce "CaskaydiaMono Nerd Font Mono Italic";
+          name = lib.mkForce "CaskaydiaMono Nerd Font Mono";
         };
         emoji = {
           package = pkgs.noto-fonts-color-emoji;
