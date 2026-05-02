@@ -32,10 +32,11 @@
       User = "git";
       IdentityFile = "~/.ssh/git-pak";
     };
-    one_mokey = lib.hm.dag.entryBefore [ "git.pak.aacademy" ] {
+    one_mokey = lib.hm.dag.entryBefore [ "git.pak.academy" ] {
       PreferredAuthentications = "publickey";
       IdentitiesOnly = "yes";
-      User = "git";
+      User = "derpy";
+      forwardAgent = true;
       #IdentityFile = "~/.ssh/git-disroot";
     };
   };
