@@ -81,7 +81,7 @@ in
       };
 
       system.activationScripts.setupSecrets.text = ''
-        cp /var/lib/nixos/userborn/shadow
+
       '';
 
       users.users."inti" = {
