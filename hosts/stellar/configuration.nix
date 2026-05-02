@@ -580,7 +580,7 @@
     powerManagement.bootCommands = "${pkgs.networkmanager}/bin/nmcli radio wifi on";
     powerManagement.resumeCommands = "${pkgs.util-linux}/bin/rfkill unblock all";
     powerManagement.scsiLinkPolicy = "min_power";
-    powerManagement.cpuFreqGovernor = [ ];
+    powerManagement.cpuFreqGovernor = "powersave";
     powerManagement.powerUpCommands = [ ];
     powerManagement.powertop.enable = [ ];
     powerManagement.powerDownCommands = [ ];
