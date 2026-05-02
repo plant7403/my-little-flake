@@ -433,7 +433,7 @@ in
 
         ];
         files = [
-          "/var/lib/logrotate.status"
+
         ];
       };
     }
