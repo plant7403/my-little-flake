@@ -574,9 +574,9 @@
     systemd.services."serial-getty@" = {
       enable = false;
     };
-    powerManagement.enable = [ ];
+    powerManagement.enable = true;
     powerManagement.cpufreq.max = [ ];
-    powerManagement.cpufreq.min = [ ];
+    #powerManagement.cpufreq.min = [ ];
     powerManagement.bootCommands = [ ];
     powerManagement.resumeCommands = [ ];
     powerManagement.scsiLinkPolicy = [ ];
