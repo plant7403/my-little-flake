@@ -60,5 +60,5 @@ in
 
   environment.persistence."/persist".directories = [ "/var/lib/secrets" ];
 
-  fileSystems."/var/lib/secrets".neededForBoot = true;
+  #fileSystems."/var/lib/secrets".neededForBoot = true;
 }
