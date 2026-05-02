@@ -446,6 +446,8 @@ in
       #".cache/oh-my-zsh"
       # ".cache/nix-index"
       ".local/share/zsh"
+      ".config/atuin"
+      ".local/share"
 
     ];
     files = [
