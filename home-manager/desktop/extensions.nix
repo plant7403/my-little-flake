@@ -124,7 +124,7 @@
     # blocksort
     directories = [
       ".config/gsconnect/"
-
+      ".local/share/copyous@boerdereinar.dev/"
     ];
     files = [
       ".config/syncthingtray.ini"
