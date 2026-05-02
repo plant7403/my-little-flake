@@ -125,8 +125,10 @@ in
       }
     ];
   };
-  programs.atuin.enable = true;
-  programs.atuin.daemon.enable = true;
+  programs.atuin = {
+    enable = true;
+    daemon.enable = true;
+  };
   programs.zsh = {
     enable = true;
     envExtra = ''
