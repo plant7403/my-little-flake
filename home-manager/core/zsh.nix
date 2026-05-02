@@ -109,6 +109,7 @@
       }
     ];
   };
+  programs.atuin.enable = true;
   programs.zsh = {
     enable = true;
     envExtra = ''
