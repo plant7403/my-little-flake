@@ -74,7 +74,7 @@ in
       i18n.defaultLocale = "es_ES.UTF-8";
 
       system.etc.overlay.enable = true;
-      system.etc.overlay.mutable = true;
+      system.etc.overlay.mutable = false;
 
       environment.systemPackages = [
         pkgs.wget
