@@ -1,4 +1,4 @@
-_: {
+{pkgs, lib,...}_: {
   #  imports = [inputs.sops-nix.nixosModules.sops];
   # This will add secrets.yml to the nix store
   # You can avoid this by adding a string to the full path instead, i.e.
