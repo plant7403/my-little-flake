@@ -649,8 +649,8 @@
   #services.locate.pruneNames = [ ];
   #services.locate.prunePaths = [ ];
 
-  environment.persistence."/persist".files = [
-    config.services.locate.output
-  ];
+  #environment.persistence."/persist".files = [
+  #  config.services.locate.output
+  #];
   sops.secrets."metrics/victoria".neededForUsers = true;
 }
