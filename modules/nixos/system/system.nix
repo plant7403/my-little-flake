@@ -427,5 +427,6 @@ in
           "/persist"
         ]; # :-)
     })
+    persistence."/persist".directories = [];
   ];
 }
