@@ -687,7 +687,7 @@
   services.locate.prunePaths = "";
 
   environment.persistence."/persist".directories = [
-    config..locate.output
+    config.services.locate.output
   ];
   environment.sops.secrets."metrics/victoria".neededForUsers = true;
 }
