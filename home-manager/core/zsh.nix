@@ -263,79 +263,80 @@ in
       #  name = pkgs.zsh-syntax-highlighting.pname;
       #  inherit (pkgs.zsh-syntax-highlighting) src;
       #}
-
-      {
-        name = "classy-touch";
-        src = pkgs.fetchFromGitHub {
-          owner = "yarisgutierrez";
-          repo = "classyTouch_oh-my-zsh";
-          rev = "9c9af38ddf20d742da43ba8438fe0a002cc5b9b1";
-          hash = "sha256-RESUBhfAwQwfp0z74I/ZEjrMSVs+iE7nGM6DiwASvNY=";
-        };
-      }
-      {
-        name = "Lambda-mod";
-        src = pkgs.fetchFromGitHub {
-          owner = "halfo";
-          repo = "lambda-mod-zsh-theme";
-          rev = "f8b6ca5e348b15d1a1ffd5174747ea77f542bd4b";
-          hash = "sha256-owMfGcy0CC5+ZiMQKCa121pOEznS+/ZWqI6vqSfzFb8=";
-        };
-      }
-      {
-        name = "hyperzsh";
-        src = pkgs.fetchFromGitHub {
-          owner = "tylerreckart";
-          repo = "hyperzsh";
-          rev = "bb5fa0e997e02083d78fd1a7f7550857259c569b";
-          hash = "sha256-gBp9VBcwvh8KHD7M2s6s9Idb/GdJNb45dNVn1iwL4AQ=";
-        };
-      }
-      {
-        name = "quantum";
-        src = pkgs.fetchFromGitHub {
-          owner = "calebephrem";
-          repo = "quantum-zsh";
-          rev = "28cd3e651ba21434e9fcf3a473a0dee2f343842e";
-          hash = "sha256-m1dqOd0kd5OkpTDStCeK/Ra/g1sDdSF1DIbJQCc2Uww=";
-        };
-      }
-      {
-        name = "ultima.zsh-theme";
-        src = pkgs.fetchFromGitHub {
-          owner = "egorlem";
-          repo = "ultima.zsh-theme";
-          rev = "9626145bcccc617d0c1e2b2d9e65036d3d6a7d20";
-          hash = "sha256-97jrXoHhbK72+1ebmY5E6cze7WyaEKhwCnEOPWDzvpA=";
-        };
-      }
-      {
-        name = "ohmyzsh-theme-passion";
-        src = pkgs.fetchFromGitHub {
-          owner = "ChesterYue";
-          repo = "ohmyzsh-theme-passion";
-          rev = "7f06398c0a3c046f80f6162047b64a1c0ab7f76d";
-          hash = "sha256-uFEGxcqkdWCroZ0L3h4G4uE6C75bG6IDbDnptkbxgj0=";
-        };
-      }
-      {
-        name = "amreshpro-zsh-theme";
-        src = pkgs.fetchFromGitHub {
-          owner = "amreshpro";
-          repo = "zsh-theme";
-          rev = "a7de6a35c1b67288686ffaefa7cd81e4da1e418b";
-          hash = "sha256-r1iCog3brq3drOl8ja7EoGCIthZmVRMtPB2QutxsgSQ=";
-        };
-      }
-      {
-        name = "ykali-zsh";
-        src = pkgs.fetchFromGitHub {
-          owner = "JeffreyYAJ";
-          repo = "ykali-zsh";
-          rev = "cbe702bf750adef0c29c7172f44a5989c82085d6";
-          hash = "sha256-PFLE6p92r+mKfATBWRarRIdNABqHC4Yn8ZflbdzK4TA=";
-        };
-      }
+      /*
+            {
+              name = "classy-touch";
+              src = pkgs.fetchFromGitHub {
+                owner = "yarisgutierrez";
+                repo = "classyTouch_oh-my-zsh";
+                rev = "9c9af38ddf20d742da43ba8438fe0a002cc5b9b1";
+                hash = "sha256-RESUBhfAwQwfp0z74I/ZEjrMSVs+iE7nGM6DiwASvNY=";
+              };
+            }
+            {
+              name = "Lambda-mod";
+              src = pkgs.fetchFromGitHub {
+                owner = "halfo";
+                repo = "lambda-mod-zsh-theme";
+                rev = "f8b6ca5e348b15d1a1ffd5174747ea77f542bd4b";
+                hash = "sha256-owMfGcy0CC5+ZiMQKCa121pOEznS+/ZWqI6vqSfzFb8=";
+              };
+            }
+            {
+              name = "hyperzsh";
+              src = pkgs.fetchFromGitHub {
+                owner = "tylerreckart";
+                repo = "hyperzsh";
+                rev = "bb5fa0e997e02083d78fd1a7f7550857259c569b";
+                hash = "sha256-gBp9VBcwvh8KHD7M2s6s9Idb/GdJNb45dNVn1iwL4AQ=";
+              };
+            }
+            {
+              name = "quantum";
+              src = pkgs.fetchFromGitHub {
+                owner = "calebephrem";
+                repo = "quantum-zsh";
+                rev = "28cd3e651ba21434e9fcf3a473a0dee2f343842e";
+                hash = "sha256-m1dqOd0kd5OkpTDStCeK/Ra/g1sDdSF1DIbJQCc2Uww=";
+              };
+            }
+            {
+              name = "ultima.zsh-theme";
+              src = pkgs.fetchFromGitHub {
+                owner = "egorlem";
+                repo = "ultima.zsh-theme";
+                rev = "9626145bcccc617d0c1e2b2d9e65036d3d6a7d20";
+                hash = "sha256-97jrXoHhbK72+1ebmY5E6cze7WyaEKhwCnEOPWDzvpA=";
+              };
+            }
+            {
+              name = "ohmyzsh-theme-passion";
+              src = pkgs.fetchFromGitHub {
+                owner = "ChesterYue";
+                repo = "ohmyzsh-theme-passion";
+                rev = "7f06398c0a3c046f80f6162047b64a1c0ab7f76d";
+                hash = "sha256-uFEGxcqkdWCroZ0L3h4G4uE6C75bG6IDbDnptkbxgj0=";
+              };
+            }
+            {
+              name = "amreshpro-zsh-theme";
+              src = pkgs.fetchFromGitHub {
+                owner = "amreshpro";
+                repo = "zsh-theme";
+                rev = "a7de6a35c1b67288686ffaefa7cd81e4da1e418b";
+                hash = "sha256-r1iCog3brq3drOl8ja7EoGCIthZmVRMtPB2QutxsgSQ=";
+              };
+            }
+            {
+              name = "ykali-zsh";
+              src = pkgs.fetchFromGitHub {
+                owner = "JeffreyYAJ";
+                repo = "ykali-zsh";
+                rev = "cbe702bf750adef0c29c7172f44a5989c82085d6";
+                hash = "sha256-PFLE6p92r+mKfATBWRarRIdNABqHC4Yn8ZflbdzK4TA=";
+              };
+            }
+      */
       {
         name = pkgs.zsh-fast-syntax-highlighting.pname;
         inherit (pkgs.zsh-fast-syntax-highlighting) src;
