@@ -36,7 +36,7 @@
       PreferredAuthentications = "publickey";
       IdentitiesOnly = "yes";
       User = "git";
-      IdentityFile = "~/.ssh/git-disroot";
+      #IdentityFile = "~/.ssh/git-disroot";
     };
   };
   home.persistence."/persist" = {
