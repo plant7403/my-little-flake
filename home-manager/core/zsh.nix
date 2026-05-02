@@ -5,6 +5,16 @@
 
   ...
 }:
+let
+    customDir = pkgs.stdenv.mkDerivation {
+    name = "oh-my-zsh-custom-dir";
+    phases = [ "buildPhase" ];
+    buildPhase = ''
+      mkdir -p $out/themes
+      cp ${agnoster-nix-theme} $out/themes/agnoster-nix.zsh-theme
+    '';
+  };;
+in
 {
   #home.file."${config.xdg.cacheHome}/oh-my-zsh/.keep".text = "";
 
