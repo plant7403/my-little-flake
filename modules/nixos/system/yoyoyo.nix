@@ -23,7 +23,7 @@ in
     };
   */
 
-  system.etc.overlay.enable = true;
+  system.etc.overlay.enable = false;
   system.etc.overlay.mutable = false;
   services.userborn = {
     enable = true;
