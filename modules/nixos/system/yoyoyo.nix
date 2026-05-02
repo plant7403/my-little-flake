@@ -20,11 +20,3 @@ in
     "sops-install-secrets-for-users"
     "sops-install-secrets"
   ] "/var/lib/secrets";
-  preservation.preserveAt.${config.persistence.disk}.directories =
-    lib.optional config.persistence.enable
-      {
-        directory = "/var/lib/secrets";
-        mode = "0600";
-        inInitrd = true;
-      };
-}
