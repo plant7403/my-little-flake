@@ -28,6 +28,3 @@ in
         inInitrd = true;
       };
 }
-
-
-}
