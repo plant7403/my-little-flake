@@ -38,7 +38,6 @@
       IdentitiesOnly = "yes";
       User = "derpy";
       forwardAgent = true;
-      #IdentityFile = "~/.ssh/git-disroot";
     };
   };
   home.persistence."/persist" = {
