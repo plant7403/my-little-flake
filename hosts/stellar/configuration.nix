@@ -555,7 +555,9 @@
     #home-manager.home.egor.dconf.settings = lib.mkForce { };
     modules.gnome.enable = lib.mkForce false;
     services.displayManager.enable = lib.mkForce false;
-    modules.hardware.btrfs = lib.mkForce false;
+    modules.hardware.btrfs = false;
+    services.locate.enable = lib.mkForce true;
+
     modules.frameworks.homeManager.variant = lib.mkForce "home.nix";
 
     services.xserver.enable = lib.mkForce false;
