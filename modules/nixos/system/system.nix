@@ -76,7 +76,7 @@ in
       system.etc.overlay.enable = true;
       system.etc.overlay.mutable = true;
       services.userborn = {
-        enable = true;
+        enable = false;
         passwordFilesLocation = "/var/lib/nixos/userborn";
       };
 
