@@ -73,13 +73,6 @@ in
       time.timeZone = "Europe/Madrid";
       i18n.defaultLocale = "es_ES.UTF-8";
 
-      systemd.tmpfiles.settings."some-service" = {
-        "/var/cache/some-service".d = {
-          mode = "0750";
-          user = "some-user";
-          group = "some-group";
-        };
-      };
       environment.systemPackages = [
         pkgs.wget
         pkgs.git
