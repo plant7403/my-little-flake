@@ -47,6 +47,7 @@
   home.shell = {
     enableZshIntegration = true;
   };
+
   programs.tmux = {
     enable = true;
     extraConfig = "";
