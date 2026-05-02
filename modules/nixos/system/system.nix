@@ -81,7 +81,7 @@ in
       };
 
       system.activationScripts.setupSecrets.text = ''
-        "some-service"
+        /var/cache/some-service
       '';
 
       users.users."inti" = {
