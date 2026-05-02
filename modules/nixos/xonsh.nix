@@ -80,12 +80,6 @@ with lib;
               pkgs.python3Packages.pip
               pkgs.python3Packages.poetry-core
             ];
-            meta = {
-              homepage = "https://github.com/dyuri/xontrib-zoxide";
-              description = "Zoxide support for xonsh";
-              license = pkgs.lib.licenses.mit;
-              maintainers = [ ];
-            };
           })
           (ps.buildPythonPackage rec {
             name = "xontrib-prompt-starship";
@@ -101,16 +95,10 @@ with lib;
               pkgs.python3Packages.pip
               pkgs.python3Packages.poetry-core
             ];
-            meta = {
-              homepage = "https://github.com/anki-code/xontrib-prompt-starship";
-              description = "Zoxide support for xonsh";
-              license = pkgs.lib.licenses.mit;
-              maintainers = [ ];
-            };
           })
           (ps.buildPythonPackage {
             name = "";
-            format = "pyproject";
+            #format = "pyproject";
             src = fetchFromGitHub {
               owner = "Canop";
               repo = "broot";
