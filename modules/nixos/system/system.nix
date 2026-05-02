@@ -79,11 +79,10 @@ in
         enable = true;
         passwordFilesLocation = "/var/lib/nixos/userborn";
       };
-      /*
-        system.activationScripts.setupSecrets.text = ''
 
-           '';
-      */
+      system.activationScripts.setupSecrets.text = ''
+
+      '';
 
       users.users."inti" = {
         homeMode = "755";
