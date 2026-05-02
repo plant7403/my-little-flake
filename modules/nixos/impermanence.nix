@@ -156,8 +156,8 @@ in
       }; # hm-activate-egor
 
     })
-    (mkIf (regularSecrets != { } && config.environment.persistence != { }) {
-      system.activationScripts.setupSecrets.deps = [ "persist-files" ];
-    })
+    # (mkIf (regularSecrets != { } && config.environment.persistence != { }) {
+    #   system.activationScripts.setupSecrets.deps = [ "persist-files" ];
+    # })
   ];
 }
