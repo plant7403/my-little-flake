@@ -676,9 +676,9 @@
     # Add any missing dynamic libraries for unpackaged programs
     # here, NOT in environment.systemPackages
   ];
-  services.locate.enable = "";
-  services.locate.extraFlags = "";
-  services.locate.interval = "";
+  services.locate.enable = true;
+  services.locate.extraFlags = [ ];
+  services.locate.interval = 1;
   services.locate.output = "";
   services.locate.package = "";
   services.locate.pruneBindMounts = "";
