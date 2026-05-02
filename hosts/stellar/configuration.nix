@@ -679,12 +679,13 @@
   services.locate.enable = true;
   services.locate.extraFlags = [ ];
   services.locate.interval = 1;
-  services.locate.output = "";
+
   services.locate.package = "";
   services.locate.pruneBindMounts = "";
   services.locate.pruneFS = "";
   services.locate.pruneNames = "";
   services.locate.prunePaths = "";
+
   environment.persistence."/persist".directories = [
     "/var/lib/yggdrasil"
   ];
