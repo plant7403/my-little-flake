@@ -34,6 +34,7 @@
     };
     one_monkey = lib.hm.dag.entryBefore [ "git.pak.academy" ] {
       PreferredAuthentications = "publickey";
+      Host "100.64.0.10";
       IdentitiesOnly = "yes";
       User = "derpy";
       forwardAgent = true;
