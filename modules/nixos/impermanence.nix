@@ -34,15 +34,11 @@ in
     (mkIf cfg.enable {
       environment.persistence = {
         "/persist" = {
-
-        };
-      };
-      environment.persistence = {
-        "/persist" = {
           hideMounts = true;
           directories = [
             "/root"
             #"/etc/ssh"
+            "/var/lib/nixos"
             "/etc/NetworkManager"
             "/var/lib/sbctl"
             "/var/lib/systemd"
