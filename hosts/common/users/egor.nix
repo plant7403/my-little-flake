@@ -16,7 +16,7 @@ in
     uid = 1000;
     description = "New user account";
     ignoreShellProgramCheck = true;
-    packages = with pkgs; [];
+    packages = with pkgs; [ ];
     isNormalUser = true;
     shell = pkgs.zsh;
     extraGroups = [
@@ -49,8 +49,3 @@ in
   services.geoclue2.enable = true;
   programs.zsh.enable = true;
 }
-    users.users = {
-       "newuser" = {
-
-       };
-    };
