@@ -13,9 +13,9 @@
   # This is the actual specification of the secrets.
   #sops.secrets.example-key = {};
   sops.age.keyFile = "/persist/sops-nix/key.txt";
-  systemd.user.services.sops-nix.environment = lib.mkForce [
-    "SOPS_GPG_EXEC=${pkgs.coreutils}/bin/false"
-  ];
+  #systemd.user.services.sops-nix.environment = lib.mkForce [
+  #  "SOPS_GPG_EXEC=${pkgs.coreutils}/bin/false"
+  #];
   /*
     systemd.services.sops-hack = {
       wantedBy = [ "multi-user.target" ];
