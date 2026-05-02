@@ -551,79 +551,81 @@
       home-manager.home.egor.dconf.settings = lib.mkForce { };
     };
   */
-  specialisation.NO-GUI.configuration = {
-    #home-manager.home.egor.dconf.settings = lib.mkForce { };
-    modules.gnome.enable = lib.mkForce false;
-    services.displayManager.enable = lib.mkForce false;
-    modules.hardware.btrfs = lib.mkForce false;
-    services.locate.enable = lib.mkForce false;
-    services.flatpak.enable = lib.mkForce false;
-    xdg.portal.enable = lib.mkForce false;
+  /*
+    specialisation.NO-GUI.configuration = {
+      #home-manager.home.egor.dconf.settings = lib.mkForce { };
+      modules.gnome.enable = lib.mkForce false;
+      services.displayManager.enable = lib.mkForce false;
+      modules.hardware.btrfs = lib.mkForce false;
+      services.locate.enable = lib.mkForce false;
+      services.flatpak.enable = lib.mkForce false;
+      xdg.portal.enable = lib.mkForce false;
 
-    services.victorialogs.enable = lib.mkForce false;
-    modules.frameworks.homeManager.variant = lib.mkForce "home.nix";
+      services.victorialogs.enable = lib.mkForce false;
+      modules.frameworks.homeManager.variant = lib.mkForce "home.nix";
 
-    services.xserver.enable = lib.mkForce false;
-    programs.xwayland.enable = lib.mkForce false;
-    # Enable serial console on ttyS0
-    boot.kernelParams = [
-      "console=ttyS0,115200"
-    ];
+      services.xserver.enable = lib.mkForce false;
+      programs.xwayland.enable = lib.mkForce false;
+      # Enable serial console on ttyS0
+      boot.kernelParams = [
+        "console=ttyS0,115200"
+      ];
 
-    # Disable the upstream getty module's automatic configuration for serial-getty@
-    # This prevents conflicts with our custom configuration
-    systemd.services."serial-getty@" = {
-      enable = false;
-    };
-    powerManagement.enable = true;
-    powerManagement.cpufreq.max = 10000;
-    #powerManagement.cpufreq.min = [ ];
-    powerManagement.bootCommands = "${pkgs.networkmanager}/bin/nmcli radio wifi off";
-    #powerManagement.resumeCommands = "${pkgs.util-linux}/bin/rfkill unblock all";
-    powerManagement.scsiLinkPolicy = "min_power";
-    powerManagement.cpuFreqGovernor = "powersave";
-    #powerManagement.powerUpCommands = "${pkgs.powertop}/bin/powertop --auto-tune";
-    #powerManagement.powertop.enable = [ ];
-    services.tlp.settings.SATA_LINKPWR_ON_AC = lib.mkForce false;
-    services.tlp.settings.SATA_LINKPWR_ON_BAT = lib.mkForce false;
-    #powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
-    #powerManagement.powertop.preStart = [ ];
-    #powerManagement.powertop.postStart = [ ];
-    services.logind.settings.Login.HandleLidSwitch = lib.mkForce "poweroff";
-    services.logind.settings.Login.HandleLidSwitchExternalPower = lib.mkForce "poweroff";
-    services.tlp.enable = lib.mkForce false;
-    hardware = {
-      brillo.enable = lib.mkForce true;
-      cpu.intel.updateMicrocode = lib.mkForce true;
-      rasdaemon.enable = lib.mkDefault true;
-      graphics.enable = lib.mkForce true;
-    };
-    # Configure our own serial-getty@ttyS0 service
-    systemd.services."serial-getty@ttyS0" = {
-      enable = true;
-      wantedBy = [ "getty.target" ];
-      after = [ "systemd-user-sessions.service" ];
-      wants = [ "systemd-user-sessions.service" ];
-      serviceConfig = {
-        Type = "idle";
-        Restart = "always";
-        Environment = "TERM=vt220";
-        ExecStart = "${pkgs.util-linux}/bin/agetty --login-program ${pkgs.shadow}/bin/login --noclear --keep-baud ttyS0 115200,57600,38400,9600 vt220";
-        UtmpIdentifier = "ttyS0";
-        StandardInput = "tty";
-        StandardOutput = "tty";
-        TTYPath = "/dev/ttyS0";
-        TTYReset = "yes";
-        TTYVHangup = "yes";
-        IgnoreSIGPIPE = "no";
-        SendSIGHUP = "yes";
+      # Disable the upstream getty module's automatic configuration for serial-getty@
+      # This prevents conflicts with our custom configuration
+      systemd.services."serial-getty@" = {
+        enable = false;
       };
-    };
+      powerManagement.enable = true;
+      powerManagement.cpufreq.max = 10000;
+      #powerManagement.cpufreq.min = [ ];
+      powerManagement.bootCommands = "${pkgs.networkmanager}/bin/nmcli radio wifi off";
+      #powerManagement.resumeCommands = "${pkgs.util-linux}/bin/rfkill unblock all";
+      powerManagement.scsiLinkPolicy = "min_power";
+      powerManagement.cpuFreqGovernor = "powersave";
+      #powerManagement.powerUpCommands = "${pkgs.powertop}/bin/powertop --auto-tune";
+      #powerManagement.powertop.enable = [ ];
+      services.tlp.settings.SATA_LINKPWR_ON_AC = lib.mkForce false;
+      services.tlp.settings.SATA_LINKPWR_ON_BAT = lib.mkForce false;
+      #powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
+      #powerManagement.powertop.preStart = [ ];
+      #powerManagement.powertop.postStart = [ ];
+      services.logind.settings.Login.HandleLidSwitch = lib.mkForce "poweroff";
+      services.logind.settings.Login.HandleLidSwitchExternalPower = lib.mkForce "poweroff";
+      services.tlp.enable = lib.mkForce false;
+      hardware = {
+        brillo.enable = lib.mkForce true;
+        cpu.intel.updateMicrocode = lib.mkForce true;
+        rasdaemon.enable = lib.mkDefault true;
+        graphics.enable = lib.mkForce true;
+      };
+      # Configure our own serial-getty@ttyS0 service
+      systemd.services."serial-getty@ttyS0" = {
+        enable = true;
+        wantedBy = [ "getty.target" ];
+        after = [ "systemd-user-sessions.service" ];
+        wants = [ "systemd-user-sessions.service" ];
+        serviceConfig = {
+          Type = "idle";
+          Restart = "always";
+          Environment = "TERM=vt220";
+          ExecStart = "${pkgs.util-linux}/bin/agetty --login-program ${pkgs.shadow}/bin/login --noclear --keep-baud ttyS0 115200,57600,38400,9600 vt220";
+          UtmpIdentifier = "ttyS0";
+          StandardInput = "tty";
+          StandardOutput = "tty";
+          TTYPath = "/dev/ttyS0";
+          TTYReset = "yes";
+          TTYVHangup = "yes";
+          IgnoreSIGPIPE = "no";
+          SendSIGHUP = "yes";
+        };
+      };
 
-    # Enable early console output during boot
-    boot.consoleLogLevel = lib.mkForce 7; # Show all kernel messages
-    boot.initrd.verbose = true; # Show initrd messages
-  };
+      # Enable early console output during boot
+      boot.consoleLogLevel = lib.mkForce 7; # Show all kernel messages
+      boot.initrd.verbose = true; # Show initrd messages
+    };
+  */
   services.flatpak.enable = true;
   systemd.services.flatpak-repo = {
     wantedBy = [ "multi-user.target" ];
