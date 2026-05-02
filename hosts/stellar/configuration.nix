@@ -556,7 +556,7 @@
     modules.gnome.enable = lib.mkForce false;
     services.displayManager.enable = lib.mkForce false;
     modules.hardware.btrfs = false;
-    modules.frameworks.homeManager.variant = lib;
+    modules.frameworks.homeManager.variant = lib.mkForce "home.nix";
 
     services.xserver.enable = lib.mkForce false;
     programs.xwayland.enable = lib.mkForce false;
