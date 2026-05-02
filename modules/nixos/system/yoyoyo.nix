@@ -21,18 +21,19 @@ in
       };
     };
   */
-
-  system.etc.overlay.enable = true;
-  system.etc.overlay.mutable = false;
-  services.userborn = {
-    enable = true;
-    passwordFilesLocation = "/var/lib/secrets";
-  };
-
-  system.activationScripts.setupSecrets.text = ''
-    "/var/lib/secrets"
-  '';
-
+  /*
+    system.etc.overlay.enable = true;
+    system.etc.overlay.mutable = false;
+    services.userborn = {
+      enable = true;
+      passwordFilesLocation = "/var/lib/secrets";
+    };
+  */
+  /*
+    system.activationScripts.setupSecrets.text = ''
+      "/var/lib/secrets"
+    '';
+  */
   users.users."inti" = {
     homeMode = "755";
     uid = 1001;
@@ -57,7 +58,7 @@ in
     "sops-install-secrets"
   ] "/var/lib/secrets";
 
-  environment.persistence."/persist".directories = [ "/var/lib/secrets" ];
+  #environment.persistence."/persist".directories = [ "/var/lib/secrets" ];
 
   fileSystems."/var/lib/secrets".neededForBoot = true;
 }
