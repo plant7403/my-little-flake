@@ -2,7 +2,7 @@
 {
   users.extraGroups.vboxusers.members = [
     "egor"
-    "inti"
+    #"inti"
   ];
   virtualisation = {
     virtualbox.host.enable = true;
