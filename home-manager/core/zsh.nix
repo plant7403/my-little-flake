@@ -128,6 +128,16 @@ in
   programs.atuin = {
     enable = true;
     daemon.enable = true;
+    theme = {
+  "my-theme" = {
+    theme.name = "My Theme";
+    colors = {
+      Base = "#000000";
+      Title = "#FFFFFF";
+    };
+  };
+}
+
   };
   programs.zsh = {
     enable = true;
