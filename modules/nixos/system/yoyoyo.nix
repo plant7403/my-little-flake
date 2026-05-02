@@ -27,4 +27,4 @@ in
         mode = "0600";
         inInitrd = true;
       };
-]
+}
