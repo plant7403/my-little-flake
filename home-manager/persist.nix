@@ -29,7 +29,7 @@
     # blocksort
     files = [
 
-      ".screenrc"
+      #".screenrc"
 
       ".z"
 
