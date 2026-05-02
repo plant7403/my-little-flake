@@ -83,7 +83,7 @@ let
     };
     "terminal.integrated.stickyScroll.enabled" = false;
     "terminal.integrated.fontLigatures.enabled" = true;
-    "terminal.integrated.fontFamily" = config.fonts.fontconfig.defaultFonts.monospace;
+    "terminal.integrated.fontFamily" = config.fonts.fontconfig.defaultFonts.monospace.name;
   };
   baseExtensions = [
     "pkief.material-icon-theme"
