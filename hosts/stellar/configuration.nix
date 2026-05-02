@@ -645,7 +645,7 @@
     # Add any missing dynamic libraries for unpackaged programs
     # here, NOT in environment.systemPackages
   ];
-  #services.locate.enable = true;
+  services.locate.enable = true;
   #services.locate.extraFlags = [ ];
   #services.locate.interval = 0;
   #services.locate.pruneNames = [ ];
