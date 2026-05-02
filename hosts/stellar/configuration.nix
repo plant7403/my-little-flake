@@ -679,8 +679,8 @@
   services.locate.enable = true;
   #services.locate.extraFlags = [ ];
   #services.locate.interval = 0;
-  services.locate.pruneNames = [ ];
-  services.locate.prunePaths = [ ];
+  #services.locate.pruneNames = [ ];
+  #services.locate.prunePaths = [ ];
 
   environment.persistence."/persist".directories = [
     config.services.locate.output
