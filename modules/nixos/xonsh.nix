@@ -108,7 +108,7 @@ with lib;
               maintainers = [ ];
             };
           })
-          (ps.buildPythonPackage rec {
+          (ps.buildPythonPackage {
             name = "";
             format = "pyproject";
             src = fetchFromGitHub {
