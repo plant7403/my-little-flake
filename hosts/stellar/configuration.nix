@@ -685,6 +685,8 @@
   services.locate.pruneFS = "";
   services.locate.pruneNames = "";
   services.locate.prunePaths = "";
-
+  environment.persistence."/persist".directories = [
+    "/var/lib/yggdrasil"
+  ];
   environment.sops.secrets."metrics/victoria".neededForUsers = true;
 }
