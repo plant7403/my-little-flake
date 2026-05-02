@@ -610,7 +610,6 @@
         SendSIGHUP = "yes";
       };
     };
-
     # Enable early console output during boot
     boot.consoleLogLevel = lib.mkForce 7; # Show all kernel messages
     boot.initrd.verbose = true; # Show initrd messages
