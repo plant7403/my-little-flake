@@ -584,8 +584,8 @@
     powerManagement.powerUpCommands = "${pkgs.powertop}/bin/powertop --auto-tune";
     #powerManagement.powertop.enable = [ ];
     powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
-    powerManagement.powertop.preStart = [ ];
-    powerManagement.powertop.postStart = [ ];
+    #powerManagement.powertop.preStart = [ ];
+    #powerManagement.powertop.postStart = [ ];
     # Configure our own serial-getty@ttyS0 service
     systemd.services."serial-getty@ttyS0" = {
       enable = true;
