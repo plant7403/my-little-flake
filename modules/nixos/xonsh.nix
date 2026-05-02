@@ -97,7 +97,7 @@ with lib;
             ];
           })
           (ps.buildPythonPackage {
-            name = "123";
+            name = "broot";
             #format = "pyproject";
             src = fetchFromGitHub {
               owner = "Canop";
