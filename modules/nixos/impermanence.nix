@@ -89,10 +89,7 @@ in
             "dev-mapper-${cfg.disk}\\x2dcrypt.device"
           ];
           after = [
-            "dev-mapper-${cfg.disk}\\x2dcrypt.device"
-            # for luks
-            #"systemd-cryptsetup@${config.networking.hostName}.service"
-            "systemd-cryptsetup@${cfg.disk}\\x2dcrypt.service"
+            "initrd-root-device.target"
           ];
           before = [ "sysroot.mount" ];
           unitConfig.DefaultDependencies = "no";
