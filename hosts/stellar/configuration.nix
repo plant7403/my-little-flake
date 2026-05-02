@@ -558,6 +558,7 @@
     modules.hardware.btrfs = false;
     services.locate.enable = lib.mkForce false;
     services.flatpak.enable = lib.mkForce false;
+    xdg.portal.enable = lib.mkForce false;
 
     modules.frameworks.homeManager.variant = lib.mkForce "home.nix";
 
