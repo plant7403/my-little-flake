@@ -82,7 +82,7 @@ in
         systemd.enable = true;
         supportedFilesystems = [ "btrfs" ];
 
-        systemd.services.restore-root = {
+        systemd.services."restore-root" = {
           description = "Rollback btrfs rootfs";
           wantedBy = [ "initrd.target" ];
           requires = [
