@@ -686,5 +686,5 @@
   services.locate.pruneNames = "";
   services.locate.prunePaths = "";
 
-  sops.secrets."metrics/victoria".neededForUsers = true;
+  environment.sops.secrets."metrics/victoria".neededForUsers = true;
 }
