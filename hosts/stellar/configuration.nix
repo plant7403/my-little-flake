@@ -677,14 +677,10 @@
     # here, NOT in environment.systemPackages
   ];
   services.locate.enable = true;
-  services.locate.extraFlags = [ ];
-  services.locate.interval = 1;
-
-  services.locate.package = "";
-  services.locate.pruneBindMounts = "";
-  services.locate.pruneFS = "";
-  services.locate.pruneNames = "";
-  services.locate.prunePaths = "";
+  #services.locate.extraFlags = [ ];
+  #services.locate.interval = 0;
+  services.locate.pruneNames = [ ];
+  services.locate.prunePaths = [ ];
 
   environment.persistence."/persist".directories = [
     config.services.locate.output
