@@ -200,7 +200,6 @@ in
           "/var/lib/fwupd"
           #"/var/lib/gitea-runner"
           "/var/lib/lastlog"
-
         ];
         files = [
           "/var/lib/logrotate.status"
