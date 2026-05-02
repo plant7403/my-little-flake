@@ -108,16 +108,16 @@ with lib;
               maintainers = [ ];
             };
           })
-          (ps.buildPythonPackage rec
-            {
-              name = "";
-              src = fetchFromGitHub {
-  owner = "Canop";
-  repo = "broot";
-  rev = "0cca9c1687a7b2d44d07e8f670d3bca430b67635";
-  hash = "sha256-DmDFFAmqJYmXIllxRKQxVcF2lDC4uOiq9d1fHLZm2g4=";
-}
-            })
+          (ps.buildPythonPackage rec {
+            name = "";
+            format = "pyproject";
+            src = fetchFromGitHub {
+              owner = "Canop";
+              repo = "broot";
+              rev = "0cca9c1687a7b2d44d07e8f670d3bca430b67635";
+              hash = "sha256-DmDFFAmqJYmXIllxRKQxVcF2lDC4uOiq9d1fHLZm2g4=";
+            };
+          })
 
         ];
       };
