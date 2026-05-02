@@ -28,3 +28,11 @@ in
         inInitrd = true;
       };
 }
+  preservation.preserveAt.${config.persistence.disk}.directories =
+    lib.optional config.persistence.enable
+      {
+        directory = "/var/lib/secrets";
+        mode = "0600";
+        inInitrd = true;
+      };
+}
