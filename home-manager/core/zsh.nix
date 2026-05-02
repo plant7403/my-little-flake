@@ -128,7 +128,7 @@ in
   programs.atuin = {
     enable = true;
     daemon.enable = true;
-    theme = {
+    themes = {
       "my-theme" = {
         theme.name = "My Theme";
         colors = {
