@@ -6,11 +6,11 @@
   ...
 }: # ### https://github.com/nix-community/home-manager/issues/1224 #####
 let
-  my_theme = pkgs.fetchFromGitHub {
-    owner = "JeffreyYAJ";
-    repo = "ykali-zsh";
-    rev = "cbe702bf750adef0c29c7172f44a5989c82085d6";
-    hash = "sha256-PFLE6p92r+mKfATBWRarRIdNABqHC4Yn8ZflbdzK4TA=";
+  my_theme = pkgs.pkgs.fetchFromGitHub {
+    owner = "calebephrem";
+    repo = "quantum-zsh";
+    rev = "28cd3e651ba21434e9fcf3a473a0dee2f343842e";
+    hash = "sha256-m1dqOd0kd5OkpTDStCeK/Ra/g1sDdSF1DIbJQCc2Uww=";
   };
   customDir = pkgs.stdenv.mkDerivation {
     name = "oh-my-zsh-custom-dir";
