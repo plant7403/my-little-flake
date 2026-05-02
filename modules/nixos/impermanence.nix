@@ -23,9 +23,6 @@ in
     };
   };
 
-  # Define what other settings, services and resources should be active IF
-  # a user of this "restore-root.nix" module ENABLED this module
-  # by setting "services.restore-root.enable = true;".
   imports = [
     inputs.impermanence.nixosModules.impermanence
     ./../../hosts/common/global/impermanence/sops-fix.nix
