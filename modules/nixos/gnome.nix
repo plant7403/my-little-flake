@@ -189,6 +189,13 @@ in
       };
       services.gnome.gnome-keyring.enable = true;
       services.accounts-daemon.enable = true;
+      services = {
+        gnome.gnome-keyring.enable = true;
+        graphical-desktop.enable = true;
+        udisks2.enable = true;
+      };
+      programs.nm-applet.indicator = true;
+
     })
     (mkIf cfg.autologin {
       # Enable automatic login for the user.
