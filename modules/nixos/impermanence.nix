@@ -38,7 +38,7 @@ in
           directories = [
             "/root"
             #"/etc/ssh"
-            "/var/lib/nixos"
+
             "/etc/NetworkManager"
             "/var/lib/sbctl"
             "/var/lib/systemd"
