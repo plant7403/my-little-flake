@@ -283,20 +283,6 @@
     defaults.email = "ssl@uwuu.space";
   };
 
-  services = {
-    gnome.gnome-keyring.enable = true;
-    graphical-desktop.enable = true;
-    udisks2.enable = true;
-  };
-  programs.nm-applet.indicator = true;
-
-  #services.xserver = {
-  #  enable = true;
-  #  xkb = {
-  #    layout = "us";
-  #    variant = "";
-  #  };
-  #};
   services.libinput.enable = true;
   services.tumbler.enable = true;
 
@@ -570,6 +556,7 @@
     modules.gnome.enable = lib.mkForce false;
     services.displayManager.enable = lib.mkForce false;
     modules.hardware.btrfs = false;
+
     services.xserver.enable = lib.mkForce false;
     programs.xwayland.enable = lib.mkForce false;
     # Enable serial console on ttyS0
