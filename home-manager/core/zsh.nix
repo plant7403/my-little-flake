@@ -172,7 +172,7 @@ in
         autoload -Uz compinit && compinit
         autoload -U colors && colors
 
-        #export FPATH="${pkgs.eza}/completions/zsh:$FPATH"
+        # export FPATH="${pkgs.eza}/completions/zsh:$FPATH"
 
         # history
         setopt share_history
@@ -218,7 +218,7 @@ in
 
         # ohmyposh
         #eval "$(oh-my-posh init zsh)"
-        ZSH_THEME="ykali-zsh/ykali-zsh"
+        #ZSH_THEME="ykali-zsh/ykali-zsh"
         zstyle $pattern list-format '%F%P%r%(h.%I%i. -> %L%l%r)'
       ''
       (lib.mkAfter ''
