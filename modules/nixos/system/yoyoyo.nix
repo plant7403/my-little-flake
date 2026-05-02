@@ -26,7 +26,7 @@ in
   system.etc.overlay.mutable = false;
   services.userborn = {
     enable = true;
-    passwordFilesLocation = "/var/lib/nixos/userborn";
+    passwordFilesLocation = "/var/lib/secrets";
   };
 
   system.activationScripts.setupSecrets.text = ''
