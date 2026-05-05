@@ -40,7 +40,7 @@ if  [ "$1" = -h ]; then
   FORMATTED=`echo "$BTRFS_OUT" | sed '$d' | cut -f17- -d' ' | cut -f2- -d'/' | sort | uniq`
 else
   FORMATTED=`echo "$BTRFS_OUT" | sed '$d' | cut -f17- -d' ' | sort | uniq`
-
+fi
 echo "$FORMATTED"
 
 # while read path; do
