@@ -57,5 +57,5 @@ echo
 #   else
 #     echo "$path"
 #   fi
-# done
+done
 sudo umount "$TEMPDIR"
