@@ -53,5 +53,5 @@ while read path; do
   else
     echo "$path"
   fi
-done
 umount "$TEMPDIR"
+done
