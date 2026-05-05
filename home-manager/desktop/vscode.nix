@@ -371,6 +371,8 @@ in
             "ms-toolsai.vscode-jupyter-cell-tags"
             "ms-toolsai.vscode-jupyter-powertoys"
 
+            "laike9m.cyberbrain"
+
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
