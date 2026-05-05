@@ -41,7 +41,7 @@ if  [ "$1" = -h ]; then
 else
   FORMATTED=`echo "$BTRFS_OUT" | sed '$d' | cut -f17- -d' ' | sort | uniq`
 fi
-echo "$FORMATTED"
+echo "$FORMATTED" |
  while read path; do
    if [ "$1" = -r ]; then
      path="/$path"
@@ -56,5 +56,5 @@ echo "$FORMATTED"
    else
      echo "$path"
    fi
- done
+done
 sudo umount "$TEMPDIR"
