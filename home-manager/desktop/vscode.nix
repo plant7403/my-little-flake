@@ -387,8 +387,8 @@ in
           "editor.autoIndent" = "full";
           "editor.guides.indentation" = true;
           "[python]" = {
-            "editor.defaultFormatter" = "ms-python.black-formattero
-            ";
+            "editor.defaultFormatter" = "ms-python.black-formattero";
+
           };
           "python.locator" = "js";
           "pyScope.firstLastLineOpacity" = 0.03;
