@@ -5,13 +5,14 @@
   users.extraGroups.vboxusers.members = [ "egor" ];
   #boot.kernelPackages = pkgs.linuxPackages_latest.virtualbox;
   #boot.kernelPackages = pkgs.linuxPackages_cachyos;
-  virtualisation.libvirtd = {
-    enable = false;
-    qemu = {
-      package = pkgs.qemu_kvm;
-      runAsRoot = true;
-      swtpm.enable = true;
-
+  /*
+    virtualisation.libvirtd = {
+      enable = false;
+      qemu = {
+        package = pkgs.qemu_kvm;
+        runAsRoot = true;
+        swtpm.enable = true;
+      };
     };
-  };
+  */
 }
