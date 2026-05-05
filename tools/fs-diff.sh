@@ -39,6 +39,7 @@ BTRFS_OUT=$(sudo btrfs subvolume find-new "/${TEMPDIR}/${TARGET}" "$OLD_TRANSID"
 FORMATTED=$(echo $BTRFS_OUT | sed '$d' | cut -f17- -d' ' | sort | uniq)
 # if  [ "$1" = -h ]; then
 #   cut -f2- -d'/' |
+echo $FORMATTED
 
 # while read path; do
 #   if [ "$1" = -r ]; then
