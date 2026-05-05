@@ -6,7 +6,7 @@
   #boot.kernelPackages = pkgs.linuxPackages_latest.virtualbox;
   #boot.kernelPackages = pkgs.linuxPackages_cachyos;
   virtualisation.libvirtd = {
-    enable = true;
+    enable = false;
     qemu = {
       package = pkgs.qemu_kvm;
       runAsRoot = true;
