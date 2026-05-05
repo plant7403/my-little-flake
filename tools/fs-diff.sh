@@ -46,7 +46,6 @@ while read path; do
   if [ "$1" = -r ]; then
     path="/$path"
   fi
-  TEMP_PATH = "$path"
   if [ "$1" = -h ]; then
     TEMP_PATH="/home/egor/$path"
   else
