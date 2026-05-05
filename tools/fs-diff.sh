@@ -37,7 +37,8 @@ OLD_TRANSID=${OLD_TRANSID#transid marker was }
 sudo btrfs subvolume find-new "/${TEMPDIR}/${TARGET}" "$OLD_TRANSID" |
 sed '$d' |
 cut -f17- -d' ' |
-echo
+cat
+
 # sort |
 # uniq |
 # while read path; do
@@ -55,4 +56,4 @@ echo
 #     echo "$path"
 #   fi
 # done
-# sudo umount "$TEMPDIR"
+sudo umount "$TEMPDIR"
