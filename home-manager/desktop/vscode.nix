@@ -373,6 +373,7 @@ in
 
             "laike9m.cyberbrain"
             "astral-sh.ty"
+            "virgilsisoe.python-easy-print"
 
           ]
           ++ forOpenVsx baseExtensions
