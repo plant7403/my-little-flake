@@ -54,3 +54,4 @@ while read path; do
     echo "$path"
   fi
 done
+umount "$TEMPDIR"
