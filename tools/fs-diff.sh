@@ -39,6 +39,7 @@ sed '$d' |
 cut -f17- -d' ' | $BUF
 if  [ "$1" = -h ]; then
   echo $BUF | cut -f2- -d'/' | $BUF
+fi
 cat $BUF
 
 # sort |
