@@ -42,20 +42,19 @@ else
   FORMATTED=`echo "$BTRFS_OUT" | sed '$d' | cut -f17- -d' ' | sort | uniq`
 fi
 echo "$FORMATTED"
+ while read path; do
+   if [ "$1" = -r ]; then
+     path="/$path"
+   fi
 
-# while read path; do
-#   if [ "$1" = -r ]; then
-#     path="/$path"
-#   fi
-
-#   if [ -L "$path" ]; then
-#     : # The path is a symbolic link, so is probably handled by NixOS already
-#   elif [ -d "$path" ]; then
-#     : # The path is a directory, ignore
-#   elif isMounted "$path"; then
-#     : # bind mount
-#   else
-#     echo "$path"
-#   fi
-# done
-#sudo umount "$TEMPDIR"
+   if [ -L "$path" ]; then
+     : # The path is a symbolic link, so is probably handled by NixOS already
+   elif [ -d "$path" ]; then
+     : # The path is a directory, ignore
+   elif isMounted "$path"; then
+     : # bind mount
+   else
+     echo "$path"
+   fi
+ done
+sudo umount "$TEMPDIR"
