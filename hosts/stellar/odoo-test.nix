@@ -10,7 +10,7 @@
     };
     autoInitExtraFlags = [
       "--without-demo=all"
-      "-u d2_carousel"
+      #"-u d2_carousel"
       # "--addons-path=/home/egor/Pak-Unity/CustomAddons"
     ];
   };
