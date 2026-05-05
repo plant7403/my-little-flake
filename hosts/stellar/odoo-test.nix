@@ -40,6 +40,9 @@
       8072
     ];
   };
+  nixpkgs.config.permittedInsecurePackages = [
+    "python3.12-pypdf2-3.0.1"
+  ];
   users.users.egor.packages = [ pkgs.odoo19 ];
   users.users.egor = {
     extraGroups = [ "odoo" ];
