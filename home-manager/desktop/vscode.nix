@@ -372,6 +372,7 @@ in
             "ms-toolsai.vscode-jupyter-powertoys"
 
             "laike9m.cyberbrain"
+            "astral-sh.ty"
 
           ]
           ++ forOpenVsx baseExtensions
