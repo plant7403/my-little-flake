@@ -120,7 +120,7 @@ in
               echo "deleting /$subvolume subvolume..."
               btrfs subvolume delete "/mnt/$subvolume"
             done &&
-             echo "deleting /@HOME subvolume..." &&
+            echo "deleting /@HOME subvolume..." &&
             btrfs subvolume delete /mnt/@HOME
 
             echo "restoring blank /@HOME subvolume..." &&
