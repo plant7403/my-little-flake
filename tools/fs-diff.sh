@@ -48,7 +48,7 @@ while read path; do
     : # The path is a symbolic link, so is probably handled by NixOS already
   elif [ -d "$path" ]; then
     : # The path is a directory, ignore
-  elif [
+  elif if
   else
     echo "$path"
   fi
