@@ -39,7 +39,8 @@
     directories = [
       ".config/keepassxc"
 
-      # ".mozilla/native-messaging-hosts/org.keepassxc.keepassxc_browser.json"
+      ".mozilla/native-messaging-hosts/"
+      ".librewolf/native-messaging-hosts/"
 
     ];
     files = [
