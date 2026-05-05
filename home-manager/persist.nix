@@ -18,7 +18,7 @@
       ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
 
       "VirtualBox VMs"
-      "~/.config/VirtualBox/"
+      ".config/VirtualBox/"
 
       "Downloads"
 
