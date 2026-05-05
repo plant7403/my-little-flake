@@ -386,9 +386,9 @@ in
           "pythonIndent.useTabOnHangingIndent" = true;
           "editor.autoIndent" = "full";
           "editor.guides.indentation" = true;
+          "debugpy.showPythonInlineValues" = true;
           "[python]" = {
             "editor.defaultFormatter" = "ms-python.autopep8";
-
           };
           "python.locator" = "js";
           "pyScope.firstLastLineOpacity" = 0.03;
