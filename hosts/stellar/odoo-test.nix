@@ -1,4 +1,4 @@
-{ pkgs }:
+{ pkgs, ... }:
 {
   services.odoo = {
     enable = true;
@@ -39,8 +39,8 @@
       8071
       8072
     ];
-
   };
+  users.users."egor".packages = [ pkgs.odoo19 ];
   users.users.egor = {
     extraGroups = [ "odoo" ];
   };
