@@ -36,7 +36,9 @@ OLD_TRANSID=$(sudo btrfs subvolume find-new /"${TEMPDIR}"/${TARGET}-BLANK 999999
 OLD_TRANSID=${OLD_TRANSID#transid marker was }
 sudo btrfs subvolume find-new "/${TEMPDIR}/${TARGET}" "$OLD_TRANSID" |
 sed '$d' |
-cut -f16- -d' ' |
+cut -f17- -d' ' | $BUF
+if  [ "$1" = -h ]; then
+  echo $BUF | cut -f1- -d'/'
 cat
 
 # sort |
