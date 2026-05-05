@@ -286,7 +286,7 @@ with lib.hm.gvariant;
         "paperwm@paperwm.github.com"
         "pingbot@gudlenieks.lv"
         "lilypad@shendrew.github.io"
-        "copyous@boerdereinar.dev"
+        #"copyous@boerdereinar.dev"
         "appindicatorsupport@rgcjonas.gmail.com"
       ];
       favorite-apps = [
