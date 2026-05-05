@@ -5,6 +5,7 @@
 isDevMounted () { findmnt --source "$1" >/dev/null;} #device only
 isPathMounted() { findmnt --target "$1" >/dev/null;} #path   only
 isMounted    () { findmnt          "$1" >/dev/null;} #device or path
+BUF=""
 
 set -euo pipefail
 
@@ -36,7 +37,7 @@ OLD_TRANSID=$(sudo btrfs subvolume find-new /"${TEMPDIR}"/${TARGET}-BLANK 999999
 OLD_TRANSID=${OLD_TRANSID#transid marker was }
 sudo btrfs subvolume find-new "/${TEMPDIR}/${TARGET}" "$OLD_TRANSID" |
 sed '$d' |
-cut -f17- -d' ' | BUF
+cut -f17- -d' ' | $BUF
 if  [ "$1" = -h ]; then
   echo $BUF | cut -f1- -d'/'
 cat
