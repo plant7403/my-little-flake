@@ -4,13 +4,15 @@
   pkgs,
   ...
 }:
-let
-  mkSystemdOrdering =
-    units: mount:
-    lib.concatMapAttrs (name: _: {
-      ${name}.unitConfig.RequiresMountsFor = mount;
-    }) (lib.genAttrs units (name: name));
-in
+/*
+  let
+    mkSystemdOrdering =
+      units: mount:
+      lib.concatMapAttrs (name: _: {
+        ${name}.unitConfig.RequiresMountsFor = mount;
+      }) (lib.genAttrs units (name: name));
+  in
+*/
 {
 
   /*
