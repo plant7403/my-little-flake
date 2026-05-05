@@ -5,7 +5,7 @@
 isDevMounted () { findmnt --source "$1" >/dev/null;} #device only
 isPathMounted() { findmnt --target "$1" >/dev/null;} #path   only
 isMounted    () { findmnt          "$1" >/dev/null;} #device or path
-
+BUF=""
 set -euo pipefail
 
 TARGET="0"
