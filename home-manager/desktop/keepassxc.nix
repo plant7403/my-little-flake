@@ -12,7 +12,7 @@
         #UpdateBinaryPath = false;
         UseCustomBrowser = true;
         CustomBrowserType = "firefox";
-        CustomBrowserLocation = "librewolf";
+        #CustomBrowserLocation = "librewolf";
         AllowLocalhostWithPasskeys = true;
         #CustomExtensionId = "Ds+Kxi99E8PV7sjkisTgnfTkxy8wxQrI3mGLKazeqms=";
       };
