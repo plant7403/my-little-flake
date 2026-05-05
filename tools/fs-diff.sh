@@ -37,7 +37,7 @@ OLD_TRANSID=${OLD_TRANSID#transid marker was }
 BTRFS_OUT="$(sudo btrfs subvolume find-new "/${TEMPDIR}/${TARGET}" "$OLD_TRANSID")"
 
 if  [ "$1" = -h ]; then
-  FORMATTED=`echo "$BTRFS_OUT" | sed '$d' | cut -f17- -d' ' | cut -f2- -d'/' | sort | uniq`
+  FORMATTED=`echo "$BTRFS_OUT" | sed '$d' | cut -f17- -d' '  | sort | uniq`
 else
   FORMATTED=`echo "$BTRFS_OUT" | sed '$d' | cut -f17- -d' ' | sort | uniq`
 fi
