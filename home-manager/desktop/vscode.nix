@@ -374,7 +374,7 @@ in
             "laike9m.cyberbrain"
             "astral-sh.ty"
             "virgilsisoe.python-easy-print"
-            ""
+            "thomashickman.python-docs-opener"
 
           ]
           ++ forOpenVsx baseExtensions
