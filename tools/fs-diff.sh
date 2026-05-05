@@ -46,6 +46,7 @@ while read path; do
   if [ "$1" = -r ]; then
     path="/$path"
   fi
+
   if [ -L "$path" ]; then
     : # The path is a symbolic link, so is probably handled by NixOS already
   elif [ -d "$path" ]; then
