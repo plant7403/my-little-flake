@@ -34,7 +34,7 @@ echo "mount the whole disk..."
 # === 3 ===
 OLD_TRANSID=$(sudo btrfs subvolume find-new /"${TEMPDIR}"/${TARGET}-BLANK 9999999)
 OLD_TRANSID=${OLD_TRANSID#transid marker was }
-BTRFS_OUT=$(sudo btrfs subvolume find-new "/${TEMPDIR}/${TARGET}" "$OLD_TRANSID")
+BTRFS_OUT="$(sudo btrfs subvolume find-new "/${TEMPDIR}/${TARGET}" "$OLD_TRANSID")"
 
 FORMATTED=`echo $BTRFS_OUT | sed '$d' | cut -f17- -d' ' | sort | uniq`
 # if  [ "$1" = -h ]; then
