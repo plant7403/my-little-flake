@@ -49,13 +49,15 @@ while read path; do
   TEMP_PATH = $path
   if [ "$1" = -h ]; then
     TEMP_PATH="/home/egor/$path"
+  else
+    TEMP_PATH="/home/egor/$path"
   fi
 
-  if [ -L "$path" ]; then
+  if [ -L "$TEMP_PATH" ]; then
     : # The path is a symbolic link, so is probably handled by NixOS already
-  elif [ -d "$path" ]; then
+  elif [ -d "$TEMP_PATH" ]; then
     : # The path is a directory, ignore
-  elif isMounted "$path"; then
+  elif isMounted "$TEMP_PATH"; then
     : # bind mount
   else
     echo "$path"
