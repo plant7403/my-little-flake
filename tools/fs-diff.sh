@@ -58,4 +58,4 @@ echo
 #     echo "$path"
 #   fi
 # done
-sudo umount "$TEMPDIR"
+#sudo umount "$TEMPDIR"
