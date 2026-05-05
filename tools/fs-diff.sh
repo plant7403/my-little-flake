@@ -2,6 +2,10 @@
 # fs-diff.sh
 # sudo mkdir $(mktemp)=tempdir ; sudo mount -o subvol=/ /dev/mapper/nvme-crypt ${tempdir} ; ./fs-diff.sh
 # sudo mkdir $(mktemp)=tempdir ; sudo mount -o subvol=/@HOME /dev/mapper/nvme-crypt ${tempdir} ; ./fs-diff.sh
+isDevMounted () { findmnt --source "$1" >/dev/null;} #device only
+isPathMounted() { findmnt --target "$1" >/dev/null;} #path   only
+isMounted    () { findmnt          "$1" >/dev/null;} #device or path
+
 set -euo pipefail
 
 TARGET="0"
@@ -44,7 +48,7 @@ while read path; do
     : # The path is a symbolic link, so is probably handled by NixOS already
   elif [ -d "$path" ]; then
     : # The path is a directory, ignore
-  elif [ 
+  elif [
   else
     echo "$path"
   fi
