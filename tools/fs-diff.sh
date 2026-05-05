@@ -39,6 +39,7 @@ sed '$d' |
 cut -f17- -d' ' |
 if  [ "$1" = -h ]; then
   echo $BUF | cut -f2- -d'/' |
+fi
 echo
 
 # sort |
@@ -57,5 +58,5 @@ echo
 #   else
 #     echo "$path"
 #   fi
-done
+# done
 sudo umount "$TEMPDIR"
