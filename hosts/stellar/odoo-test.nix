@@ -1,8 +1,8 @@
-_:
+{ pkgs }:
 {
   services.odoo = {
     enable = true;
-    #package = pkgs.odoo16;
+    package = pkgs.odoo19;
     #addons = [ pkgs.odoo_enterprise ];
     autoInit = true;
     settings.options = {
