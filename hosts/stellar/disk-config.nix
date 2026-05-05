@@ -89,6 +89,13 @@
               "noatime"
             ];
           };
+          "/.beeshouse" = {
+            mountpoint = "/.snapshots";
+            mountOptions = [
+              "compress=zstd:20"
+              "noatime"
+            ];
+          };
           /*
             "/@SWAP" = {
               mountpoint = "/.swapvol";
