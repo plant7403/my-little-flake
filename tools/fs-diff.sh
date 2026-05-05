@@ -38,7 +38,7 @@ sudo btrfs subvolume find-new "/${TEMPDIR}/${TARGET}" "$OLD_TRANSID" |
 sed '$d' |
 cut -f17- -d' ' |
 (if  [ "$1" = -h ]; then
-  cut -f2- -d'/' ) |
+  cut -f2- -d'/' | )
 echo
 
 # sort |
