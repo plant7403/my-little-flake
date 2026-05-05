@@ -53,5 +53,5 @@ while read path; do
   else
     echo "$path"
   fi
-  sudo umount "$TEMPDIR"
+    sudo umount "$TEMPDIR"
 done
