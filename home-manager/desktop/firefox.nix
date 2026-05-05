@@ -51,8 +51,8 @@
       with inputs.firefox-addons.packages.${pkgs.system};
       [
         keepassxc-browser
-        "keepassxc-browser@keepassxc.org"
-      ];
+      ]
+      ++ [ "keepassxc-browser@keepassxc.org" ];
     profiles.default = lib.mkForce {
       settings = {
         /*
