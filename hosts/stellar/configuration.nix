@@ -26,7 +26,7 @@
     ./../common/desktop/virtualbox.nix
     ./../common/optional/forgejo-runner.nix
 
-    ./odoo-test.nix # add to specializations or flake/shell
+    #./odoo-test.nix # add to specializations or flake/shell
     #nixosModules
   ]
   ++ (builtins.attrValues outputs.nixosModules);
