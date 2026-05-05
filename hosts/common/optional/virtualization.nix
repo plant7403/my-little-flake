@@ -7,7 +7,7 @@
   virtualisation = {
     virtualbox.host.enable = true;
     tpm.enable = true;
-    libvirtd.enable = true;
+    libvirtd.enable = false;
     qemu.enable = true;
     waydroid = true;
 
