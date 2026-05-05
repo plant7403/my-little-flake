@@ -26,7 +26,7 @@
   */
 
   system.etc.overlay.enable = true;
-  system.etc.overlay.mutable = false;
+  system.etc.overlay.mutable = true;
   services.userborn = {
     enable = true;
     passwordFilesLocation = "/var/lib/secrets";
