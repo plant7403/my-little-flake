@@ -656,7 +656,7 @@
   #services.locate.prunePaths = [ ];
 
   environment.persistence."/persist".files = [
-    config.services.locate.output
+    "/var/cache/locatedb"
   ];
   sops.secrets."metrics/victoria".neededForUsers = true;
 }
