@@ -50,7 +50,7 @@ while read path; do
   if [ "$1" = -h ]; then
     TEMP_PATH="/home/egor/$path"
   else
-    TEMP_PATH="/home/egor/$path"
+    TEMP_PATH="$path"
   fi
 
   if [ -L "$TEMP_PATH" ]; then
