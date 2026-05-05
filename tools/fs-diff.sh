@@ -47,6 +47,9 @@ while read path; do
     path="/$path"
   fi
   TEMP_PATH = $path
+  if [ "$1" = -h ]; then
+    TEMP_PATH="/home/egor/$path"
+  fi
 
   if [ -L "$path" ]; then
     : # The path is a symbolic link, so is probably handled by NixOS already
