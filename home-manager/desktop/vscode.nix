@@ -126,7 +126,7 @@ let
 
 in
 {
-  imports = [./vscode-fix.nix]
+
   programs.vscode = {
     enable = true;
     package = pkgs.vscodium;
