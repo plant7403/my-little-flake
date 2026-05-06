@@ -19,7 +19,7 @@
 
       "VirtualBox VMs"
       ".config/VirtualBox/"
-      "./.local/share/PrismLauncher"
+      ".local/share/PrismLauncher"
       "Downloads"
 
       "Projects"
