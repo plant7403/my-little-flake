@@ -372,7 +372,7 @@ in
             "ms-toolsai.vscode-jupyter-powertoys"
 
             "laike9m.cyberbrain"
-            "astral-sh.ty"
+            #"astral-sh.ty"
             "virgilsisoe.python-easy-print"
             "thomashickman.python-docs-opener"
 
