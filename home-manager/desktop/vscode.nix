@@ -126,7 +126,6 @@ let
 
 in
 {
-  imports = [ ./home.nix ];
   programs.vscodium = {
     enable = true;
     package = pkgs.vscodium;
