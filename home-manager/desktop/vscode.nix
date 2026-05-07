@@ -407,6 +407,8 @@ in
           "basedpyright.analysis.diagnosticMode" = "workspace";
           "basedpyright.analysis.inlayHints.callArgumentNamesMatching" = true;
           "basedpyright.analysis.typeCheckingMode" = "all";
+          "42header.email" = "egkuznet@student.42madrid.com";
+          "42header.username" = "egkuznet";
         }
         // baseSettings;
       };
