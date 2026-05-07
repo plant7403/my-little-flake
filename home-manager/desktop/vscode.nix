@@ -406,7 +406,7 @@ in
           "basedpyright.analysis.useTypingExtensions" = true;
           "basedpyright.analysis.diagnosticMode" = "workspace";
           "basedpyright.analysis.inlayHints.callArgumentNamesMatching" = true;
-          "basedpyright.analysis.typeCheckingMode" = "recommended";
+          "basedpyright.analysis.typeCheckingMode" = "all";
         }
         // baseSettings;
       };
