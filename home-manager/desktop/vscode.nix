@@ -339,7 +339,7 @@ in
             "ms-python.flake8"
             "ms-python.isort"
             "ms-python.mypy-type-checker"
-            "ms-python.pylint"
+            #"ms-python.pylint"
             "ms-python.python"
             #"ms-python.vscode-python-envs"
 
