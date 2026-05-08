@@ -410,6 +410,10 @@ in
           "42header.email" = "egkuznet@student.42madrid.com";
           "42header.username" = "egkuznet";
           "ty.importStrategy" = "useBundled";
+          "black-formatter.args" = [
+            "--line-length"
+            "79"
+          ];
         }
         // baseSettings;
       };
