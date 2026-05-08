@@ -349,7 +349,7 @@ in
             "nopons.42next-header"
             "prasadgk.pythoncodelens"
             "python-beautifier.python-beautifier"
-            #"detachhead.basedpyright"
+            "detachhead.basedpyright"
             "tamasfe.even-better-toml"
 
             "mistrybhaumik.python-facts-and-teacher"
@@ -372,7 +372,7 @@ in
             "ms-toolsai.vscode-jupyter-powertoys"
 
             "laike9m.cyberbrain"
-            "astral-sh.ty"
+            #"astral-sh.ty"
             "virgilsisoe.python-easy-print"
             "thomashickman.python-docs-opener"
 
