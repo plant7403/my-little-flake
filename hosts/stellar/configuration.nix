@@ -650,7 +650,7 @@
     # here, NOT in environment.systemPackages
   ];
   services.locate.enable = true;
-  services.locate.output = "" /var/cache/locate/db "";
+  services.locate.output = "/var/cache/locate/db";
   #services.locate.extraFlags = [ ];
   #services.locate.interval = 0;
   #services.locate.pruneNames = [ ];
