@@ -329,16 +329,16 @@ in
 
             #Stuff
             "almenon.arepl"
-            "charliermarsh.ruff"
+            #"charliermarsh.ruff"
             "hyunjin.pymap"
             "kevinrose.vsc-python-indent"
 
             "ms-python.autopep8"
-            "ms-python.black-formatter"
+            #"ms-python.black-formatter"
             "ms-python.debugpy"
-            "ms-python.flake8"
+            #"ms-python.flake8"
             "ms-python.isort"
-            "ms-python.mypy-type-checker"
+            #"ms-python.mypy-type-checker"
             #"ms-python.pylint"
             "ms-python.python"
             #"ms-python.vscode-python-envs"
