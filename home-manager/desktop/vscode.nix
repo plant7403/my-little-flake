@@ -393,7 +393,7 @@ in
           "editor.guides.indentation" = true;
           "debugpy.showPythonInlineValues" = true;
           "[python]" = {
-            "editor.defaultFormatter" = "ms-python.autopep8";
+            "editor.defaultFormatter" = "ms-python.black-formatter";
           };
           "python.locator" = "js";
           "pyScope.firstLastLineOpacity" = 0.03;
