@@ -409,6 +409,7 @@ in
           "basedpyright.analysis.typeCheckingMode" = "all";
           "42header.email" = "egkuznet@student.42madrid.com";
           "42header.username" = "egkuznet";
+          "ty.importStrategy" = "useBundled";
         }
         // baseSettings;
       };
