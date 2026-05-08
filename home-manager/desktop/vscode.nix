@@ -336,7 +336,7 @@ in
             "ms-python.autopep8"
             "ms-python.black-formatter"
             "ms-python.debugpy"
-            #"ms-python.flake8"
+            "ms-python.flake8"
             "ms-python.isort"
             #"ms-python.mypy-type-checker"
             #"ms-python.pylint"
