@@ -407,8 +407,6 @@ in
           "basedpyright.analysis.diagnosticMode" = "workspace";
           "basedpyright.analysis.inlayHints.callArgumentNamesMatching" = true;
           "basedpyright.analysis.typeCheckingMode" = "all";
-          "basedpyright.analysis.diagnosticMode" = "workspace";
-
           "42header.email" = "egkuznet@student.42madrid.com";
           "42header.username" = "egkuznet";
           "ty.importStrategy" = "useBundled";
