@@ -346,7 +346,7 @@ in
             "nopons.42next-header"
             "prasadgk.pythoncodelens"
             "python-beautifier.python-beautifier"
-            "detachhead.basedpyright"
+            #"detachhead.basedpyright"
             "tamasfe.even-better-toml"
 
             "mistrybhaumik.python-facts-and-teacher"
