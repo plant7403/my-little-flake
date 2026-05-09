@@ -90,6 +90,7 @@ let
     "tonybaloney.vscode-pets"
     "visbydev.folder-path-color"
     "tomoki1207.pdf"
+    "unthrottled.doki-theme"
 
     "mkhl.direnv"
     #"arrterian.nix-env-selector"
