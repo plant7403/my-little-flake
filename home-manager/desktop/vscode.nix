@@ -315,7 +315,7 @@ in
       Python = {
         extensions =
           forOpenVsx [
-            "wesbos.theme-cobalt2"
+            #"wesbos.theme-cobalt2"
             "biglexj.miku-code"
             "shalldie.background"
 
