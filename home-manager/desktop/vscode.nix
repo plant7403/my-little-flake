@@ -97,10 +97,10 @@ let
 
     "jnoortheen.nix-ide"
 
-    "1nvitr0.blocksort"
+    #"1nvitr0.blocksort"
 
-    "phil294.git-log--graph"
-    "lang2hong.githd"
+    #"phil294.git-log--graph"
+    #"lang2hong.githd"
 
     #"mondersky.tabscolor"
     "offensiveedge.regex-le"
