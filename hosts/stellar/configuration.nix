@@ -646,9 +646,7 @@
 
   programs.nix-ld.enable = true;
   programs.nix-ld.libraries = with pkgs; [
-    "libstdc++.so"
-    # Add any missing dynamic libraries for unpackaged programs
-    # here, NOT in environment.systemPackages
+    "libstdc++"
   ];
   services.locate.enable = true;
   services.locate.output = "/var/cache/locate/db";
