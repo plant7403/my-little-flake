@@ -646,7 +646,7 @@
 
   programs.nix-ld.enable = true;
   programs.nix-ld.libraries = with pkgs; [
-    "libstdc++.so.6"
+    "llvmPackages.libstdcxxClang"
   ];
   services.locate.enable = true;
   services.locate.output = "/var/cache/locate/db";
