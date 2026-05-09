@@ -646,7 +646,7 @@
 
   programs.nix-ld.enable = true;
   programs.nix-ld.libraries = with pkgs; [
-    "gccNGPackages_15.libstdcxx"
+    ""
   ];
   services.locate.enable = true;
   services.locate.output = "/var/cache/locate/db";
