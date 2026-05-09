@@ -121,12 +121,15 @@
 
   services.logrotate.checkConfig = true; # TODO check logrotate
 
+  environment.systemPackages = [
     pkgs.xf86_input_wacom
     pkgs.opentabletdriver
     pkgs.pinta
     pkgs.wl-clipboard
     pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
+    pkgs.gccNGPackages_15.libstdcxx
+
     /*
       (pkgs.anki.withAddons [
         (pkgs.ankiAddons.passfail2.withConfig {
@@ -645,9 +648,9 @@
 
   programs.nix-ld.enable = true;
   programs.nix-ld.libraries = with pkgs; [
-    "libstdc++.so.6"
+    # Add any missing dynamic libraries for unpackaged programs
+    # here, NOT in environment.systemPackages
   ];
-  environment.systemPackages = [pkgs.gccNGPackages_15.libstdcxx];
   services.locate.enable = true;
   services.locate.output = "/var/cache/locate/db";
   #services.locate.extraFlags = [ ];
