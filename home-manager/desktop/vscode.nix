@@ -325,7 +325,7 @@ in
 
             #Stuff
             "almenon.arepl"
-            #"charliermarsh.ruff"
+            "charliermarsh.ruff"
             "hyunjin.pymap"
             "kevinrose.vsc-python-indent"
 
