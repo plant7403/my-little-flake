@@ -384,7 +384,7 @@ in
           ++ forVscode baseExtensionsVS;
         userSettings = {
           # This is all that matters
-          "workbench.colorTheme" = "Cobalt2";
+          "workbench.colorTheme" = "Miku Code";
           #"telemetry.enableTelemetry" = false;
 
           "python.useEnvironmentsExtension" = false;
