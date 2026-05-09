@@ -88,8 +88,8 @@ let
   baseExtensions = [
     "pkief.material-icon-theme"
     "tonybaloney.vscode-pets"
-    "visbydev.folder-path-color"
-    "tomoki1207.pdf"
+    #"visbydev.folder-path-color"
+    #"tomoki1207.pdf"
     "unthrottled.doki-theme"
 
     "mkhl.direnv"
@@ -103,20 +103,15 @@ let
     #"lang2hong.githd"
 
     #"mondersky.tabscolor"
-    "offensiveedge.regex-le"
+    #"offensiveedge.regex-le"
 
     "jgclark.vscode-todo-highlight"
     "slysherz.comment-box"
-    "file-icons.file-icons"
-    "michami4uulipiski.mi4uokai"
+    #"file-icons.file-icons"
     "rylydou.sharp-icons"
 
     "usernamehw.errorlens"
 
-    "theqtcompany.qt-python"
-    "theqtcompany.qt-core"
-    "theqtcompany.qt-qml"
-    "theqtcompany.qt-ui"
   ];
   baseExtensions-prev = [
     "castrogusttavo.symbols"
@@ -376,6 +371,11 @@ in
             #"astral-sh.ty"
             "virgilsisoe.python-easy-print"
             "thomashickman.python-docs-opener"
+
+            "theqtcompany.qt-python"
+            "theqtcompany.qt-core"
+            "theqtcompany.qt-qml"
+            "theqtcompany.qt-ui"
 
           ]
           ++ forOpenVsx baseExtensions
