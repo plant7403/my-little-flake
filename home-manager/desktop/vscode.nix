@@ -61,7 +61,7 @@ let
     "vscode-pets.petColor" = "black";
     "vscode-pets.petSize" = "large";
     "vscode-pets.position" = "explorer";
-    "workbench.colorTheme"= "432fdab1-b8fa-412e-8cca-1844f18a1a43";
+    "workbench.colorTheme" = "432fdab1-b8fa-412e-8cca-1844f18a1a43";
     #"vscode-pets.theme" = "forest";
     #"vscode-pets.throwBallWithMouse" = false;
 
@@ -338,7 +338,7 @@ in
             #"ms-python.mypy-type-checker"
             #"ms-python.pylint"
             "ms-python.python"
-            "ms-python.vscode-python-envs"
+            #"ms-python.vscode-python-envs"
 
             "ncbm.charming-completions"
             "njpwerner.autodocstring"
