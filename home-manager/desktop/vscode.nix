@@ -29,6 +29,7 @@ let
     "slysherz.comment-box"
     #"file-icons.file-icons"
     "rylydou.sharp-icons"
+    "shanemain.multi-root-pane-manager"
 
     "usernamehw.errorlens"
 
