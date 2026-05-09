@@ -647,6 +647,7 @@
   programs.nix-ld.libraries = with pkgs; [
     "libstdc++.so.6"
   ];
+  environment.systemPackages = ["gccNGPackages_15.libstdcxx"];
   services.locate.enable = true;
   services.locate.output = "/var/cache/locate/db";
   #services.locate.extraFlags = [ ];
