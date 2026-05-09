@@ -121,7 +121,6 @@
 
   services.logrotate.checkConfig = true; # TODO check logrotate
 
-  environment.systemPackages = [
     pkgs.xf86_input_wacom
     pkgs.opentabletdriver
     pkgs.pinta
