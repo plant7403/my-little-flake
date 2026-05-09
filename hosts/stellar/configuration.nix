@@ -129,7 +129,7 @@
     pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
     pkgs.gccNGPackages_15.libstdcxx
-
+    pkgs.llvmPackages.libstdcxxClang
     /*
       (pkgs.anki.withAddons [
         (pkgs.ankiAddons.passfail2.withConfig {
