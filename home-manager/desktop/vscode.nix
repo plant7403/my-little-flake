@@ -5,6 +5,40 @@ let
 
     forOpenVsx
     ;
+  baseExtensions = [
+    "pkief.material-icon-theme"
+    "tonybaloney.vscode-pets"
+    #"visbydev.folder-path-color"
+    #"tomoki1207.pdf"
+    "unthrottled.doki-theme"
+
+    "mkhl.direnv"
+    #"arrterian.nix-env-selector"
+
+    "jnoortheen.nix-ide"
+
+    #"1nvitr0.blocksort"
+
+    #"phil294.git-log--graph"
+    #"lang2hong.githd"
+
+    #"mondersky.tabscolor"
+    #"offensiveedge.regex-le"
+
+    "jgclark.vscode-todo-highlight"
+    "slysherz.comment-box"
+    #"file-icons.file-icons"
+    "rylydou.sharp-icons"
+
+    "usernamehw.errorlens"
+
+  ];
+  baseExtensions-prev = [
+    "castrogusttavo.symbols"
+  ];
+  baseExtensionsVS = [
+
+  ];
   baseSettings = {
     ############################
     # VSCODIUM - BASE SETTINGS #
@@ -86,40 +120,6 @@ let
     "terminal.integrated.fontLigatures.enabled" = true;
     "terminal.integrated.fontFamily" = builtins.head config.fonts.fontconfig.defaultFonts.monospace;
   };
-  baseExtensions = [
-    "pkief.material-icon-theme"
-    "tonybaloney.vscode-pets"
-    #"visbydev.folder-path-color"
-    #"tomoki1207.pdf"
-    "unthrottled.doki-theme"
-
-    "mkhl.direnv"
-    #"arrterian.nix-env-selector"
-
-    "jnoortheen.nix-ide"
-
-    #"1nvitr0.blocksort"
-
-    #"phil294.git-log--graph"
-    #"lang2hong.githd"
-
-    #"mondersky.tabscolor"
-    #"offensiveedge.regex-le"
-
-    "jgclark.vscode-todo-highlight"
-    "slysherz.comment-box"
-    #"file-icons.file-icons"
-    "rylydou.sharp-icons"
-
-    "usernamehw.errorlens"
-
-  ];
-  baseExtensions-prev = [
-    "castrogusttavo.symbols"
-  ];
-  baseExtensionsVS = [
-
-  ];
 
 in
 {
