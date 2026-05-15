@@ -21,7 +21,7 @@
         addDefaultGrammars = true;
         context.enable = true;
         enable = true;
-        fold = true;
+        fold = false;
         highlight = {
           enable = true;
         };
