@@ -127,7 +127,7 @@ in
   programs.vscodium = {
     enable = true;
     package = pkgs.vscodium;
-    #mutableExtensionsDir = true;
+    #mutableExtensionsDir = true;z
     profiles = {
       default = {
         extensions =
