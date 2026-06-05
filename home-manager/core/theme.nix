@@ -116,7 +116,7 @@ in
     package = pkgs.adw-gtk3;
     name = "adw-gtk3";
   };
-  gtk.gtk4.theme = config.gtk.theme;
+  #gtk.gtk4.theme = config.gtk.theme;
   xdg.userDirs.setSessionVariables = true;
   dconf.enable = true;
   dconf.settings = {
