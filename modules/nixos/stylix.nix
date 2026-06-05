@@ -90,12 +90,14 @@ in
     console.enable = false;
     services.kmscon = {
       enable = true;
-      fonts = [
-        {
-          font-name = "CaskaydiaMono Nerd Font Mono";
-          package = pkgs.nerd-fonts.caskaydia-mono;;
-        }
-      ];
+      /*
+        fonts = [
+          {
+            font-name = "CaskaydiaMono Nerd Font Mono";
+            package = pkgs.nerd-fonts.caskaydia-mono;
+          }
+        ];
+      */
       hwRender = true;
       useXkbConfig = true;
     };
