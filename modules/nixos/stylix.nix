@@ -90,15 +90,12 @@ in
     console.enable = false;
     services.kmscon = {
       enable = true;
-      /*
-        fonts = [
-             {
-               name = "Sarasa Term J";
-               package = pkgs.sarasa-gothic;
-             }
-           ];
-      */
-      font-name = "CaskaydiaMono Nerd Font Mono";
+      fonts = [
+        {
+          font-name = "CaskaydiaMono Nerd Font Mono";
+          package = pkgs.nerd-fonts.caskaydia-mono;;
+        }
+      ];
       hwRender = true;
       useXkbConfig = true;
     };
