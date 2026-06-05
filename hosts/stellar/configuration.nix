@@ -642,6 +642,7 @@
   */
   nixpkgs.config.permittedInsecurePackages = [
     "libsoup-2.74.3"
+    "electron-39.8.10"
   ];
   xdg.portal.enable = true;
   xdg.portal.config.common.default = "*";
