@@ -96,7 +96,7 @@ let
     "vscode-pets.petColor" = "black";
     "vscode-pets.petSize" = "large";
     "vscode-pets.position" = "explorer";
-    "workbench.colorTheme" = "Miku Code";
+    #"workbench.colorTheme" = "Miku Code";
     #"vscode-pets.theme" = "forest";
     #"vscode-pets.throwBallWithMouse" = false;
 
