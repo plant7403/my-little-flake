@@ -98,6 +98,7 @@ in
           }
         ];
       */
+      name
       hwRender = true;
       useXkbConfig = true;
     };
