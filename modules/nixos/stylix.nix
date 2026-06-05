@@ -98,8 +98,10 @@ in
           }
         ];
       */
-      font-name = "CaskaydiaMono Nerd Font Mono";
+      config = {
+        font-name = "CaskaydiaMono Nerd Font Mono";
 
+      };
       hwRender = true;
       useXkbConfig = true;
     };
