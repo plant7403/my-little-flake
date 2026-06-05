@@ -98,7 +98,8 @@ in
           }
         ];
       */
-      name
+      font-name = "CaskaydiaMono Nerd Font Mono";
+
       hwRender = true;
       useXkbConfig = true;
     };
