@@ -809,6 +809,7 @@
   };
   environment.persistence."/persist".directories = [
     "/var/cache/locate"
+    config.services.immich.mediaLocation
   ];
   sops.secrets."metrics/victoria".neededForUsers = true;
 }
