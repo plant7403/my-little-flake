@@ -814,7 +814,7 @@
   environment.persistence."/persist".directories = [
     "/var/cache/locate"
     config.services.immich.mediaLocation
-    config.services.immich.settings.config.services.postgresql.dataDir
+    config.services.postgresql.dataDir
   ];
   sops.secrets."metrics/victoria".neededForUsers = true;
 }
