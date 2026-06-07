@@ -803,6 +803,9 @@
   #services.locate.pruneNames = [ ];
   #services.locate.prunePaths = [ ];
 
+  services.immich = {
+    enable = true;
+  };
   environment.persistence."/persist".directories = [
     "/var/cache/locate"
   ];
