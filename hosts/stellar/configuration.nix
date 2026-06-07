@@ -806,6 +806,9 @@
   services.immich = {
     enable = true;
   };
+  users.users.immich = {
+    extraGroups = [ "users" ];
+  };
   environment.persistence."/persist".directories = [
     "/var/cache/locate"
     config.services.immich.mediaLocation
