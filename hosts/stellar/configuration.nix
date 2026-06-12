@@ -121,6 +121,9 @@
 
   services.logrotate.checkConfig = true; # TODO check logrotate
 
+  hardware.opentabletdriver.enable = true;
+  hardware.uinput.enable = true;
+  boot.kernelModules = [ ];
   environment.systemPackages = [
     pkgs.xf86_input_wacom
     pkgs.opentabletdriver
@@ -384,7 +387,10 @@
       #config.boot.kernelPackages.rtl88xxau-aircrack
     ];
   };
-  boot.kernelModules = [ "ideapad_laptop" ];
+  boot.kernelModules = [
+    "ideapad_laptop"
+    "uinput"
+  ];
   services.irqbalance.enable = lib.mkDefault true;
 
   nixpkgs.config.packageOverrides = pkgs: {
