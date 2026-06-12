@@ -227,7 +227,7 @@ with lib.hm.gvariant;
       attach-modal-dialogs = true;
       auto-maximize = true;
       edge-tiling = false;
-      #experimental-features = [ "variable-refresh-rate" ];
+      experimental-features = [ "variable-refresh-rate" ];
       workspaces-only-on-primary = false;
     };
 
