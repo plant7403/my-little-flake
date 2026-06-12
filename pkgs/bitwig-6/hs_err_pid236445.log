@@ -6411,4 +6411,307 @@ Dynamic libraries:
 7655e984a000-7655e984b000 r--p 00008000 00:23 236313009                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdigest-0.0.1.3-2ac287db51ccbe243b46853bfcd942cd2c9207ea2336791de9b022a1ed4dcad2-ghc9.6.3.so
 7655e984b000-7655e984c000 r--p 00008000 00:23 236313009                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdigest-0.0.1.3-2ac287db51ccbe243b46853bfcd942cd2c9207ea2336791de9b022a1ed4dcad2-ghc9.6.3.so
 7655e984c000-7655e984d000 rw-p 00009000 00:23 236313009                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdigest-0.0.1.3-2ac287db51ccbe243b46853bfcd942cd2c9207ea2336791de9b022a1ed4dcad2-ghc9.6.3.so
-7655e984d000-7655e9a00000 
+7655e984d000-7655e9a00000 rw-p 00000000 00:00 0 
+7655e9a00000-7655e9a1b000 r-xp 00000000 00:23 236314419                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/libjimage.so
+7655e9a1b000-7655e9c1a000 ---p 0001b000 00:23 236314419                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/libjimage.so
+7655e9c1a000-7655e9c1c000 r--p 0001a000 00:23 236314419                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/libjimage.so
+7655e9c1c000-7655e9c1d000 rw-p 0001c000 00:23 236314419                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/libjimage.so
+7655e9c1d000-7655e9c1e000 r--s 00000000 00:23 785                        /home/egor/.cache/fontconfig/b2f438d8e18d78b1a5cca8e7c7f04d0d-x86_64.cache-9
+7655e9c1e000-7655e9c22000 r--p 00000000 00:23 236313099                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSunix-compat-0.7.1-04755f57844c9ce72e8a2cab1ebd7288024e6fb7aa9baab3dee08a636e74f2d8-ghc9.6.3.so
+7655e9c22000-7655e9c23000 r-xp 00004000 00:23 236313099                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSunix-compat-0.7.1-04755f57844c9ce72e8a2cab1ebd7288024e6fb7aa9baab3dee08a636e74f2d8-ghc9.6.3.so
+7655e9c23000-7655e9c24000 r--p 00005000 00:23 236313099                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSunix-compat-0.7.1-04755f57844c9ce72e8a2cab1ebd7288024e6fb7aa9baab3dee08a636e74f2d8-ghc9.6.3.so
+7655e9c24000-7655e9c25000 r--p 00005000 00:23 236313099                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSunix-compat-0.7.1-04755f57844c9ce72e8a2cab1ebd7288024e6fb7aa9baab3dee08a636e74f2d8-ghc9.6.3.so
+7655e9c25000-7655e9c26000 rw-p 00006000 00:23 236313099                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSunix-compat-0.7.1-04755f57844c9ce72e8a2cab1ebd7288024e6fb7aa9baab3dee08a636e74f2d8-ghc9.6.3.so
+7655e9c26000-7655e9e00000 rw-p 00000000 00:00 0 
+7655e9e00000-7655eb0cb000 r-xp 00000000 00:23 236314441                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/server/libjvm.so
+7655eb0cb000-7655eb2ca000 ---p 012cb000 00:23 236314441                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/server/libjvm.so
+7655eb2ca000-7655eb383000 r--p 012ca000 00:23 236314441                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/server/libjvm.so
+7655eb383000-7655eb3b8000 rw-p 01383000 00:23 236314441                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/server/libjvm.so
+7655eb3b8000-7655eb413000 rw-p 00000000 00:00 0 
+7655eb413000-7655eb414000 r--s 00000000 00:23 234885108                  /nix/store/j9vknhgr6yhavyizxqqk3npqc8j085d4-home-manager-path/lib/fontconfig/cache/eef02415a0d3e2244f7c2649bcf312ef-x86_64.cache-9
+7655eb414000-7655eb52b000 rw-p 00000000 00:00 0 
+7655eb52b000-7655eb600000 ---p 00000000 00:00 0 
+7655eb600000-7655eb60f000 r-xp 00000000 00:23 236314420                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/libjli.so
+7655eb60f000-7655eb80e000 ---p 0000f000 00:23 236314420                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/libjli.so
+7655eb80e000-7655eb80f000 r--p 0000e000 00:23 236314420                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/libjli.so
+7655eb80f000-7655eb810000 rw-p 0000f000 00:23 236314420                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/runtime/lib/libjli.so
+7655eb810000-7655eb811000 r--p 00000000 00:23 236313005                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-dlist-0.0.1-38b1acfbec2ad8ad85a0928dba90ca3c87c03c627c255d665ba59997ed6a1e7d-ghc9.6.3.so
+7655eb811000-7655eb812000 r-xp 00001000 00:23 236313005                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-dlist-0.0.1-38b1acfbec2ad8ad85a0928dba90ca3c87c03c627c255d665ba59997ed6a1e7d-ghc9.6.3.so
+7655eb812000-7655eb813000 r--p 00002000 00:23 236313005                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-dlist-0.0.1-38b1acfbec2ad8ad85a0928dba90ca3c87c03c627c255d665ba59997ed6a1e7d-ghc9.6.3.so
+7655eb813000-7655eb814000 r--p 00002000 00:23 236313005                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-dlist-0.0.1-38b1acfbec2ad8ad85a0928dba90ca3c87c03c627c255d665ba59997ed6a1e7d-ghc9.6.3.so
+7655eb814000-7655eb815000 rw-p 00003000 00:23 236313005                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-dlist-0.0.1-38b1acfbec2ad8ad85a0928dba90ca3c87c03c627c255d665ba59997ed6a1e7d-ghc9.6.3.so
+7655eb815000-7655eb84b000 rw-p 00000000 00:00 0 
+7655eb84b000-7655eb900000 ---p 00000000 00:00 0 
+7655eb900000-7655eb904000 ---p 00000000 00:00 0 
+7655eb904000-7655eba00000 rw-p 00000000 00:00 0 
+7655eba00000-7655eba28000 r--p 00000000 00:23 233393721                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libc.so.6
+7655eba28000-7655ebba9000 r-xp 00028000 00:23 233393721                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libc.so.6
+7655ebba9000-7655ebbf8000 r--p 001a9000 00:23 233393721                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libc.so.6
+7655ebbf8000-7655ebbfc000 r--p 001f7000 00:23 233393721                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libc.so.6
+7655ebbfc000-7655ebbfe000 rw-p 001fb000 00:23 233393721                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libc.so.6
+7655ebbfe000-7655ebc0c000 rw-p 00000000 00:00 0 
+7655ebc0c000-7655ebc0d000 rw-p 00000000 00:00 0 
+7655ebc0d000-7655ebc10000 r--p 00000000 00:23 236313035                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSiso8601-time-0.1.5-7f565c978c2ccda76ebfa53eadc50025f93857add83f2dded45add1b6358a9db-ghc9.6.3.so
+7655ebc10000-7655ebc11000 r-xp 00003000 00:23 236313035                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSiso8601-time-0.1.5-7f565c978c2ccda76ebfa53eadc50025f93857add83f2dded45add1b6358a9db-ghc9.6.3.so
+7655ebc11000-7655ebc12000 r--p 00004000 00:23 236313035                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSiso8601-time-0.1.5-7f565c978c2ccda76ebfa53eadc50025f93857add83f2dded45add1b6358a9db-ghc9.6.3.so
+7655ebc12000-7655ebc13000 r--p 00004000 00:23 236313035                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSiso8601-time-0.1.5-7f565c978c2ccda76ebfa53eadc50025f93857add83f2dded45add1b6358a9db-ghc9.6.3.so
+7655ebc13000-7655ebc14000 rw-p 00005000 00:23 236313035                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSiso8601-time-0.1.5-7f565c978c2ccda76ebfa53eadc50025f93857add83f2dded45add1b6358a9db-ghc9.6.3.so
+7655ebc14000-7655ebc16000 r--p 00000000 00:23 236313115                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libapp-lib.so
+7655ebc16000-7655ebc18000 r-xp 00002000 00:23 236313115                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libapp-lib.so
+7655ebc18000-7655ebc19000 r--p 00004000 00:23 236313115                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libapp-lib.so
+7655ebc19000-7655ebc1a000 r--p 00004000 00:23 236313115                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libapp-lib.so
+7655ebc1a000-7655ebc1b000 rw-p 00005000 00:23 236313115                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libapp-lib.so
+7655ebc1b000-7655ebc63000 rw-p 00000000 00:00 0 
+7655ebc63000-7655ebc68000 ---p 00000000 00:00 0 
+7655ebc68000-7655ebc70000 rw-s 00000000 fd:01 130602                     /tmp/hsperfdata_egor/236445 (deleted)
+7655ebc70000-7655ebc81000 r--p 00000000 00:23 233394967                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libm.so.6
+7655ebc81000-7655ebd06000 r-xp 00011000 00:23 233394967                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libm.so.6
+7655ebd06000-7655ebd66000 r--p 00096000 00:23 233394967                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libm.so.6
+7655ebd66000-7655ebd67000 r--p 000f5000 00:23 233394967                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libm.so.6
+7655ebd67000-7655ebd68000 rw-p 000f6000 00:23 233394967                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libm.so.6
+7655ebd68000-7655ebd69000 r--p 00000000 00:23 233396252                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/librt.so.1
+7655ebd69000-7655ebd6a000 r-xp 00001000 00:23 233396252                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/librt.so.1
+7655ebd6a000-7655ebd6b000 r--p 00002000 00:23 233396252                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/librt.so.1
+7655ebd6b000-7655ebd6c000 r--p 00002000 00:23 233396252                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/librt.so.1
+7655ebd6c000-7655ebd6d000 rw-p 00003000 00:23 233396252                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/librt.so.1
+7655ebd6d000-7655ebd6e000 r--p 00000000 00:23 233396235                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libpthread.so.0
+7655ebd6e000-7655ebd6f000 r-xp 00001000 00:23 233396235                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libpthread.so.0
+7655ebd6f000-7655ebd70000 r--p 00002000 00:23 233396235                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libpthread.so.0
+7655ebd70000-7655ebd71000 r--p 00002000 00:23 233396235                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libpthread.so.0
+7655ebd71000-7655ebd72000 rw-p 00003000 00:23 233396235                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libpthread.so.0
+7655ebd72000-7655ebd75000 r--p 00000000 00:23 233796501                  /nix/store/61a1nwx3w6rqyaisj5rn1sal1981apm7-zlib-1.3.2/lib/libz.so.1.3.2
+7655ebd75000-7655ebd89000 r-xp 00003000 00:23 233796501                  /nix/store/61a1nwx3w6rqyaisj5rn1sal1981apm7-zlib-1.3.2/lib/libz.so.1.3.2
+7655ebd89000-7655ebd8f000 r--p 00017000 00:23 233796501                  /nix/store/61a1nwx3w6rqyaisj5rn1sal1981apm7-zlib-1.3.2/lib/libz.so.1.3.2
+7655ebd8f000-7655ebd90000 r--p 0001c000 00:23 233796501                  /nix/store/61a1nwx3w6rqyaisj5rn1sal1981apm7-zlib-1.3.2/lib/libz.so.1.3.2
+7655ebd90000-7655ebd91000 rw-p 0001d000 00:23 233796501                  /nix/store/61a1nwx3w6rqyaisj5rn1sal1981apm7-zlib-1.3.2/lib/libz.so.1.3.2
+7655ebd91000-7655ebd94000 rw-p 00000000 00:00 0 
+7655ebd94000-7655ebd95000 r--p 00000000 00:23 233394965                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libdl.so.2
+7655ebd95000-7655ebd96000 r-xp 00001000 00:23 233394965                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libdl.so.2
+7655ebd96000-7655ebd97000 r--p 00002000 00:23 233394965                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libdl.so.2
+7655ebd97000-7655ebd98000 r--p 00002000 00:23 233394965                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libdl.so.2
+7655ebd98000-7655ebd99000 rw-p 00003000 00:23 233394965                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/libdl.so.2
+7655ebd99000-7655ebd9a000 r--p 00000000 00:23 236313006                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-old-locale-0.0.1-e85d0ded954c9ef0f874779c89b261bd7dce2b130c748c5ff301aa13a813ebd2-ghc9.6.3.so
+7655ebd9a000-7655ebd9b000 r-xp 00001000 00:23 236313006                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-old-locale-0.0.1-e85d0ded954c9ef0f874779c89b261bd7dce2b130c748c5ff301aa13a813ebd2-ghc9.6.3.so
+7655ebd9b000-7655ebd9c000 r--p 00002000 00:23 236313006                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-old-locale-0.0.1-e85d0ded954c9ef0f874779c89b261bd7dce2b130c748c5ff301aa13a813ebd2-ghc9.6.3.so
+7655ebd9c000-7655ebd9d000 r--p 00002000 00:23 236313006                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-old-locale-0.0.1-e85d0ded954c9ef0f874779c89b261bd7dce2b130c748c5ff301aa13a813ebd2-ghc9.6.3.so
+7655ebd9d000-7655ebd9e000 rw-p 00003000 00:23 236313006                  /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources/libHSdata-default-instances-old-locale-0.0.1-e85d0ded954c9ef0f874779c89b261bd7dce2b130c748c5ff301aa13a813ebd2-ghc9.6.3.so
+7655ebd9e000-7655ebd9f000 ---p 00000000 00:00 0 
+7655ebd9f000-7655ebda0000 r--p 00000000 00:00 0 
+7655ebda0000-7655ebda1000 ---p 00000000 00:00 0 
+7655ebda1000-7655ebda3000 rw-p 00000000 00:00 0 
+7655ebda3000-7655ebda7000 r--p 00000000 00:00 0                          [vvar]
+7655ebda7000-7655ebda9000 r--p 00000000 00:00 0                          [vvar_vclock]
+7655ebda9000-7655ebdab000 r-xp 00000000 00:00 0                          [vdso]
+7655ebdab000-7655ebdac000 r--p 00000000 00:23 233393611                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/ld-linux-x86-64.so.2
+7655ebdac000-7655ebdd7000 r-xp 00001000 00:23 233393611                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/ld-linux-x86-64.so.2
+7655ebdd7000-7655ebde2000 r--p 0002c000 00:23 233393611                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/ld-linux-x86-64.so.2
+7655ebde2000-7655ebde4000 r--p 00037000 00:23 233393611                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/ld-linux-x86-64.so.2
+7655ebde4000-7655ebde5000 rw-p 00039000 00:23 233393611                  /nix/store/57iz36553175g3178pvxjij8z5rcsd4n-glibc-2.42-61/lib/ld-linux-x86-64.so.2
+7655ebde5000-7655ebde6000 rw-p 00000000 00:00 0 
+7ffdaf5d7000-7ffdaf5fc000 rw-p 00000000 00:00 0                          [stack]
+ffffffffff600000-ffffffffff601000 --xp 00000000 00:00 0                  [vsyscall]
+
+
+VM Arguments:
+jvm_args: -Djpackage.app-version=6.5.2 -Dcompose.application.resources.dir=/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/resources -Dcompose.application.configure.swing.globals=true -Dskiko.library.path=/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app -Djpackage.app-path=/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/bin/simplex 
+java_command: chat.simplex.desktop.MainKt
+java_class_path (initial): /nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/desktop-jvm-6.5.2-496324f07b1cb76441f3ab359c0e2c8.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/animation-core-desktop-1.8.2-89882254a9c39d5b61e9ebfe58237d8.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/animation-desktop-1.8.2-aa361a5749a780284bf03455dbd58ba2.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/annotation-jvm-1.9.1-1d6a04b3b9847638d0529df8ef76a.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/annotations-23.0.0-8484cd17d040d837983323f760b2c660.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/atomicfu-jvm-0.23.2-5e4f88ed1c37222d791f5dcadf481498.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/batik-anim-1.16-ef2d1e77dc121a894a6da6c5028e8dc.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/batik-awt-util-1.16-5493fc13976389ff705f96f867f5cb8.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/batik-bridge-1.16-67eb64799e6d69a8d9ac19ccc5a8f2d9.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/batik-codec-1.16-f8139eda5bd656be3de6c68cc49667ba.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/batik-constants-1.16-dbb7585ab60d6fee6b42b814756023.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/batik-css-1.16-18b391172074464552b09acb9187e.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app/batik-dom-1.16-3a8e777a8777513a2b80ec91d06252da.jar:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2c
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     intx CICompilerCount                          = 4                                         {product} {ergonomic}
+     uint ConcGCThreads                            = 2                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 8                                         {product} {ergonomic}
+   size_t G1HeapRegionSize                         = 2097152                                   {product} {ergonomic}
+    uintx GCDrainStackTargetSize                   = 64                                        {product} {ergonomic}
+   size_t InitialHeapSize                          = 255852544                                 {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MaxHeapSize                              = 4072669184                                {product} {ergonomic}
+   size_t MaxNewSize                               = 2443182080                                {product} {ergonomic}
+   size_t MinHeapDeltaBytes                        = 2097152                                   {product} {ergonomic}
+   size_t MinHeapSize                              = 8388608                                   {product} {ergonomic}
+    uintx NonNMethodCodeHeapSize                   = 5839372                                {pd product} {ergonomic}
+    uintx NonProfiledCodeHeapSize                  = 122909434                              {pd product} {ergonomic}
+    uintx ProfiledCodeHeapSize                     = 122909434                              {pd product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251658240                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+   size_t SoftMaxHeapSize                          = 4072669184                             {manageable} {ergonomic}
+     bool UseCompressedClassPointers               = true                           {product lp64_product} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=off uptime,level,tags
+ #1: stderr all=off uptime,level,tags
+
+Environment Variables:
+PATH=/nix/store/cgjr3kj3hs7ngznyws5qfg16c8scpys0-bash-interactive-5.3p9/bin:/nix/store/s2946bl9ciwzhafd66jhansrmxq9xhqm-binutils-2.46/bin:/nix/store/9ypz3flqsrl5xl495mm8h645gadjsxi1-coreutils-9.11/bin:/nix/store/wp1cshqv98i8abs8rcx91s54igqgll0f-gawk-5.4.0/bin:/nix/store/z2axn2547rl4blpdpvk0laypmbj06jzr-libarchive-3.8.7/bin:/nix/store/zdaysrl12x906vx1y4q4wk7sii4h6ijh-pv-1.10.5/bin:/nix/store/p42q8hjiphnms28ym8pwq7mbs9snl0f2-squashfs-4.7.5/bin:/run/wrappers/bin:/usr/bin:/usr/sbin:/nix/store/8h8y8dbllqnl9jmj3kc932g4wkgc9wch-gnome-shell-extension-ddterm-66/share/gnome-shell/extensions/ddterm@amezin.github.com/bin:/run/wrappers/bin:/home/egor/.local/share/flatpak/exports/bin:/var/lib/flatpak/exports/bin:/home/egor/.nix-profile/bin:/nix/profile/bin:/home/egor/.local/state/nix/profile/bin:/etc/profiles/per-user/egor/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/home/egor/.zsh/plugins/zsh-autosuggestions:/home/egor/.zsh/plugins/zsh-fast-syntax-highlighting:/home/egor/.zsh/plugins/zsh-completions:/home/egor/.zsh/plugins/zsh-history-substring-search:/home/egor/.zsh/plugins/zsh-histdb:/home/egor/.zsh/plugins/async:/home/egor/.zsh/plugins/zoxide:/home/egor/.zsh/plugins/fzf-tab
+USERNAME=egor
+LD_LIBRARY_PATH=/nix/store/8ig4nr6gag11m16wy9icgmqssiybwynb-pipewire-1.6.5-jack/lib:/nix/store/xgqcxz06zsknadfgwfhjgr6g97i2cisd-simplex-chat-desktop-6.5.2-extracted/usr/lib/app
+SHELL=/run/current-system/sw/bin/zsh
+DISPLAY=:0
+LANG=es_ES.UTF-8
+TERM=xterm-256color
+
+Active Locale:
+LC_ALL=LC_CTYPE=es_ES.UTF-8;LC_NUMERIC=es_ES.UTF-8;LC_TIME=C;LC_COLLATE=es_ES.UTF-8;LC_MONETARY=es_ES.UTF-8;LC_MESSAGES=es_ES.UTF-8;LC_PAPER=es_ES.UTF-8;LC_NAME=es_ES.UTF-8;LC_ADDRESS=es_ES.UTF-8;LC_TELEPHONE=es_ES.UTF-8;LC_MEASUREMENT=es_ES.UTF-8;LC_IDENTIFICATION=es_ES.UTF-8
+LC_COLLATE=es_ES.UTF-8
+LC_CTYPE=es_ES.UTF-8
+LC_MESSAGES=es_ES.UTF-8
+LC_MONETARY=es_ES.UTF-8
+LC_NUMERIC=es_ES.UTF-8
+LC_TIME=C
+
+Signal Handlers:
+   SIGSEGV: crash_handler in libjvm.so, mask=11100100010111111101111111111110, flags=SA_RESTART|SA_SIGINFO, unblocked
+    SIGBUS: crash_handler in libjvm.so, mask=11100100010111111101111111111110, flags=SA_RESTART|SA_SIGINFO, unblocked
+    SIGFPE: crash_handler in libjvm.so, mask=11100100010111111101111111111110, flags=SA_RESTART|SA_SIGINFO, unblocked
+   SIGPIPE: SIG_IGN, mask=00000000000010000000000000000000, flags=SA_RESTART, blocked
+  *** Handler was modified!
+  *** Expected: javaSignalHandler in libjvm.so, mask=11100100110111111111111111111110, flags=SA_RESTART|SA_SIGINFO
+   SIGXFSZ: javaSignalHandler in libjvm.so, mask=11100100010111111101111111111110, flags=SA_RESTART|SA_SIGINFO, blocked
+    SIGILL: crash_handler in libjvm.so, mask=11100100010111111101111111111110, flags=SA_RESTART|SA_SIGINFO, unblocked
+   SIGUSR2: SR_handler in libjvm.so, mask=00000000000000000000000000000000, flags=SA_RESTART|SA_SIGINFO, blocked
+  *** Handler was modified!
+  *** Expected: 0x00007655e4f4e370, mask=00000100100000000000000000100111, flags=SA_RESTART|SA_SIGINFO
+    SIGHUP: UserHandler in libjvm.so, mask=11100100010111111101111111111110, flags=SA_RESTART|SA_SIGINFO, blocked
+    SIGINT: shutdown_handler in libHSrts-1.0.2_thr-ghc9.6.3.so, mask=00000000000000000000000000000000, flags=none, blocked
+   SIGTERM: UserHandler in libjvm.so, mask=11100100010111111101111111111110, flags=SA_RESTART|SA_SIGINFO, blocked
+   SIGQUIT: backtrace_handler in libHSrts-1.0.2_thr-ghc9.6.3.so, mask=00000000000000000000000000000000, flags=none, blocked
+   SIGTRAP: crash_handler in libjvm.so, mask=11100100010111111101111111111110, flags=SA_RESTART|SA_SIGINFO, unblocked
+
+
+Periodic native trim disabled
+
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ANSI_COLOR="0;38;2;126;186;228"
+BUG_REPORT_URL="https://github.com/NixOS/nixpkgs/issues"
+BUILD_ID="26.11.20260531.331800d"
+CPE_NAME="cpe:/o:nixos:nixos:26.11"
+DEFAULT_HOSTNAME=nixos
+DOCUMENTATION_URL="https://nixos.org/learn.html"
+HOME_URL="https://nixos.org/"
+ID=nixos
+ID_LIKE=""
+IMAGE_ID=""
+IMAGE_VERSION=""
+LOGO="nix-snowflake"
+NAME=NixOS
+PRETTY_NAME="NixOS 26.11 (Zokor)"
+SUPPORT_URL="https://nixos.org/community.html"
+VARIANT=""
+VARIANT_ID=""
+VENDOR_NAME=NixOS
+VENDOR_URL="https://nixos.org/"
+VERSION="26.11 (Zokor)"
+VERSION_CODENAME=zokor
+VERSION_ID="26.11"
+uname: Linux 6.18.33 #1-NixOS SMP PREEMPT_DYNAMIC Sat May 23 11:07:21 UTC 2026 x86_64
+OS uptime: 2 days 17:29 hours
+libc: glibc 2.42 NPTL 2.42 
+rlimit (soft/hard): STACK 8192k/infinity , CORE infinity/infinity , NPROC 61876/61876 , NOFILE 524288/524288 , AS infinity/infinity , CPU infinity/infinity , DATA infinity/infinity , FSIZE infinity/infinity , MEMLOCK 8192k/8192k
+load average: 0,20 0,54 0,61
+
+/proc/meminfo:
+MemTotal:       15901848 kB
+MemFree:         1641992 kB
+MemAvailable:    8324696 kB
+Buffers:            6148 kB
+Cached:          6997184 kB
+SwapCached:        13148 kB
+Active:          3574228 kB
+Inactive:        6647376 kB
+Active(anon):    2723980 kB
+Inactive(anon):  1690964 kB
+Active(file):     850248 kB
+Inactive(file):  4956412 kB
+Unevictable:      878372 kB
+Mlocked:          133892 kB
+SwapTotal:      23852540 kB
+SwapFree:       21623288 kB
+Zswap:                 0 kB
+Zswapped:              0 kB
+Dirty:              4792 kB
+Writeback:           292 kB
+AnonPages:       4088876 kB
+Mapped:          1311380 kB
+Shmem:           1243624 kB
+KReclaimable:    1319476 kB
+Slab:            1782292 kB
+SReclaimable:    1319476 kB
+SUnreclaim:       462816 kB
+KernelStack:       28012 kB
+PageTables:        86944 kB
+SecPageTables:      2056 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:    31803464 kB
+Committed_AS:   31008652 kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:      228204 kB
+VmallocChunk:          0 kB
+Percpu:            11744 kB
+HardwareCorrupted:     0 kB
+AnonHugePages:    131072 kB
+ShmemHugePages:    96256 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:      4096 kB
+FilePmdMapped:         0 kB
+CmaTotal:              0 kB
+CmaFree:               0 kB
+Unaccepted:            0 kB
+Balloon:               0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+DirectMap4k:      546620 kB
+DirectMap2M:    11689984 kB
+DirectMap1G:     4194304 kB
+
+/sys/kernel/mm/transparent_hugepage/enabled: always [madvise] never
+/sys/kernel/mm/transparent_hugepage/hpage_pmd_size: 2097152
+/sys/kernel/mm/transparent_hugepage/defrag (defrag/compaction efforts parameter): always defer defer+madvise [madvise] never
+
+Process Memory:
+Virtual Size: 1085175068K (peak: 1085578892K)
+Resident Set Size: 1620556K (peak: 1620556K) (anon: 1306308K, file: 314244K, shmem: 4K)
+Swapped out: 0K
+C-Heap outstanding allocations: 234620K, retained: 830363K
+glibc malloc tunables: (default)
+
+/proc/sys/kernel/threads-max (system-wide limit on the number of threads): 123752
+/proc/sys/vm/max_map_count (maximum number of memory map areas a process may have): 1048576
+/proc/sys/vm/swappiness (control to define how aggressively the kernel swaps out anonymous memory): 60
+/proc/sys/kernel/pid_max (system-wide limit on number of process identifiers): 4194303
+
+container information not found.
+Steal ticks since vm start: 0
+Steal ticks percentage since vm start:  0,000
+
+CPU: total 8 (initial active 8) (4 cores per cpu, 2 threads per core) family 6 model 126 stepping 5 microcode 0xcc, cx8, cmov, fxsr, ht, mmx, 3dnowpref, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, lzcnt, tsc, tscinvbit, avx, avx2, aes, erms, clmul, bmi1, bmi2, adx, avx512f, avx512dq, avx512cd, avx512bw, avx512vl, sha, fma, vzeroupper, avx512_vpopcntdq, avx512_vpclmulqdq, avx512_vaes, avx512_vnni, clflush, clflushopt, avx512_vbmi2, avx512_vbmi
+CPU Model and flags from /proc/cpuinfo:
+model name	: Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust sgx bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt intel_pt avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves split_lock_detect dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req vnmi avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid sgx_lc fsrm md_clear flush_l1d arch_capabilities
+
+Online cpus: 0-7
+Offline cpus: 
+BIOS frequency limitation: <Not Available>
+Frequency switch latency (ns): 0
+Available cpu frequencies: <Not Available>
+Current governor: powersave
+Core performance/turbo boost: <Not Available>
+
+Memory: 4k page, physical 15901848k(1641992k free), swap 23852540k(21623288k free)
+Page Sizes: 4k
+
+vm_info: OpenJDK 64-Bit Server VM (17.0.17+10-LTS) for linux-amd64 JRE (17.0.17+10-LTS), built on Oct 17 2025 16:56:23 by "jenkins" with gcc 7.3.1 20180303 (Red Hat 7.3.1-5)
+
+END.
