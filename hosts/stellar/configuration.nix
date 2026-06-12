@@ -123,7 +123,6 @@
 
   hardware.opentabletdriver.enable = true;
   hardware.uinput.enable = true;
-  boot.kernelModules = [ ];
   environment.systemPackages = [
     pkgs.xf86_input_wacom
     pkgs.opentabletdriver
