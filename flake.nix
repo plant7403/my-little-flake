@@ -10,9 +10,11 @@
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware/master";
     };
-    # Home manager
-    home-manager.url = "github:nix-community/home-manager";
-    home-manager.inputs.nixpkgs.follows = "nixpkgs";
+    home-manager = {
+      # Home manager
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     #treefmt-nix.url = "github:numtide/treefmt-nix";
     systems.url = "github:nix-systems/default";
