@@ -102,7 +102,7 @@
         }
       );
       # Unmodified nixpkgs
-      pkgs = import nixpkgs { inherit system; };
+      #pkgs = import nixpkgs { inherit system; };
 
       # Small tool to iterate over each systems
       # eachSystem = f: nixpkgs.lib.genAttrs (import systems) (system: f nixpkgs.legacyPackages.${system});
