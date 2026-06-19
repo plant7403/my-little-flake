@@ -94,6 +94,13 @@
       #system = builtins.currentSystem;
       lib = nixpkgs.lib // home-manager.lib;
       forEachSystem = f: lib.genAttrs (import systems) (system: f pkgsFor.${system});
+      pkgsFor = lib.genAttrs (import systems) (
+        system:
+        import nixpkgs {
+          inherit system;
+          config.allowUnfree = true;
+        }
+      );
       # Unmodified nixpkgs
       pkgs = import nixpkgs { inherit system; };
 
