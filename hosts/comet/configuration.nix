@@ -29,7 +29,7 @@
     };
   */
   modules.system = {
-    platform = "aarch64-linux"
+    platform = "aarch64-linux";
     hostname = "comet";
     ssh = true;
     printing = false;
@@ -44,7 +44,7 @@
   # Bootloader.
   # boot.loader.grub.devices = ["/dev/vda3"];
 
-  networking.hostName = "comet"; # Define your hostname.
+  #networking.hostName = "comet"; # Define your hostname.
 
   # This value determines the NixOS release from which the default
   # settings for stateful data, like file locations and database versions
