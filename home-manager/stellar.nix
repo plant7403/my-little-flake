@@ -26,7 +26,7 @@
     #pixelorama
 
     dbeaver-bin
-    #signal-desktop
+    signal-desktop
 
     #sptlrx # add ff extention
     #bustle
