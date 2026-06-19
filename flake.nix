@@ -136,7 +136,7 @@
       */
     in
     {
-
+      inherit lib;
       #packages = forAllSystems (system: import ./pkgs nixpkgs.legacyPackages.${system});
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-tree;
       overlays = import ./overlays { inherit inputs; };
