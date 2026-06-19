@@ -29,6 +29,7 @@
     };
   */
   modules.system = {
+    platform = "aarch64-linux"
     hostname = "comet";
     ssh = true;
     printing = false;
