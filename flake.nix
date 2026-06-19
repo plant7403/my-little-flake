@@ -3,11 +3,11 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixos-hardware = {
-      #nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-25.11";
+    #nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-25.11";
 
-      # nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0";
-      #determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
+    # nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0";
+    #determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
+    nixos-hardware = {
       url = "github:NixOS/nixos-hardware/master";
     };
     # Home manager
