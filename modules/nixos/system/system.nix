@@ -54,7 +54,7 @@ in
     info = {
       platform = lib.mkOption {
         type = lib.types.str;
-        default = "x86_64-linux"
+        default = "x86_64-linux";
       };
       hostname = lib.mkOption {
         type = lib.types.str;
