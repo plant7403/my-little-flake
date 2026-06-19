@@ -82,6 +82,7 @@
       nix4vscode,
       nixos-hardware,
       systems,
+      home-manager,
 
       #determinate,
       ...
@@ -91,6 +92,7 @@
       #inherit (nixpkgs) lib;
       # Supported systems for your flake packages, shell, etc.
       #system = builtins.currentSystem;
+      lib = nixpkgs.lib // home-manager.lib;
       forEachSystem = f: lib.genAttrs (import systems) (system: f pkgsFor.${system});
       # Unmodified nixpkgs
       pkgs = import nixpkgs { inherit system; };
