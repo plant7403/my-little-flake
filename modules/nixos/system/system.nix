@@ -68,7 +68,8 @@ in
   };
   config = lib.mkMerge [
     {
-      nixpkgs.hostPlatform = "x86_64-linux";
+      nixpkgs.hostPlatform.system = "x86_64-linux";
+
       networking.hostName = cfg.info.hostname;
       time.timeZone = "Europe/Madrid";
       i18n.defaultLocale = "es_ES.UTF-8";
