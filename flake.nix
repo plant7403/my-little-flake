@@ -81,6 +81,7 @@
       stylix,
       nix4vscode,
       nixos-hardware,
+      systems,
 
       #determinate,
       ...
@@ -89,7 +90,8 @@
       inherit (self) outputs;
       #inherit (nixpkgs) lib;
       # Supported systems for your flake packages, shell, etc.
-      system = builtins.currentSystem;
+      #system = builtins.currentSystem;
+      forEachSystem = f: lib.genAttrs (import systems) (system: f pkgsFor.${system});
       # Unmodified nixpkgs
       pkgs = import nixpkgs { inherit system; };
 
