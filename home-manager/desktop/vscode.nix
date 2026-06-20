@@ -33,6 +33,9 @@ let
 
     "usernamehw.errorlens"
 
+    # test
+    "iamkaf.amber-pet"
+
   ];
   baseExtensions-prev = [
     "castrogusttavo.symbols"
