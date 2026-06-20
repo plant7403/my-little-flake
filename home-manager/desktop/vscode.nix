@@ -329,6 +329,7 @@ in
             #imports
             "yonatannethanel.python-inheritance-navigator"
             "auxislabs.python-uv-toolkit"
+            "fill-labs.dependi"
 
             # references
             "cilladev.python-reference-lens"
