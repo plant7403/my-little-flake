@@ -1,7 +1,7 @@
 { pkgs, config, ... }:
 {
   services.git-sync = {
-    enable = true;
+    enable = false;
     repositories = {
       "my-little-flake" = {
         extraPackages = [ pkgs.git-crypt ];
