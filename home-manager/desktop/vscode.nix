@@ -323,6 +323,7 @@ in
             "theqtcompany.qt-ui"
 
             "hbenl.vscode-test-explorer"
+            "littlefoxteam.vscode-python-test-adapter"
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
