@@ -326,7 +326,8 @@ in
             "hbenl.vscode-test-explorer"
             "littlefoxteam.vscode-python-test-adapter"
 
-            #
+            #imports
+            "yonatannethanel.python-inheritance-navigator"
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
