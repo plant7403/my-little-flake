@@ -335,6 +335,7 @@ in
             "rafaelha.vscode-flamegraph"
             "syntaf.vscode-pytest-runner"
             "bellini666.pytest-language-server"
+            "kyntrack.python-test"
 
             #imports
             "yonatannethanel.python-inheritance-navigator"
