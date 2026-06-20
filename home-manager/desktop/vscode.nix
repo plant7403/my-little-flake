@@ -320,6 +320,10 @@ in
             "virgilsisoe.python-easy-print"
             "thomashickman.python-docs-opener"
 
+            # tools
+            "codinghub47.autowrap-python"
+
+            # qt
             "theqtcompany.qt-python"
             "theqtcompany.qt-core"
             "theqtcompany.qt-qml"
