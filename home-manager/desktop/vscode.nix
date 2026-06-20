@@ -322,6 +322,7 @@ in
             "theqtcompany.qt-qml"
             "theqtcompany.qt-ui"
 
+            "hbenl.vscode-test-explorer"
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
