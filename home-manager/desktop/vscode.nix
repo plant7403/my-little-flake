@@ -257,7 +257,6 @@ in
         }
         // baseSettings;
       };
-
       Python = {
         extensions =
           forOpenVsx [
