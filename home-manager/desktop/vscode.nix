@@ -285,7 +285,7 @@ in
             #"ms-python.mypy-type-checker"
             #"ms-python.pylint"
             "ms-python.python"
-            #"ms-python.vscode-python-envs"
+            "ms-python.vscode-python-envs"
 
             "ncbm.charming-completions"
             "njpwerner.autodocstring"
