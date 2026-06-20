@@ -322,8 +322,11 @@ in
             "theqtcompany.qt-qml"
             "theqtcompany.qt-ui"
 
+            # tests
             "hbenl.vscode-test-explorer"
             "littlefoxteam.vscode-python-test-adapter"
+
+            #
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
