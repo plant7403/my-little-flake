@@ -330,6 +330,7 @@ in
             "yonatannethanel.python-inheritance-navigator"
             "auxislabs.python-uv-toolkit"
             "fill-labs.dependi"
+            "virgilsisoe.python-easy-print"
 
             # references
             "cilladev.python-reference-lens"
