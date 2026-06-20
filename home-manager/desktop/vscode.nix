@@ -328,6 +328,7 @@ in
             # tests
             "hbenl.vscode-test-explorer"
             "littlefoxteam.vscode-python-test-adapter"
+            "rafaelha.vscode-flamegraph"
 
             #imports
             "yonatannethanel.python-inheritance-navigator"
@@ -340,6 +341,7 @@ in
 
             # visual
             "sandeep-yadav.code-flow-navigator"
+
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
