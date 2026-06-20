@@ -328,6 +328,7 @@ in
 
             #imports
             "yonatannethanel.python-inheritance-navigator"
+            "auxislabs.python-uv-toolkit"
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
