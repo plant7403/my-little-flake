@@ -329,6 +329,10 @@ in
             #imports
             "yonatannethanel.python-inheritance-navigator"
             "auxislabs.python-uv-toolkit"
+
+            # references
+            "cilladev.python-reference-lens"
+
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
