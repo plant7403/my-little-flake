@@ -335,6 +335,8 @@ in
             # references
             "cilladev.python-reference-lens"
 
+            # visual
+            "sandeep-yadav.code-flow-navigator"
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
