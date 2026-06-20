@@ -329,6 +329,7 @@ in
             "hbenl.vscode-test-explorer"
             "littlefoxteam.vscode-python-test-adapter"
             "rafaelha.vscode-flamegraph"
+            "syntaf.vscode-pytest-runner"
 
             #imports
             "yonatannethanel.python-inheritance-navigator"
