@@ -330,6 +330,7 @@ in
             "littlefoxteam.vscode-python-test-adapter"
             "rafaelha.vscode-flamegraph"
             "syntaf.vscode-pytest-runner"
+            "bellini666.pytest-language-server"
 
             #imports
             "yonatannethanel.python-inheritance-navigator"
