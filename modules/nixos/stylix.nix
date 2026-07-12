@@ -101,7 +101,7 @@ in
       config = {
         font-name = "CaskaydiaMono Nerd Font Mono";
       };
-      hwRender = true;
+      config.hwaccel = true;
       useXkbConfig = true;
     };
   };

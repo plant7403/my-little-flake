@@ -373,35 +373,35 @@ with lib.hm.gvariant;
       user-enabled = true;
     };
 
-    "org/gnome/shell/extensions/copyous" = {
-      auto-hide-search = false;
-      clipboard-orientation = "horizontal";
-      clipboard-position-horizontal = "fill";
-      clipboard-position-vertical = "top";
-      clipboard-size = 500;
-      disable-hljs-dialog = false;
-      dynamic-item-height = false;
-      header-controls-visibility = "visible";
-      item-height = 170;
-      item-width = 250;
-      show-at-pointer = false;
-      show-header = true;
-      show-indicator = false;
-      sync-primary = true;
-      wiggle-indicator = false;
-    };
+    # "org/gnome/shell/extensions/copyous" = {
+    #   auto-hide-search = false;
+    #   clipboard-orientation = "horizontal";
+    #   clipboard-position-horizontal = "fill";
+    #   clipboard-position-vertical = "top";
+    #   clipboard-size = 500;
+    #   disable-hljs-dialog = false;
+    #   dynamic-item-height = false;
+    #   header-controls-visibility = "visible";
+    #   item-height = 170;
+    #   item-width = 250;
+    #   show-at-pointer = false;
+    #   show-header = true;
+    #   show-indicator = false;
+    #   sync-primary = true;
+    #   wiggle-indicator = false;
+    # };
 
-    "org/gnome/shell/extensions/copyous/file-item" = {
-      file-preview-visibility = "file-preview-or-file-info";
-    };
+    # "org/gnome/shell/extensions/copyous/file-item" = {
+    #   file-preview-visibility = "file-preview-or-file-info";
+    # };
 
-    "org/gnome/shell/extensions/copyous/link-item" = {
-      link-preview-orientation = "vertical";
-    };
+    # "org/gnome/shell/extensions/copyous/link-item" = {
+    #   link-preview-orientation = "vertical";
+    # };
 
-    "org/gnome/shell/extensions/copyous/theme" = {
-      theme = "system";
-    };
+    # "org/gnome/shell/extensions/copyous/theme" = {
+    #   theme = "system";
+    # };
 
     "org/gnome/shell/extensions/gsconnect" = {
       devices = [ ];
@@ -423,7 +423,7 @@ with lib.hm.gvariant;
         #"todoit"
         #"keyboard"
         #"StatusNotifierItem"
-        "copyous"
+        #"copyous"
       ];
       reorder = false;
       rightbox-order = [

@@ -65,7 +65,8 @@
     musnix = {
       url = "github:musnix/musnix";
     };
-
+    nix-ld.url = "github:Mic92/nix-ld";
+    nix-ld.inputs.nixpkgs.follows = "nixpkgs";
     deploy-rs.url = "github:serokell/deploy-rs";
   };
   outputs =
@@ -83,6 +84,7 @@
       nixos-hardware,
       systems,
       home-manager,
+      nix-ld,
 
       #determinate,
       ...
@@ -101,6 +103,14 @@
           config.allowUnfree = true;
         }
       );
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      libs = with pkgs; [
+        stdenv.cc.cc.lib
+        zlib
+        openssl
+        libffi
+        glibc
+      ];
       # Unmodified nixpkgs
       #pkgs = import nixpkgs { inherit system; };
 
@@ -142,124 +152,14 @@
       overlays = import ./overlays { inherit inputs; };
       nixosModules = import ./modules/nixos;
       homeManagerModules = import ./modules/home-manager;
+
       /*
         checks = eachSystem (pkgs: {
              formatting = treefmtEval.${pkgs.system}.config.build.check self;
            });
       */
       nixosConfigurations = {
-        #immortal = nixpkgs.lib.nixosSystem {
-        #  system = "x86_64-linux";
-        #  specialArgs = { inherit inputs outputs; };
-        #  modules = [
-        #    ./hosts/immortal/configuration.nix
-        #    determinate.nixosModules.default
-        #    sops-nix.nixosModules.sops
-        #    disko.nixosModules.disko
-        #    lanzaboote.nixosModules.lanzaboote
-        #    (
-        #      { pkgs, lib, ... }:
-        #      {
-        #        environment.systemPackages = [ pkgs.sbctl ];
-        #
-        #        boot.loader.systemd-boot.enable = lib.mkForce false;
-        #
-        #        boot.lanzaboote = {
-        #          enable = true;
-        #          pkiBundle = "/var/lib/sbctl";
-        #        };
-        #      }
-        #    )
-        #  ];
-        #};
-        #luna = nixpkgs.lib.nixosSystem {
-        #  system = "x86_64-linux";
-        #  specialArgs = { inherit inputs outputs; };
-        #  modules = [
-        #    ./hosts/luna/configuration.nix
-        #    sops-nix.nixosModules.sops
-        #    home-manager.nixosModules.home-manager
-        #    {
-        #      home-manager.useGlobalPkgs = true;
-        #      home-manager.useUserPackages = true;
-        #      home-manager.users.egor = import ./home-manager/home.nix;
-        #      home-manager.extraSpecialArgs = { inherit inputs; };
-        #      home-manager.backupFileExtension = "backup";
-        #    }
-        #    lanzaboote.nixosModules.lanzaboote
-        #    (
-        #      { pkgs, lib, ... }:
-        #      {
-        #        environment.systemPackages = [ pkgs.sbctl ];
-        #
-        #        boot.loader.systemd-boot.enable = lib.mkForce false;
-        #
-        #        boot.lanzaboote = {
-        #          enable = true;
-        #          pkiBundle = "/var/lib/sbctl";
-        #        };
-        #      }
-        #    )
-        #  ];
-        #};
 
-        horizon = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs outputs; };
-          modules = [
-            ./hosts/horizon/configuration.nix
-            #determinate.nixosModules.default
-            { nixpkgs.hostPlatform = "x86_64-linux"; }
-            sops-nix.nixosModules.sops
-            jovian.nixosModules.jovian
-            disko.nixosModules.disko
-            stylix.nixosModules.stylix
-
-            #{ nixpkgs.overlays = [ nix4vscode.overlays.default ]; }
-            lanzaboote.nixosModules.lanzaboote
-            (
-              { pkgs, lib, ... }:
-              {
-                environment.systemPackages = [ pkgs.sbctl ];
-
-                boot.loader.systemd-boot.enable = lib.mkForce false;
-
-                boot.lanzaboote = {
-                  enable = true;
-                  pkiBundle = "/var/lib/sbctl";
-                };
-              }
-            )
-          ];
-        };
-
-        #saturn = nixpkgs.lib.nixosSystem {
-        #  specialArgs = { inherit inputs outputs; };
-        #  modules = [
-        #    ./hosts/saturn/configuration.nix
-        #    { nixpkgs.hostPlatform = "x86_64-linux"; }
-        #    sops-nix.nixosModules.sops
-        #    disko.nixosModules.disko
-        #    stylix.nixosModules.stylix
-        #    home-manager.nixosModules.home-manager
-        #    {
-        #      home-manager.useGlobalPkgs = true;
-        #      home-manager.useUserPackages = true;
-        #      home-manager.users.egor = import ./home-manager/saturn.nix;
-        #      home-manager.extraSpecialArgs = { inherit inputs; };
-        #      home-manager.backupFileExtension = "backup";
-        #      # Optionally, use home-manager.extraSpecialArgs to pass
-        #      # arguments to home.nix
-        #    }
-        #    inputs.musnix.nixosModules.musnix
-        #    {
-        #      musnix.enable = true;
-        #      musnix.alsaSeq.enable = true;
-        #      musnix.ffado.enable = true;
-        #      musnix.rtcqs.enable = true;
-        #      #musnix.kernel.realtime = true;
-        #    }
-        #  ];
-        #};
         stellar = nixpkgs.lib.nixosSystem {
           specialArgs = { inherit inputs outputs; };
           modules = [
@@ -270,7 +170,8 @@
             stylix.nixosModules.stylix
             nixos-hardware.nixosModules.common-pc-laptop
             nixos-hardware.nixosModules.common-pc-ssd
-
+            nix-ld.nixosModules.nix-ld
+            { programs.nix-ld.dev.enable = true; }
             #{
             #  nixpkgs.overlays = [ nix4vscode.overlays.default ];
             #}
@@ -305,54 +206,12 @@
             #}
           ];
         };
-        #pluto = nixpkgs.lib.nixosSystem {
-        #  system = "x86_64-linux";
-        #  specialArgs = { inherit inputs outputs; };
-        #  modules = [
-        #    ./hosts/pluto/configuration.nix
-        #    disko.nixosModules.disko
-        #    #{disko.devices.disk.disk1.device = "/dev/vda";}
-        #    sops-nix.nixosModules.sops
-        #    # nixos-mailserver.nixosModule
-        #    (_: {
-        #      /*
-        #        services.dovecot2.sieve.extensions = [ "fileinto" ];
-        #        mailserver = {
-        #          enable = true;
-        #          fqdn = "mail.egor.wtf";
-        #          domains = [ "egor.wtf" ];
-        #          # A list of all login accounts. To create the password hashes, use
-        #          # nix-shell -p mkpasswd --run 'mkpasswd -sm bcrypt'
-        #          loginAccounts = {
-        #            "me@egor.wtf" = {
-        #              hashedPasswordFile = config.sops.secrets."mail/egor.wtf/me".path;
-        #              aliases = [ "postmaster@egor.wtf" ];
-        #            };
-        #            "hello@egor.wtf" = {
-        #              hashedPasswordFile = config.sops.secrets."mail/egor.wtf/me".path;
-        #            };
-        #          };
-        #          certificateScheme = "acme-nginx";
-        #        };
-        #      */
-        #      security.acme.acceptTerms = true;
-        #      security.acme.defaults.email = "ssl@egor.wtf";
-        #
-        #      sops.secrets."mail/egor.wtf/me" = {
-        #        #owner = "nextcloud";
-        #      };
-        #    })
-        #  ];
-        #};
-        #comet = nixpkgs.lib.nixosSystem {
-        #  system = "aarch64-linux";
-        #  specialArgs = { inherit inputs outputs; };
-        #  modules = [
-        #    ./hosts/comet/configuration.nix
-        #    sops-nix.nixosModules.sops
-        #  ];
-        #};
       };
+      devShells.default = pkgs.mkShell {
+        packages = [ pkgs.uv ];
+        env.LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libs;
+      };
+
       deploy.nodes = {
         immortal = {
           sshOpts = [

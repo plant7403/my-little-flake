@@ -146,6 +146,10 @@
     #easyeffects
     pkgs.wifite2
     pkgs.aircrack-ng
+    pkgs.gcc
+    pkgs.cmake
+    pkgs.clang
+    pkgs.llvm
     #pkgs.wireshark
   ];
 
@@ -657,9 +661,9 @@
   nixpkgs.config.allowUnfree = true;
   # Automatically creates a loader in /lib/* to avoid patching stuff
   # To disable it temporarily use
-  # unset NIX_LD
+  # unset NIX_LDS
 
-  programs.nix-ld = {
+  programs.nix-ld.dev = {
     enable = true;
     libraries = with pkgs; [
       # List by default
@@ -679,19 +683,19 @@
       systemd
 
       # My own additions
-      xorg.libXcomposite
-      xorg.libXtst
-      xorg.libXrandr
-      xorg.libXext
-      xorg.libX11
-      xorg.libXfixes
+      libxcomposite
+      libxtst
+      libxrandr
+      libxext
+      libx11
+      libxfixes
       libGL
       libva
       pipewire
-      xorg.libxcb
-      xorg.libXdamage
-      xorg.libxshmfence
-      xorg.libXxf86vm
+      libxcb
+      libxdamage
+      libxshmfence
+      libxxf86vm
       libelf
 
       # Required
@@ -711,13 +715,13 @@
       # glibc_multi.bin # Seems to cause issue in ARM
 
       # # Without these it silently fails
-      xorg.libXinerama
-      xorg.libXcursor
-      xorg.libXrender
-      xorg.libXScrnSaver
-      xorg.libXi
-      xorg.libSM
-      xorg.libICE
+      libxinerama
+      libxcursor
+      libxrender
+      libxscrnsaver
+      libxi
+      libSM
+      libICE
       gnome2.GConf
       nspr
       nss
@@ -743,8 +747,8 @@
       # other issue: (Unity:377230): GLib-GIO-CRITICAL **: 21:09:04.706: g_dbus_proxy_call_sync_internal: assertion 'G_IS_DBUS_PROXY (proxy)' failed
 
       # Verified games requirements
-      xorg.libXt
-      xorg.libXmu
+      libxt
+      libxmu
       libogg
       libvorbis
       SDL
@@ -778,7 +782,7 @@
       libgcrypt
       libvpx
       librsvg
-      xorg.libXft
+      libxft
       libvdpau
       # ...
       # Some more libraries that I needed to run programs
@@ -803,6 +807,13 @@
     ];
   };
 
+  #NIX_LD = lib.fileContents "${pkgs.stdenv.cc}/nix-support/dynamic-linker";
+  users.groups."users-42" = {
+    gid = 4225;
+    members = [
+      "egor"
+    ];
+  };
   services.locate.enable = true;
   services.locate.output = "/var/cache/locate/db";
   #services.locate.extraFlags = [ ];
@@ -814,10 +825,18 @@
     enable = true;
   };
 
+  environment.localBinInPath = true;
+
   users.users.immich = {
     extraGroups = [ "users" ];
   };
-
+  boot.kernelPatches = [
+    {
+      # https://lkml.org/lkml/2023/9/24/381
+      name = "6M-args.patch";
+      patch = ./MAX_ARG_STRLEN.patch;
+    }
+  ];
   environment.persistence."/persist".directories = [
     "/var/cache/locate"
     config.services.immich.mediaLocation

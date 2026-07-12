@@ -508,6 +508,26 @@
         "type": "github"
       }
     },
+    "nix-ld": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1781513248,
+        "narHash": "sha256-YLeEcfvlQiNXP9bVoIwyB+NMjMxJmkwv/y+AP/7RWYo=",
+        "owner": "Mic92",
+        "repo": "nix-ld",
+        "rev": "b320f5cb8b7f141c224c3631539cd0c45fcf7ee3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "nix-ld",
+        "type": "github"
+      }
+    },
     "nix4vscode": {
       "inputs": {
         "nixpkgs": [
@@ -516,11 +536,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1781263587,
-        "narHash": "sha256-OEolpy/XeA/AL96vsHn024N06qQZJRicscWUu02YWWc=",
+        "lastModified": 1783047631,
+        "narHash": "sha256-mztK0QtDch+BjBHUAWcGGhGT40KPEwL1eNoohXSfMQ0=",
         "owner": "nix-community",
         "repo": "nix4vscode",
-        "rev": "b3ca1861ed232b6ec732d63307e986f90334eb9b",
+        "rev": "61f7fdbb8234c20adacd395fbb835de73345c272",
         "type": "github"
       },
       "original": {
@@ -786,6 +806,7 @@
         "jovian": "jovian",
         "lanzaboote": "lanzaboote",
         "musnix": "musnix",
+        "nix-ld": "nix-ld",
         "nix4vscode": "nix4vscode",
         "nixos-facter-modules": "nixos-facter-modules",
         "nixos-hardware": "nixos-hardware",

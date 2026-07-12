@@ -23,7 +23,7 @@
 
   services.gitea-actions-runner.package = pkgs.forgejo-runner;
   services.gitea-actions-runner.instances.${config.networking.hostName} = {
-    enable = true;
+    enable = false;
     url = "https://git.pak.academy";
     settings = {
       cache = {

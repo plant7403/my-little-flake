@@ -1,4 +1,9 @@
-{ pkgs, config, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 let
   inherit (pkgs.nix4vscode)
     forVscode
@@ -8,6 +13,7 @@ let
   baseExtensions = [
     "pkief.material-icon-theme"
     "tonybaloney.vscode-pets"
+    #"auricvex.flake-env"
     #"visbydev.folder-path-color"
     #"tomoki1207.pdf"
     "unthrottled.doki-theme"
@@ -27,6 +33,7 @@ let
 
     "jgclark.vscode-todo-highlight"
     "slysherz.comment-box"
+    "1nvitr0.blocksort"
     #"file-icons.file-icons"
     "rylydou.sharp-icons"
     "shanemain.multi-root-pane-manager"
@@ -34,7 +41,7 @@ let
     "usernamehw.errorlens"
 
     # test
-    "iamkaf.amber-pet"
+    #"iamkaf.amber-pet"
 
   ];
   baseExtensions-prev = [
@@ -123,14 +130,15 @@ let
     "terminal.integrated.stickyScroll.enabled" = false;
     "terminal.integrated.fontLigatures.enabled" = true;
     "terminal.integrated.fontFamily" = builtins.head config.fonts.fontconfig.defaultFonts.monospace;
+    "workbench.editor.pinnedTabSizing" = "shrink";
   };
 
 in
 {
   programs.vscodium = {
+    #mutableExtensionsDir = true;
     enable = true;
     package = pkgs.vscodium;
-    #mutableExtensionsDir = true;
     profiles = {
       default = {
         extensions =
@@ -185,7 +193,7 @@ in
         extensions =
           forOpenVsx [
             # NixOS
-            "arrterian.nix-env-selector"
+            #arrterian.nix-env-selector"
             "mkhl.direnv"
             # Core
             "ecmel.vscode-html-css"
@@ -219,7 +227,7 @@ in
             "unifiedjs.vscode-mdx"
             "astro-build.astro-vscode"
             "phoenisx.cssvar"
-            "arrterian.nix-env-selector"
+            #"arrterian.nix-env-selector"
 
             #arrterian.nix-env-selector
           ]
@@ -262,49 +270,50 @@ in
       };
       Python = {
         extensions =
+
           forOpenVsx [
             #"wesbos.theme-cobalt2"
             "biglexj.miku-code"
             "shalldie.background"
 
-            "signageos.signageos-vscode-sops"
+            #"signageos.signageos-vscode-sops"
             "mkhl.direnv"
-            "io-github-oops418.nix-env-picker"
+            #"io-github-oops418.nix-env-picker"
 
             #Stuff
             "almenon.arepl"
             "charliermarsh.ruff"
-            "hyunjin.pymap"
-            "kevinrose.vsc-python-indent"
+            #"hyunjin.pymap"
+            #"kevinrose.vsc-python-indent"
 
-            "ms-python.autopep8"
-            "ms-python.black-formatter"
+            #"ms-python.autopep8"
+            #"ms-python.black-formatter"
             "ms-python.debugpy"
-            "ms-python.flake8"
-            "ms-python.isort"
+            #"ms-python.flake8"
+            #"ms-python.isort"
             #"ms-python.mypy-type-checker"
             #"ms-python.pylint"
             "ms-python.python"
-            "ms-python.vscode-python-envs"
+            #"ms-python.vscode-python-envs"
 
-            "ncbm.charming-completions"
-            "njpwerner.autodocstring"
-            "njqdev.vscode-python-typehint"
+            #"ncbm.charming-completions"
+            #"njpwerner.autodocstring"
+            #"njqdev.vscode-python-typehint"
             "nopons.42next-header"
-            "prasadgk.pythoncodelens"
-            "python-beautifier.python-beautifier"
+            #"prasadgk.pythoncodelens"
+            #"python-beautifier.python-beautifier"
             "detachhead.basedpyright"
             "tamasfe.even-better-toml"
 
-            "mistrybhaumik.python-facts-and-teacher"
+            #"mistrybhaumik.python-facts-and-teacher"
             #"george-ogden.xray"
-            "ericsia.pythonsnippets3"
+            #"ericsia.pythonsnippets3"
             #"yonatannethanel.python-inheritance-navigator"
             #"cilladev.python-reference-lens"
-            "nisargshah.python-debug-visualizer"
+            #"nisargshah.python-debug-visualizer"
             #"howcasperwhat.mathjax-intellisense-python"
             "kaustubhpaturi.py-scope"
-            "laike9m.cyberbrain"
+            #"laike9m.cyberbrain"
 
             #"hbenl.vscode-test-explorer"
             #"littlefoxteam.vscode-python-test-adapter"
@@ -314,22 +323,26 @@ in
             "ms-toolsai.jupyter-keymap"
             "ms-toolsai.vscode-jupyter-cell-tags"
             "ms-toolsai.vscode-jupyter-powertoys"
+            "ms-toolsai.vscode-jupyter-slideshow"
+            "ms-toolsai.jupyter"
+            #"ChristofKaufmann.dataframe-viewer"
+            # !!! "christofkaufmann.dataframe-viewer"
 
-            "laike9m.cyberbrain"
-            #"astral-sh.ty"
-            "virgilsisoe.python-easy-print"
+            "astral-sh.ty"
             "thomashickman.python-docs-opener"
 
-            #
+            # repl
+            #"astrapios.pythonrepl"
+            #"formulahendry.code-runner"
 
             # tools
-            "codinghub47.autowrap-python"
+            #"codinghub47.autowrap-python"
 
             # qt
-            "theqtcompany.qt-python"
-            "theqtcompany.qt-core"
-            "theqtcompany.qt-qml"
-            "theqtcompany.qt-ui"
+            #"theqtcompany.qt-python"
+            #"theqtcompany.qt-core"
+            #"theqtcompany.qt-qml"
+            #"theqtcompany.qt-ui"
 
             # tests
             "hbenl.vscode-test-explorer"
@@ -338,15 +351,30 @@ in
             "syntaf.vscode-pytest-runner"
             "bellini666.pytest-language-server"
             "kyntrack.python-test"
+            "ms-vscode.test-adapter-converter"
+            "bellini666.pytest-language-server"
+            #!!!
+            "testpilot-ai.testpilot-ai"
+            "yipclara.copy-reference-jetbrains-pytest"
 
             #imports
-            "yonatannethanel.python-inheritance-navigator"
+            # "yonatannethanel.python-inheritance-navigator" 3.10/3.11
             "auxislabs.python-uv-toolkit"
-            "fill-labs.dependi"
+            #"fill-labs.dependi"
             "virgilsisoe.python-easy-print"
+            "christofkaufmann.dataframe-viewer"
+            "franneck94.vscode-python-config"
+            #"prasadgk.pythoncodelens"
+            #"laike9m.cyberbrain"
+            "suraj1089.python-import-copier"
+            "ncbm.charming-completions"
+            "morningstart.ruff-helper"
+            #"george-ogden.xray"
+            "pomisoft.debug-console-plus"
+            "kevinrose.vsc-python-indent"
 
             # references
-            "cilladev.python-reference-lens"
+            #"cilladev.python-reference-lens"
 
             # visual
             "sandeep-yadav.code-flow-navigator"
@@ -356,39 +384,84 @@ in
           ++ forOpenVsx baseExtensions-prev
           ++ forVscode [ ]
           ++ forVscode baseExtensionsVS;
+        # @blocksort
         userSettings = {
-          # This is all that matters
-          "workbench.colorTheme" = "Miku Code";
-          #"telemetry.enableTelemetry" = false;
 
-          "python.useEnvironmentsExtension" = false;
-          "pythonIndent.keepHangingBracketOnLine" = true;
-          "pythonIndent.useTabOnHangingIndent" = true;
-          "editor.autoIndent" = "full";
-          "editor.guides.indentation" = true;
-          "debugpy.showPythonInlineValues" = true;
           "[python]" = {
-            "editor.defaultFormatter" = "ms-python.black-formatter";
+            "editor.defaultFormatter" = "charliermarsh.ruff";
           };
-          "python.locator" = "js";
-          "pyScope.firstLastLineOpacity" = 0.03;
-          "pyScope.blockHighlightOpacity" = 0.02;
-          "pyScope.blockHighlightColor" = "175, 175, 275";
-          "direnv.restart.automatic" = true;
-          "python.languageServer" = "None";
-          "basedpyright.disableLanguageServices" = false;
-          "basedpyright.importStrategy" = "useBundled";
-          "basedpyright.analysis.useTypingExtensions" = true;
-          "basedpyright.analysis.diagnosticMode" = "workspace";
-          "basedpyright.analysis.inlayHints.callArgumentNamesMatching" = true;
-          "basedpyright.analysis.typeCheckingMode" = "strict";
           "42header.email" = "egkuznet@student.42madrid.com";
+
           "42header.username" = "egkuznet";
-          "ty.importStrategy" = "useBundled";
+          "AREPL.customCSS" =
+            ".print { font-size: 12px; } .renderjson { font-size: 12px; line-height: initial; }";
+          "AREPL.show_to_level" = 3;
+          "AREPL.showFooter" = false;
+          "AREPL.showGlobalVars" = true;
+          "AREPL.showIcons" = true;
+          "AREPL.skipLandingPage" = true;
+          "AREPL.telemetry" = false;
+          "AREPL.whenToExecute" = "onSave";
+          "basedpyright.analysis.baselineFile" = "pyproject.py";
+          "basedpyright.analysis.diagnosticMode" = "workspace";
+          "basedpyright.analysis.exclude" = [
+            "__pycache__"
+            ".direnv/"
+            ".mypy_cache"
+            ".venv/"
+            ".vscode/"
+            "typings/"
+          ];
+          "basedpyright.analysis.ignore" = [
+            "reportIgnoreCommentWithoutRule"
+            "reportAny"
+            "reportExplicitAny"
+            "reportUnusedCallResult"
+          ];
+
+          "basedpyright.analysis.typeCheckingMode" = "strict";
+          "basedpyright.analysis.useTypingExtensions" = true;
+          "basedpyright.disableLanguageServices" = false;
+
+          "basedpyright.importStrategy" = "useBundled";
           "black-formatter.args" = [
             "--line-length"
             "79"
           ];
+          "debugpy.showPythonInlineValues" = true;
+          "direnv.restart.automatic" = true;
+          "editor.autoIndent" = "full";
+          "editor.cursorSmoothCaretAnimation" = "on";
+          "editor.fastScrollSensitivity" = 7;
+          "editor.guides.indentation" = true;
+          "editor.hover.delay" = 500;
+          "editor.minimap.autohide" = "scroll";
+          "errorLens.delayMode" = "new";
+          "errorLens.followCursor" = "activeLine";
+          "errorLens.followCursorMore" = 10;
+          "jupyter.askForKernelRestart" = false;
+          "pyScope.blockHighlightColor" = "175, 175, 275";
+          "pyScope.blockHighlightOpacity" = 0.02;
+          "pyScope.firstLastLineOpacity" = 0.03;
+          "python.createEnvironment.contentButton" = "show";
+          "python.languageServer" = "None";
+          "python.locator" = "js";
+          "python.useEnvironmentsExtension" = true;
+          "python.venvPath" = ".venv";
+          "pythonEasyPrint.prints.customStatement" = "print(\"{text}\")";
+          "pythonEasyPrint.prints.customSymbol" = "";
+          "pythonEasyPrint.prints.printToNewLine" = false;
+          "pythonEasyPrint.prints.useDoubleQuotes" = true;
+          "pythonIndent.keepHangingBracketOnLine" = true;
+          "pythonIndent.useTabOnHangingIndent" = true;
+          "rorLens.gutterIconsEnabled" = true;
+          "ty.importStrategy" = "useBundled";
+          "workbench.activityBar.compact" = true;
+          "workbench.colorTheme" = "Miku Code Fusion";
+          "workbench.editor.highlightModifiedTabs" = true;
+          "workbench.editor.revealIfOpen" = true;
+          #"basedpyright.analysis.inlayHints.callArgumentNamesMatching" = true;
+
         }
         // baseSettings;
       };
@@ -414,7 +487,7 @@ in
             "farrese.midas"
             "webfreak.debug"
 
-            "arrterian.nix-env-selector"
+            #"arrterian.nix-env-selector"
             "mcu-debug.debug-tracker-vscode"
             "moosecasa.vscode-acutest-test-adapter"
             "kube.42header"
@@ -437,6 +510,7 @@ in
 
           /*
             "[c]" = {
+                     "editor.defaultFormatter" = "keyhr.42-c-format";
                      "editor.defaultFormatter" = "keyhr.42-c-format";
                    };
           */
@@ -551,10 +625,16 @@ in
       };
     };
   };
+  #home.file."Library/Application Support/VSCodium/User/settings.json".source = lib.mkForce (
+  #  config.lib.file.mkOutOfStoreSymlink "/path/to/repo/path/inside/repo/vscode-settings.json"
+  #);-
 
   home.persistence."/persist" = {
     directories = [
       ".config/VSCodium/User"
+      ".local/state/VSCodium"
+      ".vscode-oss"
+      ".vscode-oss-shared"
     ];
     files = [
     ];

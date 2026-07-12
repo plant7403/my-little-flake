@@ -2,8 +2,9 @@
   pkgs,
   config,
   ...
-}: {
-  imports = [./dconf.nix];
+}:
+{
+  imports = [ ./dconf.nix ];
 
   home.packages = with pkgs; [
     #gnomeExtensions.user-themes
@@ -36,7 +37,7 @@
     #ulauncher
 
     gnomeExtensions.ping-bot
-    #gnomeExtensions.copyous
+    gnomeExtensions.copyous
     gnomeExtensions.lilypad
     #gnomeExtensions.all-in-one-clipboard
 
@@ -58,11 +59,11 @@
   #services.trayscale.enable = true;
 
   /*
-  xdg.configFile."gtk-3.0/bookmarks".force = true;
-  xdg.configFile."gtk-3.0/bookmarks".text = ''
-    file:///home/egor/Documentos Documents
-    ...
-  '';
+    xdg.configFile."gtk-3.0/bookmarks".force = true;
+    xdg.configFile."gtk-3.0/bookmarks".text = ''
+      file:///home/egor/Documentos Documents
+      ...
+    '';
   */
   gtk.gtk3 = {
     bookmarks = [
@@ -89,29 +90,31 @@
 
   xdg.mimeApps = {
     enable = true;
-    defaultApplications = let
-      browser = "librewolf.desktop";
-      documentViewer = "org.pwmt.zathura.desktop";
-      imageViewer = "org.xfce.ristretto.desktop";
-      emailClient = "thunderbird.desktop";
-    in {
-      "text/html" = browser;
-      "x-scheme-handler/http" = browser;
-      "x-scheme-handler/https" = browser;
-      "x-scheme-handler/about" = browser;
-      "x-scheme-handler/unknown" = browser;
+    defaultApplications =
+      let
+        browser = "librewolf.desktop";
+        documentViewer = "org.pwmt.zathura.desktop";
+        imageViewer = "org.xfce.ristretto.desktop";
+        emailClient = "thunderbird.desktop";
+      in
+      {
+        "text/html" = browser;
+        "x-scheme-handler/http" = browser;
+        "x-scheme-handler/https" = browser;
+        "x-scheme-handler/about" = browser;
+        "x-scheme-handler/unknown" = browser;
 
-      "application/pdf" = documentViewer;
+        "application/pdf" = documentViewer;
 
-      "x-scheme-handler/mailto" = emailClient;
-      "message/rfc822" = emailClient;
-      "text/calendar" = emailClient;
-      "text/x-vcard" = emailClient;
+        "x-scheme-handler/mailto" = emailClient;
+        "message/rfc822" = emailClient;
+        "text/calendar" = emailClient;
+        "text/x-vcard" = emailClient;
 
-      "image/jpeg" = imageViewer;
-      "image/png" = imageViewer;
-      "image/gif" = imageViewer;
-    };
+        "image/jpeg" = imageViewer;
+        "image/png" = imageViewer;
+        "image/gif" = imageViewer;
+      };
   };
   xdg.configFile."mimeapps.list".force = true;
 
