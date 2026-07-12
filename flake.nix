@@ -3,71 +3,51 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    #nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-25.11";
-
-    # nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0";
-    #determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware/master";
     };
-    # Home manager
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    #treefmt-nix.url = "github:numtide/treefmt-nix";
     systems.url = "github:nix-systems/default";
-
     stylix.url = "github:danth/stylix";
-
     direnv-instant.url = "github:Mic92/direnv-instant";
-
     firefox-addons = {
       url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    #nixvim.url = "github:nix-community/nixvim";
     nvf.url = "github:notashelf/nvf";
-    # kickstart-nixvim.url = "github:JMartJonesy/kickstart.nixvim"; # !! IM NOT USING IT
-    #nix-flatpak.url = "github:gmodena/nix-flatpak"; # unstable branch. Use github:gmodena/nix-flatpak/?ref=<tag> to pin releases.
-    #flatpaks.url = "github:GermanBread/declarative-flatpak/stable";
-
     nixos-facter-modules.url = "github:numtide/nixos-facter-modules"; # !! RPI WEIRD FLAKE
-
     impermanence = {
       url = "github:nix-community/impermanence";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
     jovian.url = "github:Jovian-Experiments/Jovian-NixOS";
-
     lanzaboote = {
-      url = "github:nix-community/lanzaboote/v1.0.0";
-      #inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:nix-community/lanzaboote/v1.1.0";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
     sops-nix = {
       url = "github:mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
     nix4vscode = {
       url = "github:nix-community/nix4vscode";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
     musnix = {
       url = "github:musnix/musnix";
     };
     nix-ld.url = "github:Mic92/nix-ld";
     nix-ld.inputs.nixpkgs.follows = "nixpkgs";
     deploy-rs.url = "github:serokell/deploy-rs";
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
   };
   outputs =
     {
@@ -85,7 +65,7 @@
       systems,
       home-manager,
       nix-ld,
-
+      nix-cachyos-kernel,
       #determinate,
       ...
     }@inputs:
@@ -164,12 +144,16 @@
           specialArgs = { inherit inputs outputs; };
           modules = [
             ./hosts/stellar/configuration.nix
-
             sops-nix.nixosModules.sops
             disko.nixosModules.disko
             stylix.nixosModules.stylix
             nixos-hardware.nixosModules.common-pc-laptop
             nixos-hardware.nixosModules.common-pc-ssd
+            ({ pkgs, ... }: {
+              nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
+              boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest;
+            })
+
             nix-ld.nixosModules.nix-ld
             { programs.nix-ld.dev.enable = true; }
             #{

@@ -386,10 +386,10 @@
     # It will just not appear on screen unless a key is pressed
     loader.timeout = 0;
 
-    extraModulePackages = [
-      config.boot.kernelPackages.v4l2loopback
-      #config.boot.kernelPackages.rtl88xxau-aircrack
-    ];
+    #extraModulePackages = [
+    #config.boot.kernelPackages.v4l2loopback
+    #config.boot.kernelPackages.rtl88xxau-aircrack
+    #];
   };
   boot.kernelModules = [
     "ideapad_laptop"
@@ -797,6 +797,7 @@
       expat
       # for blender
       libxkbcommon
+      python313
 
       libxcrypt-legacy # For natron
       libGLU # For natron
@@ -816,7 +817,10 @@
   };
   services.locate.enable = true;
   services.locate.output = "/var/cache/locate/db";
-  #services.locate.extraFlags = [ ];
+  services.locate.extraFlags = [
+    "-d"
+    "/var/cache/locate/db"
+  ];
   #services.locate.interval = 0;
   #services.locate.pruneNames = [ ];
   #services.locate.prunePaths = [ ];
@@ -827,16 +831,25 @@
 
   environment.localBinInPath = true;
 
+  nix.settings.substituters = [
+    "https://attic.xuyh0120.win/lantian"
+    "https://cache.xinux.uz"
+  ];
+  nix.settings.trusted-public-keys = [
+    "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
+    "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
+  ];
+
   users.users.immich = {
     extraGroups = [ "users" ];
   };
-  boot.kernelPatches = [
-    {
-      # https://lkml.org/lkml/2023/9/24/381
-      name = "6M-args.patch";
-      patch = ./MAX_ARG_STRLEN.patch;
-    }
-  ];
+  # boot.kernelPatches = [
+  #   {
+  #     # https://lkml.org/lkml/2023/9/24/381
+  #     name = "6M-args.patch";
+  #     patch = ./MAX_ARG_STRLEN.patch;
+  #   }
+  # ];
   environment.persistence."/persist".directories = [
     "/var/cache/locate"
     config.services.immich.mediaLocation

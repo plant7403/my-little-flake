@@ -83,7 +83,7 @@ in
       };
       cursor = {
         name = "Posy_Cursor";
-        package = pkgs.posy-cursors;
+        package = pkgs.rose-pine-cursor;
         size = 24;
       };
     };

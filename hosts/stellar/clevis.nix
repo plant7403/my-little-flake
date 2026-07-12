@@ -5,16 +5,16 @@
   boot.initrd.systemd.enable = true;
 
   boot.initrd.availableKernelModules = [
-    "xhci_pci"
-    "ehci_pci"
-    "ahci"
-    "usb_storage"
-    "sd_mod"
-    "sr_mod"
-    "r8169"
+    # "xhci_pci"
+    # "ehci_pci"
+    # "ahci"
+    # "usb_storage"
+    # "sd_mod"
+    # "sr_mod"
+    #"r8169"
     # "iwlwifi"
     "nvme"
-    "rtsx_pci_sdmmc"
+    #"rtsx_pci_sdmmc"
 
   ]; # some kernel modules required for networking in initrd, the latter two I obtained by running `lspci -v | grep -iA8 'network\|ethernet' | grep 'Kernel modules'`
 

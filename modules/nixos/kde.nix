@@ -101,12 +101,12 @@ in
       };
     };
 
-    stylix.opacity = {
-      terminal = 0.5;
-      applications = 0.75;
-      desktop = 0.75;
-      popups = 0.75;
-    };
+    #stylix.opacity = {
+    #  terminal = 0.5;
+    #  applications = 0.75;
+    #  desktop = 0.75;
+    #  popups = 0.75;
+    #};
 
     stylix.autoEnable = true;
 

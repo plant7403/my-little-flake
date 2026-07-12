@@ -39,6 +39,7 @@ let
     "shanemain.multi-root-pane-manager"
 
     "usernamehw.errorlens"
+    "jnoortheen.xonsh"
 
     # test
     #"iamkaf.amber-pet"
@@ -66,6 +67,8 @@ let
     "explorer.fileNesting.enabled" = false;
     "explorer.openEditors.sortOrder" = "fullPath";
     "explorer.sortOrder" = "type";
+
+    "terminal.integrated.enableMultiLinePasteWarning" = "never";
 
     # "blockman.n33A01B2FromDepth0ToInwardForAllBackgrounds" = "10,0,0,1; none";
     #"editor.fontFamily" = "Operator Mono, Menlo, Monaco, 'Courier New', monospace";

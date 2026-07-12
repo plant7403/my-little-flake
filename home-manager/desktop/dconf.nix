@@ -22,80 +22,12 @@ with lib.hm.gvariant;
       window-size = 1.0;
     };
 
-    "org/gnome/desktop/app-folders" = {
-      folder-children = [
-        "System"
-        "Utilities"
-        "YaST"
-        "Pardus"
-      ];
-    };
-
-    "org/gnome/desktop/app-folders/folders/556ad1f7-2bab-4919-aa2f-54a82c359f17" = {
-      apps = [
-        "startcenter.desktop"
-        "base.desktop"
-        "calc.desktop"
-        "draw.desktop"
-        "impress.desktop"
-        "math.desktop"
-        "writer.desktop"
-      ];
-      name = "Oficina.directory";
-    };
-
-    "org/gnome/desktop/app-folders/folders/7cf4cb63-e7c4-45d6-99b8-1a62abb94d07" = {
-      apps = [
-        "org.gnome.Boxes.desktop"
-        "virtualbox.desktop"
-        "com.ranfdev.DistroShelf.desktop"
-      ];
-      name = "Virtual Thing.directorys";
-    };
-
-    "org/gnome/desktop/app-folders/folders/Pardus" = {
-      categories = [ "X-Pardus-Apps" ];
-      name = "X-Pardus-Apps.directory";
-      #translate = true;
-    };
-
-    "org/gnome/desktop/app-folders/folders/System" = {
-      apps = [
-        "org.gnome.baobab.desktop"
-        "org.gnome.DiskUtility.desktop"
-        "org.gnome.Logs.desktop"
-        "org.gnome.Sysprof.desktop"
-        "org.gnome.SystemMonitor.desktop"
-        "org.gnome.tweaks.desktop"
-      ];
-      name = "X-GNOME-Shell-System.directory";
-      #translate = true;
-    };
-
-    "org/gnome/desktop/app-folders/folders/Utilities" = {
-      apps = [
-        "org.gnome.Decibels.desktop"
-        "org.gnome.Connections.desktop"
-        "org.gnome.Papers.desktop"
-        "org.gnome.font-viewer.desktop"
-        "org.gnome.Loupe.desktop"
-      ];
-      name = "X-GNOME-Shell-Utilities.directory";
-      #translate = true;
-    };
-
-    "org/gnome/desktop/app-folders/folders/YaST" = {
-      categories = [ "X-SuSE-YaST" ];
-      name = "suse-yast.directory";
-      translate = true;
-    };
-
-    "org/gnome/desktop/background" = {
-      color-shading-type = "solid";
-      picture-options = "zoom";
-      #picture-uri = lib.mkForce "file:///nix/store/jadjpc2j9x54kqasr1iwz6ci5bmvr71a-dimmed-background.png";
-      #picture-uri-dark = lib.mkForce "file:///nix/store/jadjpc2j9x54kqasr1iwz6ci5bmvr71a-dimmed-background.png";
-    };
+    #"org/gnome/desktop/background" = {
+    #  color-shading-type = "solid";
+    #  picture-options = "zoom";
+    #  #picture-uri = lib.mkForce "file:///nix/store/jadjpc2j9x54kqasr1iwz6ci5bmvr71a-dimmed-background.png";
+    #  #picture-uri-dark = lib.mkForce "file:///nix/store/jadjpc2j9x54kqasr1iwz6ci5bmvr71a-dimmed-background.png";
+    #};
 
     "org/gnome/desktop/input-sources" = {
       mru-sources = [
@@ -126,18 +58,13 @@ with lib.hm.gvariant;
           "es"
         ])
       ];
-      /*
-        xkb-options = [
-             "ctrl:nocaps"
-           ];
-      */
     };
 
     "org/gnome/desktop/interface" = {
       accent-color = "teal";
       color-scheme = "prefer-dark";
       cursor-size = 24;
-      cursor-theme = "Posy_Cursor";
+      cursor-theme = lib.mkForce "BreezeX-RosePineDawn-Linux";
       enable-animations = true;
       font-antialiasing = "grayscale";
       font-hinting = "medium";
@@ -146,6 +73,7 @@ with lib.hm.gvariant;
       gtk-theme = "adw-gtk3";
       icon-theme = "rose-pine-dawn";
       text-scaling-factor = 1.0;
+      scaling-factor = 0;
     };
 
     "org/gnome/desktop/notifications" = {
@@ -227,7 +155,10 @@ with lib.hm.gvariant;
       attach-modal-dialogs = true;
       auto-maximize = true;
       edge-tiling = false;
-      experimental-features = [ "variable-refresh-rate" ];
+      experimental-features = [
+        "variable-refresh-rate"
+        "scale-monitor-framebuffer"
+      ];
       workspaces-only-on-primary = false;
     };
 
@@ -247,6 +178,9 @@ with lib.hm.gvariant;
 
     "org/gnome/settings-daemon/plugins/housekeeping" = {
       donation-reminder-last-shown = mkInt64 1766926461863495;
+    };
+    "org/gnome/desktop/peripherals/touchpad" = {
+      speed = 0.46078431372549011;
     };
 
     "org/gnome/settings-daemon/plugins/media-keys" = {
@@ -286,7 +220,8 @@ with lib.hm.gvariant;
         "paperwm@paperwm.github.com"
         "pingbot@gudlenieks.lv"
         "lilypad@shendrew.github.io"
-        #"copyous@boerdereinar.dev"
+        "copyous@boerdereinar.dev"
+        "grand-theft-focus@zalckos.github.com"
         "appindicatorsupport@rgcjonas.gmail.com"
       ];
       favorite-apps = [
@@ -299,6 +234,9 @@ with lib.hm.gvariant;
         "signal.desktop"
         "obsidian.desktop"
         "org.keepassxc.KeePassXC.desktop"
+        "Grayjay.desktop"
+        "org.gnome.Settings.desktop"
+        "virtualbox.desktop"
       ];
       welcome-dialog-last-shown-version = "49.2";
     };
@@ -339,14 +277,6 @@ with lib.hm.gvariant;
       static-blur = true;
       style-dash-to-dock = 0;
       unblur-in-overview = false;
-    };
-
-    "org/gnome/shell/extensions/blur-my-shell/lockscreen" = {
-      pipeline = "pipeline_default";
-    };
-
-    "org/gnome/shell/extensions/blur-my-shell/overview" = {
-      pipeline = "pipeline_defialt_rounded";
     };
 
     "org/gnome/shell/extensions/blur-my-shell/panel" = {
@@ -402,6 +332,13 @@ with lib.hm.gvariant;
     # "org/gnome/shell/extensions/copyous/theme" = {
     #   theme = "system";
     # };
+    "org/gnome/shell/extensions/copyous" = {
+      auto-hide-search = true;
+      database-backend = "JSON";
+      header-controls-visibility = "visible";
+      swap-scroll-shortcut = false;
+      tab-width = 4;
+    };
 
     "org/gnome/shell/extensions/gsconnect" = {
       devices = [ ];
@@ -413,29 +350,8 @@ with lib.hm.gvariant;
       paired = true;
     };
 
-    "org/gnome/shell/extensions/lilypad" = {
-      auto-collapse = true;
-      hide-indicator = 0;
-      ignored-order = [ ];
-      lilypad-order = [
-        "sni"
-        "appindicator_org_freedesktop_StatusNotifierItem"
-        #"todoit"
-        #"keyboard"
-        #"StatusNotifierItem"
-        #"copyous"
-      ];
-      reorder = false;
-      rightbox-order = [
-        "lilypad"
-        "pingbot"
-        "keyboard"
-      ];
-      show-icons = false;
-    };
-
     "org/gnome/shell/extensions/paperwm" = {
-      animation-time = 0.15;
+      animation-time = 0.20;
       disable-topbar-styling = false;
       drag-drift-speed = 3;
       drift-speed = 3;
@@ -617,7 +533,7 @@ with lib.hm.gvariant;
       show-size-column = true;
       show-type-column = true;
       sidebar-width = 244;
-      sort-column = "name";
+      sort-column = "date";
       sort-directories-first = false;
       sort-order = "ascending";
       type-format = "category";
@@ -633,4 +549,3 @@ with lib.hm.gvariant;
 
   };
 }
-# ['caffeine@patapon.info', 'drive-menu@gnome-shell-extensions.gcampax.github.com', 'screenshot-window-sizer@gnome-shell-extensions.gcampax.github.com', 'gsconnect@andyholmes.github.io', 'Vitals@CoreCoding.com', 'ddterm@amezin.github.com', 'paperwm@paperwm.github.com', 'pingbot@gudlenieks.lv', 'lilypad@shendrew.github.io', 'copyous@boerdereinar.dev', 'gsconnect@andyholmes.github.io', 'custom-command-toggle@storageb.github.com', 'extgrid@neuromorph', 'applications-overview-tooltip@RaphaelRochet', 'smart-auto-move@khimaros.com', 'window-fade-in@suhy17.gmail.com', 'wandering-pixel@justinrdonnelly.github.com', 'vscode-search-provider@mrmarble.github.com', 'uptimerobot-monitor@khigashi', 'uptime-kuma-indicator@uptime.dumke.me', 'tofumenu@tofu', 'smartlock@huy.im', 'pressure-visualizer@mecheye.net', 'command-menu@arunk140.com', 'server-communicator@kappa63.github.com', 'command-menu2@goldentree1.github.com']

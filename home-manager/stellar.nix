@@ -16,7 +16,7 @@
     #libreoffice
     rnote
 
-    bitwarden-desktop
+    #bitwarden-desktop
 
     gnome-boxes
     gnome-decoder
@@ -27,6 +27,7 @@
 
     dbeaver-bin
     signal-desktop
+    nemo-with-extensions
 
     #sptlrx # add ff extention
     #bustle

@@ -125,20 +125,20 @@ in
       }
     ];
   };
-  programs.atuin = {
-    enable = true;
-    daemon.enable = true;
-    themes = {
-      "my-theme" = {
-        theme.name = "My Theme";
-        colors = {
-          Base = "#22233c";
-          Title = "#FFFFFF";
-        };
-      };
-    };
-
-  };
+  # programs.atuin = {
+  # enable = true;
+  # daemon.enable = true;
+  # themes = {
+  # "my-theme" = {
+  # theme.name = "My Theme";
+  # colors = {
+  # Base = "#22233c";
+  # Title = "#FFFFFF";
+  # };
+  # };
+  # };
+  #
+  # };
   programs.zsh = {
     enable = true;
     envExtra = ''
@@ -291,7 +291,7 @@ in
         "z"
         "history"
         "systemd"
-        "fzf"
+        #"fzf"
       ];
     };
     plugins = [
@@ -429,26 +429,26 @@ in
                };
              }
       */
-      {
-        name = "zoxide"; # probably is already nixpkgs
-        file = "zoxide.plugin.zsh";
-        src = pkgs.fetchFromGitHub {
-          owner = "ajeetdsouza";
-          repo = "zoxide";
-          rev = "f00fe0f0aeaeaf8fda48ca467c706a5174830b77";
-          hash = "sha256-7WkVyUHKpeBS1OvDL4jCwNTNl0TTNznWvtrIzACnBt8=";
-        };
-      }
-      {
-        name = "fzf-tab";
-        src = pkgs.zsh-fzf-tab;
-        file = "share/fzf-tab/fzf-tab.plugin.zsh";
-      }
-      {
-        name = "zoxide";
-        src = pkgs.zoxide;
-        file = "share/zoxide/zoxide.plugin.zsh";
-      }
+      #{
+      #  name = "zoxide"; # probably is already nixpkgs
+      #  file = "zoxide.plugin.zsh";
+      #  src = pkgs.fetchFromGitHub {
+      #    owner = "ajeetdsouza";
+      #    repo = "zoxide";
+      #    rev = "f00fe0f0aeaeaf8fda48ca467c706a5174830b77";
+      #    hash = "sha256-7WkVyUHKpeBS1OvDL4jCwNTNl0TTNznWvtrIzACnBt8=";
+      #  };
+      #}
+      #{
+      #  name = "fzf-tab";
+      #  src = pkgs.zsh-fzf-tab;
+      #  file = "share/fzf-tab/fzf-tab.plugin.zsh";
+      #}
+      #{
+      #  name = "zoxide";
+      #  src = pkgs.zoxide;
+      #  file = "share/zoxide/zoxide.plugin.zsh";
+      #}
 
     ];
   };
@@ -471,9 +471,9 @@ in
       #".cache/oh-my-zsh"
       # ".cache/nix-index"
       ".local/share/zsh"
-      ".config/atuin"
-      ".local/share/atuin"
-      ".atuin"
+      #".config/atuin"
+      #".local/share/atuin"
+      #".atuin"
 
     ];
     files = [

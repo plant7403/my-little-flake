@@ -9,15 +9,16 @@
     gonzo
     dnsutils
     sirikali
-
+    python313FreeThreading
     transmission_4-gtk
+    python313Packages.pip
 
     deploy-rs
 
     usbguard-notifier
 
     nmap
-
+    amberol
     vlc
 
     prismlauncher
