@@ -25,7 +25,6 @@ in
 
   imports = [
     inputs.impermanence.nixosModules.impermanence
-    ./../../hosts/common/global/impermanence/sops-fix.nix
   ];
   config = mkMerge [
     (mkIf cfg.enable {

@@ -1,6 +1,9 @@
 { config, ... }:
 {
-  sops.secrets."users/root/password".neededForUsers = true;
+  sops.secrets."users/root/password" = {
+    neededForUsers = true;
+    sopsFile = ./../../../secrets/common.yaml;
+  };
   users.mutableUsers = false;
   users.users.root = {
     openssh.authorizedKeys.keys = [

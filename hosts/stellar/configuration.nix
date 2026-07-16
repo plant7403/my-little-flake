@@ -23,11 +23,10 @@
     #./../common/users/inti.nix
     ./../common/users/root.nix
     #./../common/desktop/steam.nix
-    ./../common/desktop/virtualbox.nix
-    ./../common/optional/forgejo-runner.nix
+    ./../common/virtualization.nix
+    ./../common/forgejo-runner.nix
+    ./../common/nix_ld.nix
 
-    #./odoo-test.nix # add to specializations or flake/shell
-    #nixosModules
   ]
   ++ (builtins.attrValues outputs.nixosModules);
 
@@ -36,7 +35,7 @@
     autologin = false;
   };
   modules.ollama = {
-    enable = true;
+    enable = false;
   };
   modules.yggdrasil = {
     enable = false;
@@ -50,7 +49,7 @@
     disk = "nvme";
   };
 
-  modules.steam.enable = true;
+  modules.steam.enable = false;
 
   modules.xonsh.enable = true;
 
@@ -119,10 +118,6 @@
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
   system.stateVersion = "24.11";
 
-  services.logrotate.checkConfig = true; # TODO check logrotate
-
-  hardware.opentabletdriver.enable = true;
-  hardware.uinput.enable = true;
 
   environment.systemPackages = [
     pkgs.xf86_input_wacom
@@ -131,48 +126,21 @@
     pkgs.wl-clipboard
     pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
+
+
     pkgs.gccNGPackages_15.libstdcxx
     pkgs.llvmPackages.libstdcxxClang
-    /*
-      (pkgs.anki.withAddons [
-        (pkgs.ankiAddons.passfail2.withConfig {
-          config = {
-            again_button_name = "Incorrect";
-            good_button_name = "Correct";
-          };
-        })
-      ])
-    */
-    #easyeffects
-    pkgs.wifite2
-    pkgs.aircrack-ng
     pkgs.gcc
     pkgs.cmake
     pkgs.clang
     pkgs.llvm
-    #pkgs.wireshark
+
+
+    pkgs.wifite2
+    pkgs.aircrack-ng
+    pkgs.wireshark
   ];
 
-  users.users.egor.extraGroups = [
-    "podman"
-  ];
-  /*
-    users.users.inti.extraGroups = [
-      "podman"
-    ];
-  */
-
-  # Enable common container config files in /etc/containers
-  virtualisation.containers.enable = true;
-  virtualisation = {
-    podman = {
-      enable = true;
-      # Create a `docker` alias for podman, to use it as a drop-in replacement
-      dockerCompat = true;
-      # Required for containers under podman-compose to be able to talk to each other.
-      defaultNetwork.settings.dns_enabled = true;
-    };
-  };
   # LAPTOP STUFF - NEW
   services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
   services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
@@ -184,118 +152,13 @@
 
   services.thermald.enable = true;
 
-  #services.dashy.virtualHost.enableNginx = true;
-  services.dashy.enable = true;
-  services.dashy.settings = ''
-    {
-      appConfig = {
-        cssThemes = [
-          "example-theme-1"
-          "example-theme-2"
-        ];
-        enableFontAwesome = true;
-        fontAwesomeKey = "e9076c7025";
-        theme = "thebe";
-      };
-      pageInfo = {
-        description = "My Awesome Dashboard";
-        navLinks = [
-          {
-            path = "/";
-            title = "Home";
-          }
-          {
-            path = "https://example.com";
-            title = "Example 1";
-          }
-          {
-            path = "https://example.com";
-            title = "Example 2";
-          }
-        ];
-        title = "Dashy";
-      };
-      sections = [
-        {
-          displayData = {
-            collapsed = true;
-            cols = 2;
-            customStyles = "border: 2px dashed red;";
-            itemSize = "large";
-          };
-          items = [
-            {
-              backgroundColor = "#0079ff";
-              color = "#00ffc9";
-              description = "Source code and documentation on GitHub";
-              icon = "fab fa-github";
-              target = "sametab";
-              title = "Source";
-              url = "https://github.com/Lissy93/dashy";
-            }
-            {
-              description = "View currently open issues, or raise a new one";
-              icon = "fas fa-bug";
-              title = "Issues";
-              url = "https://github.com/Lissy93/dashy/issues";
-            }
-            {
-              description = "Live Demo #1";
-              icon = "fas fa-rocket";
-              target = "iframe";
-              title = "Demo 1";
-              url = "https://dashy-demo-1.as93.net";
-            }
-            {
-              description = "Live Demo #2";
-              icon = "favicon";
-              target = "newtab";
-              title = "Demo 2";
-              url = "https://dashy-demo-2.as93.net";
-            }
-          ];
-          name = "Getting Started";
-        }
-      ];
-    }
-  '';
-  services.dashy.virtualHost.domain = "stellar.internal";
-  services.dashy.finalDrv = "/var/lib/dashy";
-
-  services.nginx = {
-    enable = true;
-    virtualHosts."stellar.internal" = {
-      #enableACME = true;
-      #forceSSL = true;
-      root = "/var/www/dashy";
-    };
-    virtualHosts."test.stellar.internal" = {
-      #enableACME = true;
-      #forceSSL = true;
-      #root = "/var/www/blog";
-      locations."/" = {
-        proxyPass = "http://127.0.0.1:9001";
-      };
-    };
-  };
-
-  /*
-    networking.firewall.allowedTCPPorts = [
-      80
-      443
-    ];
-  */
-
-  security.acme = {
-    # Accept the CA’s terms of service. The default provider is Let’s Encrypt, you can find their ToS at https://letsencrypt.org/repository/.
-    acceptTerms = true;
-    # Optional: You can configure the email address used with Let's Encrypt.
-    # This way you get renewal reminders (automated by NixOS) as well as expiration emails.
-    defaults.email = "ssl@uwuu.space";
-  };
 
   services.libinput.enable = true;
   services.tumbler.enable = true;
+
+  hardware.opentabletdriver.enable = true;
+  hardware.uinput.enable = true;
+
 
   services.udev.enable = true;
   #services.envfs.enable = true;
@@ -303,12 +166,13 @@
   #services.blueman.enable = true;
   services.gnome.localsearch.enable = true;
 
-  services.lorri.enable = true;
+  #services.lorri.enable = true;
   programs.mosh.enable = true;
 
   # Configure audit log rotation
   services.logrotate = {
     enable = true;
+    checkConfig = true; # TODO check logrotate
     settings.audit = {
       files = "/var/log/audit/*.log";
       frequency = "daily";
@@ -323,6 +187,7 @@
       '';
     };
   };
+
   security.auditd = {
     enable = true;
     settings = {
@@ -366,40 +231,21 @@
     loader.systemd-boot.enable = true;
     loader.systemd-boot.configurationLimit = 10;
     loader.efi.canTouchEfiVariables = true;
-    plymouth = {
-      enable = true;
-      #theme = "rings";
-      #themePackages = with pkgs; [
-      #  # By default we would install all themes
-      #  (adi1090x-plymouth-themes.override {
-      #    selected_themes = [ "rings" ];
-      #  })
-      #];
-    };
-
+    plymouth.enable = true;
     # Enable "Silent boot"
     consoleLogLevel = 3;
     initrd.verbose = false;
-
-    # Hide the OS choice for bootloaders.
-    # It's still possible to open the bootloader list by pressing any key
-    # It will just not appear on screen unless a key is pressed
     loader.timeout = 0;
-
-    #extraModulePackages = [
-    #config.boot.kernelPackages.v4l2loopback
-    #config.boot.kernelPackages.rtl88xxau-aircrack
-    #];
   };
-  boot.kernelModules = [
-    "ideapad_laptop"
-    "uinput"
-  ];
+  # boot.kernelModules = [
+  #   "ideapad_laptop"
+  #   "uinput"
+  # ];
   services.irqbalance.enable = lib.mkDefault true;
 
-  nixpkgs.config.packageOverrides = pkgs: {
-    intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
-  };
+  #nixpkgs.config.packageOverrides = pkgs: {
+  #  intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
+  #};
 
   networking.extraHosts = ''
     127.0.0.2 twitter.com
@@ -419,15 +265,11 @@
   environment.sessionVariables = {
     XDG_SESSION_TYPE = "wayland"; # absolutly force wayland
     QT_QPA_PLATFORM = "wayland";
-
     NIXOS_OZONE_WL = 1;
-
     # desynchronize mouse mouvement from desktop composition
     MUTTER_DEBUG_FORCE_KMS_MODE = "simple";
-
     # sacrifice a few milliseconds latency in order to gain a smoother frame rate
     CLUTTER_PAINT = "disable-dynamic-max-render-time";
-
   };
   boot = {
     # Workaround: Out of the box, resuming from hibernation will break sounds.
@@ -447,7 +289,7 @@
 
       # Workaround: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A
       #             See https://www.dedoimedo.com/computers/intel-microcode-atomic-update.html
-      "i915.enable_psr=0"
+      #"i915.enable_psr=0"
 
       # Workaround: Seems like guc on VT-d is faulty and may also cause GUC: TLB invalidation response timed out.
       #             It will cause random gpu resets under hw video decoding.
@@ -510,34 +352,34 @@
   #services.victoriametrics.package
   #services.victoriametrics.listenAddress
   #services.victoriametrics.extraOptions = [];
-  services.victoriametrics.enable = true;
-  services.victoriametrics.checkConfig = true;
-  services.victoriametrics.basicAuthUsername = "Victoria";
-  services.victoriametrics.basicAuthPasswordFile = config.sops.secrets."metrics/victoria".path;
-  services.victoriametrics.prometheusConfig = {
-    global = {
-      #     scrape_intervals = "10s";
-    };
-    scrape_configs = [
-      {
-        job_name = "node-exporter";
-        # stream_parse = true;
-        scrape_interval = "60s";
-        static_configs = [
-          {
-            targets = [ "127.0.0.1:9100" ];
-            labels.type = "node";
-          }
-        ];
-      }
-      {
-        job_name = "victoriametrics";
-        # stream_parse = true;
-        scrape_interval = "60s";
-        static_configs = [ { targets = [ "http://127.0.0.1:8428/metrics" ]; } ];
-      }
-    ];
-  };
+  #services.victoriametrics.enable = true;
+  #services.victoriametrics.checkConfig = true;
+  #services.victoriametrics.basicAuthUsername = "Victoria";
+  #services.victoriametrics.basicAuthPasswordFile = config.sops.secrets."metrics/victoria".path;
+  #services.victoriametrics.prometheusConfig = {
+  #  global = {
+  #    #     scrape_intervals = "10s";
+  #  };
+  #  scrape_configs = [
+  #    {
+  #      job_name = "node-exporter";
+  #      # stream_parse = true;
+  #      scrape_interval = "60s";
+  #      static_configs = [
+  #        {
+  #          targets = [ "127.0.0.1:9100" ];
+  #          labels.type = "node";
+  #        }
+  #      ];
+  #    }
+  #    {
+  #      job_name = "victoriametrics";
+  #      # stream_parse = true;
+  #      scrape_interval = "60s";
+  #      static_configs = [ { targets = [ "http://127.0.0.1:8428/metrics" ]; } ];
+  #    }
+  #  ];
+  #};
 
   services.prometheus.exporters.node.enable = true;
 
@@ -549,10 +391,10 @@
     ];
   };
 
-  services.journald.upload = {
-    enable = true;
-    settings.Upload.URL = "http://localhost:9428/insert/journald";
-  };
+  # services.journald.upload = {
+  #   enable = true;
+  #   #settings.Upload.URL = "http://localhost:9428/insert/journald";
+  # };
 
   /*
     specialisation.NO-DCONF.configuration = {
@@ -640,7 +482,7 @@
       boot.initrd.verbose = true; # Show initrd messages
     };
   */
-  services.flatpak.enable = true;
+  #services.flatpak.enable = true;
   /*
     systemd.services.flatpak-repo = {
       wantedBy = [ "multi-user.target" ];
@@ -650,10 +492,10 @@
       '';
     };
   */
-  nixpkgs.config.permittedInsecurePackages = [
-    "libsoup-2.74.3"
-    "electron-39.8.10"
-  ];
+  #nixpkgs.config.permittedInsecurePackages = [
+  #  "libsoup-2.74.3"
+  #  "electron-39.8.10"
+  #];
   xdg.portal.enable = true;
   xdg.portal.config.common.default = "*";
 
@@ -663,150 +505,7 @@
   # To disable it temporarily use
   # unset NIX_LDS
 
-  programs.nix-ld.dev = {
-    enable = true;
-    libraries = with pkgs; [
-      # List by default
-      zlib
-      zstd
-      stdenv.cc.cc
-      curl
-      openssl
-      attr
-      libssh
-      bzip2
-      libxml2
-      acl
-      libsodium
-      util-linux
-      xz
-      systemd
 
-      # My own additions
-      libxcomposite
-      libxtst
-      libxrandr
-      libxext
-      libx11
-      libxfixes
-      libGL
-      libva
-      pipewire
-      libxcb
-      libxdamage
-      libxshmfence
-      libxxf86vm
-      libelf
-
-      # Required
-      glib
-      gtk2
-
-      # Inspired by steam
-      # https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/st/steam/package.nix#L36-L85
-      networkmanager
-      vulkan-loader
-      libgbm
-      libdrm
-      libxcrypt
-      coreutils
-      pciutils
-      zenity
-      # glibc_multi.bin # Seems to cause issue in ARM
-
-      # # Without these it silently fails
-      libxinerama
-      libxcursor
-      libxrender
-      libxscrnsaver
-      libxi
-      libSM
-      libICE
-      gnome2.GConf
-      nspr
-      nss
-      cups
-      libcap
-      SDL2
-      libusb1
-      dbus-glib
-      ffmpeg
-      # Only libraries are needed from those two
-      libudev0-shim
-
-      # needed to run unity
-      gtk3
-      icu
-      libnotify
-      gsettings-desktop-schemas
-      # https://github.com/NixOS/nixpkgs/issues/72282
-      # https://github.com/NixOS/nixpkgs/blob/2e87260fafdd3d18aa1719246fd704b35e55b0f2/pkgs/applications/misc/joplin-desktop/default.nix#L16
-      # log in /home/leo/.config/unity3d/Editor.log
-      # it will segfault when opening files if you don’t do:
-      # export XDG_DATA_DIRS=/nix/store/0nfsywbk0qml4faa7sk3sdfmbd85b7ra-gsettings-desktop-schemas-43.0/share/gsettings-schemas/gsettings-desktop-schemas-43.0:/nix/store/rkscn1raa3x850zq7jp9q3j5ghcf6zi2-gtk+3-3.24.35/share/gsettings-schemas/gtk+3-3.24.35/:$XDG_DATA_DIRS
-      # other issue: (Unity:377230): GLib-GIO-CRITICAL **: 21:09:04.706: g_dbus_proxy_call_sync_internal: assertion 'G_IS_DBUS_PROXY (proxy)' failed
-
-      # Verified games requirements
-      libxt
-      libxmu
-      libogg
-      libvorbis
-      SDL
-      SDL2_image
-      glew110
-      libidn
-      tbb
-
-      # Other things from runtime
-      flac
-      freeglut
-      libjpeg
-      libpng
-      libpng12
-      libsamplerate
-      libmikmod
-      libtheora
-      libtiff
-      pixman
-      speex
-      SDL_image
-      SDL_ttf
-      SDL_mixer
-      SDL2_ttf
-      SDL2_mixer
-      libappindicator-gtk2
-      libdbusmenu-gtk2
-      libindicator-gtk2
-      libcaca
-      libcanberra
-      libgcrypt
-      libvpx
-      librsvg
-      libxft
-      libvdpau
-      # ...
-      # Some more libraries that I needed to run programs
-      pango
-      cairo
-      atk
-      gdk-pixbuf
-      fontconfig
-      freetype
-      dbus
-      alsa-lib
-      expat
-      # for blender
-      libxkbcommon
-      python313
-
-      libxcrypt-legacy # For natron
-      libGLU # For natron
-
-      # Appimages need fuse, e.g. https://musescore.org/fr/download/musescore-x86_64.AppImage
-      fuse
-      e2fsprogs
-    ];
-  };
 
   #NIX_LD = lib.fileContents "${pkgs.stdenv.cc}/nix-support/dynamic-linker";
   users.groups."users-42" = {
@@ -855,5 +554,5 @@
     config.services.immich.mediaLocation
     config.services.postgresql.dataDir
   ];
-  sops.secrets."metrics/victoria".neededForUsers = true;
+  #sops.secrets."metrics/victoria".neededForUsers = true;
 }

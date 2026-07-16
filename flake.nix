@@ -3,9 +3,9 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixos-hardware = {
-      url = "github:NixOS/nixos-hardware/master";
-    };
+    # nixos-hardware = {
+    #   url = "github:NixOS/nixos-hardware/master";
+    # };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -61,7 +61,7 @@
       jovian,
       stylix,
       nix4vscode,
-      nixos-hardware,
+      # nixos-hardware,
       systems,
       home-manager,
       nix-ld,
@@ -147,11 +147,11 @@
             sops-nix.nixosModules.sops
             disko.nixosModules.disko
             stylix.nixosModules.stylix
-            nixos-hardware.nixosModules.common-pc-laptop
-            nixos-hardware.nixosModules.common-pc-ssd
+            # nixos-hardware.nixosModules.common-pc-laptop
+            # nixos-hardware.nixosModules.common-pc-ssd
             ({ pkgs, ... }: {
               nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
-              boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest;
+              boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-rt-bore-lto;
             })
 
             nix-ld.nixosModules.nix-ld
