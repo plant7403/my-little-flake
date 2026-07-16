@@ -3,9 +3,6 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    # nixos-hardware = {
-    #   url = "github:NixOS/nixos-hardware/master";
-    # };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -47,7 +44,9 @@
     nix-ld.url = "github:Mic92/nix-ld";
     nix-ld.inputs.nixpkgs.follows = "nixpkgs";
     deploy-rs.url = "github:serokell/deploy-rs";
-    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+    # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+    chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
+
   };
   outputs =
     {
@@ -65,7 +64,8 @@
       systems,
       home-manager,
       nix-ld,
-      nix-cachyos-kernel,
+      # nix-cachyos-kernel,
+      chaotic,
       #determinate,
       ...
     }@inputs:
@@ -149,10 +149,13 @@
             stylix.nixosModules.stylix
             # nixos-hardware.nixosModules.common-pc-laptop
             # nixos-hardware.nixosModules.common-pc-ssd
-            ({ pkgs, ... }: {
-              nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
-              boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-rt-bore-lto;
-            })
+            chaotic.nixosModules.default
+
+            # ({ pkgs, ... }: {
+            #   nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
+            #   boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-rt-bore-lto;
+            # })
+
 
             nix-ld.nixosModules.nix-ld
             { programs.nix-ld.dev.enable = true; }
@@ -190,10 +193,6 @@
             #}
           ];
         };
-      };
-      devShells.default = pkgs.mkShell {
-        packages = [ pkgs.uv ];
-        env.LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libs;
       };
 
       deploy.nodes = {

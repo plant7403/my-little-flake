@@ -299,7 +299,7 @@
 
       # Workaround: i915 0000:00:02.0: [drm] *ERROR* [CRTC:82:pipe A] flip_done timed out
       #             See https://github.com/pop-os/pop/issues/3130
-      "i915.dmc_firmware_path=\"\""
+      #"i915.dmc_firmware_path=\"\""
     ];
   };
 
