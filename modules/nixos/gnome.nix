@@ -43,8 +43,8 @@ in
       services.desktopManager.gnome.enable = true;
       #services.gnome.sushi.enable = true;
 
-      services.gnome.core-apps.enable = false;
-      services.gnome.core-developer-tools.enable = false;
+      services.gnome.core-apps.enable = true;
+      services.gnome.core-developer-tools.enable = true;
       services.gnome.games.enable = false;
 
       environment.gnome.excludePackages = with pkgs; [
@@ -53,7 +53,7 @@ in
         #gedit # text editor
 
         #cheese # webcam tool
-        gnome-music
+        #gnome-music
 
         epiphany # web browser
         geary # email reader
@@ -114,7 +114,7 @@ in
         nautilus
         gnome-disk-utility
         eog
-        gnome-calculator
+        #gnome-calculator
 
         xdg-desktop-portal
         xdg-desktop-portal-gnome
