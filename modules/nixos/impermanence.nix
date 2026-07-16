@@ -52,7 +52,20 @@ in
       };
       programs.fuse.userAllowOther = true;
 
-      #services.userborn.enable = true;
+      services.openssh.hostKeys = [
+        {
+          bits = 4096;
+          path = "/persist/var/lib/nixos/ssh_host_rsa_key";
+          type = "rsa";
+        }
+        {
+          path = "/persist/var/lib/nixos/ssh_host_ed25519_key";
+          type = "ed25519";
+        }
+      ];
+      services.userborn.enable = true;
+      sops.secrets."ssh_host_ed25519_key" = { };
+      sops.secrets."ssh_host_rsa_key" = { };
 
       /*
         system.activationScripts.persistent-dirs.text =
@@ -162,7 +175,7 @@ in
           type = "ed25519";
         }
       ];
-      services.userborn.enable = true;
+      # services.userborn.enable = true;
       sops.secrets."ssh_host_ed25519_key" = { };
       sops.secrets."ssh_host_rsa_key" = { };
     })

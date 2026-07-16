@@ -84,13 +84,6 @@
         }
       );
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      libs = with pkgs; [
-        stdenv.cc.cc.lib
-        zlib
-        openssl
-        libffi
-        glibc
-      ];
       # Unmodified nixpkgs
       #pkgs = import nixpkgs { inherit system; };
 
@@ -147,15 +140,10 @@
             sops-nix.nixosModules.sops
             disko.nixosModules.disko
             stylix.nixosModules.stylix
-            # nixos-hardware.nixosModules.common-pc-laptop
-            # nixos-hardware.nixosModules.common-pc-ssd
             chaotic.nixosModules.default
-
-            # ({ pkgs, ... }: {
-            #   nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
-            #   boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-rt-bore-lto;
-            # })
-
+            # nix-cachyos-kernel.overlays.pinned
+            #nixos-hardware.nixosModules.common-pc-laptop
+            #nixos-hardware.nixosModules.common-pc-ssd
 
             nix-ld.nixosModules.nix-ld
             { programs.nix-ld.dev.enable = true; }

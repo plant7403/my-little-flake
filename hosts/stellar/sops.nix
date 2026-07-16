@@ -6,7 +6,7 @@
   # sops.defaultSopsFile = "/root/.sops/secrets/common.yaml";
   sops.defaultSopsFile = ./../../secrets/stellar/secrets.yaml;
   # This will automatically import SSH keys as age keys
-  #sops.age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
+  sops.age.sshKeyPaths = [ "/run/secrets/ssh_host_ed25519_key" ];
   # This is using an age key that is expected to already be in the filesystem
   # This will generate a new key if the key specified above does not exist
   #sops.age.generateKey = true;
@@ -16,17 +16,17 @@
   #systemd.user.services.sops-nix.environment = lib.mkForce [
   #  "SOPS_GPG_EXEC=${pkgs.coreutils}/bin/false"
   #];
-  /*
-    systemd.services.sops-hack = {
-      wantedBy = [ "multi-user.target" ];
-      serviceConfig = {
-        ExecStart = ''
-          /run/current-system/activate
-        '';
-        Type = "oneshot";
-        Restart = "on-failure"; # because oneshot
-        RestartSec = "10s";
-      };
+
+  systemd.services.sops-hack = {
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      ExecStart = ''
+        /run/current-system/activate
+      '';
+      Type = "oneshot";
+      Restart = "on-failure"; # because oneshot
+      RestartSec = "10s";
     };
-  */
+  };
+
 }

@@ -1,5 +1,8 @@
-{ config, lib, ... }:
 {
+  config,
+  lib,
+  ...
+}: {
   disko.devices = {
     disk = {
       nvme.type = "disk";
@@ -100,14 +103,25 @@
                 "noatime"
               ];
             };
-          */
+            */
+          };
         };
       };
     };
+    #nodev = {
+    #"/tmp" = {
+    #fsType = "tmpfs";
+    #mountOptions = [
+    #"size=200M"
+    #];
+    #};
+    #};
   };
+
   fileSystems."/var/log".neededForBoot = true;
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/home".neededForBoot = true;
 
-  sops.secrets."encryption/stellar" = { };
+  sops.secrets."encryption/stellar" = {neededForUsers = true;};
+  sops.age.keyFile = "/persist/sops-nix/key.txt";
 }

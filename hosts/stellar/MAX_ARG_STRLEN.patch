@@ -16,7 +16,7 @@ index c6f9450efc12..4e828515a22e 100644
 + * stack to grow.  Currently it's `_STK_LIM / 4 * 3 = 6MB` (see fs/exec.c).
   * MAX_ARG_STRINGS is chosen to fit in a signed 32-bit integer.
   */
--#define MAX_ARG_STRLEN (PAGE_SIZE * 32)
+-#define z (PAGE_SIZE * 32)
 +#define MAX_ARG_STRLEN (6 * 1024 * 1024)
  #define MAX_ARG_STRINGS 0x7FFFFFFF
 

@@ -1,7 +1,9 @@
-{ config, lib, ... }:
 {
-  sops.secrets."encryption/stellar" = { };
-
+  config,
+  lib,
+  ...
+}:
+{
   boot.initrd.systemd.enable = true;
 
   boot.initrd.availableKernelModules = [
@@ -15,7 +17,6 @@
     # "iwlwifi"
     "nvme"
     #"rtsx_pci_sdmmc"
-
   ]; # some kernel modules required for networking in initrd, the latter two I obtained by running `lspci -v | grep -iA8 'network\|ethernet' | grep 'Kernel modules'`
 
   #boot.plymouth.enable = true;
@@ -30,4 +31,6 @@
     config.sops.secrets."encryption/stellar".path;
 
   sops.secrets."encryption/stellar" = { };
+  sops.secrets."encryption/stellar".neededForUsers = true;
+  sops.age.keyFile = "/persist/sops-nix/key.txt";
 }

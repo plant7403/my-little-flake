@@ -14,7 +14,6 @@
   in
 */
 {
-
   /*
     sops = {
       defaultSopsFormat = "yaml";
@@ -56,14 +55,39 @@
     ];
     hashedPasswordFile = config.sops.secrets."users/egor/password".path;
   };
+  services.resolved.settings.Resolve = {
+    DNS = "9.9.9.9";
+  };
+  networking.supplicant = {
+    "wlp0s20f3" = {
+      userControlled = {
+        enable = true;
+        group = "network";
+      };
+      extraConf = ''
+        ap_scan=1
+        p2p_disabled=1
+      '';
+      configFile = {
+        writable = true;
+        path = "/etc/wpa_supplicant/imperative.conf";
+      };
+    };
+  };
+  environment.persistence."/persist" = {
+    /*
+      systemd.services = mkSystemdOrdering [
+        "sops-install-secrets-for-users"
+        "sops-install-secrets"
+      ] "/var/lib/secrets";
+    */
 
-  /*
-    systemd.services = mkSystemdOrdering [
-      "sops-install-secrets-for-users"
-      "sops-install-secrets"
-    ] "/var/lib/secrets";
-  */
-  environment.persistence."/persist".directories = [ "/var/lib/secrets" ];
-  #fileSystems."/var/lib/secrets".neededForBoot = lib.mkForce true;
-
+    directories = [
+      #config.services.userborn.passwordFilesLocation
+      #"/etc/wpa_supplicant"
+      # "/var/lib/secrets"
+    ];
+    #++ lib.optional (config.system.etc.overlay.mutable && !config.services.userborn.static) [ "/etc" ];
+  };
+  # fileSystems."/var/lib/secrets".neededForBoot = lib.mkForce true;
 }

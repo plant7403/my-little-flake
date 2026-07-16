@@ -8,7 +8,7 @@
   modules,
   outputs,
   lib,
-  #inputs,
+  inputs,
   ...
 }:
 {
@@ -182,36 +182,39 @@
       '';
     };
   };
-
-  security.auditd = {
-    enable = true;
-    settings = {
-      # local_events = "yes";
-      # write_logs = "yes";
-      # log_file = /var/log/audit/audit.log;
-      #log_group = "root";
-      # log_format = "RAW";
-      # flush = "INCREMENTAL_ASYNC";
-      # freq = 5; # after how many messages to explicitly flush
-      # max_log_file = 8; # size in MB per one log file
-      # num_logs = 5; # keep n amount of rotated logs
+  /*
+    security.auditd = {
+      enable = true;
+      settings = {
+        # local_events = "yes";
+        # write_logs = "yes";
+        # log_file = /var/log/audit/audit.log;
+        #log_group = "root";
+        # log_format = "RAW";
+        # flush = "INCREMENTAL_ASYNC";
+        # freq = 5; # after how many messages to explicitly flush
+        # max_log_file = 8; # size in MB per one log file
+        # num_logs = 5; # keep n amount of rotated logs
+      };
     };
-  };
-  security.audit = {
-    enable = true;
-    failureMode = "printk";
-    backlogLimit = 8192;
-    rateLimit = 5;
-    rules = [
-      #"-a exit,always -F arch=b64 -S execve"
-      #"-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change"
-      #"-w /etc/sudoers -p wa -k sudoers_changes"
-      #"-w /etc/passwd -p wa -k passwd_changes"
-      #"-w /etc/group -p wa -k group_changes"
-      #"-w /etc/shadow -p wa -k shadow_changes"
-      #"-w /etc/ssh/sshd_config -p wa -k sshd_config_changes"
-    ];
-  };
+  */
+  /*
+    security.audit = {
+      enable = true;
+      failureMode = "printk";
+      backlogLimit = 8192;
+      rateLimit = 5;
+      rules = [
+        #"-a exit,always -F arch=b64 -S execve"
+        #"-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change"
+        "-w /etc/sudoers -p wa -k sudoers_changes"
+        "-w /etc/passwd -p wa -k passwd_changes"
+        #"-w /etc/group -p wa -k group_changes"
+        "-w /etc/shadow -p wa -k shadow_changes"
+        "-w /etc/ssh/sshd_config -p wa -k sshd_config_changes"
+      ];
+    };
+  */
   security = {
     sudo = {
       enable = true;
@@ -230,12 +233,21 @@
     # Enable "Silent boot"
     consoleLogLevel = 3;
     initrd.verbose = false;
-    loader.timeout = 0;
+
+    # Hide the OS choice for bootloaders.
+    # It's still possible to open the bootloader list by pressing any key
+    # It will just not appear on screen unless a key is pressed
+    #loader.timeout = 0;
+
+    #extraModulePackages = [
+    #config.boot.kernelPackages.v4l2loopback
+    #config.boot.kernelPackages.rtl88xxau-aircrack
+    #];
   };
-  # boot.kernelModules = [
-  #   "ideapad_laptop"
-  #   "uinput"
-  # ];
+  #boot.kernelModules = [
+  #  "ideapad_laptop"
+  #  "uinput"
+  #];
   services.irqbalance.enable = lib.mkDefault true;
 
   #nixpkgs.config.packageOverrides = pkgs: {
@@ -315,15 +327,21 @@
     graphics = {
       enable = true;
       extraPackages = with pkgs; [
-        intel-media-driver # LIBVA_DRIVER_NAME=iHD
-        intel-vaapi-driver # LIBVA_DRIVER_NAME=i965 (older but works better for Firefox/Chromium)
-        libva-vdpau-driver
-        libvdpau-va-gl
+        # Required for modern Intel GPUs (Xe iGPU and ARC)
+        intel-media-driver # VA-API (iHD) userspace
+        vpl-gpu-rt # oneVPL (QSV) runtime
+
+        # Optional (compute / tooling):
+        intel-compute-runtime-legacy1 # OpenCL (NEO) + Level Zero for Arc/Xe
+        # NOTE: 'intel-ocl' also exists as a legacy package; not recommended for Arc/Xe.
+        # libvdpau-va-gl       # Only if you must run VDPAU-only apps
       ];
     };
+    # May help services that have trouble accessing /dev/dri (e.g., jellyfin/plex):
+    # users.users.<service>.extraGroups = [ "video" "render" ];
     firmware = [ pkgs.sof-firmware ];
 
-    enableRedistributableFirmware = lib.mkDefault true; # WiFi
+    enableRedistributableFirmware = lib.mkForce true; # WiFi
 
     # Workaround: Lenovo wrote bad screen edid firmware that will cause system
     #             not able to use 120Hz screen fresh rate.
@@ -333,7 +351,16 @@
     #                   But I do not have any interests in supporting this.
     #                   PR is welecomed :)
     i2c.enable = lib.mkDefault true; # Touchpad
+
   };
+  environment.sessionVariables = {
+    LIBVA_DRIVER_NAME = "iHD"; # Prefer the modern iHD backend
+    # VDPAU_DRIVER = "va_gl";      # Only if using libvdpau-va-gl
+  };
+
+  # May help if FFmpeg/VAAPI/QSV init fails (esp. on Arc with i915):
+  #boot.kernelParams = [ "i915.enable_guc=3" ];
+
   services = {
     fwupd.enable = lib.mkDefault true; # Firmware Upgrades. Partially supported.
     hardware.bolt.enable = lib.mkDefault true; # Thunderbolt
@@ -535,13 +562,52 @@
   users.users.immich = {
     extraGroups = [ "users" ];
   };
-  # boot.kernelPatches = [
-  #   {
-  #     # https://lkml.org/lkml/2023/9/24/381
-  #     name = "6M-args.patch";
-  #     patch = ./MAX_ARG_STRLEN.patch;
-  #   }
-  # ];
+  #boot.kernelPatches = [
+  #  {
+  #    # https://lkml.org/lkml/2023/9/24/381
+  #    name = "6M-args.patch";
+  #    patch = ./MAX_ARG_STRLEN.patch;
+  #  }
+  #];
+
+  # let
+  #   kernel = pkgs.cachyosKernels.linux-cachyos-latest.override {
+  #     # Customize CachyOS settings
+  #     cpusched = "bore";
+  #     lto = "thin";
+  #     processorOpt = "x86_64-v3";
+  #     hzTicks = "1000";
+  #     bbr3 = true;
+  #     hardened = false;
+  #   };
+  # in
+  #{
+  # nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
+  # boot.kernelPackages = (pkgs.linuxKernel.packagesFor kernel).extend (
+  # final: prev: {
+  # zfs_cachyos = pkgs.cachyosKernels.zfs-cachyos.override {
+  # inherit kernel;
+  # };
+  # }
+  # );
+  # boot.kernelPackages = pkgs.linuxPackages_cachyos.cachyOverride {
+  #   passthru = pkgs.linuxPackages_cachyos.kernel.passthru // {
+  #     open = pkgs.linuxPackages_cachyos.kernel.passthru (o: {
+  #       makeFlags = (o.makeFlags or [ ]) ++ [
+  #         "CC=${pkgs.llvmPackages.clang-unwrapped}/bin/clang"
+  #         "KCFLAGS+=-isystem ${pkgs.glibc.dev}/include"
+  #         "KCFLAGS+=-Wno-implicit-function-declaration"
+  #       ];
+  #     });
+  #   };
+  #   cachyVars = pkgs.linuxPackages_cachyos.kernel.cachyConfig.cachyVars // {
+  #     "_processor_opt" = "GENERIC_V3";
+  #     "_localmodcfg" = "true";
+  #   };
+  # };
+  nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
+  boot.kernelPackages = pkgs.linuxPackages_cachyos-lto;
+
   environment.persistence."/persist".directories = [
     "/var/cache/locate"
     config.services.immich.mediaLocation

@@ -10,7 +10,9 @@ in
   sops.secrets."users/egor/password" = {
     neededForUsers = true;
     sopsFile = ./../../../secrets/common.yaml;
+
   };
+
   users.mutableUsers = false;
   users.users.inti = {
     isNormalUser = true;

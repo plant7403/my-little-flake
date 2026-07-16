@@ -120,16 +120,7 @@ in
         banner = {
           color = "light_magenta";
           command = ''
-            echo '  [===================================================================]  '
-            echo '  ||            _\   \/_/\__                                         ||  '
-            echo '  ||          __\       \/_/\                                        ||  '
-            echo '  ||          \   __    __ \ \           Welcome..                   ||  '
-            echo '  ||        __\  \_\   \_\ \ \   __                                  ||  '
-            echo '  ||       /_/\\   __   __  \ \_/_/\                                 ||  '
-            echo '  ||       \_\/_\__\/\__\/\__\/_\_\/                                 ||  '
-            echo '  ||          \_\/_/\       /_\_\/                                   ||  '
-            echo '  [===================================================================]  '
-
+            hostname | figlet -f slant
           '';
         };
         cg_stats = {
@@ -171,14 +162,19 @@ in
           egor = 2;
         };
         last_run = {
+          tailscaled = 1;
         };
 
         service_status = {
           Accounts = "accounts-daemon";
-          #Cron = "cronie";
+          Cron = "cronie";
           Beesd = "beesd@root";
           Tailscale = "tailscaled";
+          Auto-Upgrade = "nixos-upgrade";
         };
+        #user-service-status = {
+        #  Syncthing = "syncthing";
+        #};
         /*
           ssl_certificates = {
             sort_method = "alphabetical";
@@ -333,13 +329,13 @@ in
         settings.challengeResponseAuthentication = false;
         extraConfig = ''
           # syntax: sh
-          AllowTcpForwarding yes
-          X11Forwarding yes
-          AllowAgentForwarding yes
-          AllowStreamLocalForwarding yes
+          AllowTcpForwarding no
+          X11Forwarding no
+          AllowAgentForwarding no
+          AllowStreamLocalForwarding no
           AuthenticationMethods publickey
           X11UseLocalhost no
-          StreamLocalBindUnlink yes
+          StreamLocalBindUnlink no
         '';
       };
     })
