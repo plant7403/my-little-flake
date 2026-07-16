@@ -7,7 +7,11 @@ let
   ifTheyExist = groups: builtins.filter (group: builtins.hasAttr group config.users.groups) groups;
 in
 {
-  sops.secrets."users/egor/password".neededForUsers = true;
+  sops.secrets."users/egor/password" = {
+    neededForUsers = true;
+    sopsFile = ./../../../secrets/common.yaml;
+
+  };
 
   users.mutableUsers = false;
   users.users.inti = {

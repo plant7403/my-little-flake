@@ -9,9 +9,9 @@
     gonzo
     dnsutils
     sirikali
-    python313FreeThreading
     transmission_4-gtk
-    python313Packages.pip
+    #python315FreeThreading
+    #python315Packages.pip
 
     deploy-rs
 
@@ -59,6 +59,8 @@
     zathura # pdf
 
   ];
+  programs.readline.enable = true;
+
   home.persistence."/persist" = {
     directories = [
       ".local/share/Grayjay/"

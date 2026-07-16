@@ -3,9 +3,9 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixos-hardware = {
-      url = "github:NixOS/nixos-hardware/master";
-    };
+    #nixos-hardware = {
+    #  url = "github:NixOS/nixos-hardware/master";
+    #};
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -48,6 +48,7 @@
     nix-ld.inputs.nixpkgs.follows = "nixpkgs";
     deploy-rs.url = "github:serokell/deploy-rs";
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+    chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
   };
   outputs =
     {
@@ -61,11 +62,12 @@
       jovian,
       stylix,
       nix4vscode,
-      nixos-hardware,
+      #nixos-hardware,
       systems,
       home-manager,
       nix-ld,
       nix-cachyos-kernel,
+      chaotic,
       #determinate,
       ...
     }@inputs:
@@ -84,13 +86,6 @@
         }
       );
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      libs = with pkgs; [
-        stdenv.cc.cc.lib
-        zlib
-        openssl
-        libffi
-        glibc
-      ];
       # Unmodified nixpkgs
       #pkgs = import nixpkgs { inherit system; };
 
@@ -147,12 +142,10 @@
             sops-nix.nixosModules.sops
             disko.nixosModules.disko
             stylix.nixosModules.stylix
-            nixos-hardware.nixosModules.common-pc-laptop
-            nixos-hardware.nixosModules.common-pc-ssd
-            ({ pkgs, ... }: {
-              nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
-              boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest;
-            })
+            chaotic.nixosModules.default
+            # nix-cachyos-kernel.overlays.pinned
+            #nixos-hardware.nixosModules.common-pc-laptop
+            #nixos-hardware.nixosModules.common-pc-ssd
 
             nix-ld.nixosModules.nix-ld
             { programs.nix-ld.dev.enable = true; }
@@ -190,10 +183,6 @@
             #}
           ];
         };
-      };
-      devShells.default = pkgs.mkShell {
-        packages = [ pkgs.uv ];
-        env.LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libs;
       };
 
       deploy.nodes = {

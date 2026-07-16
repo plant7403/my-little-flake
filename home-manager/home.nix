@@ -33,6 +33,7 @@
     ./persist.nix
 
     inputs.direnv-instant.homeModules.direnv-instant
+    inputs.chaotic.homeModules.default
 
   ]
   ++ (builtins.attrValues outputs.homeManagerModules);

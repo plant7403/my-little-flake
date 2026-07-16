@@ -37,13 +37,14 @@
     #ulauncher
 
     gnomeExtensions.ping-bot
-    gnomeExtensions.copyous
+    #gnomeExtensions.copyous
     gnomeExtensions.lilypad
     #gnomeExtensions.all-in-one-clipboard
 
     #gpaste
-    #libgda6
-    #libgda5
+    libgda6 # needed for copyous
+    gsound # needed for copyous
+    gnomeExtensions.copyous
     #libgdata
     #libgdamm
     #gsound
@@ -123,6 +124,8 @@
     directories = [
       ".config/gsconnect/"
       ".local/share/copyous@boerdereinar.dev"
+      ".config/copyous@boerdereinar.dev"
+      ".cache/copyous@boerdereinar.dev"
     ];
     files = [
       ".config/syncthingtray.ini"

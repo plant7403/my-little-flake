@@ -158,6 +158,7 @@ with lib.hm.gvariant;
       experimental-features = [
         "variable-refresh-rate"
         "scale-monitor-framebuffer"
+        "autoclose-xwayland"
       ];
       workspaces-only-on-primary = false;
     };
