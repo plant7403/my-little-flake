@@ -341,7 +341,7 @@
     # May help services that have trouble accessing /dev/dri (e.g., jellyfin/plex):
     # users.users.<service>.extraGroups = [ "video" "render" ];
     firmware = [ pkgs.sof-firmware ];
-
+    environment.systemPackages = [ (import ../../pkg/synaTudor/package.nix) ];
     enableRedistributableFirmware = lib.mkForce true; # WiFi
 
     # Workaround: Lenovo wrote bad screen edid firmware that will cause system

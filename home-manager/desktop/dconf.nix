@@ -226,6 +226,8 @@ with lib.hm.gvariant;
         "appindicatorsupport@rgcjonas.gmail.com"
         "live-lockscreen@nick-redwill"
         "trayIconsReloaded@selfmade.pl"
+        "hanabi-extension@jeffshee.github.io"
+        "vscode-search-provider@mrmarble.github.com"
       ];
       favorite-apps = [
         "com.mitchellh.ghostty.desktop"
@@ -289,7 +291,7 @@ with lib.hm.gvariant;
     };
 
     "org/gnome/shell/extensions/gsconnect" = {
-      devices = [ ];
+      devices = [ "2bc9e81304c04e8d8241b3b1877507ab" ];
       missing-openssl = false;
       name = "stellar";
     };

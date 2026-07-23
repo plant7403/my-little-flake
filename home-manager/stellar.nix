@@ -37,7 +37,9 @@
     #sptlrx # add ff extention
     #bustle
     #sushi
+
   ];
+  services.wl-clip-persist.enable = true;
   services.udiskie = {
     enable = true;
     settings = {

@@ -362,7 +362,7 @@ in
     (lib.mkIf cfg.autoupdate {
       system.autoUpgrade = {
         enable = true;
-        flake = "git://git.disroot.org/me/my-little-flake";
+        flake = "git://git.disroot.org/me/my-little-flake.git";
         flags = [
           "--update-input"
           "nixpkgs"

@@ -103,7 +103,7 @@
     #
     #
     #
-    base16Scheme = "${pkgs.base16-schemes}/share/themes/pandora.yaml";
+    base16Scheme = "${pkgs.base16-schemes}/share/themes/tokyo-night-dark.yaml";
     #override.base01 = "#252249";
 
     # base16Scheme = "${pkgs.base16-schemes}/share/themes/moonlight.yaml";
