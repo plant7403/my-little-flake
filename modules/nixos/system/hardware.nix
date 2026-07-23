@@ -45,11 +45,11 @@ in
       services.earlyoom.enable = true;
       services.earlyoom.enableDebugInfo = false;
       services.earlyoom.enableNotifications = true;
-      services.earlyoom.freeMemThreshold = 8;
-      services.earlyoom.freeSwapThreshold = 4;
-      services.earlyoom.freeMemKillThreshold = 2;
-      services.earlyoom.freeSwapKillThreshold = 2;
-      services.earlyoom.reportInterval = 0;
+      services.earlyoom.freeMemThreshold = 16;
+      services.earlyoom.freeSwapThreshold = 16;
+      services.earlyoom.freeMemKillThreshold = 6;
+      services.earlyoom.freeSwapKillThreshold = 6;
+      services.earlyoom.reportInterval = 10;
 
       services.earlyoom.extraArgs =
         let

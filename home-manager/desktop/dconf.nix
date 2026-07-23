@@ -7,18 +7,18 @@ with lib.hm.gvariant;
   dconf.settings = {
     "com/github/amezin/ddterm" = {
       background-opacity = 0.5;
-      bold-is-bright = false;
+      bold-is-bright = true;
       hide-animation-duration = 0.15;
       hide-when-focus-lost = true;
       hide-window-on-esc = false;
       panel-icon-type = "none";
       pointer-autohide = false;
-      scrollback-lines = 20000;
+      scrollback-lines = 200000;
       show-animation = "linear";
       show-animation-duration = 0.15;
       tab-label-ellipsize-mode = "start";
       tab-label-width = 7.0e-2;
-      window-maximize = false;
+      window-maximize = true;
       window-size = 1.0;
     };
 
@@ -147,9 +147,9 @@ with lib.hm.gvariant;
       };
     */
 
-    "org/gnome/eog/view" = {
-      background-color = "#241b26";
-    };
+    #"org/gnome/eog/view" = {
+    #  background-color = "#241b26";
+    #};
 
     "org/gnome/mutter" = {
       attach-modal-dialogs = true;
@@ -224,6 +224,8 @@ with lib.hm.gvariant;
         "copyous@boerdereinar.dev"
         "grand-theft-focus@zalckos.github.com"
         "appindicatorsupport@rgcjonas.gmail.com"
+        "live-lockscreen@nick-redwill"
+        "trayIconsReloaded@selfmade.pl"
       ];
       favorite-apps = [
         "com.mitchellh.ghostty.desktop"
@@ -238,64 +240,9 @@ with lib.hm.gvariant;
         "Grayjay.desktop"
         "org.gnome.Settings.desktop"
         "virtualbox.desktop"
+        "org.gnome.Extensions.desktop"
       ];
       welcome-dialog-last-shown-version = "49.2";
-    };
-
-    "org/gnome/shell/extensions/blur-my-shell/appfolder" = {
-      brightness = 0.5;
-      sigma = 30;
-      style-dialogs = 2;
-    };
-
-    "org/gnome/shell/extensions/blur-my-shell/applications" = {
-      blacklist = [
-        "Plank"
-        "com.desktop.ding"
-        "Conky"
-        "com.github.amezin.ddterm"
-        "Picture-in-Picture"
-      ];
-      blur = true;
-      blur-on-overview = true;
-      brightness = 1.0;
-      dynamic-opacity = true;
-      enable-all = true;
-      opacity = 225;
-      sigma = 0;
-    };
-
-    "org/gnome/shell/extensions/blur-my-shell/coverflow-alt-tab" = {
-      blur = true;
-      pipeline = "pipeline_default_rounded";
-    };
-
-    "org/gnome/shell/extensions/blur-my-shell/dash-to-dock" = {
-      blur = true;
-      brightness = 0.6;
-      pipeline = "pipeline_default_rounded";
-      sigma = 30;
-      static-blur = true;
-      style-dash-to-dock = 0;
-      unblur-in-overview = false;
-    };
-
-    "org/gnome/shell/extensions/blur-my-shell/panel" = {
-      brightness = 0.9;
-      force-light-text = false;
-      pipeline = "pipeline_default";
-      sigma = 5;
-      static-blur = false;
-    };
-
-    "org/gnome/shell/extensions/blur-my-shell/screenshot" = {
-      pipeline = "pipeline_default";
-    };
-
-    "org/gnome/shell/extensions/blur-my-shell/window-list" = {
-      blur = true;
-      brightness = 0.6;
-      sigma = 30;
     };
 
     "org/gnome/shell/extensions/caffeine" = {
@@ -530,7 +477,7 @@ with lib.hm.gvariant;
     "org/gtk/settings/file-chooser" = {
       date-format = "regular";
       location-mode = "path-bar";
-      show-hidden = false;
+      show-hidden = true;
       show-size-column = true;
       show-type-column = true;
       sidebar-width = 244;

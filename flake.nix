@@ -21,7 +21,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
-    jovian.url = "github:Jovian-Experiments/Jovian-NixOS";
+    #jovian.url = "github:Jovian-Experiments/Jovian-NixOS";
     lanzaboote = {
       url = "github:nix-community/lanzaboote/v1.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -41,8 +41,10 @@
     musnix = {
       url = "github:musnix/musnix";
     };
-    nix-ld.url = "github:Mic92/nix-ld";
-    nix-ld.inputs.nixpkgs.follows = "nixpkgs";
+    nix-ld = {
+      url = "github:Mic92/nix-ld";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     deploy-rs.url = "github:serokell/deploy-rs";
     # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
@@ -57,7 +59,6 @@
       sops-nix,
       disko,
       lanzaboote,
-      jovian,
       stylix,
       nix4vscode,
       # nixos-hardware,

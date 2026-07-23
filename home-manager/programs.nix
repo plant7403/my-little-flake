@@ -13,6 +13,8 @@
     #python315FreeThreading
     #python315Packages.pip
 
+    krita
+    gst
     deploy-rs
 
     usbguard-notifier

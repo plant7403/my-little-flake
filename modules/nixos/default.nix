@@ -13,7 +13,7 @@
   web = import ./nginx.nix;
   transmission = import ./transmission.nix;
   authelia = import ./authelia.nix;
-  kde = import ./kde.nix;
+  # kde = import ./kde.nix;
   yggdrasil = import ./yggdrasil.nix;
   ollama = import ./ollama.nix;
   xonsh = import ./xonsh.nix;

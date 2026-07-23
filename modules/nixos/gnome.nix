@@ -37,14 +37,14 @@ in
         IOSchedulingPriority = lib.mkForce 7;
       };
 
-      services.xserver.enable = true;
+      #services.xserver.enable = true;
 
       services.displayManager.gdm.enable = true;
       services.desktopManager.gnome.enable = true;
       #services.gnome.sushi.enable = true;
 
-      services.gnome.core-apps.enable = true;
-      services.gnome.core-developer-tools.enable = true;
+      services.gnome.core-apps.enable = false;
+      services.gnome.core-developer-tools.enable = false;
       services.gnome.games.enable = false;
 
       environment.gnome.excludePackages = with pkgs; [
@@ -134,7 +134,7 @@ in
       #};
 
       #services.xserver.enable = true;
-      programs.xwayland.enable = true;
+      #programs.xwayland.enable = true;
       programs.kdeconnect = {
         enable = true;
         package = pkgs.gnomeExtensions.gsconnect;

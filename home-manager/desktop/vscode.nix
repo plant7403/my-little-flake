@@ -273,121 +273,127 @@ in
       };
       Python = {
         extensions =
-
           forOpenVsx [
-            #"wesbos.theme-cobalt2"
+            "almenon.arepl"
+            "astral-sh.ty"
+            "auxislabs.python-uv-toolkit"
+
+            "bellini666.pytest-language-server"
+            "bellini666.pytest-language-server"
             "biglexj.miku-code"
+
+            "charliermarsh.ruff"
+            "christofkaufmann.dataframe-viewer"
+            "cong.2d3d-debug"
+
+            "detachhead.basedpyright"
+            "franneck94.vscode-python-config"
+
+            "guyskk.language-cython"
+            "hbenl.vscode-test-explorer"
+            "kaustubhpaturi.py-scope"
+            "kevinrose.vsc-python-indent"
+            "kyntrack.python-test"
+            "littlefoxteam.vscode-python-test-adapter"
+            "mkhl.direnv"
+            "morningstart.ruff-helper"
+
+            "ms-python.debugpy"
+
+            "ms-python.python"
+            "ms-vscode.test-adapter-converter"
+            "ncbm.charming-completions"
+            "njpwerner.autodocstring"
+            "nopons.42next-header"
+            "pomisoft.debug-console-plus"
+            "rafaelha.pythoncpp-debug"
+            "rafaelha.vscode-flamegraph"
+
+            "sandeep-yadav.code-flow-navigator"
             "shalldie.background"
 
-            #"signageos.signageos-vscode-sops"
-            "mkhl.direnv"
-            #"io-github-oops418.nix-env-picker"
+            "suraj1089.python-import-copier"
+            "syntaf.vscode-pytest-runner"
 
-            #Stuff
-            "almenon.arepl"
-            "charliermarsh.ruff"
-            #"hyunjin.pymap"
-            #"kevinrose.vsc-python-indent"
-
-            #"ms-python.autopep8"
-            #"ms-python.black-formatter"
-            "ms-python.debugpy"
-            #"ms-python.flake8"
-            #"ms-python.isort"
-            #"ms-python.mypy-type-checker"
-            #"ms-python.pylint"
-            "ms-python.python"
-            #"ms-python.vscode-python-envs"
-
-            #"ncbm.charming-completions"
-            #"njpwerner.autodocstring"
-            #"njqdev.vscode-python-typehint"
-            "nopons.42next-header"
-            #"prasadgk.pythoncodelens"
-            #"python-beautifier.python-beautifier"
-            "detachhead.basedpyright"
             "tamasfe.even-better-toml"
-
-            #"mistrybhaumik.python-facts-and-teacher"
-            #"george-ogden.xray"
-            #"ericsia.pythonsnippets3"
-            #"yonatannethanel.python-inheritance-navigator"
-            #"cilladev.python-reference-lens"
-            #"nisargshah.python-debug-visualizer"
-            #"howcasperwhat.mathjax-intellisense-python"
-            "kaustubhpaturi.py-scope"
-            #"laike9m.cyberbrain"
-
-            #"hbenl.vscode-test-explorer"
-            #"littlefoxteam.vscode-python-test-adapter"
-            #"ms-vscode.test-adapter-converter"
-
-            "ms-toolsai.jupyter-renderers"
-            "ms-toolsai.jupyter-keymap"
-            "ms-toolsai.vscode-jupyter-cell-tags"
-            "ms-toolsai.vscode-jupyter-powertoys"
-            "ms-toolsai.vscode-jupyter-slideshow"
-            "ms-toolsai.jupyter"
-            #"ChristofKaufmann.dataframe-viewer"
-            # !!! "christofkaufmann.dataframe-viewer"
-
-            "astral-sh.ty"
             "thomashickman.python-docs-opener"
+            "virgilsisoe.python-easy-print"
+            "whoami730.cython-enhanced"
+            "yipclara.copy-reference-jetbrains-pytest"
+            # !!! "christofkaufmann.dataframe-viewer"
+            # "ms-toolsai.jupyter-keymap"
+            # "ms-toolsai.jupyter-renderers"
+            # "ms-toolsai.jupyter"
 
+            # "ms-toolsai.vscode-jupyter-cell-tags"
+            # "ms-toolsai.vscode-jupyter-powertoys"
+            # "ms-toolsai.vscode-jupyter-slideshow"
+
+            # "yonatannethanel.python-inheritance-navigator" 3.10/3.11
+            # qt
+            # references
             # repl
-            #"astrapios.pythonrepl"
-            #"formulahendry.code-runner"
-
+            # tests
             # tools
+            # visual
+            #!!!
+
+            #"astrapios.pythonrepl"
+            #"ChristofKaufmann.dataframe-viewer"
+
+            #"cilladev.python-reference-lens"
+            #"cilladev.python-reference-lens"
             #"codinghub47.autowrap-python"
 
-            # qt
-            #"theqtcompany.qt-python"
+            #"ericsia.pythonsnippets3"
+            #"fill-labs.dependi"
+
+            #"formulahendry.code-runner"
+            #"george-ogden.xray"
+            #"george-ogden.xray"
+            #"hbenl.vscode-test-explorer"
+            #"howcasperwhat.mathjax-intellisense-python"
+
+            #"hyunjin.pymap"
+            #"io-github-oops418.nix-env-picker"
+            #"kevinrose.vsc-python-indent"
+            #"laike9m.cyberbrain"
+            #"laike9m.cyberbrain"
+            #"littlefoxteam.vscode-python-test-adapter"
+            #"mistrybhaumik.python-facts-and-teacher"
+            #"ms-python.autopep8"
+            #"ms-python.black-formatter"
+            #"ms-python.flake8"
+            #"ms-python.isort"
+
+            #"ms-python.mypy-type-checker"
+            #"ms-python.pylint"
+            #"ms-python.vscode-python-envs"
+            #"ms-vscode.test-adapter-converter"
+            #"ncbm.charming-completions"
+            #"nisargshah.python-debug-visualizer"
+            #"njqdev.vscode-python-typehint"
+            #"prasadgk.pythoncodelens"
+            #"prasadgk.pythoncodelens"
+            #"python-beautifier.python-beautifier"
+            #"signageos.signageos-vscode-sops"
             #"theqtcompany.qt-core"
+            #"theqtcompany.qt-python"
             #"theqtcompany.qt-qml"
             #"theqtcompany.qt-ui"
 
-            # tests
-            "hbenl.vscode-test-explorer"
-            "littlefoxteam.vscode-python-test-adapter"
-            "rafaelha.vscode-flamegraph"
-            "syntaf.vscode-pytest-runner"
-            "bellini666.pytest-language-server"
-            "kyntrack.python-test"
-            "ms-vscode.test-adapter-converter"
-            "bellini666.pytest-language-server"
-            #!!!
-            "testpilot-ai.testpilot-ai"
-            "yipclara.copy-reference-jetbrains-pytest"
+            #"wesbos.theme-cobalt2"
+            #"yonatannethanel.python-inheritance-navigator"
 
             #imports
-            # "yonatannethanel.python-inheritance-navigator" 3.10/3.11
-            "auxislabs.python-uv-toolkit"
-            #"fill-labs.dependi"
-            "virgilsisoe.python-easy-print"
-            "christofkaufmann.dataframe-viewer"
-            "franneck94.vscode-python-config"
-            #"prasadgk.pythoncodelens"
-            #"laike9m.cyberbrain"
-            "suraj1089.python-import-copier"
-            "ncbm.charming-completions"
-            "morningstart.ruff-helper"
-            #"george-ogden.xray"
-            "pomisoft.debug-console-plus"
-            "kevinrose.vsc-python-indent"
-
-            # references
-            #"cilladev.python-reference-lens"
-
-            # visual
-            "sandeep-yadav.code-flow-navigator"
+            #Stuff
 
           ]
           ++ forOpenVsx baseExtensions
           ++ forOpenVsx baseExtensions-prev
           ++ forVscode [ ]
           ++ forVscode baseExtensionsVS;
-        # @blocksort
+
         userSettings = {
 
           "[python]" = {
@@ -416,9 +422,9 @@ in
             "typings/"
           ];
           "basedpyright.analysis.ignore" = [
-            "reportIgnoreCommentWithoutRule"
             "reportAny"
             "reportExplicitAny"
+            "reportIgnoreCommentWithoutRule"
             "reportUnusedCallResult"
           ];
 
@@ -449,7 +455,7 @@ in
           "python.createEnvironment.contentButton" = "show";
           "python.languageServer" = "None";
           "python.locator" = "js";
-          "python.useEnvironmentsExtension" = true;
+          "python.useEnvironmentsExtension" = false;
           "python.venvPath" = ".venv";
           "pythonEasyPrint.prints.customStatement" = "print(\"{text}\")";
           "pythonEasyPrint.prints.customSymbol" = "";

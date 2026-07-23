@@ -6,7 +6,7 @@
   # sops.defaultSopsFile = "/root/.sops/secrets/common.yaml";
   sops.defaultSopsFile = ./../../secrets/stellar/secrets.yaml;
   # This will automatically import SSH keys as age keys
-  sops.age.sshKeyPaths = [ "/run/secrets/ssh_host_ed25519_key" ];
+  sops.age.sshKeyPaths = [ "/persist/var/lib/nixos/ssh_host_ed25519_key" ];
   # This is using an age key that is expected to already be in the filesystem
   # This will generate a new key if the key specified above does not exist
   #sops.age.generateKey = true;

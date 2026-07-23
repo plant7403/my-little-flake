@@ -17,7 +17,7 @@
     ./services
     ./sops.nix
     ./disk-config.nix
-    # ./clevis.nix
+    ./clevis.nix
 
     ./../common/users/egor.nix
     #./../common/users/inti.nix
@@ -403,15 +403,15 @@
   #  ];
   #};
 
-  services.prometheus.exporters.node.enable = true;
+  #services.prometheus.exporters.node.enable = true;
 
   # Default port: 9428
-  services.victorialogs = {
-    enable = true;
-    extraOptions = [
-      "-retentionPeriod=14d"
-    ];
-  };
+  # services.victorialogs = {
+  #   enable = true;
+  #   extraOptions = [
+  #     "-retentionPeriod=14d"
+  #   ];
+  # };
 
   # services.journald.upload = {
   #   enable = true;
@@ -537,8 +537,7 @@
   services.locate.enable = true;
   services.locate.output = "/var/cache/locate/db";
   services.locate.extraFlags = [
-    "-d"
-    "/var/cache/locate/db"
+    "-d /var/cache/locate/db"
   ];
   #services.locate.interval = 0;
   #services.locate.pruneNames = [ ];
@@ -548,12 +547,30 @@
     enable = true;
   };
 
+  systemd.services.immich-server = {
+    enable = true;
+    unitConfig.Requires = [
+      "run-media-egor-External.mount"
+      "postgresql.target"
+    ];
+    serviceConfig = {
+      Restart = lib.mkForce "no";
+    };
+  };
+  # systemd.mounts = [
+  #   {
+  #     name = "run-media-egor-External.mount";
+  #     onSuccess = "immich-server.service";
+  #     where = "/run/media/egor/External/";
+  #   }
+  # ];
   environment.localBinInPath = true;
 
   nix.settings.substituters = [
     "https://attic.xuyh0120.win/lantian"
     "https://cache.xinux.uz"
   ];
+
   nix.settings.trusted-public-keys = [
     "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
     "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
@@ -562,6 +579,11 @@
   users.users.immich = {
     extraGroups = [ "users" ];
   };
+
+  services.xserver.wacom.enable = true;
+  # services.xserver.synaptics.enable = true;
+  services.iptsd.enable = true;
+  programs.xwayland.enable = true;
   #boot.kernelPatches = [
   #  {
   #    # https://lkml.org/lkml/2023/9/24/381
@@ -605,13 +627,13 @@
   #     "_localmodcfg" = "true";
   #   };
   # };
-  nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
+  #nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
   boot.kernelPackages = pkgs.linuxPackages_cachyos-lto;
 
   environment.persistence."/persist".directories = [
     "/var/cache/locate"
     config.services.immich.mediaLocation
-    config.services.postgresql.dataDir
+    # config.services.postgresql.dataDir
   ];
   #sops.secrets."metrics/victoria".neededForUsers = true;
 }

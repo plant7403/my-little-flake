@@ -1,5 +1,6 @@
 {
-  pkgs, ...
+  pkgs,
+  ...
 }:
 {
   programs.nix-ld.dev = {
@@ -136,7 +137,7 @@
       expat
       # for blender
       libxkbcommon
-      python313
+      python314
 
       libxcrypt-legacy # For natron
       libGLU # For natron

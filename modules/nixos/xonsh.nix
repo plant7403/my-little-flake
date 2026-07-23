@@ -81,7 +81,7 @@ with lib;
         # # available modes: round/down/up/flame/squares/ruiny/lego
 
         # define the prompts using the format style and you are good to go
-        $PROMPT = "".join(
+        /*   $PROMPT = "".join(
             [
                 "{vte_new_tab_cwd}",
                 "{cwd:{}}",
@@ -100,7 +100,7 @@ with lib;
                 "{hostname: 🖥{}}",
                 "{localtime: 🕰{}}",
             )
-        )
+        ) */
       '';
       enable = true;
       bashCompletion.enable = true;
@@ -129,7 +129,6 @@ with lib;
       package = pkgs.xonsh.override {
         # python3 = pkgs.python314;
         extraPackages = ps: [
-
           (ps.buildPythonPackage rec {
             name = "xontrib-fish-completer";
             version = "0.0.1";

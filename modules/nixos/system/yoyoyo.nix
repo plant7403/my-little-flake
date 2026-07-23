@@ -62,7 +62,7 @@
     "wlp0s20f3" = {
       userControlled = {
         enable = true;
-        group = "network";
+        group = "networkmanager";
       };
       extraConf = ''
         ap_scan=1

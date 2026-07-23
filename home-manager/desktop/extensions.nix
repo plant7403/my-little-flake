@@ -45,13 +45,27 @@
     libgda6 # needed for copyous
     gsound # needed for copyous
     gnomeExtensions.copyous
+    gnomeExtensions.live-lock-screen
     #libgdata
     #libgdamm
     #gsound
     #gensio
     #highlight
 
-    #dconf2nix
+    gst_all_1.gstreamer
+    gst_all_1.gst-libav
+    gst_all_1.gstreamermm
+    gst_all_1.gst-devtools
+    gst_all_1.gst-plugins-rs
+    gst_all_1.gst-plugins-bad
+    gst_all_1.gst-plugins-good
+    gst_all_1.gst-plugins-ugly
+    gst_all_1.gst-plugins-base
+    gst_all_1.gst-editing-services
+    gst_all_1.gst-plugins-rs
+    gst_all_1.gst-libav
+
+    dconf2nix
   ];
 
   services.polkit-gnome.enable = true;
@@ -95,7 +109,7 @@
       let
         browser = "librewolf.desktop";
         documentViewer = "org.pwmt.zathura.desktop";
-        imageViewer = "org.xfce.ristretto.desktop";
+        imageViewer = "org.gnome.eog.desktop";
         emailClient = "thunderbird.desktop";
       in
       {

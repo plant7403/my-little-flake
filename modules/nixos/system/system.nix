@@ -257,6 +257,7 @@ in
         pkgs.cht-sh
         pkgs.navi
         pkgs.nurl
+        pkgs.nix-tree
       ];
       documentation.nixos.enable = true;
       documentation.man.enable = true;
@@ -293,26 +294,26 @@ in
         };
       */
 
-      virtualisation = {
-        vmVariantWithDisko = {
-          virtualisation.fileSystems."/persist".neededForBoot = lib.mkForce true;
-          virtualisation.disko.devices.disk.nvme-crypt.imageSize = "10GB";
-          virtualisation.disko.memSize = 2048;
-          virtualisation.cores = 3;
-          virtualisation.boot.initrd.secrets = lib.mkForce {
-            "/etc/secret" = /etc/secret;
-          };
-          /*
-            fileSystems."/persist".neededForBoot = neededForBoot true;
-            disko.devices.disk.nvme.content.partitions.luks.content.passwordFile =
-            lib.mkForce
-              config.sops.secrets."encryption/stellar".path;
-          */
-          #memorySize = 2048;
+      # virtualisation = {
+      #   vmVariantWithDisko = {
+      #     virtualisation.fileSystems."/persist".neededForBoot = lib.mkForce true;
+      #     virtualisation.disko.devices.disk.nvme-crypt.imageSize = "10GB";
+      #     virtualisation.disko.memSize = 2048;
+      #     virtualisation.cores = 3;
+      #     virtualisation.boot.initrd.secrets = lib.mkForce {
+      #       "/etc/secret" = /etc/secret;
+      #     };
+      #     /*
+      #       fileSystems."/persist".neededForBoot = neededForBoot true;
+      #       disko.devices.disk.nvme.content.partitions.luks.content.passwordFile =
+      #       lib.mkForce
+      #         config.sops.secrets."encryption/stellar".path;
+      #     */
+      #     #memorySize = 2048;
 
-          #diskImage = lib.mkOverride 10 null;
-        };
-      };
+      #     #diskImage = lib.mkOverride 10 null;
+      #   };
+      # };
     })
     (lib.mkIf cfg.emergency {
       boot.initrd.systemd.emergencyAccess = "$y$j9T$LSLJIAlFbp6k3cetejjE60$vcn.wkp7k/hmYG525hhkID5qCM8DXBQWsoqky.2kQ.4";
@@ -363,7 +364,7 @@ in
     (lib.mkIf cfg.autoupdate {
       system.autoUpgrade = {
         enable = true;
-        flake = "git:git.disroot.org/me/my-little-flake";
+        flake = "git://git.disroot.org/me/my-little-flake";
         flags = [
           "--update-input"
           "nixpkgs"

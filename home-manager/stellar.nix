@@ -9,8 +9,10 @@
     #guitarix
     #godot_4
     #flatpak
-    #blender
-
+    #blender 
+    gst_all_1.gstreamer.dev
+    gst_all_1.gst-plugins-rs.dev
+    clapper
     #inkscape
     #krita
     #libreoffice
@@ -18,8 +20,8 @@
 
     #bitwarden-desktop
 
-    gnome-boxes
-    gnome-decoder
+    #gnome-boxes
+    #gnome-decoder
     thunderbird
 
     #libresprite
@@ -27,7 +29,7 @@
 
     dbeaver-bin
     signal-desktop
-    nemo-with-extensions
+    #nemo-with-extensions
 
     #sptlrx # add ff extention
     #bustle
@@ -40,7 +42,7 @@
       # https://github.com/nix-community/home-manager/issues/632
       program_options = {
         # replace with your favorite file manager
-        file_manager = "${pkgs.nemo-with-extensions}/bin/nemo";
+        file_manager = "${pkgs.nautilus}/bin/nautilus";
       };
     };
   };
