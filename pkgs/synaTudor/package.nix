@@ -1,13 +1,11 @@
 {
-  lib,
   stdenv,
-  fetchFromGitHub,
+  lib,
   fetchurl,
+  fetchFromGitHub,
+  pkg-config,
   meson,
   ninja,
-  pkg-config,
-  innoextract,
-  findutils,
   openssl,
   libusb1,
   libcap,
@@ -15,64 +13,56 @@
   glib,
   dbus,
   libfprint-tod,
-  systemdMinimal,
   gusb,
-  json-glib,
+  innoextract,
+  gccForLibs,
+
+  withCli ? false, # cli is for debug usage only
 }:
 
 let
-  driverDlls = stdenv.mkDerivation {
-    name = "synatudor-driver-dlls";
+  rev = "d8d9b6dbd8163efd207b706672b740c277f25fb7";
 
-    src = fetchurl {
-      url = "https://download.lenovo.com/consumer/mobiles/74ti04afkkxbyyb0.exe";
-      hash = "sha256-J7IR7uP5c7Lltwgj1vt8aTlIdoOaueLpqF8UuM4QCO4=";
-      name = "driver-installer.exe";
-    };
-
-    nativeBuildInputs = [
-      innoextract
-      findutils
-    ];
-
-    unpackPhase = ''
-      mkdir -p windrv
-      innoextract -d windrv $src
-    '';
-
-    dontConfigure = true;
-    dontBuild = true;
-
-    installPhase = ''
-      mkdir -p $out
-      for dll in synaFpAdapter139.dll synaWudfBioUsb139.dll; do
-        dllPath=$(find windrv -name "$dll" -print -quit)
-        if [ -z "$dllPath" ]; then
-          echo "ERROR: DLL $dll not found in extracted files"
-          exit 1
-        fi
-        cp "$dllPath" "$out/"
-      done
-    '';
+  installer = fetchurl {
+    url = "https://download.lenovo.com/pccbbs/mobiles/r19fp02w.exe";
+    hash = "sha256-CfBurJRksBhsGxyN7Xlppik3Lh14nPxsi9d3xydbaY8=";
   };
+
 in
 stdenv.mkDerivation {
-  pname = "synatudor";
-  version = "unstable-2026-03-13";
+  name = "libfprint-2-tod1-synatudor";
 
+  # TODO: PR some changes to upstream and use patches for the rest.
   src = fetchFromGitHub {
-    owner = "MichaelNeilM";
-    repo = "synaTudor-00fd";
-    rev = "ba37b52546cfe888132f749b7903d27b10beb81a";
-    hash = "sha256-x8AfbID3MvWw880v7IzjuBc5eO42N5RGLSC15SUE1Wg=";
+    inherit rev;
+    owner = "MrQubo";
+    repo = "synaTudor";
+    hash = "sha256-RP1ObwvCHGBb2Bt/cbFeTZ8PM3Que2a5FJ59tSGmW+s=";
   };
 
+  preConfigure = ''
+    # INSTALL_DIR has a hardcoded reference to /sbin
+    substituteInPlace meson.build \
+      --replace-fail '/sbin' '${placeholder "out"}/bin'
+    substituteInPlace libtudor/download_driver.sh \
+      --replace-fail 'wget https://download.lenovo.com/pccbbs/mobiles/r19fp02w.exe -O "$INSTALLER"'$'\n' 'cp ${installer} "$INSTALLER"'$'\n'
+    # We already checked the hash. No need to add perl as dependency.
+    sed -i '/shasum "$INSTALLER"/d' libtudor/download_driver.sh
+  ''
+  + lib.optionalString (!withCli) ''
+    rm -r cli/
+    sed -i '/cli/d' meson.build
+  '';
+
+  doCheck = true;
+  enableParallelBuilding = false; # TODO: Change to true.
+
   nativeBuildInputs = [
+    pkg-config
     meson
     ninja
-    pkg-config
+    innoextract
   ];
-
   buildInputs = [
     openssl
     libusb1
@@ -81,69 +71,35 @@ stdenv.mkDerivation {
     glib
     dbus
     libfprint-tod
-    systemdMinimal
     gusb
-    json-glib
+    gccForLibs.libgcc
   ];
 
-  postPatch = ''
-    # Fix hardcoded install directory
-    substituteInPlace meson.build \
-      --replace-fail "INSTALL_DIR = '/usr/bin/tudor'" \
-                     "INSTALL_DIR = get_option('prefix') / 'lib/tudor'"
+  dontUseCmakeConfigure = true;
 
-    # Replace download custom_target with pre-extracted DLLs
-    substituteInPlace libtudor/meson.build \
-      --replace-fail \
-        "input: ['download_driver.sh', 'installer.sha']," \
-        "" \
-      --replace-fail \
-        "command: [find_program('bash'), '@INPUT0@', '@INPUT1@', '@PRIVATE_DIR@', '@OUTDIR@'] + driver_dll_names" \
-        "command: ['cp', '${driverDlls}/synaFpAdapter139.dll', '${driverDlls}/synaWudfBioUsb139.dll', '@OUTDIR@']"
+  env.NIX_CFLAGS_COMPILE = "-I${glib.dev}/include/gio-unix-2.0 -I${libfprint-tod}/include/libfprint-2";
 
-    # Fix systemd service install path
-    substituteInPlace tudor-host-launcher/meson.build \
-      --replace-fail "install_dir: '/usr/lib/systemd/system/'" \
-                     "install_dir: get_option('prefix') / 'lib/systemd/system'"
-
-    # Fix dbus config and service paths
-    substituteInPlace tudor-host-launcher/meson.build \
-      --replace-fail "dbus_dep.get_variable(pkgconfig: 'datadir') / 'dbus-1/system.d'" \
-                     "get_option('prefix') / 'share/dbus-1/system.d'" \
-      --replace-fail "dbus_dep.get_variable(pkgconfig: 'system_bus_services_dir')" \
-                     "get_option('prefix') / 'share/dbus-1/system-services'"
-
-    # Fix udev rules path and libfprint-tod driver install path,
-    # and add missing libfprint-2 include dir (the tod-1 pkg-config only
-    # includes the tod-1/ subdir, but headers there reference fp-image.h
-    # from the parent libfprint-2/ include dir)
-    substituteInPlace libfprint-tod/meson.build \
-      --replace-fail "udev_dep.get_variable(pkgconfig: 'udevdir')" \
-                     "get_option('prefix') / 'lib/udev/rules.d'" \
-      --replace-fail "libfprint_tod_dep.get_variable(pkgconfig: 'tod_driversdir')" \
-                     "get_option('prefix') / 'lib/libfprint-2/tod-1'" \
-      --replace-fail "c_args: ['-D_GNU_SOURCE', '-Wno-missing-braces']," \
-                     "c_args: ['-D_GNU_SOURCE', '-Wno-missing-braces', '-I${libfprint-tod}/include/libfprint-2', '-I${glib.dev}/include/gio-unix-2.0'],"
-
-    # Fix hardcoded /sbin/tudor sandbox pivot_root path
-    substituteInPlace tudor-host/src/sandbox.c \
-      --replace-fail '"/sbin/tudor"' '"'"$out/lib/tudor"'"'
-
-    # Fix systemd service ExecStart/WorkingDirectory paths
-    substituteInPlace tudor-host-launcher/tudor-host-launcher.service \
-      --replace-fail "/sbin/tudor/tudor_host_launcher" "$out/lib/tudor/tudor_host_launcher" \
-      --replace-fail "WorkingDirectory=/sbin/tudor/" "WorkingDirectory=$out/lib/tudor/"
+  installPhase = ''
+    runHook preInstall
+    install -D tudor-host-launcher/tudor_host_launcher                         -t $out/bin/tudor
+    install -D tudor-host/tudor_host                                           -t $out/bin/tudor
+    install -D libtudor/libtudor.so                                            -t $out/lib
+    install -D libfprint-tod/libtudor_tod.so                                   -t $out/lib/libfprint-2/tod-1
+    install -D tudor-host-launcher/tudor-host-launcher.service                 -t $out/lib/systemd/system
+    install -D $src/libfprint-tod/60-tudor-libfprint-tod.rules                 -t $out/lib/udev/rules.d
+    install -D tudor-host-launcher/net.reactivated.TudorHostLauncher.service   -t $out/share/dbus-1/system-services
+    install -D $src/tudor-host-launcher/net.reactivated.TudorHostLauncher.conf -t $out/share/dbus-1/system.d
+  ''
+  + lib.optionalString withCli ''
+    install -D cli/tudor_cli                                                   -t $out/bin
+  ''
+  + ''
+    runHook postInstall
   '';
 
-  passthru = {
-    driverPath = "/lib/libfprint-2/tod-1";
-    inherit driverDlls;
-  };
+  passthru.driverPath = "/lib/libfprint-2/tod-1";
 
-  meta = with lib; {
-    description = "Linux driver for Synaptics fingerprint sensor 06cb:00fd";
-    homepage = "https://github.com/MichaelNeilM/synaTudor-00fd";
-    license = licenses.lgpl21;
-    platforms = [ "x86_64-linux" ];
-  };
+  meta = {
+  }
+  // lib.optionalAttrs withCli { mainProgram = "tudor_cli"; };
 }

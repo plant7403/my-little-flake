@@ -97,11 +97,11 @@
       # This is a function that generates an attribute by calling a function you
       # pass to it, with each system as an argument
 
-      #forAllSystems = nixpkgs.lib.genAttrs systems;
+      forAllSystems = nixpkgs.lib.genAttrs systems;
       #system = builtins.currentSystem;
       # Unmodified nixpkgs
       # pkgs = import nixpkgs { inherit system; };
-
+      #
       # rootPath = ./.;
 
       /*
@@ -121,7 +121,7 @@
     in
     {
       inherit lib;
-      #packages = forAllSystems (system: import ./pkgs nixpkgs.legacyPackages.${system});
+      packages = forAllSystems (system: import ./pkgs nixpkgs.legacyPackages.${system});
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-tree;
       overlays = import ./overlays { inherit inputs; };
       nixosModules = import ./modules/nixos;

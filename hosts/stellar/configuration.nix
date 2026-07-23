@@ -341,9 +341,21 @@
     # May help services that have trouble accessing /dev/dri (e.g., jellyfin/plex):
     # users.users.<service>.extraGroups = [ "video" "render" ];
     firmware = [ pkgs.sof-firmware ];
-    environment.systemPackages = [ (import ../../pkg/synaTudor/package.nix) ];
+    # environment.systemPackages = [];
     enableRedistributableFirmware = lib.mkForce true; # WiFi
+    environment.systemPackages = [ pkgs.libfprint-2-tod1-synatudor ];
+    services.dbus.packages = [ pkgs.libfprint-2-tod1-synatudor ];
+    systemd.packages = [ pkgs.libfprint-2-tod1-synatudor ];
 
+    # By default fprintd is activated on the first use.
+    # But libfprint-2-tod1-synatudor takes a long time to startup which causes big delays on first authentication attempt.
+    # Startup fprintd on boot instead.
+    systemd.units."fprintd.service".wantedBy = [ "multi-user.target" ];
+    services.fprintd = {
+      enable = true;
+      tod.enable = true;
+      tod.driver = pkgs.libfprint-2-tod1-synatudor;
+    };
     # Workaround: Lenovo wrote bad screen edid firmware that will cause system
     #             not able to use 120Hz screen fresh rate.
     #             Manually patch it with correct value fixes this problem.

@@ -1,6 +1,5 @@
 # This file defines overlays
-_:
-{
+_: {
   # This one brings our custom packages from the 'pkgs' directory
   additions = final: _prev: import ../pkgs { pkgs = final; };
 
@@ -13,7 +12,7 @@ _:
     # });
     #wp4nix = import ./wp4nix.nix;
     #no-dochecks = import ./no-dochecks.nix;
-
+    libfprint-2-tod1-synatudor = import ./fprintd.nix;
   };
 
   # When applied, the unstable nixpkgs set (declared in the flake inputs) will
