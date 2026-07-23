@@ -9,13 +9,16 @@
     #guitarix
     #godot_4
     #flatpak
-    #blender 
-    gst_all_1.gstreamer.dev
-    gst_all_1.gst-plugins-rs.dev
+    #blender
     clapper
     #inkscape
     #krita
     #libreoffice
+    pkgs.gst_all_1.gst-plugins-base
+    pkgs.gst_all_1.gst-plugins-good
+    pkgs.gst_all_1.gst-plugins-bad
+    pkgs.gst_all_1.gst-plugins-ugly
+    pkgs.gst_all_1.gst-plugins-rs
     rnote
 
     #bitwarden-desktop

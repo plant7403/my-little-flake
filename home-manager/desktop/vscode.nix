@@ -134,6 +134,8 @@ let
     "terminal.integrated.fontLigatures.enabled" = true;
     "terminal.integrated.fontFamily" = builtins.head config.fonts.fontconfig.defaultFonts.monospace;
     "workbench.editor.pinnedTabSizing" = "shrink";
+
+    terminal.integrated.fontSize = "12";
   };
 
 in

@@ -11,6 +11,10 @@
 #   fillColor = "black";
 # in
 {
+  #xdg.configFile.".config/gtk-3.0/settings.ini".force = true;
+  #xdg.configFile.".config/gtk-4.0/settings.ini".force = true;
+  home.pointerCursor.enable = true;
+
   stylix = {
     #enable = true;
     enableReleaseChecks = true;
@@ -24,72 +28,85 @@
     targets = {
       gtk = {
         flatpakSupport.enable = true;
-        # extraCss = ''
-        #   window {
-        #     border-width: 3px;
-        #     border-color: #6272a4;
-        #     border-radius: 12px;
-        #   }
+        extraCss = ''
+          window {
+            border-width: 3px;
+            border-color: #61e2ff;
+            border-radius: 12px;
+          }
 
-        #   window.maximized {
-        #     border: 3px solid #6272a4;
-        #     border-radius: 12px;
-        #   }
+          window.maximized {
+            border: 3px solid #5dcfef;
+            border-radius: 12px;
+          }
 
-        #   window:not(.maximized) {
-        #     border: none;
-        #   }
+          window:not(.maximized) {
+            border: none;
+          }
 
-        #   window.csd {
-        #     margin: 0px;
-        #     border-radius: 12px;
-        #     border: 3px solid #6272a4;
-        #   }
+          window.csd {
+            margin: 0px;
+            border-radius: 12px;
+            border: 3px solid #72d5ec;
+          }
 
-        #   window.csd.popup,
-        #   window.csd.dialog.message {
-        #     border-radius: 12px;
-        #     border: 4px solid #6272a4;
-        #   }
+          window.csd.popup,
+          window.csd.dialog.message {
+            border-radius: 12px;
+            border: 4px solid #7be6f4;
+          }
 
-        #   window.solid-csd {
-        #     margin: 0;
-        #     padding: 4px;
-        #     border-radius: 12px;
-        #     border: 4px solid #6272a4;
-        #   }
+          window.solid-csd {
+            margin: 0;
+            padding: 4px;
+            border-radius: 12px;
+            border: 4px solid #78d9fc;
+          }
 
-        #   window.popup,
-        #   window.ssd {
-        #     border-radius: 12px;
-        #     border: 4px solid #6272a4;
-        #   }
+          window.popup,
+          window.ssd {
+            border-radius: 12px;
+            border: 4px solid #77cff8;
+          }
 
-        #   .titlebutton {
-        #   min-height: 20px;
-        #   min-width: 20px;
-        #     padding: 1px;
-        #     margin: 2.5px;
-        #   }
+          .titlebutton {
+          min-height: 20px;
+          min-width: 20px;
+            padding: 1px;
+            margin: 2.5px;
+          }
 
-        #   button.titlebutton.close {
-        #     background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fc5753), to(transparent));
-        #     color: transparent;
-        #   }
+          button.titlebutton.close {
+            background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fc5753), to(transparent));
+            color: transparent;
+          }
 
-        #   button.titlebutton.maximize {
-        #     background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fdbc40), to(transparent));
-        #     color: transparent;
-        #   }
+          button.titlebutton.maximize {
+            background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fdbc40), to(transparent));
+            color: transparent;
+          }
 
-        #   button.titlebutton.minimize {
-        #     background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#33c748), to(transparent));
-        #     color: transparent;
-        #   }
-        # '';
+          button.titlebutton.minimize {
+            background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#33c748), to(transparent));
+            color: transparent;
+          }
+        '';
       };
     };
-    base16Scheme = "${pkgs.base16-schemes}/share/themes/unikitty-dark.yaml";
+    #Rosé Pine Moon
+    #pandora
+    #PaperColor Dark
+    #Oxocarbon Dark
+    #Summerfruit Dark
+    #Vice Dark
+    #eris
+    #
+    #
+    #
+    base16Scheme = "${pkgs.base16-schemes}/share/themes/pandora.yaml";
+    #override.base01 = "#252249";
+
+    # base16Scheme = "${pkgs.base16-schemes}/share/themes/moonlight.yaml";
 
     # base16Scheme = {
     #   slug = "metheme";

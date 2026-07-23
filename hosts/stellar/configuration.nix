@@ -324,6 +324,7 @@
     cpu.intel.updateMicrocode = true;
 
     rasdaemon.enable = lib.mkDefault true;
+
     graphics = {
       enable = true;
       extraPackages = with pkgs; [

@@ -41,6 +41,7 @@
       # Required
       glib
       gtk2
+      gtk4
 
       # Inspired by steam
       # https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/st/steam/package.nix#L36-L85
@@ -93,7 +94,7 @@
       libvorbis
       SDL
       SDL2_image
-      glew110
+      glew_1_10
       libidn
       tbb
 
@@ -145,6 +146,18 @@
       # Appimages need fuse, e.g. https://musescore.org/fr/download/musescore-x86_64.AppImage
       fuse
       e2fsprogs
+
+      gst_all_1.gstreamer
+      gst_all_1.gst-libav
+      gst_all_1.gstreamermm
+      gst_all_1.gst-devtools
+      gst_all_1.gst-plugins-rs
+      gst_all_1.gst-plugins-bad
+      gst_all_1.gst-plugins-good
+      gst_all_1.gst-plugins-ugly
+      gst_all_1.gst-plugins-base
+      gst_all_1.gst-editing-services
+      gst_all_1.gst-libav
     ];
   };
 }

@@ -64,10 +64,10 @@ with lib.hm.gvariant;
       accent-color = "teal";
       color-scheme = "prefer-dark";
       cursor-size = 24;
-      cursor-theme = lib.mkForce "BreezeX-RosePineDawn-Linux";
+      #cursor-theme = lib.mkForce "BreezeX-RosePineDawn-Linux";
       enable-animations = true;
-      font-antialiasing = "grayscale";
-      font-hinting = "medium";
+      font-antialiasing = "rgba";
+      font-hinting = "full";
       font-rendering = "automatic";
       font-rgba-order = "vbgr";
       gtk-theme = "adw-gtk3";
@@ -181,7 +181,7 @@ with lib.hm.gvariant;
       donation-reminder-last-shown = mkInt64 1766926461863495;
     };
     "org/gnome/desktop/peripherals/touchpad" = {
-      speed = 0.46078431372549011;
+      speed = 0.5;
     };
 
     "org/gnome/settings-daemon/plugins/media-keys" = {
@@ -294,9 +294,9 @@ with lib.hm.gvariant;
       name = "stellar";
     };
 
-    "org/gnome/shell/extensions/gsconnect/device/eda51b18c06e41cfb33235c064da4bd3" = {
-      paired = true;
-    };
+    # "org/gnome/shell/extensions/gsconnect/device/eda51b18c06e41cfb33235c064da4bd3" = {
+    #   paired = true;
+    # };
 
     "org/gnome/shell/extensions/paperwm" = {
       animation-time = 0.20;
@@ -471,7 +471,7 @@ with lib.hm.gvariant;
     */
 
     "org/gtk/gtk4/settings/debug" = {
-      inspector-warning = false;
+      inspector-warning = true;
     };
 
     "org/gtk/settings/file-chooser" = {
@@ -490,8 +490,8 @@ with lib.hm.gvariant;
         21
       ];
       window-size = mkTuple [
-        1338
-        982
+        300
+        300
       ];
     };
 

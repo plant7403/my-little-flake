@@ -102,6 +102,7 @@ in
       environment.systemPackages = with pkgs; [
         gnome-tweaks
         libsecret
+        gtk4
         #xorg.xprop
         #gdm-settings
         #snoop
