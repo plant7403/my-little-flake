@@ -94,7 +94,7 @@
       };
     };
     #Rosé Pine Moon
-    #pandora
+    #eris
     #PaperColor Dark
     #Oxocarbon Dark
     #Summerfruit Dark

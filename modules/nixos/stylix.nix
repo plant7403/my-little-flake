@@ -37,7 +37,7 @@ in
       };
 
       #base16Scheme = "${pkgs.base16-schemes}/share/themes/moonlight.yaml";
-      base16Scheme = "${pkgs.base16-schemes}/share/themes/pandora.yaml";
+      base16Scheme = "${pkgs.base16-schemes}/share/themes/eris.yaml";
       # Purpledream
       # Pasque
       # Outrun Dark

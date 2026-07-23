@@ -119,9 +119,7 @@ in
       programs.rust-motd.settings = {
         banner = {
           color = "light_magenta";
-          command = ''
-            hostname | figlet -f slant
-          '';
+          command = "cat ${../Fonts/banner.txt}";
         };
         cg_stats = {
           state_file = "cg_stats.toml";
