@@ -39,8 +39,8 @@
   ++ (builtins.attrValues outputs.homeManagerModules);
 
   home = {
-    username = "egor";
-    homeDirectory = "/home/egor";
+    username = "inti";
+    homeDirectory = "/home/inti";
   };
 
   programs.home-manager.enable = true;

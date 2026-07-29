@@ -19,7 +19,7 @@
     ./disk-config.nix
     ./clevis.nix
 
-    ./../common/users/egor.nix
+    ./../common/users/inti.nix
     #./../common/users/inti.nix
     ./../common/users/root.nix
     #./../common/desktop/steam.nix
@@ -67,11 +67,11 @@
     autoupdate = true;
     cleanup = true;
     hardening = true;
-    av = false;
+    # av = false;
     info = {
       hostname = "stellar";
-      user = "egor";
-      flakePath = "/home/egor/my-little-flake";
+      user = "inti";
+      flakePath = "/home/inti/my-little-flake";
     };
   };
   modules.hardware = {
@@ -479,18 +479,18 @@
 
   /*
     specialisation.NO-DCONF.configuration = {
-      home-manager.home.egor.dconf.settings = lib.mkForce { };
+      home-manager.home.inti.dconf.settings = lib.mkForce { };
     };
   */
   /*
     specialisation.NO-EXTENSIONS.configuration = {
-      home-manager.home.egor.dconf.settings = lib.mkForce { };
-      home-manager.home.egor.dconf.settings = lib.mkForce { };
+      home-manager.home.inti.dconf.settings = lib.mkForce { };
+      home-manager.home.inti.dconf.settings = lib.mkForce { };
     };
   */
   /*
     specialisation.NO-GUI.configuration = {
-      #home-manager.home.egor.dconf.settings = lib.mkForce { };
+      #home-manager.home.inti.dconf.settings = lib.mkForce { };
       modules.gnome.enable = lib.mkForce false;
       services.displayManager.enable = lib.mkForce false;
       modules.hardware.btrfs = lib.mkForce false;
@@ -602,7 +602,7 @@
   systemd.services.immich-server = {
     enable = true;
     unitConfig.Requires = [
-      "run-media-egor-External.mount"
+      "run-media-inti-External.mount"
       "postgresql.target"
     ];
     serviceConfig = {
@@ -611,9 +611,9 @@
   };
   # systemd.mounts = [
   #   {
-  #     name = "run-media-egor-External.mount";
+  #     name = "run-media-inti-External.mount";
   #     onSuccess = "immich-server.service";
-  #     where = "/run/media/egor/External/";
+  #     where = "/run/media/inti/External/";
   #   }
   # ];
   environment.localBinInPath = true;

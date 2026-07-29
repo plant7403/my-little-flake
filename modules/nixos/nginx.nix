@@ -25,7 +25,7 @@ let
         type = lib.types.str;
         description = "Domain of the subdomain.";
         example = "mydomain.com";
-        default = "egor.wtf";
+        default = "inti.wtf";
       };
       authelia = lib.mkOption {
         type = lib.types.bool;
@@ -40,7 +40,7 @@ let
         type = lib.types.str;
         description = "Onion of the subdomain.";
         example = "*.onion";
-        default = "egorwtfz6xxh2qatvpcjodxdo33nlesc5dp7lhqohbackq5rnpvpsqyd.onion";
+        default = "intiwtfz6xxh2qatvpcjodxdo33nlesc5dp7lhqohbackq5rnpvpsqyd.onion";
       };
       tor.authelia = lib.mkOption {
         type = lib.types.bool;
@@ -109,7 +109,7 @@ in
         443
       ];
       security.acme.acceptTerms = true;
-      security.acme.defaults.email = "ssl@egor.wtf";
+      security.acme.defaults.email = "ssl@inti.wtf";
 
       #services.geoipupdate.enable = true;
 
@@ -171,13 +171,13 @@ in
     /*
        # ...
       security.acme.acceptTerms = true;
-      security.acme.defaults.email = "admin@egor.wtf";
+      security.acme.defaults.email = "admin@inti.wtf";
 
       # 2. Let NixOS generate a Let's Encrypt certificate that we can reuse
       # above for several virtualhosts above.
-      security.acme.certs."egor.wtf" = {
-      domain = "egor.wtf";
-      extraDomainNames = ["*.egor.wtf"];
+      security.acme.certs."inti.wtf" = {
+      domain = "inti.wtf";
+      extraDomainNames = ["*.inti.wtf"];
       # The LEGO DNS provider name. Depending on the provider, need different
       # contents in the credentialsFile below.
       dnsProvider = "cloudflare";

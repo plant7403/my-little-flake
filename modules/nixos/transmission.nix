@@ -28,7 +28,7 @@ in
     };
     user = mkOption {
       type = types.str;
-      default = "egor";
+      default = "inti";
     };
     group = mkOption {
       type = types.str;
@@ -58,7 +58,7 @@ in
           watch-dir-enabled = false;
           rpc-bind-address = "0.0.0.0";
           rpc-port = 9099;
-          rpc-host-whitelist = "torr.egor.wtf";
+          rpc-host-whitelist = "torr.inti.wtf";
           #rpc-whitelist = "192.168.1.*";
           rpc-whitelist = "
           192.168.1.164, 
@@ -78,7 +78,7 @@ in
       /*
         modules.web.vhosts = mkIf cfg.web [
              {
-               domain = "egor.wtf.local";
+               domain = "inti.wtf.local";
                prefix = "torr";
                upstream = "http://127.0.0.1:9099";
              }

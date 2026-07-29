@@ -31,10 +31,10 @@ in
       type = lib.types.bool;
       default = false;
     };
-    av = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-    };
+    # av = lib.mkOption {
+    #   type = lib.types.bool;
+    #   default = false;
+    # };
     docs = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -61,11 +61,11 @@ in
       };
       user = lib.mkOption {
         type = lib.types.str;
-        default = "egor";
+        default = "inti";
       };
       flakePath = lib.mkOption {
         type = lib.types.str;
-        default = "/home/egor/my-little-flake";
+        default = "/home/inti/my-little-flake";
       };
     };
 
@@ -157,7 +157,7 @@ in
           time_format = "%Y-%m-%d %H:%M:%S %Z";
         };
         last_login = {
-          egor = 2;
+          inti = 2;
         };
         last_run = {
           tailscaled = 1;
@@ -166,7 +166,7 @@ in
         service_status = {
           Accounts = "accounts-daemon";
           Cron = "cronie";
-          Beesd = "beesd@root";
+          # Beesd = "beesd@root";
           Tailscale = "tailscaled";
           Auto-Upgrade = "nixos-upgrade";
         };
@@ -410,21 +410,21 @@ in
         "net.core.wmem_max" = 1048576;
       };
     })
-    (lib.mkIf cfg.av {
-      environment.systemPackages = [
-        pkgs.clamav
-        pkgs.clamtk
-      ];
-      services.clamav.daemon.enable = true;
-      services.clamav.updater.enable = true;
-      services.clamav.scanner.enable = true;
-      services.clamav.scanner.scanDirectories =
-        builtins.catAttrs "dirPath" (config.environment.persistence."/persist".directories)
-        ++ [
-          "/home"
-          "/persist"
-        ]; # :-)
-    })
+    # (lib.mkIf cfg.av {
+    #   environment.systemPackages = [
+    #     pkgs.clamav
+    #     pkgs.clamtk
+    #   ];
+    #   services.clamav.daemon.enable = true;
+    #   services.clamav.updater.enable = true;
+    #   services.clamav.scanner.enable = true;
+    #   services.clamav.scanner.scanDirectories =
+    #     builtins.catAttrs "dirPath" (config.environment.persistence."/persist".directories)
+    #     ++ [
+    #       "/home"
+    #       "/persist"
+    #     ]; # :-)
+    # })
     {
       environment.persistence."/persist" = {
         directories = [

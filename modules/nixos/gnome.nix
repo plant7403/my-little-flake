@@ -142,7 +142,7 @@ in
       #   enable = true;
       #   package = pkgs.gnomeExtensions.gsconnect;
       # };
-      home-manager.users.egor.programs.gnome-shell = {
+      home-manager.users.inti.programs.gnome-shell = {
         enable = true;
         extensions = [ { package = pkgs.gnomeExtensions.gsconnect; } ];
       };
@@ -204,7 +204,7 @@ in
       # Enable automatic login for the user.
 
       services.displayManager.autoLogin.enable = true;
-      services.displayManager.autoLogin.user = "egor";
+      services.displayManager.autoLogin.user = "inti";
       # Workaround for GNOME autologin: https://github.com/NixOS/nixpkgs/issues/103746#issuecomment-945091229
       systemd.services."getty@tty1".enable = false;
       systemd.services."autovt@tty1".enable = false;

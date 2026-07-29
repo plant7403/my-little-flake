@@ -73,9 +73,9 @@ in
             "pipewire(.*)"
             ".librewolf-wrapped"
             "WebExtensions"
-            "bees"
-            "beesd"
-            "beesd@root"
+            # "bees"
+            # "beesd"
+            # "beesd@root"
           ];
         in
         [
@@ -152,31 +152,31 @@ in
       security.tpm2.tctiEnvironment.enable = true; # TPM2TOOLS_TCTI and TPM2_PKCS11_TCTI env variables
       security.tpm2.abrmd.enable = true;
 
-      users.users.egor.extraGroups = [ "tss" ]; # tss group has access to TPM devices
+      users.users.inti.extraGroups = [ "tss" ]; # tss group has access to TPM devices
       #users.users.inti.extraGroups = [ "tss" ];
     })
     (mkIf cfg.btrfs {
-      services.btrfs.autoScrub.enable = true;
-      services.btrfs.autoScrub.interval = "weekly";
-      services.btrfs.autoScrub.fileSystems = [ "/" ];
+      # services.btrfs.autoScrub.enable = true;
+      # services.btrfs.autoScrub.interval = "weekly";
+      # services.btrfs.autoScrub.fileSystems = [ "/" ];
 
-      services.beesd.filesystems."root".spec = "UUID=7368d562-47be-4e1e-acdd-b4126f0ad7c8";
-      services.beesd.filesystems."root".workDir = "/.beeshome";
-      services.beesd.filesystems."root".hashTableSizeMB = 128; # 2048;
-      services.beesd.filesystems."root".verbosity = "info"; # crit
-      services.beesd.filesystems."root".extraOptions = [
-        "--loadavg-target"
-        "4.0"
-      ];
-      services.btrbk.instances."home" = {
-        onCalendar = "hourly";
-        settings.stream_compress = "zstd"; # "lz4";
-        settings.snapshot_preserve = "6h 7d 4w 12m";
-        settings.snapshot_preserve_min = "3d";
-        settings.target_preserve = "6h 7d 4w 12m";
-        settings.volume."/".snapshot_dir = "/.snapshots";
-        settings.volume."/".subvolume = "@HOME";
-      };
+      # services.beesd.filesystems."root".spec = "UUID=7368d562-47be-4e1e-acdd-b4126f0ad7c8";
+      # services.beesd.filesystems."root".workDir = "/.beeshome";
+      # services.beesd.filesystems."root".hashTableSizeMB = 128; # 2048;
+      # services.beesd.filesystems."root".verbosity = "info"; # crit
+      # services.beesd.filesystems."root".extraOptions = [
+      #   "--loadavg-target"
+      #   "4.0"
+      # ];
+      # services.btrbk.instances."home" = {
+      #   onCalendar = "hourly";
+      #   settings.stream_compress = "zstd"; # "lz4";
+      #   settings.snapshot_preserve = "6h 7d 4w 12m";
+      #   settings.snapshot_preserve_min = "3d";
+      #   settings.target_preserve = "6h 7d 4w 12m";
+      #   settings.volume."/".snapshot_dir = "/.snapshots";
+      #   settings.volume."/".subvolume = "@HOME";
+      # };
       systemd.tmpfiles.rules = [ "d /.snapshots 0755 root root" ]; # Btrbk snapshot directories
 
       zramSwap = {
@@ -201,7 +201,7 @@ in
           "/var/lib/fwupd"
           #"/var/lib/gitea-runner"
           "/var/lib/lastlog"
-          config.services.beesd.filesystems."root".workDir
+          # config.services.beesd.filesystems."root".workDir
 
         ];
         files = [

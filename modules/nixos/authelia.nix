@@ -70,13 +70,13 @@ in
             default_policy = "two_factor";
             rules = [
               {
-                domain = [ "auth.egor.wtf" ];
+                domain = [ "auth.inti.wtf" ];
                 policy = "bypass";
               }
               {
                 domain = [
-                  "*.egor.wtf"
-                  "egor.wtf"
+                  "*.inti.wtf"
+                  "inti.wtf"
                 ];
                 policy = "bypass";
                 networks = [
@@ -90,19 +90,19 @@ in
                 ];
               }
               {
-                domain = [ "*.egor.wtf" ];
+                domain = [ "*.inti.wtf" ];
                 policy = "bypass";
                 resources = [
                   "^/.well-known([/?].*)?$"
                 ];
               }
               #{
-              #  #domain = ["*.egor.wtf"];
+              #  #domain = ["*.inti.wtf"];
               #  policy = "one_factor";
               #  subject = "group:users";
               #}
               #{
-              #  domain = ["*.egor.wtf" "egor.wtf" "*.xoxo.green" "xoxo.green"];
+              #  domain = ["*.inti.wtf" "inti.wtf" "*.xoxo.green" "xoxo.green"];
               #  resources = [];
               #  policy = "one_factor";
               #}
@@ -111,7 +111,7 @@ in
           notifier.filesystem = {
             filename = "/var/lib/authelia-prod/notif.txt";
           };
-          session.domain = "egor.wtf";
+          session.domain = "inti.wtf";
           storage.postgres = {
             host = "/run/postgresql/";
             port = 5432;
@@ -152,7 +152,7 @@ in
       };
     };
 
-    services.nginx.virtualHosts."auth.egor.wtf" = {
+    services.nginx.virtualHosts."auth.inti.wtf" = {
       # Taken from https://github.com/authelia/authelia/issues/178
       # TODO: merge with config from https://matwick.ca/authelia-nginx-sso/
       locations."/".extraConfig = ''
@@ -195,7 +195,7 @@ in
         proxy_pass http://127.0.0.1:9091;
       '';
     };
-    services.nginx.virtualHosts."auth.egorwtfz6xxh2qatvpcjodxdo33nlesc5dp7lhqohbackq5rnpvpsqyd.onion" =
+    services.nginx.virtualHosts."auth.intiwtfz6xxh2qatvpcjodxdo33nlesc5dp7lhqohbackq5rnpvpsqyd.onion" =
       {
         # Taken from https://github.com/authelia/authelia/issues/178
         # TODO: merge with config from https://matwick.ca/authelia-nginx-sso/

@@ -75,7 +75,7 @@ in
       boot.initrd = {
         enable = true;
         systemd.enable = true;
-        supportedFilesystems = [ "btrfs" ];
+        supportedFilesystems = [ "bcachefs" "tmpfs" ];
 
         # systemd.services."restore-root" = {
         #   description = "Rollback btrfs rootfs";
@@ -149,7 +149,7 @@ in
             chmod 0700 /persist/var/lib/private
           '';
         };
-      }; # hm-activate-egor
+      }; # hm-activate-inti
       services.openssh.hostKeys = [
         {
           bits = 4096;

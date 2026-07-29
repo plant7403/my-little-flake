@@ -3,7 +3,7 @@
   virtualisation.virtualbox.host.enable = true;
   # virtualisation.virtualbox.host.enableWebService = true;
   #virtualisation.virtualbox.host.enableKvm = true;
-  users.extraGroups.vboxusers.members = [ "egor" ];
+  users.extraGroups.vboxusers.members = [ "inti" ];
   #boot.kernelPackages = pkgs.linuxPackages_latest.virtualbox;
   #boot.kernelPackages = pkgs.linuxPackages_cachyos;
   /*

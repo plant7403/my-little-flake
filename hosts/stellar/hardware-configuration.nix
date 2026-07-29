@@ -13,26 +13,26 @@
   ];
 
   boot.initrd.kernelModules = [ ];
-  #boot.kernelModules = [ "kvm-intel" ];
+  boot.kernelModules = [ "kvm-intel" ];
   boot.extraModulePackages = [ ];
   networking.useDHCP = lib.mkDefault true;
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
-  hardware.facter.reportPath = ./facter.json;
+  #hardware.facter.reportPath = ./facter.json;
 
   boot.initrd.availableKernelModules = [
     "nvme"
   ];
   boot.initrd.clevis.enable = true;
   boot.plymouth.tpm2-totp.enable = true;
-  boot.initrd.clevis.devices."nvme-crypt".secretFile = config.sops.secrets."encryption/stellar".path;
+  # boot.initrd.clevis.devices."nvme-crypt".secretFile = config.sops.secrets."encryption/stellar".path;
   boot.initrd = {
     systemd.enable = true; # initrd uses systemd
-    luks.fido2Support = false; # because systemd
-    luks.devices.nvme-crypt = {
-      crypttabExtraOpts = [ "fido2-device=auto" ]; # cryptenroll
-    };
+    # luks.fido2Support = false; # because systemd
+    # luks.devices.nvme-crypt = {
+      # crypttabExtraOpts = [ "fido2-device=auto" ]; # cryptenroll
+    # };
   };
   sops.secrets."encryption/stellar" = { };
   sops.age.keyFile = "/persist/sops-nix/key.txt";
