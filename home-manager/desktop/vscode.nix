@@ -41,6 +41,9 @@ let
     "usernamehw.errorlens"
     "jnoortheen.xonsh"
 
+    "alefragnani.project-manager"
+    "huijbzhou.githd"
+
     # test
     #"iamkaf.amber-pet"
 

@@ -111,8 +111,10 @@ in
     sops.secrets."syncthing/password" = {
       sopsFile = ./../../home-manager/secrets/common.yaml;
     };
-    systemd.user.services.syncthing.service = {
-      After = [ "sops-nix" ];
+    systemd.user.services.syncthing = {
+      Service = {
+        After = "sops-install-secrets-for-users";
+      };
     };
 
     /*

@@ -52,6 +52,7 @@
     #gsound
     #gensio
     #highlight
+    gnomeExtensions.xwayland-indicator
 
     gst_all_1.gstreamer
     gst_all_1.gst-libav
@@ -79,10 +80,6 @@
         pkgs.gst_all_1.gst-plugins-rs
         pkgs.gst_all_1.gst-libav
       ];
-
-  services.kdeconnect.indicator = true;
-  services.kdeconnect.enable = true;
-  services.kdeconnect.package = pkgs.gnomeExtensions.gsconnect;
 
   services.polkit-gnome.enable = true;
 
@@ -116,6 +113,7 @@
     enable = true;
     entries = [
       "${pkgs.element-desktop}/share/applications/element-desktop.desktop" # ${pkgs.element-desktop}/share/applications/
+      # "${pkgs.element-desktop}/share/applications/element-desktop.desktop" # ${pkgs.element-desktop}/share/applications/
     ];
   };
 

@@ -37,7 +37,7 @@ in
         IOSchedulingPriority = lib.mkForce 7;
       };
 
-      #services.xserver.enable = true;
+      services.xserver.enable = true;
 
       services.displayManager.gdm.enable = true;
       services.desktopManager.gnome.enable = true;
@@ -126,7 +126,7 @@ in
       services.udev.packages = [
         pkgs.gnome-settings-daemon
       ];
-      services.sysprof.enable = true;
+      # services.sysprof.enable = true;
       hardware.sensor.iio.enable = true;
       # Configure keymap in X11
       #services.xserver = {
@@ -135,11 +135,11 @@ in
       #};
 
       #services.xserver.enable = true;
-      #programs.xwayland.enable = true;
-      programs.kdeconnect = {
-        enable = true;
-        package = pkgs.gnomeExtensions.gsconnect;
-      };
+      programs.xwayland.enable = true;
+      # programs.kdeconnect = {
+      #   enable = true;
+      #   package = pkgs.gnomeExtensions.gsconnect;
+      # };
       home-manager.users.egor.programs.gnome-shell = {
         enable = true;
         extensions = [ { package = pkgs.gnomeExtensions.gsconnect; } ];

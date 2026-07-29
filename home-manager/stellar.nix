@@ -39,7 +39,7 @@
     #sushi
 
   ];
-  services.wl-clip-persist.enable = true;
+  # services.wl-clip-persist.enable = true;
   services.udiskie = {
     enable = true;
     settings = {

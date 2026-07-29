@@ -235,6 +235,17 @@ in
         #eval "$(oh-my-posh init zsh)"
         # ZSH_THEME="ykali-zsh/ykali-zsh"
         zstyle $pattern list-format '%F%P%r%(h.%I%i. -> %L%l%r)'
+
+        zstyle ':notify:*' error-title "Command failed (in #{time_elapsed} seconds)"
+        zstyle ':notify:*' success-title "Command finished (in #{time_elapsed} seconds)"
+        zstyle ':notify:*' activate-terminal yes
+        zstyle ':notify:*' app-name sh
+        zstyle ':notify:*' expire-time 2500
+        zstyle ':notify:*' always-notify-on-failure no
+        zstyle ':notify:*' blacklist-regex 'find|git'
+        zstyle ':notify:*' enable-on-ssh yes
+        zstyle ':notify:*' always-check-active-window yes
+        zstyle ':notify:*' check-focus no
       ''
       (lib.mkAfter ''
         nixify() {
@@ -417,6 +428,15 @@ in
           sha256 = "3hhZXL8/Ml7UlkkHBPpS5NfUGB5BqgO95UvtpptXf8E=";
         };
       }
+      {
+        name = "notify";
+        src = pkgs.fetchFromGitHub {
+          owner = "marzocchi";
+          repo = "notify";
+          rev = "9c1dac81a48ec85d742ebf236172b4d92aab2f3f";
+          hash = "sha256-ovmnl+V1B7J/yav0ep4qVqlZOD3Ex8sfrkC92dXPLFI=";
+        };
+      }
       /*
         {
                name = "ansimotd";
@@ -465,6 +485,18 @@ in
     programs.starship.presets = [ "nerd-font-symbols" ];
     programs.starship.settings = { };
   */
+
+  programs.nix-your-shell = {
+    enable = true;
+
+    # # Optional: Enable for selected shells. Default: `home.shell.enable<Shell>Integration`.
+    # enableFishIntegration = true;
+    # enableNushellIntegration = true;
+    # enableZshIntegration = true;
+
+    # # Optional: Whether to pipe the build output through nix-output-monitor. Default: false.
+    # nix-output-monitor.enable = true;
+  };
 
   home.persistence."/persist" = {
     directories = [

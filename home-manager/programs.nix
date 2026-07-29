@@ -6,7 +6,7 @@
     nil
     nixd
 
-    gonzo
+    # gonzo
     dnsutils
     sirikali
     transmission_4-gtk
@@ -16,6 +16,9 @@
     krita
     gst
     deploy-rs
+
+    birdtray
+    zellij
 
     usbguard-notifier
 
@@ -31,17 +34,17 @@
 
     grayjay
 
-    boxbuddy
-    crun
-    distroshelf
+    # boxbuddy
+    # crun
+    # distroshelf
 
     toml2nix
-    textsnatcher
-    normcap
+    # textsnatcher
+    # normcap
 
-    doctl
-    keep-sorted
-    prek # or -> pre-commit
+    # doctl
+    # keep-sorted
+    # prek # or -> pre-commit
 
     bat
     lsd
@@ -58,7 +61,7 @@
     smartmontools
     perf
 
-    zathura # pdf
+    # zathura # pdf
 
   ];
   programs.readline.enable = true;

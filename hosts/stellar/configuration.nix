@@ -120,14 +120,14 @@
 
   environment.systemPackages = [
     pkgs.xf86_input_wacom
-    pkgs.opentabletdriver
-    pkgs.pinta
-    pkgs.wl-clipboard
+    # pkgs.opentabletdriver
+    # pkgs.pinta
+    # pkgs.wl-clipboard
     pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
 
-    pkgs.gccNGPackages_15.libstdcxx
-    pkgs.llvmPackages.libstdcxxClang
+    # pkgs.gccNGPackages_15.libstdcxx
+    # pkgs.llvmPackages.libstdcxxClang
     pkgs.gcc
     pkgs.cmake
     pkgs.clang
@@ -136,7 +136,7 @@
     pkgs.wifite2
     pkgs.aircrack-ng
     pkgs.wireshark
-
+    pkgs.synatudor
     # pkgs.libfprint-2-tod1-synatudor
     pkgs.nss
   ];
@@ -155,12 +155,42 @@
   services.libinput.enable = true;
   services.tumbler.enable = true;
 
-  hardware.opentabletdriver.enable = true;
+  # hardware.opentabletdriver.enable = true;
   hardware.uinput.enable = true;
 
   services.udev.enable = true;
+  # services.udev.extraRules = ''
+  #   ACTION=="add", SUBSYSTEM=="pci", DRIVER=="pcieport", ATTR{power/wakeup}="disabled"
+  #   ACTION=="add", SUBSYSTEM=="usb", DRIVERS=="usb", ATTRS{idVendor}=="06cb", ATTRS{idProduct}=="00be", ATTR{power/persist}="1", RUN="/usr/bin/chmod 444 %S%p/../power/persist"
+  # '';
+  # systemd.services.shutdownSopsGpg = {
+  #   path = [ pkgs.gnupg ];
+  #   script = ''
+  #     gpgconf --homedir /var/lib/sops --kill gpg-agent
+  #   '';
+  #   wantedBy = [ "multi-user.target" ];
+  # };
+  # services.udev.extraRules = ''
+  # ACTION=="add", SUBSYSTEM=="usb", DRIVERS=="usb", ATTRS{idVendor}=="06cb", ATTRS{idProduct}=="00be", ATTR{power/persist}="1", RUN="/usr/bin/chmod 444 %S%p/../power/persist"
+  # '';
+  # udevadm
+  systemd.services."failure-notification@" = {
+    description = "Send a notification about a failed systemd unit";
+    # runs as a temporary user/group and enables several other security precautions
+    serviceConfig = {
+      Type = "oneshot";
+      DynamicUser = true;
+      ExecStart = "ntfy-send %i";
+    };
+  };
+
+  # systemd.settings.Manager = ''
+  #
+  # '';
+  # boot.resumeDevice = "/dev/zram0";
   #services.envfs.enable = true;
   services.dbus.enable = true;
+
   #services.blueman.enable = true;
   services.gnome.localsearch.enable = true;
 
@@ -323,11 +353,8 @@
   security.tpm2.enable = lib.mkDefault true;
   hardware = {
     brillo.enable = true;
-
     cpu.intel.updateMicrocode = true;
-
     rasdaemon.enable = lib.mkDefault true;
-
     graphics = {
       enable = true;
       extraPackages = with pkgs; [
@@ -358,13 +385,31 @@
 
   };
   # environment.systemPackages = [  ];
-  # services.dbus.packages = [ pkgs.libfprint-2-tod1-synatudor ];
-  # systemd.packages = [ pkgs.libfprint-2-tod1-synatudor ];
+  services.dbus.packages = [ pkgs.synatudor ];
+  systemd.packages = [
+    pkgs.synatudor
+    (pkgs.runCommandNoCC "toplevel-overrides.conf"
+      {
+        preferLocalBuild = true;
+        allowSubstitutes = false;
+      }
+      ''
+        mkdir -p $out/etc/systemd/system/service.d/
+        echo "[Unit]" > $out/etc/systemd/system/service.d/toplevel-overrides.conf
+        echo "OnFailure=failure-notification@%n.service" >> $out/etc/systemd/system/service.d/toplevel-overrides.conf
+      ''
+    )
+  ];
 
   # By default fprintd is activated on the first use.
   # But libfprint-2-tod1-synatudor takes a long time to startup which causes big delays on first authentication attempt.
   # Startup fprintd on boot instead.
-  systemd.units."fprintd.service".wantedBy = [ "multi-user.target" ];
+  systemd.units."fprintd.service" = {
+    wantedBy = [
+      "multi-user.target"
+      "post-resume.target"
+    ];
+  };
   services.fprintd = {
     enable = true;
     tod.enable = true;
@@ -545,17 +590,10 @@
   # unset NIX_LDS
 
   #NIX_LD = lib.fileContents "${pkgs.stdenv.cc}/nix-support/dynamic-linker";
-  users.groups."users-42" = {
-    gid = 4225;
-    members = [
-      "egor"
-    ];
-  };
+
   services.locate.enable = true;
-  services.locate.output = "/var/cache/locate/db";
-  services.locate.extraFlags = [
-    "-d /var/cache/locate/db"
-  ];
+  services.locate.output = "/var/cache/locatedb";
+
   #services.locate.interval = 0;
   #services.locate.pruneNames = [ ];
   #services.locate.prunePaths = [ ];
@@ -583,15 +621,15 @@
   # ];
   environment.localBinInPath = true;
 
-  nix.settings.substituters = [
-    "https://attic.xuyh0120.win/lantian"
-    "https://cache.xinux.uz"
-  ];
+  # nix.settings.substituters = [
+  #   "https://attic.xuyh0120.win/lantian"
+  #   "https://cache.xinux.uz"
+  # ];
 
-  nix.settings.trusted-public-keys = [
-    "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
-    "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
-  ];
+  # nix.settings.trusted-public-keys = [
+  #   "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
+  #   "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
+  # ];
 
   users.users.immich = {
     extraGroups = [ "users" ];

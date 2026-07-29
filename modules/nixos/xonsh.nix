@@ -11,7 +11,8 @@ with lib;
   };
 
   config = {
-    #users.users."egor".shell = lib.mkForce "${pkgs.xonsh}/bin/xonsh";
+    users.users."egor".shell = lib.mkForce pkgs.xonsh;
+    # users.defaultUserShell = pkgs.zsh;
     environment.systemPackages = with pkgs; [
       carapace
       carapace-bridge
@@ -20,9 +21,14 @@ with lib;
       #python315FreeThreading
       python314
       python314Packages.pip
-
+      iay
+      gitprompt-rs
+      prmt
+      spaceship-prompt
+      jj-starship
       # (lib.meta.lowPrio python314)
     ];
+
     programs.xonsh = {
       config = ''
         xontrib load coreutils
@@ -38,23 +44,28 @@ with lib;
         xontrib load voxapi
         xontrib load whole_word_jumping
         xontrib load xog
+        xontrib load direnv
 
-        $ALIAS_COMPLETIONS_OPTIONS_BY_DEFAULT = True
+        $CARAPACE_BRIDGES='zsh,fish,bash,inshellisense' # optional
+        $COMPLETIONS_CONFIRM=True
+        exec($(carapace _carapace))
+
+        # $ALIAS_COMPLETIONS_OPTIONS_BY_DEFAULT = True
         $ASYNC_PROMPT_THREAD_WORKERS = 4
-        $AUTO_CD = True
-        $AUTO_CONTINUE = True
-        $AUTO_PUSHD = True
-        $AUTO_SUGGEST_IN_COMPLETIONS = True
-        $CMD_COMPLETIONS_SHOW_DESC = True
-        $COMMANDS_CACHE_SAVE_INTERMEDIATE = True
+        $THREAD_SUBPROCS = True
+        # $AUTO_CD = True
+        # $AUTO_CONTINUE = True
+        # $AUTO_PUSHD = True
+        # $AUTO_SUGGEST_IN_COMPLETIONS = True
+        # $CMD_COMPLETIONS_SHOW_DESC = True
+        # $COMMANDS_CACHE_SAVE_INTERMEDIATE = True
         $COMPLETION_IN_THREAD = True
         $ENABLE_ASYNC_PROMPT = True
-        $MOUSE_SUPPORT = True
-        $UPDATE_COMPLETIONS_ON_KEYPRESS = True
-        $UPDATE_PROMPT_ON_KEYPRESS = True
+        # $MOUSE_SUPPORT = True
+        # $UPDATE_COMPLETIONS_ON_KEYPRESS = True
+        # $UPDATE_PROMPT_ON_KEYPRESS = True
         $XONSH_AUTOPAIR = True
-        $XONSH_CACHE_EVERYTHING = True
-        $XONSH_HISTORY_MATCH_ANYWHERE = True
+        # $XONSH_CACHE_EVERYTHING = True
         $XONSH_COMPLETER_EMOJI_PREFIX = "::"
         $XONSH_COMPLETER_SYMBOLS_PREFIX = ":::"
         $XONSH_HISTORY_SIZE = (18128, 'commands')
@@ -79,18 +90,24 @@ with lib;
         # # choose the powerline glyph used
         $POWERLINE_MODE = "powerline" # if not set then it will choose random
         # # available modes: round/down/up/flame/squares/ruiny/lego
+
+        # $RIGHT_PROMPT = '{long_cmd_duration:⌛{}}{user:{{BOLD_RED}}🤖{}}{hostname:{{BOLD_#FA8072}}🖥{}}'
+        # $XONTRIB_CD_LONG_DURATION = 5  # default
+        # xontrib load cmd_done
       '';
       enable = true;
       bashCompletion.enable = true;
       extraPackages = ps: [
         ps.setuptools
-        # ps.python314.pip
+        ps.psutil
         ps.pip
         ps.numpy
+        ps.xonsh.xontribs.xonsh-direnv
+        ps.xonsh.xontribs.xontrib-abbrevs
         ps.xonsh.xontribs.xontrib-vox
+        # ps.xonsh.xontribs.cmd_done
         #xontrib-envrc
 
-        ps.xonsh.xontribs.xontrib-abbrevs
         ps.xonsh.xontribs.xontrib-bashisms
         ps.xonsh.xontribs.xontrib-debug-tools
         ps.xonsh.xontribs.xontrib-distributed
@@ -99,6 +116,11 @@ with lib;
         #ps.jedi
         #ps.jedi-language-server
         ps.xonsh.xontribs.xontrib-jupyter
+        # ps.xonsh.xontribs.xontrib-history-looseene
+
+        # ps.xonsh.xontribs.xontrib-onepath
+        # ps.xonsh.xontribs.xontrib-fzf-completions
+
         # ps.xonsh.xontribs.xontrib-voxapi
         ps.xonsh.xontribs.xontrib-whole-word-jumping
         ps.xonsh.xontribs.xontrib-fish-completer
@@ -139,14 +161,94 @@ with lib;
               rev = "${version}";
               sha256 = "9xAR2R7IwGttv84qVb+8TkW6OAK6OGLW3o/tDQnUwII=";
             };
-            # nativeBuildInputs = [
-            #   pkgs.python3Packages.pip
-            #   pkgs.python3Packages.poetry-core
-            # ];
           })
+
+          (ps.buildPythonPackage rec {
+            name = "xontrib-history-looseene";
+            version = "ed16de890ef1b33494d4633492479cb070b9caee";
+            format = "pyproject";
+            src = pkgs.fetchFromGitHub {
+              owner = "Hammer2900";
+              repo = "xontrib-history-looseene";
+              rev = "ed16de890ef1b33494d4633492479cb070b9caee";
+              hash = "sha256-of8TkPFL+9fy+Lpv43MPMKYaEAd0NkXAaN0OmBadexg=";
+            };
+          })
+
+          (ps.buildPythonPackage {
+            name = "xontrib-fzf-completions";
+            version = "v0.0.3";
+            # format = "pyproject";
+            src = pkgs.fetchFromGitHub {
+              owner = "doronz88";
+              repo = "xontrib-fzf-completions";
+              rev = "321aa59caa3223b89ca09bce56abc53361257858";
+              hash = "sha256-qPDX4VsNX9h0wIuXoIdWOljXWP9ZO2y06lDu/flU8Eo=";
+            };
+            buildInputs = [
+              pdm-pep517
+              hatchling
+              setuptools
+              pkgs.python314Packages.poetry-core
+            ];
+          })
+
+          (ps.buildPythonPackage {
+            name = "xontrib-onepath";
+            version = "75f7a547c3fa3bc0af5955518e9aa467af520e2f";
+            format = "pyproject";
+            src = pkgs.fetchFromGitHub {
+              owner = "anki-code";
+              repo = "xontrib-onepath";
+              rev = "${version}";
+              hash = "sha256-tilVYfRkiSdG3jtN6GAZe0E1/A8kzJ/yZUSGNUyAc5k=";
+            };
+            meta = {
+              homepage = "https://github.com/xonsh/";
+              description = "Python zzzzz..";
+              license = pkgs.lib.licenses.mit;
+              maintainers = [ ];
+            };
+            buildInputs = [
+              pdm-pep517
+              hatchling
+              setuptools
+              pkgs.python3Packages.poetry-core
+            ];
+          })
+
+          # (ps.buildPythonPackage {
+          #   name = "carapace-bin";
+          #   version = "v1.0.0";
+          #   format = "pyproject";
+          #   src = pkgs.fetchFromGitHub {
+          #     owner = "carapace-sh";
+          #     repo = "carapace-bin";
+          #     rev = "5dd4aceb6b8fea7a977006eaf734cfb5a607e78e";
+          #     hash = "sha256-rnbSuypFK+aMOPJW+iwsJbWRjgJO/8nuqgrihPmux5c=";
+          #   };
+          # })-
+
+          (ps.buildPythonPackage {
+            name = "cmd_done";
+            version = "0.3.2";
+            format = "pyproject";
+            src = pkgs.fetchFromGitHub {
+              owner = "jnoortheen";
+              repo = "xontrib-cmd-durations";
+              rev = "c4101bb94ca54507e0af588963ea46424c10e090";
+              hash = "sha256-qFIjXBLyNqGnrslMvhqKpTvJDT79yWdHkDvS6JebVUk=";
+            };
+            nativeBuildInputs = [
+              pkgs.python314Packages.pip
+              pkgs.python314Packages.poetry-core
+              pkgs.python314Packages.notify-py
+            ];
+          })
+
           (ps.buildPythonPackage {
             name = "xontrib-jedi";
-            version = "v0.2.0";
+            version = "0cb4219380e1b891d2d311234b2f318f26190675";
             format = "pyproject";
             src = pkgs.fetchFromGitHub {
               owner = "xonsh";
@@ -157,9 +259,16 @@ with lib;
             nativeBuildInputs = [
               pkgs.python314Packages.pip
               pkgs.python314Packages.poetry-core
-              pkgs.python314Packages.jedi
+              # pkgs.python314Packages.jedi
               pkgs.python314Packages.jedi-language-server
             ];
+            doCheck = false;
+            meta = {
+              homepage = "https://github.com/xonsh/";
+              description = "Python zzzzz..";
+              license = pkgs.lib.licenses.mit;
+              maintainers = [ ];
+            };
           })
 
           (ps.buildPythonPackage {
@@ -172,10 +281,18 @@ with lib;
               rev = "bfb4a01c649c9d5835c3dc002c017cd6684460db";
               hash = "sha256-qdALyLbwW0IPJW9U0JbC/SETRv1AkpcLyPkKwI72wTc=";
             };
-            # nativeBuildInputs = [
-            #   pkgs.python3Packages.pip
-            #   pkgs.python3Packages.poetry-core
-            # ];
+          })
+
+          (ps.buildPythonPackage {
+            name = "xxh";
+            version = "0.8.16";
+            format = "pyproject";
+            src = pkgs.fetchFromGitHub {
+              owner = "xxh";
+              repo = "xxh";
+              rev = "1034852d2f1f5ed11495b2e3d0d551f8dda4ffa4";
+              hash = "sha256-p3K7m6xZ28zrmJCNSME5gxIJsfNSp42LSETCSzZE2Vc=";
+            };
           })
 
           (ps.buildPythonPackage {
@@ -196,7 +313,6 @@ with lib;
           (ps.buildPythonPackage {
             name = "prewarm";
             version = "v1.0.0";
-            format = "pyproject";
             src = pkgs.fetchFromGitHub {
               owner = "anki-code";
               repo = "xonsh-prewarmed";
@@ -225,7 +341,7 @@ with lib;
             # ];
           })
 
-          (ps.buildPythonPackage w {
+          (ps.buildPythonPackage {
             name = "AstraLuma";
             version = "0.0.1";
             src = pkgs.fetchFromGitHub {

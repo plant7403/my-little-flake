@@ -348,6 +348,10 @@ in
           max-free = ${toString (5120 * 1024 * 1024)}
         '';
       };
+      services.angrr = {
+        enable = true;
+        period = "7d";
+      };
       systemd.services.clear-log = {
         description = "Clear >1 month-old logs every week";
         serviceConfig.Type = "oneshot";
