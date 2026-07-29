@@ -108,6 +108,8 @@ in
         #snoop
         #ghostty
         #refine
+        wl-clipboard
+        wofi-emoji
         pcscliteWithPolkit.out
 
         #copyq

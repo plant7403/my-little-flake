@@ -13,9 +13,8 @@ with lib;
   config = {
     users.users."egor".shell = lib.mkForce pkgs.xonsh;
     # users.defaultUserShell = pkgs.zsh;
+    home."egor".programs.carapace.enable = false;
     environment.systemPackages = with pkgs; [
-      carapace
-      carapace-bridge
       vivid
       psutils
       #python315FreeThreading
@@ -31,6 +30,8 @@ with lib;
 
     programs.xonsh = {
       config = ''
+        xonsh-cat  /var/lib/rust-motd/motd
+
         xontrib load coreutils
 
         xontrib load abbrevs
@@ -50,22 +51,14 @@ with lib;
         $COMPLETIONS_CONFIRM=True
         exec($(carapace _carapace))
 
-        # $ALIAS_COMPLETIONS_OPTIONS_BY_DEFAULT = True
         $ASYNC_PROMPT_THREAD_WORKERS = 4
-        $THREAD_SUBPROCS = True
-        # $AUTO_CD = True
-        # $AUTO_CONTINUE = True
-        # $AUTO_PUSHD = True
-        # $AUTO_SUGGEST_IN_COMPLETIONS = True
-        # $CMD_COMPLETIONS_SHOW_DESC = True
-        # $COMMANDS_CACHE_SAVE_INTERMEDIATE = True
         $COMPLETION_IN_THREAD = True
         $ENABLE_ASYNC_PROMPT = True
         # $MOUSE_SUPPORT = True
         # $UPDATE_COMPLETIONS_ON_KEYPRESS = True
         # $UPDATE_PROMPT_ON_KEYPRESS = True
         $XONSH_AUTOPAIR = True
-        # $XONSH_CACHE_EVERYTHING = True
+        $XONSH_CACHE_EVERYTHING = True
         $XONSH_COMPLETER_EMOJI_PREFIX = "::"
         $XONSH_COMPLETER_SYMBOLS_PREFIX = ":::"
         $XONSH_HISTORY_SIZE = (18128, 'commands')
@@ -94,11 +87,25 @@ with lib;
         # $RIGHT_PROMPT = '{long_cmd_duration:⌛{}}{user:{{BOLD_RED}}🤖{}}{hostname:{{BOLD_#FA8072}}🖥{}}'
         # $XONTRIB_CD_LONG_DURATION = 5  # default
         # xontrib load cmd_done
+
+        $ALIAS_COMPLETIONS_OPTIONS_LONGEST = True
+        $AUTO_CD = True
+        $AUTO_SUGGEST_IN_COMPLETIONS = True
+        $CMD_COMPLETIONS_SHOW_DESC = True
+        $COLOR_RESULTS = True
+        $SHELL_TYPE = "prompt_toolkit"
+        $THREAD_SUBPROCS = True
+        # $XONSH_CAPTURE_ALWAYS = True
+        $XONSH_CTRL_BKSP_DELETION = True
+        # XONSH_HISTORY_IGNORE_REGEX
+        $XONSH_HISTORY_MATCH_ANYWHERE = True
+
       '';
       enable = true;
       bashCompletion.enable = true;
       extraPackages = ps: [
         ps.setuptools
+        ps.prompt-toolkit
         ps.psutil
         ps.pip
         ps.numpy
@@ -111,10 +118,12 @@ with lib;
         ps.xonsh.xontribs.xontrib-bashisms
         ps.xonsh.xontribs.xontrib-debug-tools
         ps.xonsh.xontribs.xontrib-distributed
+        ps.xonsh.xontribs.xonsh-cheatsheet
         # ps.xonsh.xontribs.xontrib-envrc
         # ps.xonsh.xontribs.xontrib-jedi
         #ps.jedi
         #ps.jedi-language-server
+        ps.xonsh.xontribs.xontrib-jupyter
         ps.xonsh.xontribs.xontrib-jupyter
         # ps.xonsh.xontribs.xontrib-history-looseene
 
@@ -149,6 +158,18 @@ with lib;
             '';
             patchPhase = "sed -i -e 's/^dependencies.*$/dependencies = []/' pyproject.toml";
             doCheck = false;
+          })
+
+          (ps.buildPythonPackage {
+            name = "xonsh-cheatsheet";
+            version = "0.21.2.0";
+            # format = "pyproject";
+            src = pkgs.fetchFromGitHub {
+              owner = "anki-code";
+              repo = "xonsh-cheatsheet";
+              rev = "cb9f8508f37ade621d8416cd3804d8ce2041e98b";
+              hash = "sha256-W1KwzngUrUuZGR+nLg0NuQAcj46je0r+/+nIOK+/CM4=";
+            };
           })
 
           (ps.buildPythonPackage rec {

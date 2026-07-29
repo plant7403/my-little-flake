@@ -60,10 +60,12 @@ in
           ];
           trusted-users = mkDefault [
             "root"
+            "egor"
             "@wheel"
           ];
           allowed-users = mkDefault [
             "root"
+            "egor"
             "@wheel"
           ];
           always-allow-substitutes = true;

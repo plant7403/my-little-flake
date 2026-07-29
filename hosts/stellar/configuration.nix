@@ -119,10 +119,7 @@
   system.stateVersion = "24.11";
 
   environment.systemPackages = [
-    pkgs.xf86_input_wacom
-    # pkgs.opentabletdriver
-    # pkgs.pinta
-    # pkgs.wl-clipboard
+    # pkgs.xf86_input_wacom
     pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
 
@@ -180,7 +177,7 @@
     serviceConfig = {
       Type = "oneshot";
       DynamicUser = true;
-      ExecStart = "ntfy-send %i";
+      ExecStart = "${pkgs.libnotify}/bin/ntfy-send %i";
     };
   };
 
@@ -388,7 +385,7 @@
   services.dbus.packages = [ pkgs.synatudor ];
   systemd.packages = [
     pkgs.synatudor
-    (pkgs.runCommandNoCC "toplevel-overrides.conf"
+    (pkgs.runCommand "toplevel-overrides.conf"
       {
         preferLocalBuild = true;
         allowSubstitutes = false;

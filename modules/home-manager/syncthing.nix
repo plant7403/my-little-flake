@@ -89,6 +89,7 @@ in
             id = "DCIM";
             devices = [
               "pixel8"
+              "stellar"
             ];
             path = "${config.home.homeDirectory}/DCIM";
           };
@@ -113,7 +114,7 @@ in
     };
     systemd.user.services.syncthing = {
       Service = {
-        After = "sops-install-secrets-for-users";
+        After = "sops-install-secrets-for-users.service";
       };
     };
 

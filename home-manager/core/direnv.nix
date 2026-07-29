@@ -5,7 +5,7 @@
     enableZshIntegration = true;
     # mise.enable = true;
     nix-direnv.enable = true;
-    silent = false;
+    silent = true;
     # stdlib = "true";
   };
 

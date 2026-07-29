@@ -13,6 +13,6 @@
     ./element.nix
     ./freetube.nix
     ./rbw.nix
-    ./distrobox.nix
+    # ./distrobox.nix
   ];
 }
