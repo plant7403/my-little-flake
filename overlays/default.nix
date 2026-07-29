@@ -1,27 +1,51 @@
-# This file defines overlays
-_: {
+{ inputs, ... }: {
   # This one brings our custom packages from the 'pkgs' directory
-  additions = final: _prev: import ../pkgs { pkgs = final; };
+  additions = final: _prev: import ../pkgs final.pkgs;
 
   # This one contains whatever you want to overlay
   # You can change versions, add patches, set compilation flags, anything really.
   # https://nixos.wiki/wiki/Overlays
-  modifications = _final: _prev: {
-    # example = prev.example.overrideAttrs (oldAttrs: rec {
-    # ...
+  modifications = final: prev: {
+    # libfprint-tod = prev.libfprint-tod.overrideAttrs (prevAttrs: rec {
+    #   version = "1.94.6+tod1";
+    #   src = final.fetchFromGitLab {
+    #     domain = "gitlab.freedesktop.org";
+    #     owner = "3v1n0";
+    #     repo = "libfprint";
+    #     rev = "v${version}";
+    #     hash = "sha256-Ce56BIkuo2MnDFncNwq022fbsfGtL5mitt+gAAPcO/Y=";
+    #   };
+    #   mesonFlags = prevAttrs.mesonFlags ++ [
+    #     "-Dudev_rules_dir=${placeholder "out"}/lib/udev/rules.d"
+    #   ];
+    #   nativeBuildInputs = prevAttrs.nativeBuildInputs;
+    #   postPatch = ''
+    #     ${prevAttrs.postPatch}
+    #     patchShebangs ./libfprint/tod/tests/*.sh
+    #   '';
     # });
-    #wp4nix = import ./wp4nix.nix;
-    #no-dochecks = import ./no-dochecks.nix;
-    libfprint-2-tod1-synatudor = import ./fprintd.nix;
+
+    # fprintd-tod = prev.fprintd-tod.overrideAttrs rec {
+    #   version = "1.94.3";
+    #   src = final.fetchFromGitLab {
+    #     domain = "gitlab.freedesktop.org";
+    #     owner = "libfprint";
+    #     repo = "fprintd";
+    #     rev = "v${version}";
+    #     hash = "sha256-shH+ctQAx4fpTMWTmo3wB45ZS38Jf8RknryPabfZ6QE=";
+    #   };
+    #   patches = null;
+    #   postPatch = prev.fprintd.postPatch;
+    # };
   };
 
   # When applied, the unstable nixpkgs set (declared in the flake inputs) will
-  # be accessible through 'pkgs.unstable'
-  #  unstable-packages = final: _prev: {
-  #    unstable = import inputs.nixpkgs-unstable {
-  #      system = final.system;
-  #      config.allowUnfree = true;
-  #    };
-  #  };
-  no-dochecks = import ./no-dochecks.nix;
+  # be accessible through 'pkgs.unstablePkgs'
+  unstable-packages = final: _prev: {
+    unstablePkgs = import inputs.nixpkgs-unstable {
+      system = final.stdenv.hostPlatform.system;
+      config.allowUnfree = true;
+    };
+  };
+
 }

@@ -101,7 +101,15 @@ in
           #NIX_COUNT_CALLS=1
         };
       };
-      nixpkgs.config.allowUnfree = true;
+      nixpkgs = {
+        config.allowUnfree = true;
+        overlays = [
+          inputs.self.overlays.additions
+          inputs.self.overlays.modifications
+          inputs.self.overlays.unstable-packages
+        ];
+
+      };
     }
     (mkIf cfg.lix (mkDefault {
       nix.package = pkgs.lixPackageSets.stable.lix;

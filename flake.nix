@@ -72,52 +72,16 @@
     }@inputs:
     let
       inherit (self) outputs;
-      #inherit (nixpkgs) lib;
-      # Supported systems for your flake packages, shell, etc.
-      #system = builtins.currentSystem;
+      systems = [
+        "aarch64-linux"
+        "x86_64-linux"
+      ];
+
       lib = nixpkgs.lib // home-manager.lib;
-      forEachSystem = f: lib.genAttrs (import systems) (system: f pkgsFor.${system});
-      pkgsFor = lib.genAttrs (import systems) (
-        system:
-        import nixpkgs {
-          inherit system;
-          config.allowUnfree = true;
-        }
-      );
+
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
-      # Unmodified nixpkgs
-      #pkgs = import nixpkgs { inherit system; };
-
-      # Small tool to iterate over each systems
-      # eachSystem = f: nixpkgs.lib.genAttrs (import systems) (system: f nixpkgs.legacyPackages.${system});
-
-      # Eval the treefmt modules from ./treefmt.nix
-      # treefmtEval = eachSystem (pkgs: treefmt-nix.lib.evalModule pkgs ./treefmt.nix);
-
-      # This is a function that generates an attribute by calling a function you
-      # pass to it, with each system as an argument
 
       forAllSystems = nixpkgs.lib.genAttrs systems;
-      #system = builtins.currentSystem;
-      # Unmodified nixpkgs
-      # pkgs = import nixpkgs { inherit system; };
-      #
-      # rootPath = ./.;
-
-      /*
-        deployPkgs = import nixpkgs {
-          inherit system; # ${system}
-          overlays = [
-            deploy-rs.overlay
-            (_self: super: {
-              deploy-rs = {
-                inherit (pkgs) deploy-rs;
-                lib = super.deploy-rs.lib;
-              };
-            })
-          ];
-        };
-      */
     in
     {
       inherit lib;
@@ -126,14 +90,7 @@
       overlays = import ./overlays { inherit inputs; };
       nixosModules = import ./modules/nixos;
       homeManagerModules = import ./modules/home-manager;
-
-      /*
-        checks = eachSystem (pkgs: {
-             formatting = treefmtEval.${pkgs.system}.config.build.check self;
-           });
-      */
       nixosConfigurations = {
-
         stellar = nixpkgs.lib.nixosSystem {
           specialArgs = { inherit inputs outputs; };
           modules = [
@@ -185,87 +142,6 @@
       };
 
       deploy.nodes = {
-        immortal = {
-          sshOpts = [
-            "-p"
-            "3370"
-          ];
-          hostname = "100.64.0.1";
-          fastConnection = true;
-          profiles = {
-            system = {
-              sshUser = "root";
-              path = deploy-rs.lib.activate.nixos self.nixosConfigurations.immortal;
-              user = "root";
-              remoteBuild = true;
-            };
-          };
-        };
-
-        saturn = {
-          sshOpts = [
-            "-p"
-            "3370"
-          ];
-          hostname = "100.64.0.4";
-          fastConnection = true;
-          profiles = {
-            system = {
-              sshUser = "root";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.saturn;
-              user = "root";
-              remoteBuild = true;
-            };
-          };
-        };
-
-        luna = {
-          sshOpts = [
-            "-p"
-            "3370"
-          ];
-          hostname = "100.64.0.2";
-          fastConnection = true;
-          profiles = {
-            system = {
-              sshUser = "root";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.luna;
-              user = "root";
-            };
-          };
-        };
-
-        pluto = {
-          sshOpts = [
-            "-p"
-            "3370"
-          ];
-          hostname = "100.64.0.5";
-          fastConnection = true;
-          profiles = {
-            system = {
-              sshUser = "root";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.pluto;
-              user = "root";
-            };
-          };
-        };
-        horizon = {
-          sshOpts = [
-            "-p"
-            "3370"
-          ];
-          hostname = "100.64.0.6";
-          fastConnection = true;
-          profiles = {
-            system = {
-              sshUser = "root";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.horizon;
-              user = "root";
-              remoteBuild = true;
-            };
-          };
-        };
         stellar = {
           sshOpts = [
             "-p"

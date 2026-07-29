@@ -1,6 +1,7 @@
 { pkgs, ... }:
 {
   virtualisation.virtualbox.host.enable = true;
+  virtualisation.virtualbox.host.enableWebService = true;
   #virtualisation.virtualbox.host.enableKvm = true;
   users.extraGroups.vboxusers.members = [ "egor" ];
   #boot.kernelPackages = pkgs.linuxPackages_latest.virtualbox;
@@ -15,7 +16,7 @@
       };
     };
   */
-    # Enable common container config files in /etc/containers
+  # Enable common container config files in /etc/containers
   virtualisation.containers.enable = true;
   virtualisation = {
     podman = {

@@ -136,6 +136,9 @@
     pkgs.wifite2
     pkgs.aircrack-ng
     pkgs.wireshark
+
+    # pkgs.libfprint-2-tod1-synatudor
+    pkgs.nss
   ];
 
   # LAPTOP STUFF - NEW
@@ -343,19 +346,7 @@
     firmware = [ pkgs.sof-firmware ];
     # environment.systemPackages = [];
     enableRedistributableFirmware = lib.mkForce true; # WiFi
-    environment.systemPackages = [ pkgs.libfprint-2-tod1-synatudor ];
-    services.dbus.packages = [ pkgs.libfprint-2-tod1-synatudor ];
-    systemd.packages = [ pkgs.libfprint-2-tod1-synatudor ];
 
-    # By default fprintd is activated on the first use.
-    # But libfprint-2-tod1-synatudor takes a long time to startup which causes big delays on first authentication attempt.
-    # Startup fprintd on boot instead.
-    systemd.units."fprintd.service".wantedBy = [ "multi-user.target" ];
-    services.fprintd = {
-      enable = true;
-      tod.enable = true;
-      tod.driver = pkgs.libfprint-2-tod1-synatudor;
-    };
     # Workaround: Lenovo wrote bad screen edid firmware that will cause system
     #             not able to use 120Hz screen fresh rate.
     #             Manually patch it with correct value fixes this problem.
@@ -365,6 +356,19 @@
     #                   PR is welecomed :)
     i2c.enable = lib.mkDefault true; # Touchpad
 
+  };
+  # environment.systemPackages = [  ];
+  # services.dbus.packages = [ pkgs.libfprint-2-tod1-synatudor ];
+  # systemd.packages = [ pkgs.libfprint-2-tod1-synatudor ];
+
+  # By default fprintd is activated on the first use.
+  # But libfprint-2-tod1-synatudor takes a long time to startup which causes big delays on first authentication attempt.
+  # Startup fprintd on boot instead.
+  systemd.units."fprintd.service".wantedBy = [ "multi-user.target" ];
+  services.fprintd = {
+    enable = true;
+    tod.enable = true;
+    tod.driver = pkgs.synatudor;
   };
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "iHD"; # Prefer the modern iHD backend

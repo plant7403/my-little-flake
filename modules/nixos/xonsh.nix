@@ -79,28 +79,6 @@ with lib;
         # # choose the powerline glyph used
         $POWERLINE_MODE = "powerline" # if not set then it will choose random
         # # available modes: round/down/up/flame/squares/ruiny/lego
-
-        # define the prompts using the format style and you are good to go
-        /*   $PROMPT = "".join(
-            [
-                "{vte_new_tab_cwd}",
-                "{cwd:{}}",
-                "{gitstatus:{}}",
-                "{ret_code}",
-                "{background_jobs}",
-                os.linesep,
-                "{full_env_name: 🐍{}}",
-                "$",
-            ]
-        )
-        $RIGHT_PROMPT = "".join(
-            (
-                "{long_cmd_duration: ⌛{}}",
-                "{user: 🤖{}}",
-                "{hostname: 🖥{}}",
-                "{localtime: 🕰{}}",
-            )
-        ) */
       '';
       enable = true;
       bashCompletion.enable = true;
