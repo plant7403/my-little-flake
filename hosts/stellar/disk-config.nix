@@ -1,17 +1,13 @@
 {
-  config,
-  lib,
-  ...
-}:
-{
   disko.devices = {
     disk = {
-      nvme0 = {
+      nvme0n1 = {
+	device = "/dev/nvme0n1";
         type = "disk";
         content = {
           type = "gpt";
           partitions = {
-            nvme0n1 = {
+            nvme0n1p1 = {
               type = "EF00";
               size = "500M";
               content = {
@@ -22,7 +18,7 @@
               };
             };
 
-            nvme0n2 = {
+            nvme0n1p2 = {
               size = "100%";
               content = {
                 type = "bcachefs";

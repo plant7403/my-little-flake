@@ -185,7 +185,7 @@ in
         algorithm = "lz4";
         memoryPercent = 150;
       };
-      #zwap.enable = true;
+      #zswap.enable = true;
       boot.tmp.useZram = true;
 
       services.fstrim.enable = true;
