@@ -27,7 +27,7 @@
           #passwordFile = config.sops.secrets."encryption/stellar".path;
           settings = {
             allowDiscards = true;
-            keyFile = config.sops.secrets."encryption/stellar".path;
+            # keyFile = config.sops.secrets."encryption/stellar".path;
           };
           # additionalKeyFiles = config.sops.secrets."encryption/stellar".path;
           content.type = "btrfs";
