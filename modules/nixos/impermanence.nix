@@ -40,10 +40,10 @@ in
             "/var/lib/systemd"
             "/var/lib/bluetooth"
             "/var/lib/upower"
-            boot.lanzaboote.measuredBoot.pcrlockDirectory
+            config.boot.lanzaboote.measuredBoot.pcrlockDirectory
           ];
           files = [
-            boot.lanzaboote.measuredBoot.pcrlockPolicy
+            config.boot.lanzaboote.measuredBoot.pcrlockPolicy
             # "/etc/machine-id"
             # "/etc/ssh/ssh_host_ed25519_key"
             # "/etc/ssh/ssh_host_ed25519_key.pub"
