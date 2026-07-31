@@ -132,6 +132,14 @@
                 environment.systemPackages = [ pkgs.sbctl ];
                 boot.loader.systemd-boot.enable = lib.mkForce false;
                 boot.lanzaboote = {
+                  measuredBoot = {
+                    enable = true;
+                    pcrs = [
+                      0
+                      4
+                      7
+                    ];
+                  };
                   enable = true;
                   pkiBundle = "/var/lib/sbctl";
                   autoGenerateKeys.enable = true;
