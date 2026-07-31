@@ -34,5 +34,5 @@
       crypttabExtraOpts = [ "fido2-device=auto" ]; # cryptenroll
     };
   };
-  sops.secrets."encryption/stellar" = { };
+  sops.secrets."encryption" = { };
 }
