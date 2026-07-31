@@ -1,66 +1,111 @@
 {
   disko.devices = {
     disk = {
-      nvme0n1 = {
-	device = "/dev/nvme0n1";
-        type = "disk";
-        content = {
-          type = "gpt";
-          partitions = {
-            nvme0n1p1 = {
-              type = "EF00";
-              size = "500M";
-              content = {
-                type = "filesystem";
-                format = "vfat";
-                mountpoint = "/boot";
-                mountOptions = [ "umask=0077" ];
-              };
-            };
 
-            nvme0n1p2 = {
-              size = "100%";
-              content = {
-                type = "bcachefs";
-                filesystem = "mounted_subvolumes_in_multi";
-                label = "group_a.nvme0n2";
-                extraFormatArgs = [
-                  "--discard"
-                ];
-              };
-            };
-          };
+      ##
+      ###########
+      nvme.type = "disk";
+      nvme.device = "/dev/nvme0n1";
+      nvme.content.type = "gpt";
+      nvme.content.partitions = {
+        ESP.size = "512M";
+        ESP.type = "EF00";
+        ESP.content = {
+          type = "filesystem";
+          format = "vfat";
+          mountpoint = "/boot";
+          mountOptions = [
+            "defaults"
+            "discard"
+            "umask=0077"
+          ];
         };
-      };
-    };
+        luks.size = "100%";
+        luks.content = {
+          type = "luks";
+          name = "nvme-crypt";
+          #passwordFile = config.sops.secrets."encryption/stellar".path;
+          #settings = {
+          #  allowDiscards = false;
+          #  keyFile = config.sops.secrets."encryption/stellar".path;
+          #};
+          #luks.content.additionalKeyFiles = config.sops.secrets."encryption/stellar".path;
+          content.type = "btrfs";
+          content.extraArgs = [ "-f" ];
+          content.postCreateHook =
+            # syntax: sh
+            ''
+              MNTPOINT=$(mktemp -d)
+              mount "/dev/mapper/nvme-crypt" "$MNTPOINT" -o subvol=/
+              trap 'umount $MNTPOINT; rm -rf $MNTPOINT' EXIT
+              btrfs subvolume snapshot -r $MNTPOINT/@ROOT $MNTPOINT/@ROOT-BLANK
+              MNTPOINT=$(mktemp -d)
+              mount "/dev/mapper/nvme-crypt" "$MNTPOINT" -o subvol=/
+              trap 'umount $MNTPOINT; rm -rf $MNTPOINT' EXIT
+              btrfs subvolume snapshot -r $MNTPOINT/@HOME $MNTPOINT/@HOME-BLANK
+            '';
+          content.subvolumes = {
+            "/@ROOT" = {
+              mountpoint = "/";
+              mountOptions = [
+                "compress=zstd:1"
+                "noatime"
+    			"discard"
+              ];
+            };
+            "/@HOME" = {
+              mountpoint = "/home";
+              mountOptions = [
+                "compress=zstd:1"
+                "noatime"
+                "discard"
+              ];
+            };
+            "/@NIX" = {
+              mountpoint = "/nix";
+              mountOptions = [
+                "compress=zstd:1"
+                "noatime"
+                "discard"
 
-    bcachefs_filesystems = {
-      # Example showing mounted subvolumes in a multi-disk configuration.
-      mounted_subvolumes_in_multi = {
-        type = "bcachefs_filesystem";
-        # passwordFile = "/tmp/secret.key";
-        extraFormatArgs = [
-          "--compression=lz4"
-          "--background_compression=lz4"
-        ];
-
-
-        subvolumes = {
-          # Subvolume name is different from mountpoint.
-          "subvolumes/persist/root" = {
-            mountpoint = "/persist";
-            mountOptions = [ "verbose" ];
-          };
-          # Subvolume name is the same as the mountpoint.
-          "subvolumes/persist/home" = {
-            mountpoint = "/persist/home";
-          };
-          # Nested subvolume doesn't need a mountpoint as its parent is mounted.
-          "subvolumes/persist/home/inti" = {
-          };
-          # Parent is not mounted so the mountpoint must be set.
-          "subvolumes/nix" = {
-            mountpoint = "/nix";
+              ];
+            };
+            "/@PERSIST" = {
+              mountpoint = "/persist";
+              mountOptions = [
+                "compress=zstd:1"
+		        "noatime"
+		        "discard"
+              ];
+            };
+            "/@LOG" = {
+              mountpoint = "/var/log";
+              mountOptions = [
+                "compress=zstd:1"
+                "noatime"
+                "discard"
+              ];
+            };
+            "/@SNAPSHOTS" = {
+              mountpoint = "/.snapshots";
+              mountOptions = [
+                "compress=zstd:1"
+                "noatime"
+                "discard"
+              ];
+            };
+            "/@BEESHOME" = {
+              mountpoint = "/.beeshome";
+              mountOptions = [
+                "compress=zstd:1"
+                "noatime"
+                "discard"
+              ];
+            };
+            "/@SWAP" = {
+              mountpoint = "/.swapvol";
+              swap.swapfile.size = "16G";
+            };
           };
         };
       };
@@ -79,7 +124,6 @@
   # fileSystems."/persist".neededForBoot = true;
   # fileSystems."/home".neededForBoot = true;
 
-  # sops.secrets."encryption/stellar" = { };
-  # sops.age.keyFile = "/persist/sops-nix/key.txt";
+  sops.secrets."encryption/stellar" = { };
 
 }

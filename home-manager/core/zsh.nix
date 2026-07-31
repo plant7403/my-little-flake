@@ -428,15 +428,15 @@ in
           sha256 = "3hhZXL8/Ml7UlkkHBPpS5NfUGB5BqgO95UvtpptXf8E=";
         };
       }
-      {
-        name = "notify";
-        src = pkgs.fetchFromGitHub {
-          owner = "marzocchi";
-          repo = "notify";
-          rev = "9c1dac81a48ec85d742ebf236172b4d92aab2f3f";
-          hash = "sha256-ovmnl+V1B7J/yav0ep4qVqlZOD3Ex8sfrkC92dXPLFI=";
-        };
-      }
+      #{
+      #  name = "notify";
+      #  src = pkgs.fetchFromGitHub {
+     #     owner = "marzocchi";
+     #     repo = "notify";
+     #     rev = "9c1dac81a48ec85d742ebf236172b4d92aab2f3f";
+     #     hash = "sha256-ovmnl+V1B7J/yav0ep4qVqlZOD3Ex8sfrkC92dXPLFI=";
+     #   };
+     # }
       /*
         {
                name = "ansimotd";

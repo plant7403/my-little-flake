@@ -179,13 +179,15 @@ in
       # };
       systemd.tmpfiles.rules = [ "d /.snapshots 0755 root root" ]; # Btrbk snapshot directories
 
-      zramSwap = {
-        enable = true;
-        priority = 100;
-        algorithm = "lz4";
-        memoryPercent = 150;
-      };
-      #zswap.enable = true;
+      # zramSwap = {
+      #   enable = true;
+      #   priority = 100;
+      #   algorithm = "lz4";
+      #   memoryPercent = 100;
+      # };
+      boot.zswap.enable = true;
+      boot.zswap.maxPoolPercent = 50;
+      
       boot.tmp.useZram = true;
 
       services.fstrim.enable = true;
