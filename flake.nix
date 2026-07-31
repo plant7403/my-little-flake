@@ -27,10 +27,10 @@
       url = "github:notashelf/nvf";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nixos-facter-modules = {
-      url = "github:numtide/nixos-facter-modules"; # !! RPI WEIRD FLAKE
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # nixos-facter-modules = {
+    #   url = "github:numtide/nixos-facter-modules"; # !! RPI WEIRD FLAKE
+    #   inputs.nixpkgs.follows = "nixpkgs";
+    # };
     impermanence = {
       url = "github:nix-community/impermanence";
       inputs.nixpkgs.follows = "nixpkgs";

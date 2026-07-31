@@ -25,11 +25,11 @@
           type = "luks";
           name = "nvme-crypt";
           #passwordFile = config.sops.secrets."encryption/stellar".path;
-          #settings = {
-          #  allowDiscards = false;
-          #  keyFile = config.sops.secrets."encryption/stellar".path;
-          #};
-          #luks.content.additionalKeyFiles = config.sops.secrets."encryption/stellar".path;
+          settings = {
+            allowDiscards = true;
+            keyFile = config.sops.secrets."encryption/stellar".path;
+          };
+          # additionalKeyFiles = config.sops.secrets."encryption/stellar".path;
           content.type = "btrfs";
           content.extraArgs = [ "-f" ];
           content.postCreateHook =
@@ -50,7 +50,7 @@
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
-    			"discard"
+    			      "discard"
               ];
             };
             "/@HOME" = {
@@ -124,6 +124,6 @@
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/home".neededForBoot = true;
 
-  sops.secrets."encryption/stellar" = { };
+  # sops.secrets."encryption/stellar" = { };
 
 }

@@ -75,7 +75,7 @@ in
       boot.initrd = {
         enable = true;
         systemd.enable = true;
-        supportedFilesystems = [ "bcachefs"  ];
+        supportedFilesystems = [ "btrfs"  ];
 
         # systemd.services."restore-root" = {
         #   description = "Rollback btrfs rootfs";
