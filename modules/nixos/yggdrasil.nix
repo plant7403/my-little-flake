@@ -38,13 +38,13 @@ in
       };
       networking.hosts = {
         "200:a3e8:1542:4113:5b89:b0f2:c57:4e9a" = [
-          "egor.wtf"
-          "cloud.egor.wtf"
-          "password.egor.wtf"
-          "jelly.egor.wtf"
-          "photos.egor.wtf"
-          "git.egor.wtf"
-          "auth.egor.wtf"
+          "inti.wtf"
+          "cloud.inti.wtf"
+          "password.inti.wtf"
+          "jelly.inti.wtf"
+          "photos.inti.wtf"
+          "git.inti.wtf"
+          "auth.inti.wtf"
         ];
       };
     })

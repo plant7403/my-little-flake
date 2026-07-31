@@ -149,7 +149,7 @@ in
             chmod 0700 /persist/var/lib/private
           '';
         };
-      }; # hm-activate-egor
+      }; # hm-activate-inti
       services.openssh.hostKeys = [
         {
           bits = 4096;

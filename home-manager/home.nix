@@ -39,8 +39,8 @@
   ++ (builtins.attrValues outputs.homeManagerModules);
 
   home = {
-    username = "egor";
-    homeDirectory = "/home/egor";
+    username = "inti";
+    homeDirectory = "/home/inti";
   };
 
   programs.home-manager.enable = true;
@@ -65,5 +65,5 @@
 
   #systemd.user.startServices = "sd-switch";
   # https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
-  home.stateVersion = "24.05";
+  home.stateVersion = "26.11";
 }

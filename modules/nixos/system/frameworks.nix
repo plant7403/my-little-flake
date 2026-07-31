@@ -60,12 +60,12 @@ in
           ];
           trusted-users = mkDefault [
             "root"
-            "egor"
+            "inti"
             "@wheel"
           ];
           allowed-users = mkDefault [
             "root"
-            "egor"
+            "inti"
             "@wheel"
           ];
           always-allow-substitutes = true;
@@ -138,7 +138,7 @@ in
     }))
     (mkIf cfg.nh {
       programs.nh.enable = true;
-      programs.nh.flake = "/home/egor/my-little-flake";
+      programs.nh.flake = "/home/inti/my-little-flake";
       programs.nh.clean = {
         enable = true;
         extraArgs = "--keep-since 7d --keep 3";
@@ -166,7 +166,7 @@ in
       };
     })
     (mkIf cfg.flakeHub {
-      home-manager.users.egor = {
+      home-manager.users.inti = {
         home.enableNixpkgsReleaseCheck = false;
       };
     })
@@ -174,7 +174,7 @@ in
     (mkIf cfg.homeManager.enable {
       home-manager.useGlobalPkgs = true;
       home-manager.useUserPackages = true;
-      home-manager.users.egor = import ../../../home-manager/${cfg.homeManager.variant};
+      home-manager.users.inti = import ../../../home-manager/${cfg.homeManager.variant};
       #../home-manager/saturn.nix;
       home-manager.extraSpecialArgs = { inherit inputs outputs; };
       home-manager.backupFileExtension = "backup";

@@ -61,11 +61,11 @@ in
       };
       user = lib.mkOption {
         type = lib.types.str;
-        default = "egor";
+        default = "inti";
       };
       flakePath = lib.mkOption {
         type = lib.types.str;
-        default = "/home/egor/my-little-flake";
+        default = "/home/inti/my-little-flake";
       };
     };
 
@@ -157,7 +157,7 @@ in
           time_format = "%Y-%m-%d %H:%M:%S %Z";
         };
         last_login = {
-          egor = 2;
+          inti = 2;
         };
         last_run = {
           tailscaled = 1;

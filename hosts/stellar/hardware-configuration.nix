@@ -35,5 +35,4 @@
     };
   };
   sops.secrets."encryption/stellar" = { };
-  sops.age.keyFile = "/persist/sops-nix/key.txt";
 }

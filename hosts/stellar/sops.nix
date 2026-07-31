@@ -9,10 +9,10 @@
   sops.age.sshKeyPaths = [ "/persist/var/lib/nixos/ssh_host_ed25519_key" ];
   # This is using an age key that is expected to already be in the filesystem
   # This will generate a new key if the key specified above does not exist
-  #sops.age.generateKey = true;
+  sops.age.generateKey = true;
   # This is the actual specification of the secrets.
   #sops.secrets.example-key = {};
-  sops.age.keyFile = "/persist/sops-nix/key.txt";
+  sops.age.keyFile = "/persist/var/lib/sops-nix/key.txt";
   #systemd.user.services.sops-nix.environment = lib.mkForce [
   #  "SOPS_GPG_EXEC=${pkgs.coreutils}/bin/false"
   #];

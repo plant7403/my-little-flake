@@ -11,9 +11,9 @@ with lib;
   };
 
   config = {
-    users.users."egor".shell = lib.mkForce pkgs.xonsh;
+    users.users."inti".shell = lib.mkForce pkgs.xonsh;
     # users.defaultUserShell = pkgs.zsh;
-    home."egor".programs.carapace.enable = false;
+    home-manager.users."inti".programs.carapace.enable = true;
     environment.systemPackages = with pkgs; [
       vivid
       psutils
@@ -118,7 +118,7 @@ with lib;
         ps.xonsh.xontribs.xontrib-bashisms
         ps.xonsh.xontribs.xontrib-debug-tools
         ps.xonsh.xontribs.xontrib-distributed
-        ps.xonsh.xontribs.xonsh-cheatsheet
+        # ps.xonsh.xontribs.xonsh-cheatsheet
         # ps.xonsh.xontribs.xontrib-envrc
         # ps.xonsh.xontribs.xontrib-jedi
         #ps.jedi

@@ -39,7 +39,7 @@ apps=['org.gnome.Boxes.desktop', 'virtualbox.desktop', 'com.ranfdev.DistroShelf.
 name='Virtual Thing.directorys'
 
 [org/gnome/desktop/app-folders/folders/Pardus]
-categories=['X-Pardus-Apps']
+catintiies=['X-Pardus-Apps']
 name='X-Pardus-Apps.directory'
 
 [org/gnome/desktop/app-folders/folders/System]
@@ -51,7 +51,7 @@ apps=['org.gnome.Decibels.desktop', 'org.gnome.Connections.desktop', 'org.gnome.
 name='X-GNOME-Shell-Utilities.directory'
 
 [org/gnome/desktop/app-folders/folders/YaST]
-categories=['X-SuSE-YaST']
+catintiies=['X-SuSE-YaST']
 name='suse-yast.directory'
 translate=true
 

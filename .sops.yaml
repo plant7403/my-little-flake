@@ -6,9 +6,9 @@
 keys:
   - &admin_yubikey CD427CA6CAD8AF84C6CE716DECCA6AE34DAC8326                         # Yubikey
   - &admin_root age1jtfyv4340hzagagzvhll500szev2rkpp5y90snsp76rthdwv0v6qy98gn8      # same as server
-  - &admin_home_m age1rr5h53z589gq8jmed008anrgday3unhkxz6w99nl2nu7jls0jfzqt0ex3d    # in home
+  - &admin_home_m age1vety9ul6j3fz7e9lx85n6kz78vlqtfucx8ajyr8p7treg5dlef2qd6f2ve    # in home
 
-  - &server_stellar age1jtfyv4340hzagagzvhll500szev2rkpp5y90snsp76rthdwv0v6qy98gn8  # same as admin
+  - &server_stellar age1x6f92nmfkfq5n6l0akr0dguk4ydu2h3hz3c7g7cmclca5zk0lcvq4m5kt7  # same as admin
 
 creation_rules:
   - path_regex: ^secrets/[^/]+\.(yaml|json|env|ini)$
@@ -31,7 +31,16 @@ creation_rules:
 
         - *server_stellar
 
-  - path_regex: home-manager/secrets/(.*?)/[^/]+\.(yaml|json|env|ini)$
+  - path_regex: ^home-manager/secrets/(.*?)/[^/]+\.(yaml|json|env|ini)$
+    key_groups:
+    - pgp:
+        - *admin_yubikey
+      age:
+        - *admin_home_m
+        - *admin_root
+
+
+  - path_regex: ^home-manager/secrets/[^/]+\.(yaml|json|env|ini)$
     key_groups:
     - pgp:
         - *admin_yubikey

@@ -355,7 +355,7 @@ in
             {
               name = "ultima.zsh-theme";
               src = pkgs.fetchFromGitHub {
-                owner = "egorlem";
+                owner = "intilem";
                 repo = "ultima.zsh-theme";
                 rev = "9626145bcccc617d0c1e2b2d9e65036d3d6a7d20";
                 hash = "sha256-97jrXoHhbK72+1ebmY5E6cze7WyaEKhwCnEOPWDzvpA=";
@@ -428,15 +428,15 @@ in
           sha256 = "3hhZXL8/Ml7UlkkHBPpS5NfUGB5BqgO95UvtpptXf8E=";
         };
       }
-      {
-        name = "notify";
-        src = pkgs.fetchFromGitHub {
-          owner = "marzocchi";
-          repo = "notify";
-          rev = "9c1dac81a48ec85d742ebf236172b4d92aab2f3f";
-          hash = "sha256-ovmnl+V1B7J/yav0ep4qVqlZOD3Ex8sfrkC92dXPLFI=";
-        };
-      }
+      #{
+      #  name = "notify";
+      #  src = pkgs.fetchFromGitHub {
+     #     owner = "marzocchi";
+     #     repo = "notify";
+     #     rev = "9c1dac81a48ec85d742ebf236172b4d92aab2f3f";
+     #     hash = "sha256-ovmnl+V1B7J/yav0ep4qVqlZOD3Ex8sfrkC92dXPLFI=";
+     #   };
+     # }
       /*
         {
                name = "ansimotd";

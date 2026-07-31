@@ -89,7 +89,7 @@
   /*
     xdg.configFile."gtk-3.0/bookmarks".force = true;
     xdg.configFile."gtk-3.0/bookmarks".text = ''
-      file:///home/egor/Documentos Documents
+      file:///home/inti/Documentos Documents
       ...
     '';
   */

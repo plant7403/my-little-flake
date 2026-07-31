@@ -41,7 +41,7 @@ in
         extraUpFlags = [
           "--login-server https://head.pak.academy"
           "--hostname=${cfg.hostname}"
-          "--operator=egor"
+          "--operator=inti"
         ]
         ++ mkIf cfg.exit [
           "--advertise-exit-node"

@@ -22,9 +22,10 @@
           mountOptions = [
             "defaults"
             "discard"
+            "umask=0077"
           ];
         };
-        luks.size = "90%";
+        luks.size = "100%";
         luks.content = {
           type = "luks";
           name = "nvme-crypt";
@@ -52,61 +53,64 @@
             "/@ROOT" = {
               mountpoint = "/";
               mountOptions = [
-                "compress=zstd:10"
-                "atime"
+                "compress=zstd:1"
+                "noatime"
+    			"discard"
               ];
             };
             "/@HOME" = {
               mountpoint = "/home";
               mountOptions = [
-                "compress=zstd:5"
+                "compress=zstd:1"
                 "noatime"
+                "discard"
               ];
             };
             "/@NIX" = {
               mountpoint = "/nix";
               mountOptions = [
-                "compress=zstd:10"
+                "compress=zstd:1"
                 "noatime"
+                "discard"
+
               ];
             };
             "/@PERSIST" = {
               mountpoint = "/persist";
               mountOptions = [
-                "compress=zstd:5"
-                "noatime"
+                "compress=zstd:1"
+		        "noatime"
+		        "discard"
               ];
             };
             "/@LOG" = {
               mountpoint = "/var/log";
               mountOptions = [
-                "compress=zstd:15"
-                "atime"
+                "compress=zstd:1"
+                "noatime"
+                "discard"
               ];
             };
             "/@SNAPSHOTS" = {
               mountpoint = "/.snapshots";
               mountOptions = [
-                "compress=zstd:20"
+                "compress=zstd:1"
                 "noatime"
+                "discard"
               ];
             };
             "/@BEESHOME" = {
               mountpoint = "/.beeshome";
               mountOptions = [
-                "compress=zstd:20"
+                "compress=zstd:1"
                 "noatime"
+                "discard"
               ];
             };
-            /*
-              "/@SWAP" = {
-                mountpoint = "/.swapvol";
-                swap.swapfile.size = "8G";
-                mountOptions = [
-                  "noatime"
-                ];
-              };
-            */
+            "/@SWAP" = {
+              mountpoint = "/.swapvol";
+              swap.swapfile.size = "16G";
+            };
           };
         };
       };
@@ -126,6 +130,5 @@
   fileSystems."/home".neededForBoot = true;
 
   sops.secrets."encryption/stellar" = { };
-  sops.age.keyFile = "/persist/sops-nix/key.txt";
 
 }

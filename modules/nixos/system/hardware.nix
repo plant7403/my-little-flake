@@ -152,7 +152,7 @@ in
       security.tpm2.tctiEnvironment.enable = true; # TPM2TOOLS_TCTI and TPM2_PKCS11_TCTI env variables
       security.tpm2.abrmd.enable = true;
 
-      users.users.egor.extraGroups = [ "tss" ]; # tss group has access to TPM devices
+      users.users.inti.extraGroups = [ "tss" ]; # tss group has access to TPM devices
       #users.users.inti.extraGroups = [ "tss" ];
     })
     (mkIf cfg.btrfs {
@@ -179,13 +179,15 @@ in
       };
       systemd.tmpfiles.rules = [ "d /.snapshots 0755 root root" ]; # Btrbk snapshot directories
 
-      zramSwap = {
-        enable = true;
-        priority = 100;
-        algorithm = "lz4";
-        memoryPercent = 150;
-      };
-      #zwap.enable = true;
+      # zramSwap = {
+      #   enable = true;
+      #   priority = 100;
+      #   algorithm = "lz4";
+      #   memoryPercent = 100;
+      # };
+      boot.zswap.enable = true;
+      boot.zswap.maxPoolPercent = 50;
+      
       boot.tmp.useZram = true;
 
       services.fstrim.enable = true;

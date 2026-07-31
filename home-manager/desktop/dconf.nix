@@ -486,7 +486,7 @@ with lib.hm.gvariant;
       sort-column = "date";
       sort-directories-first = false;
       sort-order = "ascending";
-      type-format = "category";
+      type-format = "catintiy";
       window-position = mkTuple [
         24
         21
