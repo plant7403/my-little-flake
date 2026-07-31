@@ -110,14 +110,14 @@
         };
       };
     };
-    nodev."/" = {
-      fsType = "tmpfs";
-      mountOptions = [
-        "size=8G"
-        "defaults"
-        "mode=755"
-      ];
-    };
+    # nodev."/" = {
+    #   fsType = "tmpfs";
+    #   mountOptions = [
+    #     "size=8G"
+    #     "defaults"
+    #     "mode=755"
+    #   ];
+    # };
   };
 
   # fileSystems."/var/log".neededForBoot = true;
