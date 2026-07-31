@@ -124,6 +124,6 @@
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/home".neededForBoot = true;
 
-  # sops.secrets."encryption/stellar" = { };
+  sops.secrets."encryption/stellar" = { };
 
 }
