@@ -12,7 +12,7 @@
   sops.age.generateKey = true;
   # This is the actual specification of the secrets.
   #sops.secrets.example-key = {};
-  sops.age.keyFile = "/persist/var/lib/sops-nix/key.txt";
+  sops.age.keyFile = "/persist/var/lib/sops-nix/keys.txt";
   #systemd.user.services.sops-nix.environment = lib.mkForce [
   #  "SOPS_GPG_EXEC=${pkgs.coreutils}/bin/false"
   #];
