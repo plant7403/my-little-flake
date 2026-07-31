@@ -131,7 +131,7 @@
               {
                 # m -fr /mnt/boot/EFI/Linux/nixos-generation-*.efi /mnt/boot/efi/nixos
                 environment.systemPackages = [ pkgs.sbctl ];
-                boot.loader.systemd-boot.enable = lib.mkForce false;
+                # boot.loader.systemd-boot.enable = lib.mkForce false;
                 boot.lanzaboote = {
                   measuredBoot = {
                     enable = true;
@@ -142,7 +142,7 @@
                     ];
                   };
                   configurationLimit = 8;
-                  enable = true;
+                  enable = false;
                   pkiBundle = "/var/lib/sbctl";
                   autoGenerateKeys.enable = true;
                   autoEnrollKeys = {
