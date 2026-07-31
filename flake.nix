@@ -149,7 +149,7 @@
                     enable = true;
                     includeChecksumsFromTPM = true;
                     autoReboot = false;
-                    includeFirmwareBuiltinKeys = true;
+                    # includeFirmwareBuiltinKeys = true;
                   };
                 };
               }

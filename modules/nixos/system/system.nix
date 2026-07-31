@@ -269,7 +269,7 @@ in
       users.groups.nixosvmtest = { };
       users.users.nixosvmtest.group = "nixosvmtest";
 
-      sops.secrets."encryption/stellar" = { };
+      # sops.secrets."encryption/stellar" = { };
       #'.#nixosConfigurations.mymachine.config.system.build.vmWithDisko'
       /*
         boot.initrd.network.ssh = {
