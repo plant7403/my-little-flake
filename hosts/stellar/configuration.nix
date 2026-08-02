@@ -17,12 +17,10 @@
     ./services
     ./sops.nix
     ./disk-config.nix
-    ./clevis.nix
+    # ./clevis.nix
 
     ./../common/users/inti.nix
-    #./../common/users/inti.nix
     ./../common/users/root.nix
-    #./../common/desktop/steam.nix
     ./../common/virtualization.nix
     ./../common/forgejo-runner.nix
     ./../common/nix_ld.nix
@@ -49,7 +47,7 @@
     disk = "nvme";
   };
 
-  modules.steam.enable = false;
+  # modules.steam.enable = false;
 
   modules.xonsh.enable = true;
 
@@ -67,7 +65,6 @@
     autoupdate = true;
     cleanup = true;
     hardening = true;
-    # av = false;
     info = {
       hostname = "stellar";
       user = "inti";
@@ -80,8 +77,7 @@
     earlyoom = true;
     printing = false;
     usbguard = {
-      enable = false;
-      #sops = true;
+      enable = true;
     };
   };
   modules.frameworks = {
@@ -102,7 +98,7 @@
     allowedTCPPorts = [
       #11434
       #1080
-      33333
+      # 33333
       80
       443
     ];
@@ -119,7 +115,7 @@
   system.stateVersion = "26.11";
 
   environment.systemPackages = [
-    # pkgs.xf86_input_wacom
+    pkgs.xf86_input_wacom
     pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
 
@@ -136,8 +132,10 @@
     pkgs.synatudor
     # pkgs.libfprint-2-tod1-synatudor
     pkgs.nss
-  ];
+    pkgs.tcb
 
+  ];
+  #services.homed.enable = true;
   # LAPTOP STUFF - NEW
   services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
   services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
@@ -152,7 +150,6 @@
   services.libinput.enable = true;
   services.tumbler.enable = true;
 
-  # hardware.opentabletdriver.enable = true;
   hardware.uinput.enable = true;
 
   services.udev.enable = true;
@@ -176,8 +173,9 @@
     # runs as a temporary user/group and enables several other security precautions
     serviceConfig = {
       Type = "oneshot";
-      DynamicUser = true;
-      ExecStart = "${pkgs.libnotify}/bin/ntfy-send %i";
+      # DynamicUser = true;
+      User = "inti";
+      ExecStart = "${pkgs.libnotify}/bin/notify-send %i";
     };
   };
 
@@ -250,8 +248,8 @@
       wheelNeedsPassword = true;
       execWheelOnly = true;
     };
-    # apparmor.enable = true;
-    # lockKernelModules = true;
+    #apparmor.enable = true;
+    #lockKernelModules = true;
   };
 
   boot = {
@@ -325,17 +323,18 @@
 
       # Workaround: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A
       #             See https://www.dedoimedo.com/computers/intel-microcode-atomic-update.html
-      #"i915.enable_psr=0"
+      "i915.enable_psr=0"
 
       # Workaround: Seems like guc on VT-d is faulty and may also cause GUC: TLB invalidation response timed out.
       #             It will cause random gpu resets under hw video decoding.
       #             See https://wiki.archlinux.org/title/Dell_XPS_16_(9640)#Random_freezes
       "iommu.strict=1"
       "iommu.passthrough=1"
+      "i915.enable_guc=3"
 
       # Workaround: i915 0000:00:02.0: [drm] *ERROR* [CRTC:82:pipe A] flip_done timed out
       #             See https://github.com/pop-os/pop/issues/3130
-      #"i915.dmc_firmware_path=\"\""
+      "i915.dmc_firmware_path=\"\""
     ];
   };
 
@@ -369,16 +368,7 @@
     firmware = [ pkgs.sof-firmware ];
     # environment.systemPackages = [];
     enableRedistributableFirmware = lib.mkForce true; # WiFi
-
-    # Workaround: Lenovo wrote bad screen edid firmware that will cause system
-    #             not able to use 120Hz screen fresh rate.
-    #             Manually patch it with correct value fixes this problem.
-    #
-    #             TODO: This laptop actually support VRR (Variable refresh rate).
-    #                   But I do not have any interests in supporting this.
-    #                   PR is welecomed :)
     i2c.enable = lib.mkDefault true; # Touchpad
-
   };
   # environment.systemPackages = [  ];
   services.dbus.packages = [ pkgs.synatudor ];
@@ -415,9 +405,6 @@
     LIBVA_DRIVER_NAME = "iHD"; # Prefer the modern iHD backend
     # VDPAU_DRIVER = "va_gl";      # Only if using libvdpau-va-gl
   };
-
-  # May help if FFmpeg/VAAPI/QSV init fails (esp. on Arc with i915):
-  #boot.kernelParams = [ "i915.enable_guc=3" ];
 
   services = {
     fwupd.enable = lib.mkDefault true; # Firmware Upgrades. Partially supported.
@@ -594,20 +581,22 @@
   #services.locate.pruneNames = [ ];
   #services.locate.prunePaths = [ ];
 
-  services.immich = {
-    enable = true;
-  };
+  # services.immich = {
+  #   enable = true;
+  # };
 
-  systemd.services.immich-server = {
-    enable = true;
-    unitConfig.Requires = [
-      "run-media-inti-External.mount"
-      "postgresql.target"
-    ];
-    serviceConfig = {
-      Restart = lib.mkForce "no";
+  /*
+    systemd.services.immich-server = {
+      enable = true;
+      unitConfig.Requires = [
+        "run-media-inti-External.mount"
+        "postgresql.target"
+      ];
+      serviceConfig = {
+        Restart = lib.mkForce "no";
+      };
     };
-  };
+  */
   # systemd.mounts = [
   #   {
   #     name = "run-media-inti-External.mount";
@@ -627,9 +616,9 @@
   #   "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
   # ];
 
-  users.users.immich = {
-    extraGroups = [ "users" ];
-  };
+  #users.users.immich = {
+  #  extraGroups = [ "users" ];
+  #};
 
   services.xserver.wacom.enable = true;
   # services.xserver.synaptics.enable = true;
@@ -681,10 +670,13 @@
   #nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
   boot.kernelPackages = pkgs.linuxPackages_cachyos-lto;
 
-  environment.persistence."/persist".directories = [
-    "/var/cache/locate"
-    config.services.immich.mediaLocation
-    # config.services.postgresql.dataDir
-  ];
+  environment.persistence."/persist" = {
+    directories = [
+      #"/var/cachelocate"
+      config.services.immich.mediaLocation
+      # config.services.postgresql.dataDir
+    ];
+    files = [ ];
+  };
   #sops.secrets."metrics/victoria".neededForUsers = true;
 }

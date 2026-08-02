@@ -24,11 +24,11 @@
     };
   */
 
-  system.etc.overlay.enable = false;
+  system.etc.overlay.enable = true;
   #system.etc.overlay.mutable = true;
   services.userborn = {
     enable = true;
-    # passwordFilesLocation = "/var/lib/secrets";
+    passwordFilesLocation = "/var/lib/secrets";
   };
 
   /*
@@ -39,7 +39,7 @@
 
   users.users."inti" = {
     homeMode = "755";
-    uid = 1001;
+    uid = 1000;
     isNormalUser = true;
     description = "inti";
     extraGroups = [
@@ -47,7 +47,6 @@
       "wheel"
       "libvirtd"
     ];
-    shell = pkgs.bash;
     ignoreShellProgramCheck = false;
     packages = with pkgs; [ ];
     openssh.authorizedKeys.keys = [
@@ -69,7 +68,7 @@
         p2p_disabled=1
       '';
       configFile = {
-        writable = true;
+        writable = false;
         path = "/etc/wpa_supplicant/imperative.conf";
       };
     };
@@ -83,9 +82,9 @@
     */
 
     directories = [
-      #config.services.userborn.passwordFilesLocation
+      config.services.userborn.passwordFilesLocation
       #"/etc/wpa_supplicant"
-      # "/var/lib/secrets"
+      #"/var/lib/secrets"
     ];
     #++ lib.optional (config.system.etc.overlay.mutable && !config.services.userborn.static) [ "/etc" ];
   };

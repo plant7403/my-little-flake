@@ -88,6 +88,8 @@ in
         pkgs.nix-converter
         pkgs.nurl
         pkgs.figlet
+        pkgs.nix-tree
+        pkgs.tree
       ];
 
       environment.pathsToLink = [
@@ -96,19 +98,16 @@ in
       ];
 
       boot.plymouth.enable = true;
-      #boot.plymouth.tpm2-totp.enable = true;
-      #services.devmon.enable = true;
-      #services.tuned.enable = lib.mkDefault true;
       services.fwupd = {
         enable = true;
         daemonSettings.EspLocation = config.boot.loader.efi.efiSysMountPoint;
       };
       boot.crashDump.enable = true;
-      # services.journald.extraConfig = ''
-      #   SystemMaxUse=100M
-      #   RuntimeMaxUse=50M
-      #   SystemMaxFileSize=50M
-      # '';
+      services.journald.extraConfig = ''
+        SystemMaxUse=100M
+        RuntimeMaxUse=50M
+        SystemMaxFileSize=50M
+      '';
       hardware.bluetooth.enable = true;
       hardware.bluetooth.powerOnBoot = true;
       hardware.bluetooth.settings.General."Experimental" = true;
@@ -240,12 +239,28 @@ in
       };
     }
     (lib.mkIf cfg.shell {
-      users.defaultUserShell = pkgs.zsh;
+      users.defaultUserShell = pkgs.bash;
       #programs.zoxide.enableZshIntegration = true;
-      environment.shells = [ pkgs.zsh ];
+      environment.shells = [ pkgs.bash ];
       environment.pathsToLink = [
-        "/share/zsh"
+        "/share/bash"
       ];
+      programs.bash = {
+      	shellAliases = {
+      		la = "ls -la";
+      		nano = "micro";
+      	};
+      	enableLsColors = true;
+      	shellInit = ''
+			export EDITOR=micro			
+      	''; 
+      };
+      programs.command-not-found.enable = false;
+      programs.bash.interactiveShellInit = ''
+          source ${pkgs.nix-index}/etc/profile.d/command-not-found.sh
+      '';
+      
+      
     })
     (lib.mkIf cfg.docs {
       environment.systemPackages = [
@@ -254,14 +269,14 @@ in
         pkgs.cheat
         pkgs.cht-sh
         pkgs.navi
-        pkgs.nurl
-        pkgs.nix-tree
       ];
       documentation.nixos.enable = true;
+      documentation.dev.enable = true;
       documentation.man.enable = true;
-      documentation.man.man-db.enable = false;
-      documentation.man.mandoc.enable = true;
+      documentation.man.man-db.enable = true;
+      documentation.man.cache.enable = true;
       documentation.man.generateCaches = true;
+      documentation.man.cache.generateAtRuntime = true;
     })
     (lib.mkIf cfg.vmtest {
       users.users.nixosvmtest.isSystemUser = true;
@@ -357,11 +372,11 @@ in
         serviceConfig.Type = "oneshot";
         #serviceConfig.ExecStart = "${pkgs.systemd}/bin/journalctl --vacuum-time=30d";
       };
-      systemd.timers.clear-log = {
-        wantedBy = [ "timers.target" ];
-        partOf = [ "clear-log.service" ];
-        timerConfig.OnCalendar = "weekly UTC";
-      };
+      #systemd.timers.clear-log = {
+      #  wantedBy = [ "timers.target" ];
+      #  partOf = [ "clear-log.service" ];
+      #  timerConfig.OnCalendar = "weekly UTC";
+      #};
     })
     (lib.mkIf cfg.autoupdate {
       system.autoUpgrade = {
@@ -410,21 +425,6 @@ in
         "net.core.wmem_max" = 1048576;
       };
     })
-    # (lib.mkIf cfg.av {
-    #   environment.systemPackages = [
-    #     pkgs.clamav
-    #     pkgs.clamtk
-    #   ];
-    #   services.clamav.daemon.enable = true;
-    #   services.clamav.updater.enable = true;
-    #   services.clamav.scanner.enable = true;
-    #   services.clamav.scanner.scanDirectories =
-    #     builtins.catAttrs "dirPath" (config.environment.persistence."/persist".directories)
-    #     ++ [
-    #       "/home"
-    #       "/persist"
-    #     ]; # :-)
-    # })
     {
       environment.persistence."/persist" = {
         directories = [

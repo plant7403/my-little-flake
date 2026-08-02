@@ -72,31 +72,31 @@ in
           require-sigs = true;
           substituters = lib.mkBefore [
             "https://nix-community.cachix.org"
-            "https://viperml.cachix.org"
-            "https://nixpkgs-unfree.cachix.org"
-            "https://ghostty.cachix.org"
-            "https://devenv.cachix.org"
+            # "https://viperml.cachix.org"
+            # "https://nixpkgs-unfree.cachix.org"
+            # "https://ghostty.cachix.org"
+            # "https://devenv.cachix.org"
           ];
 
           trusted-public-keys = [
-            "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-            "viperml.cachix.org-1:qZhKBMTfmcLL+OG6fj/hzsMEedgKvZVFRRAhq7j8Vh8="
-            "nixpkgs-unfree.cachix.org-1:hqvoInulhbV4nJ9yJOEr+4wxhDV4xq2d1DK7S6Nj6rs="
-            "ghostty.cachix.org-1:QB389yTa6gTyneehvqG58y0WnHjQOqgnA+wBnpWWxns="
-            "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
+            # "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="
+            # "viperml.cachix.org-1:qZhKBMTfmcLL+OG6fj/hzsMEedgKvZVFRRAhq7j8Vh8="
+            # "nixpkgs-unfree.cachix.org-1:hqvoInulhbV4nJ9yJOEr+4wxhDV4xq2d1DK7S6Nj6rs="
+            # "ghostty.cachix.org-1:QB389yTa6gTyneehvqG58y0WnHjQOqgnA+wBnpWWxns="
+            # "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
 
           ];
-          auto-optimise-store = true;
+          auto-optimise-store = false;
           max-jobs = "auto";
           cores = 0;
-          connect-timeout = 5;
+          connect-timeout = 10;
           commit-lockfile-summary = "Update flake.lock";
           keep-outputs = true;
           keep-derivations = true;
           warn-dirty = false;
           keep-going = true;
-          log-lines = 10;
+          log-lines = 100;
           download-buffer-size = mkIf (config.nix.package != pkgs.lixPackageSets.stable.lix) 524288000;
           #reexec = true;
           #NIX_SHOW_STATS=1

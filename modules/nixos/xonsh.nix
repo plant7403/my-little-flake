@@ -11,8 +11,8 @@ with lib;
   };
 
   config = {
-    users.users."inti".shell = lib.mkForce pkgs.xonsh;
-    # users.defaultUserShell = pkgs.zsh;
+    #users.users."inti".shell = lib.mkForce pkgs.xonsh;
+    users.defaultUserShell = pkgs.bash;
     home-manager.users."inti".programs.carapace.enable = true;
     environment.systemPackages = with pkgs; [
       vivid

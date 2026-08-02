@@ -31,7 +31,7 @@
     systemd.enable = true; # initrd uses systemd
     luks.fido2Support = false; # because systemd
     luks.devices.nvme-crypt = {
-      crypttabExtraOpts = [ "fido2-device=auto" ]; # cryptenroll
+      crypttabExtraOpts = [ "fido2-device=auto" "tpm2-device=auto" ]; # cryptenroll
     };
   };
   #sops.secrets."encryption/stellar" = { };

@@ -8,7 +8,7 @@ keys:
   - &admin_root age1jtfyv4340hzagagzvhll500szev2rkpp5y90snsp76rthdwv0v6qy98gn8      # same as server
   - &admin_home_m age1vety9ul6j3fz7e9lx85n6kz78vlqtfucx8ajyr8p7treg5dlef2qd6f2ve    # in home
 
-  - &server_stellar age1m2rs4dy5l49nyaha73e43q9gyj8ygwnu9qfk3scppjqkjedttqtq8uvdal  # same as admin
+  - &server_stellar age13slyu4jdhdqs9x9wjnlx8nmmagn9mufrepdppskvvlf9y5gj9e2q88f3u8  # same as admin
 
 creation_rules:
   - path_regex: ^secrets/[^/]+\.(yaml|json|env|ini)$

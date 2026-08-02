@@ -12,7 +12,6 @@ in
     sopsFile = ./../../../secrets/common.yaml;
   };
   users.mutableUsers = false;
-  users.users.inti.linger = true;
   users.users.inti = {
     isNormalUser = true;
     shell = pkgs.zsh;

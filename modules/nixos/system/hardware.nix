@@ -59,7 +59,7 @@ in
             "cryptsetup"
             "dbus-daemon"
             "dbus-broker"
-            # "Xwayland"
+            "Xwayland"
             "gpg-agent"
             "plymouthd"
           ];
@@ -73,9 +73,9 @@ in
             "pipewire(.*)"
             ".librewolf-wrapped"
             "WebExtensions"
-            # "bees"
-            # "beesd"
-            # "beesd@root"
+            "bees"
+            "beesd"
+            "beesd@root"
           ];
         in
         [
@@ -87,7 +87,7 @@ in
         ];
       services.earlyoom.killHook = pkgs.writeShellScript "earlyoom-kill-hook" ''
         # syntax: sh
-        notify-send  "Low Memory" "Process $EARLYOOM_NAME ($EARLYOOM_PID) was killed"
+        ${pkgs.libnotify}/bin/notify-send  "Low Memory" "Process $EARLYOOM_NAME ($EARLYOOM_PID) was killed"
         echo "Process $EARLYOOM_NAME ($EARLYOOM_PID) was killed"
       '';
 
@@ -128,21 +128,37 @@ in
 
     (mkIf cfg.usbguard.enable (mkMerge [
       {
-        services.usbguard.enable = true;
-        services.usbguard.ruleFile = config.sops.secrets."usbguard".path; # or "/var/lib/usbguard/rules.conf"
-        services.usbguard.dbus.enable = true;
-        services.usbguard.IPCAllowedGroups = [ "wheel" ];
-
         services.systembus-notify.enable = true;
         services.udev.packages = [ pkgs.usbguard-notifier ];
         systemd.user.services.usbguard-notifier.enable = true;
         systemd.packages = [ pkgs.usbguard-notifier ];
         environment.systemPackages = [ pkgs.usbguard-notifier ];
 
-        sops.secrets."usbguard".sopsFile = ../../secrets/${cfg.info.hostname}/secrets.yaml;
-        environment.persistence."/persist".directories =
-          (mkIf inputs.impermanence.nixosModules.impermanence)
-            [ "/var/lib/usbguard" ]; # FIXME
+        services.usbguard.enable = true;
+        services.usbguard.dbus.enable = true;
+        services.usbguard.rules = ''
+          allow id 1d6b:0002 serial "0000:00:0d.0" name "xHCI Host Controller" hash "d3YN7OD60Ggqc9hClW0/al6tlFEshidDnQKzZRRk410=" parent-hash "Y1kBdG1uWQr5CjULQs7uh2F6pHgFb6VDHcWLk83v+tE=" with-interface 09:00:00 with-connect-type ""
+          allow id 1d6b:0003 serial "0000:00:0d.0" name "xHCI Host Controller" hash "G+G3Mro8zBWJavFOAQUtoNiOsZSfBCt2XqHfOufYFis=" parent-hash "Y1kBdG1uWQr5CjULQs7uh2F6pHgFb6VDHcWLk83v+tE=" with-interface 09:00:00 with-connect-type ""
+          allow id 1d6b:0002 serial "0000:00:14.0" name "xHCI Host Controller" hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" parent-hash "rV9bfLq7c2eA4tYjVjwO4bxhm+y6GgZpl9J60L0fBkY=" with-interface 09:00:00 with-connect-type ""
+          allow id 1d6b:0003 serial "0000:00:14.0" name "xHCI Host Controller" hash "E8Zs26CP5+JQoiPVmDSuTb4j11VatW+WHlWxiX8+qJc=" parent-hash "rV9bfLq7c2eA4tYjVjwO4bxhm+y6GgZpl9J60L0fBkY=" with-interface 09:00:00 with-connect-type ""
+          allow id 174f:243f serial "200901010001" name "Integrated Camera" hash "MGeIxxlwbJdWR8NJP7qidPqNouM4OVq6r4ExjzFyOoA=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" with-interface { 0e:01:00 0e:02:00 0e:02:00 0e:02:00 0e:02:00 0e:02:00 0e:02:00 0e:02:00 0e:02:00 } with-connect-type "hardwired"
+          allow id 1050:0407 serial "" name "YubiKey OTP+FIDO+CCID" hash "Q+A8QQReKclmBSaDIYja0w4Bx6ld2IU6wF7HFKdtJ3Q=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" via-port "3-4" with-interface { 03:01:01 03:00:00 0b:00:00 } with-connect-type "hotplug"
+          allow id 06cb:00be serial "4e54d91ae366" name "" hash "YBfVJIS4Nrm7E0hLzvNt/agV9ROs+xPDxZu7Zi23p5I=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" with-interface ff:00:00 with-connect-type "hardwired"
+          allow id 8087:0aaa serial "" name "" hash "BpLyFNeiMugqZSYbuMBAIxEhNoXynuj0UMg83HPZkdU=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" via-port "3-10" with-interface { e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 } with-connect-type "hardwired"
+        '';
+        services.usbguard.ruleFile = "/var/lib/usbguard/rules.conf";
+        services.usbguard.restoreControllerDeviceState = true;
+        services.usbguard.IPCAllowedGroups = [ "@wheel" ];
+        services.usbguard.IPCAllowedUsers = [
+          "root"
+          "inti"
+        ];
+        services.usbguard.deviceRulesWithPort = true;
+
+        # sops.secrets."usbguard.conf".sopsFile = ../../../secrets/${config.networking.hostName}/secrets.yaml;
+        environment.persistence."/persist".directories = [
+          "/var/lib/usbguard/rules.conf"
+        ];
       }
     ]))
     (mkIf cfg.tpm {
@@ -151,23 +167,25 @@ in
       security.tpm2.pkcs11.package = pkgs.tpm2-pkcs11-esapi;
       security.tpm2.tctiEnvironment.enable = true; # TPM2TOOLS_TCTI and TPM2_PKCS11_TCTI env variables
       security.tpm2.abrmd.enable = true;
+      security.tpm2.applyUdevRules = true;
+      boot.initrd.systemd.tpm2.pcrphases.enable = true;
+      systemd.tpm2.pcrphases.enable = true;
 
       users.users.inti.extraGroups = [ "tss" ]; # tss group has access to TPM devices
-      #users.users.inti.extraGroups = [ "tss" ];
     })
     (mkIf cfg.btrfs {
-      # services.btrfs.autoScrub.enable = true;
-      # services.btrfs.autoScrub.interval = "weekly";
-      # services.btrfs.autoScrub.fileSystems = [ "/" ];
+      services.btrfs.autoScrub.enable = true;
+      services.btrfs.autoScrub.interval = "weekly";
+      services.btrfs.autoScrub.fileSystems = [ "/" ];
 
-      # services.beesd.filesystems."root".spec = "UUID=7368d562-47be-4e1e-acdd-b4126f0ad7c8";
-      # services.beesd.filesystems."root".workDir = "/.beeshome";
-      # services.beesd.filesystems."root".hashTableSizeMB = 128; # 2048;
-      # services.beesd.filesystems."root".verbosity = "info"; # crit
-      # services.beesd.filesystems."root".extraOptions = [
-      #   "--loadavg-target"
-      #   "4.0"
-      # ];
+      services.beesd.filesystems."root".spec = "UUID=ea6cc936-94ff-4461-a160-8790ebc15b6f";
+      services.beesd.filesystems."root".workDir = "/.beeshome";
+      services.beesd.filesystems."root".hashTableSizeMB = 64; # 2048;
+      services.beesd.filesystems."root".verbosity = "info"; # crit
+      services.beesd.filesystems."root".extraOptions = [
+        "--loadavg-target"
+        "4.0"
+      ];
       # services.btrbk.instances."home" = {
       #   onCalendar = "hourly";
       #   settings.stream_compress = "zstd"; # "lz4";
@@ -179,6 +197,25 @@ in
       # };
       systemd.tmpfiles.rules = [ "d /.snapshots 0755 root root" ]; # Btrbk snapshot directories
 
+      services.snapper.cleanupInterval = "1d";
+
+      services.snapper.configs.home.ALLOW_GROUPS = [ ];
+      services.snapper.configs.home.ALLOW_USERS = [ "inti" ];
+      services.snapper.configs.home.FSTYPE = "btrfs";
+      services.snapper.configs.home.SUBVOLUME = "/@ROOT";
+      services.snapper.configs.home.TIMELINE_CLEANUP = true;
+      services.snapper.configs.home.TIMELINE_CREATE = true;
+      services.snapper.configs.home.TIMELINE_LIMIT_DAILY = 10;
+      services.snapper.configs.home.TIMELINE_LIMIT_HOURLY = 5;
+      services.snapper.configs.home.TIMELINE_LIMIT_MONTHLY = 5;
+      services.snapper.configs.home.TIMELINE_LIMIT_QUARTERLY = 5;
+      services.snapper.configs.home.TIMELINE_LIMIT_WEEKLY = 3;
+      services.snapper.configs.home.TIMELINE_LIMIT_YEARLY = 10;
+      # services.snapper.filters = true;
+      services.snapper.persistentTimer = true;
+      services.snapper.snapshotInterval = "hourly";
+      services.snapper.snapshotRootOnBoot = true;
+
       # zramSwap = {
       #   enable = true;
       #   priority = 100;
@@ -187,23 +224,23 @@ in
       # };
       boot.zswap.enable = true;
       boot.zswap.maxPoolPercent = 50;
-      
+
       boot.tmp.useZram = true;
 
       services.fstrim.enable = true;
       services.smartd.notifications.systembus-notify.enable = true;
       services.smartd.enable = true;
-      services.smartd.devices = [ { device = "/dev/nvme0"; } ];
+      services.smartd.devices = [ { device = "/dev/nvme0n1"; } ];
       services.udisks2.enable = true;
       environment.persistence."/persist" = {
         directories = [
           "/var/lib/btrfs"
-          "/var/lib/clamav"
+          #"/var/lib/clamav"
           #"/var/lib/flatpak"
           "/var/lib/fwupd"
           #"/var/lib/gitea-runner"
           "/var/lib/lastlog"
-          # config.services.beesd.filesystems."root".workDir
+          #config.services.beesd.filesystems."root".workDir
 
         ];
         files = [

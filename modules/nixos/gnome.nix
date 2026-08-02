@@ -2,6 +2,7 @@
   pkgs,
   lib,
   config,
+  inputs,
   ...
 }:
 with lib;
@@ -26,6 +27,8 @@ in
       default = false;
     };
   };
+
+  imports = [ inputs.noctalia.nixosModules.default ];
   config = mkMerge [
     (mkIf cfg.enable {
 
@@ -39,17 +42,18 @@ in
 
       services.xserver.enable = true;
 
-      services.displayManager.gdm.enable = true;
-      services.desktopManager.gnome.enable = true;
+      # services.displayManager.gdm.enable = true;
+      # services.desktopManager.gnome.enable = false;
       #services.gnome.sushi.enable = true;
 
-      services.gnome.core-apps.enable = false;
-      services.gnome.core-developer-tools.enable = false;
-      services.gnome.games.enable = false;
+      #  services.gnome.core-apps.enable = false;
+      #  services.gnome.core-developer-tools.enable = false;
+      #  services.gnome.games.enable = false;
 
       environment.gnome.excludePackages = with pkgs; [
         #gnome-photos
         gnome-tour
+
         #gedit # text editor
 
         #cheese # webcam tool
@@ -68,7 +72,19 @@ in
       ];
 
       programs.dconf.enable = true;
-
+      programs.noctalia-greeter = {
+        enable = true;
+        # Optional: extra flags after `--` on noctalia-greeter-session
+        greeter-args = "";
+        # Full declarative greeter.toml (overwritten each activation). See examples/greeter.toml.
+        settings = {
+          cursor = {
+            theme = "Bibata-Modern-Ice";
+            size = 24;
+            path = "${pkgs.bibata-cursors}/share/icons";
+          };
+        };
+      };
       xdg.mime.enable = true;
 
       xdg.portal = {
@@ -83,6 +99,51 @@ in
           common.default = "*";
         };
       };
+
+      services.greetd = {
+        enable = true;
+        settings = {
+          default_session = {
+            command = "${config.programs.niri.package}/bin/niri-session";
+            user = "myuser";
+          };
+        };
+      };
+
+      # NixOS otherwise injects a stripped PATH via Environment= on the niri.service
+      # unit which shadows the imported user-manager PATH. Disabling the default
+      # lets niri inherit the full PATH set up by niri-session.
+      systemd.user.services.niri.enableDefaultPath = false;
+      programs.niri.enable = true;
+      programs.noctalia = {
+        enable = true;
+
+        # Enables NetworkManager, Bluetooth, UPower, and a power profile service.
+        recommendedServices.enable = true;
+      };
+      security.pam.services.swaylock = { };
+
+      programs.waybar.enable = true; # top bar
+      # environment.systemPackages = with pkgs; [
+      #   alacritty
+      #   fuzzel
+      #   swaylock
+      #   mako
+      #   swayidle
+      # ];
+
+      nix.settings = {
+        extra-substituters = [ "https://noctalia.cachix.org" ];
+        extra-trusted-public-keys = [
+          "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+        ];
+      };
+      # services.displayManager.cosmic-greeter.enable = true;
+      # environment.cosmic.excludePackage
+      # services.displayManager.cosmic-greeter.package
+      # services.desktopManager.cosmic.enable = true;
+      # services.desktopManager.cosmic.xwayland.enable = true;
+      # services.desktopManager.cosmic.showExcludedPkgsWarning =
       #services.gvfs.enable = true;
       /*
             nixpkgs.overlays = [
@@ -111,6 +172,8 @@ in
         wl-clipboard
         wofi-emoji
         pcscliteWithPolkit.out
+
+        inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
 
         #copyq
         #gpaste

@@ -31,27 +31,36 @@ in
       environment.persistence = {
         "/persist" = {
           hideMounts = true;
+          allowTrash = true;
           directories = [
             "/root"
-            #"/etc/ssh"
             "/var/lib/nixos"
-            # "/etc/NetworkManager"
+        	"/etc/secureboot"
+        	"/var/lib/fprint"
+        	"/var/lib/libvirt"
+        	"/var/lib/power-profiles-daemon"
+        	"/var/lib/systemd/coredump"
+        	"/var/lib/systemd/rfkill"
+        	"/var/lib/systemd/timers"
             "/var/lib/sbctl"
-            "/var/lib/systemd"
             "/var/lib/bluetooth"
             "/var/lib/upower"
-            config.boot.lanzaboote.measuredBoot.pcrlockDirectory
+			"/var/spool"
+			"/srv"
+			"${config.boot.lanzaboote.measuredBoot.pcrlockDirectory}"
           ];
           files = [
-            config.boot.lanzaboote.measuredBoot.pcrlockPolicy
-            # "/etc/machine-id"
-            # "/etc/ssh/ssh_host_ed25519_key"
-            # "/etc/ssh/ssh_host_ed25519_key.pub"
-            # "/etc/ssh/ssh_host_rsa_key"
-            # "/etc/ssh/ssh_host_rsa_key.pub"
+            {file="${config.boot.lanzaboote.measuredBoot.pcrlockPolicy}"; method="symlink";  }
+            {file="/etc/machine-id";method="symlink";}
+            {file="/var/lib/systemd/random-seed";method="symlink";}
           ];
         };
       };
+      #networking.hostid = "";
+      #boot.initrd.systemd.contents = {
+      #"/etc/machine-id" =  /etc/machine-id;};
+
+      
       programs.fuse.userAllowOther = true;
 
       /*

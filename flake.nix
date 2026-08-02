@@ -9,11 +9,15 @@
     };
     systems = {
       url = "github:nix-systems/default";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
     stylix = {
       url = "github:danth/stylix";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+    noctalia = {
+      # url = "github:noctalia-dev/noctalia";
+      url = "github:noctalia-dev/noctalia/cachix";
+      # inputs.nixpkgs.follows = "nixpkgs"; # this line is optional, prevents downloading two versions of nixpkgs but disables cache
     };
     direnv-instant = {
       url = "github:Mic92/direnv-instant";
@@ -36,7 +40,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
-    #jovian.url = "github:Jovian-Experiments/Jovian-NixOS";
     lanzaboote = {
       url = "github:nix-community/lanzaboote/v1.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -48,7 +51,6 @@
     sops-nix = {
       url = "github:mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
     };
     nix4vscode = {
       url = "github:nix-community/nix4vscode";
@@ -131,7 +133,7 @@
               {
                 # m -fr /mnt/boot/EFI/Linux/nixos-generation-*.efi /mnt/boot/efi/nixos
                 environment.systemPackages = [ pkgs.sbctl ];
-                # boot.loader.systemd-boot.enable = lib.mkForce false;
+                boot.loader.systemd-boot.enable = lib.mkForce false;
                 boot.lanzaboote = {
                   measuredBoot = {
                     enable = true;
@@ -142,7 +144,7 @@
                     ];
                   };
                   configurationLimit = 8;
-                  enable = false;
+                  enable = true;
                   pkiBundle = "/var/lib/sbctl";
                   autoGenerateKeys.enable = true;
                   autoEnrollKeys = {

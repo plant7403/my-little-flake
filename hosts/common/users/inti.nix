@@ -14,10 +14,11 @@ in
   };
 
   users.mutableUsers = false;
+  users.users.inti.linger = true;
   users.users.inti = {
     isNormalUser = true;
     group = "users";
-    shell = pkgs.zsh;
+    shell = pkgs.xonsh;
     extraGroups = [
       "audio"
       "networkmanager"

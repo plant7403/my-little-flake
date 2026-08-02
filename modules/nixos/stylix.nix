@@ -13,9 +13,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = with pkgs; [
-      rose-pine-gtk-theme
-    ];
+    #environment.systemPackages = with pkgs; [
+    #  rose-pine-gtk-theme
+    #];
     stylix = {
       enable = true;
       autoEnable = true;
