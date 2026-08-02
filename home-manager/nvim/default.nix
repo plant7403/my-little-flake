@@ -76,6 +76,6 @@
     #
     # };
   };
-  stylix.targets.nvf.transparentBackground = true;
+  # stylix.targets.nvf.transparentBackground = true;
 
 }

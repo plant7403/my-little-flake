@@ -14,10 +14,14 @@
       url = "github:danth/stylix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    noctalia = {
-      # url = "github:noctalia-dev/noctalia";
-      url = "github:noctalia-dev/noctalia/cachix";
-      # inputs.nixpkgs.follows = "nixpkgs"; # this line is optional, prevents downloading two versions of nixpkgs but disables cache
+    # noctalia = {
+    #   # url = "github:noctalia-dev/noctalia";
+    #   url = "github:noctalia-dev/noctalia/cachix";
+    #   # inputs.nixpkgs.follows = "nixpkgs"; # this line is optional, prevents downloading two versions of nixpkgs but disables cache
+    # };
+    noctalia-greeter = {
+      url = "github:noctalia-dev/noctalia-greeter";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     direnv-instant = {
       url = "github:Mic92/direnv-instant";

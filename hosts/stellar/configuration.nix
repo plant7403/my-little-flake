@@ -186,7 +186,6 @@
   services.dbus.enable = true;
 
   #services.blueman.enable = true;
-  services.gnome.localsearch.enable = true;
 
   #services.lorri.enable = true;
   programs.mosh.enable = true;

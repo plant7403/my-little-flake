@@ -3,7 +3,7 @@
   imports = [
     ./home.nix
 
-    inputs.noctalia.homeModules.default
+    # inputs.noctalia.homeModules.default
   ];
 
   home.packages = with pkgs; [
@@ -55,23 +55,23 @@
         niri validate --config ${./config.kdl}
         cp ${./config.kdl} $out
       '';
-  programs.noctalia = {
-    enable = true;
+  # programs.noctalia = {
+  #   enable = true;
 
-    settings = {
-      # This may also be a string or path to a .toml file.
-      #theme = {
-      #  mode = "dark";
-      #  source = "builtin";
-      #  builtin = "Catppuccin";
-      #};
+  #   settings = {
+  #     # This may also be a string or path to a .toml file.
+  #     #theme = {
+  #     #  mode = "dark";
+  #     #  source = "builtin";
+  #     #  builtin = "Catppuccin";
+  #     #};
 
-      #wallpaper = {
-      #  enabled = true;
-      #  default.path = "/path/to/wallpapers/wallpaper.png";
-      #};
-    };
-  };
+  #     #wallpaper = {
+  #     #  enabled = true;
+  #     #  default.path = "/path/to/wallpapers/wallpaper.png";
+  #     #};
+  #   };
+  # };
   programs.alacritty.enable = true; # Super+T in the default setting (terminal)
   programs.fuzzel.enable = true; # Super+D in the default setting (app launcher)
   programs.swaylock.enable = true; # Super+Alt+L in the default setting (screen locker)

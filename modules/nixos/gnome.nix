@@ -28,7 +28,10 @@ in
     };
   };
 
-  imports = [ inputs.noctalia.nixosModules.default ];
+  imports = [
+    # inputs.noctalia.nixosModules.default
+    inputs.noctalia-greeter.nixosModules.default
+  ];
   config = mkMerge [
     (mkIf cfg.enable {
 
@@ -49,6 +52,7 @@ in
       #  services.gnome.core-apps.enable = false;
       #  services.gnome.core-developer-tools.enable = false;
       #  services.gnome.games.enable = false;
+      # services.gnome.localsearch.enable = true;
 
       environment.gnome.excludePackages = with pkgs; [
         #gnome-photos
@@ -72,16 +76,22 @@ in
       ];
 
       programs.dconf.enable = true;
+
       programs.noctalia-greeter = {
         enable = true;
-        # Optional: extra flags after `--` on noctalia-greeter-session
+
+        # Optional configuration
         greeter-args = "";
-        # Full declarative greeter.toml (overwritten each activation). See examples/greeter.toml.
+        # Full declarative greeter.toml (overwritten on each activation).
+        # See examples/greeter.toml for every key (appearance.palette, output, …).
         settings = {
           cursor = {
             theme = "Bibata-Modern-Ice";
             size = 24;
             path = "${pkgs.bibata-cursors}/share/icons";
+          };
+          keyboard = {
+            layout = "us";
           };
         };
       };
@@ -92,23 +102,24 @@ in
         xdgOpenUsePortal = true;
         extraPortals = with pkgs; [
           xdg-desktop-portal
-          xdg-desktop-portal-gnome
+          # xdg-desktop-portal-gnome
           xdg-desktop-portal-gtk
+
         ];
         config = {
           common.default = "*";
         };
       };
 
-      services.greetd = {
-        enable = true;
-        settings = {
-          default_session = {
-            command = "${config.programs.niri.package}/bin/niri-session";
-            user = "myuser";
-          };
-        };
-      };
+      # services.greetd = {
+      #   enable = true;
+      #   settings = {
+      #     default_session = {
+      #       command = "${config.programs.niri.package}/bin/niri-session";
+      #       user = "inti";
+      #     };
+      #   };
+      # };
 
       # NixOS otherwise injects a stripped PATH via Environment= on the niri.service
       # unit which shadows the imported user-manager PATH. Disabling the default
@@ -117,6 +128,7 @@ in
       programs.niri.enable = true;
       programs.noctalia = {
         enable = true;
+        systemd.enable = true;
 
         # Enables NetworkManager, Bluetooth, UPower, and a power profile service.
         recommendedServices.enable = true;
@@ -161,7 +173,7 @@ in
       */
 
       environment.systemPackages = with pkgs; [
-        gnome-tweaks
+        # gnome-tweaks
         libsecret
         gtk4
         #xorg.xprop
@@ -173,24 +185,24 @@ in
         wofi-emoji
         pcscliteWithPolkit.out
 
-        inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
-
+        # inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
+        noctalia
         #copyq
         #gpaste
         nautilus
-        gnome-disk-utility
+        # gnome-disk-utility
         eog
         #gnome-calculator
 
         xdg-desktop-portal
-        xdg-desktop-portal-gnome
+        # xdg-desktop-portal-gnome
         xdg-desktop-portal-gtk
       ];
       #++ builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
 
-      services.udev.packages = [
-        pkgs.gnome-settings-daemon
-      ];
+      # services.udev.packages = [
+      #   pkgs.gnome-settings-daemon
+      # ];
       # services.sysprof.enable = true;
       hardware.sensor.iio.enable = true;
       # Configure keymap in X11
@@ -205,10 +217,10 @@ in
       #   enable = true;
       #   package = pkgs.gnomeExtensions.gsconnect;
       # };
-      home-manager.users.inti.programs.gnome-shell = {
-        enable = true;
-        extensions = [ { package = pkgs.gnomeExtensions.gsconnect; } ];
-      };
+      # home-manager.users.inti.programs.gnome-shell = {
+      #   enable = true;
+      #   extensions = [ { package = pkgs.gnomeExtensions.gsconnect; } ];
+      # };
 
       networking.firewall = rec {
         allowedTCPPortRanges = [
@@ -284,9 +296,9 @@ in
       #services.xrdp.defaultWindowManager = "${pkgs.gnome-session}/bin/gnome-session";
       #services.xrdp.openFirewall = true;
 
-      environment.systemPackages = with pkgs; [
-        gnome-session
-      ];
+      # environment.systemPackages = with pkgs; [
+      #   gnome-session
+      # ];
 
       # Open ports in the firewall.
       networking.firewall = {
