@@ -24,7 +24,7 @@
     };
   */
 
-  system.etc.overlay.enable = true;
+  #system.etc.overlay.enable = true;
   #system.etc.overlay.mutable = true;
   services.userborn = {
     enable = true;
@@ -38,7 +38,7 @@
   */
 
   users.users."inti" = {
-    homeMode = "755";
+    homeMode = "700";
     uid = 1000;
     isNormalUser = true;
     description = "inti";

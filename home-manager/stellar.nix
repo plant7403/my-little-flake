@@ -9,6 +9,7 @@
     ./home.nix
 
     inputs.noctalia.homeModules.default
+    ./bt_lock.nix
   ];
 
   home.packages = with pkgs; [

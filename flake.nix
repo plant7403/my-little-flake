@@ -142,7 +142,7 @@
                 boot.loader.systemd-boot.enable = lib.mkForce false;
                 boot.lanzaboote = {
                   measuredBoot = {
-                    enable = true;
+                    enable = false;
                     pcrs = [
                       0
                       4
@@ -155,9 +155,11 @@
                   autoGenerateKeys.enable = true;
                   autoEnrollKeys = {
                     enable = true;
-                    includeChecksumsFromTPM = true;
+                    #includeChecksumsFromTPM = true;
                     autoReboot = false;
-                    # includeFirmwareBuiltinKeys = true;
+                    allowBrickingMyMachine = true;
+                    #includeFirmwareBuiltinKeys = true;
+                    includeMicrosoftKeys = false;
                   };
                 };
               }

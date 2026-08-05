@@ -26,8 +26,8 @@
       background-blur-radius = 0;
       alpha-blending = "native";
       # window-colorspace = "display-p3";
-      window-padding-x = 60;
-      window-padding-y = 60;
+      window-padding-x = 20;
+      window-padding-y = 20;
       window-padding-balance = true;
 
     };

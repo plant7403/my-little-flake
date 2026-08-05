@@ -203,7 +203,7 @@ in
       services.snapper.configs.home.ALLOW_GROUPS = [ ];
       services.snapper.configs.home.ALLOW_USERS = [ "inti" ];
       services.snapper.configs.home.FSTYPE = "btrfs";
-      services.snapper.configs.home.SUBVOLUME = "/@ROOT";
+      services.snapper.configs.home.SUBVOLUME = "/@HOME";
       services.snapper.configs.home.TIMELINE_CLEANUP = true;
       services.snapper.configs.home.TIMELINE_CREATE = true;
       services.snapper.configs.home.TIMELINE_LIMIT_DAILY = 10;
@@ -247,9 +247,12 @@ in
           #config.services.beesd.filesystems."root".workDir
 
         ];
-        # files = [
-        # "/var/lib/logrotate.status"
-        # ];
+        files = [
+          {
+            file = "/var/lib/logrotate.status";
+            method = "symlink";
+          }
+        ];
       };
     })
   ];

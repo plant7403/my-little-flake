@@ -56,8 +56,8 @@ with lib;
         $XONSH_BUILTINS_TO_CMD = True
         # $XONSH_COMMANDS_CACHE_TRACE = True
         $XONSH_COPY_ON_DELETE = True
-        $XONSH_STDERR_PREFIX = "err: "
-        $XONSH_CAPTURE_ALWAYS = True
+        # $XONSH_STDERR_PREFIX = "err: "
+        # $XONSH_CAPTURE_ALWAYS = True
         $ASYNC_PROMPT_THREAD_WORKERS = 4
         $COMPLETION_IN_THREAD = True
         $ENABLE_ASYNC_PROMPT = True
