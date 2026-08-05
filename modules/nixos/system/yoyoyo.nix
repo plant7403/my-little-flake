@@ -69,7 +69,7 @@
       '';
       configFile = {
         writable = false;
-        path = "/etc/wpa_supplicant/imperative.conf";
+        path = "/var/lib/wpa_supplicant/imperative.conf";
       };
     };
   };

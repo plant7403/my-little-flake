@@ -6,6 +6,7 @@
     installVimSyntax = true;
     settings = {
       #theme = "catppuccin-mocha";
+      # max_scrollback = 10000000
       font-size = 12;
       background = "282c34";
       foreground = "ffffff";
@@ -24,9 +25,9 @@
       background-opacity = 0.75;
       background-blur-radius = 0;
       alpha-blending = "native";
-      window-colorspace = "display-p3";
-      window-padding-x = 6;
-      window-padding-y = 6;
+      # window-colorspace = "display-p3";
+      window-padding-x = 60;
+      window-padding-y = 60;
       window-padding-balance = true;
 
     };

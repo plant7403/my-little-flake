@@ -31,7 +31,7 @@
 
       #".screenrc"
 
-      ".z"
+      # ".z"
 
       # ".config/chromium/NativeMessagingHosts"
 

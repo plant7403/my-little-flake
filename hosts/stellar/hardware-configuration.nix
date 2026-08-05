@@ -24,14 +24,17 @@
   boot.initrd.availableKernelModules = [
     "nvme"
   ];
-  #boot.initrd.clevis.enable = true;
-  # boot.plymouth.tpm2-totp.enable = true;
-  #boot.initrd.clevis.devices."nvme-crypt".secretFile = config.sops.secrets."encryption/stellar".path;
+  # boot.initrd.clevis.enable = true;
+  boot.plymouth.tpm2-totp.enable = true;
+  # boot.initrd.clevis.devices."nvme-crypt".secretFile = config.sops.secrets."encryption/stellar".path;
   boot.initrd = {
     systemd.enable = true; # initrd uses systemd
     luks.fido2Support = false; # because systemd
     luks.devices.nvme-crypt = {
-      crypttabExtraOpts = [ "fido2-device=auto" "tpm2-device=auto" ]; # cryptenroll
+      crypttabExtraOpts = [
+        "fido2-device=auto"
+        "tpm2-device=auto"
+      ]; # cryptenroll
     };
   };
   #sops.secrets."encryption/stellar" = { };

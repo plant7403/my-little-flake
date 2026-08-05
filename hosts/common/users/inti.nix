@@ -24,6 +24,8 @@ in
       "networkmanager"
       "video"
       "wheel"
+      "input"
+      "storage"
     ]
     ++ ifTheyExist [
       "deluge"

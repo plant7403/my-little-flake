@@ -50,10 +50,18 @@ with lib;
         $CARAPACE_BRIDGES='zsh,fish,bash,inshellisense' # optional
         $COMPLETIONS_CONFIRM=True
         exec($(carapace _carapace))
-
+        $COMMANDS_CACHE_SAVE_INTERMEDIATE = True
+        $UPDATE_OS_ENVIRON = True
+        $VC_GIT_INCLUDE_UNTRACKED = True
+        $XONSH_BUILTINS_TO_CMD = True
+        # $XONSH_COMMANDS_CACHE_TRACE = True
+        $XONSH_COPY_ON_DELETE = True
+        $XONSH_STDERR_PREFIX = "err: "
+        $XONSH_CAPTURE_ALWAYS = True
         $ASYNC_PROMPT_THREAD_WORKERS = 4
         $COMPLETION_IN_THREAD = True
         $ENABLE_ASYNC_PROMPT = True
+        $XONSH_SUPPRESS_WELCOME = True
         # $MOUSE_SUPPORT = True
         # $UPDATE_COMPLETIONS_ON_KEYPRESS = True
         # $UPDATE_PROMPT_ON_KEYPRESS = True
@@ -88,7 +96,7 @@ with lib;
         # $XONTRIB_CD_LONG_DURATION = 5  # default
         # xontrib load cmd_done
 
-        $ALIAS_COMPLETIONS_OPTIONS_LONGEST = True
+        # $ALIAS_COMPLETIONS_OPTIONS_LONGEST = True
         $AUTO_CD = True
         $AUTO_SUGGEST_IN_COMPLETIONS = True
         $CMD_COMPLETIONS_SHOW_DESC = True
@@ -124,7 +132,7 @@ with lib;
         #ps.jedi
         #ps.jedi-language-server
         ps.xonsh.xontribs.xontrib-jupyter
-        ps.xonsh.xontribs.xontrib-jupyter
+        # ps.xonsh.xontribs.xontrib-jupyter
         # ps.xonsh.xontribs.xontrib-history-looseene
 
         # ps.xonsh.xontribs.xontrib-onepath

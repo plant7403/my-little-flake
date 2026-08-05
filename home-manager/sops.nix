@@ -26,8 +26,7 @@ in
       */
       defaultSopsFile = ./secrets/${osConfig.networking.hostName}/secrets.yaml; # ${config.networking.hostname}
       defaultSopsFormat = "yaml";
-      secrets = {
-      };
+      # secrets = {};
     })
 
     # With the key

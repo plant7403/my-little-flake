@@ -8,51 +8,51 @@
   imports = [ ./dconf.nix ];
 
   home.packages = with pkgs; [
-    #gnomeExtensions.user-themes
-    gnomeExtensions.tray-icons-reloaded
-    gnomeExtensions.vitals
-    gnomeExtensions.grand-theft-focus
+    # #gnomeExtensions.user-themes
+    # gnomeExtensions.tray-icons-reloaded
+    # gnomeExtensions.vitals
+    # gnomeExtensions.grand-theft-focus
 
-    #gnomeExtensions.blur-my-shell
+    # #gnomeExtensions.blur-my-shell
 
-    gnomeExtensions.appindicator
-    gnomeExtensions.caffeine
-    gnomeExtensions.tailscale-qs
-    #gnomeExtensions.tailscale-status
-    gnomeExtensions.gsconnect
-    gnomeExtensions.syncthing-indicator
-    #gnomeExtensions.syncthing-toggle
+    # gnomeExtensions.appindicator
+    # gnomeExtensions.caffeine
+    # gnomeExtensions.tailscale-qs
+    # #gnomeExtensions.tailscale-status
+    # gnomeExtensions.gsconnect
+    # gnomeExtensions.syncthing-indicator
+    # #gnomeExtensions.syncthing-toggle
 
-    #gnomeExtensions.syncthing-indicator
+    # #gnomeExtensions.syncthing-indicator
 
-    #gnomeExtensions.clipqr
-    gnomeExtensions.ddterm
+    # #gnomeExtensions.clipqr
+    # gnomeExtensions.ddterm
 
-    gnomeExtensions.paperwm
-    #light
-    #emote
-    #gnome-tweaks
+    # gnomeExtensions.paperwm
+    # #light
+    # #emote
+    # #gnome-tweaks
 
-    #gnomeExtensions.gestureImprovements
+    # #gnomeExtensions.gestureImprovements
 
-    #ulauncher
+    # #ulauncher
 
-    gnomeExtensions.ping-bot
-    #gnomeExtensions.copyous
-    gnomeExtensions.lilypad
-    #gnomeExtensions.all-in-one-clipboard
+    # gnomeExtensions.ping-bot
+    # #gnomeExtensions.copyous
+    # gnomeExtensions.lilypad
+    # #gnomeExtensions.all-in-one-clipboard
 
-    #gpaste
-    libgda6 # needed for copyous
-    gsound # needed for copyous
-    gnomeExtensions.copyous
-    gnomeExtensions.live-lock-screen
-    #libgdata
-    #libgdamm
-    #gsound
-    #gensio
-    #highlight
-    gnomeExtensions.xwayland-indicator
+    # #gpaste
+    # libgda6 # needed for copyous
+    # gsound # needed for copyous
+    # gnomeExtensions.copyous
+    # gnomeExtensions.live-lock-screen
+    # #libgdata
+    # #libgdamm
+    # #gsound
+    # #gensio
+    # #highlight
+    # gnomeExtensions.xwayland-indicator
 
     gst_all_1.gstreamer
     gst_all_1.gst-libav
@@ -67,7 +67,7 @@
     gst_all_1.gst-plugins-rs
     gst_all_1.gst-libav
 
-    dconf2nix
+    # dconf2nix
   ];
   home.sessionVariables.GST_PLUGIN_SYSTEM_PATH_1_0 =
     lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0"

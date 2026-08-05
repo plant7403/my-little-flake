@@ -110,7 +110,7 @@ in
           common.default = "*";
         };
       };
-
+      programs.kdeconnect.enable = true;
       # services.greetd = {
       #   enable = true;
       #   settings = {
@@ -135,7 +135,7 @@ in
       };
       security.pam.services.swaylock = { };
 
-      programs.waybar.enable = true; # top bar
+      # programs.waybar.enable = true; # top bar
       # environment.systemPackages = with pkgs; [
       #   alacritty
       #   fuzzel
@@ -272,8 +272,10 @@ in
         graphical-desktop.enable = true;
         udisks2.enable = true;
       };
+      programs.gnome-disks.enable = true;
+      services.udisks2.mountOnMedia = true;
+      # services.scx-loader.enable = true;
       programs.nm-applet.indicator = true;
-
     })
     (mkIf cfg.autologin {
       # Enable automatic login for the user.
@@ -290,7 +292,7 @@ in
       # I got this working with these configs.
       # I do not have the patience to rn an elimination test.
 
-      services.gnome.gnome-remote-desktop.enable = true;
+      # services.gnome.gnome-remote-desktop.enable = true;
 
       #services.xrdp.enable = true;
       #services.xrdp.defaultWindowManager = "${pkgs.gnome-session}/bin/gnome-session";

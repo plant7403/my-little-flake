@@ -26,72 +26,74 @@
     # );
     image = ./wallpaper.jpg;
     targets = {
-      gtk = {
-        flatpakSupport.enable = true;
-        extraCss = ''
-          window {
-            border-width: 3px;
-            border-color: #61e2ff;
-            border-radius: 12px;
-          }
+      # niri.enable = true;
+      # gnome.enable = lib.mkForce false;
+      # gtk = {
+      #   flatpakSupport.enable = true;
+      #   extraCss = ''
+      #     window {
+      #       border-width: 3px;
+      #       border-color: #61e2ff;
+      #       border-radius: 12px;
+      #     }
 
-          window.maximized {
-            border: 3px solid #5dcfef;
-            border-radius: 12px;
-          }
+      #     window.maximized {
+      #       border: 3px solid #5dcfef;
+      #       border-radius: 12px;
+      #     }
 
-          window:not(.maximized) {
-            border: none;
-          }
+      #     window:not(.maximized) {
+      #       border: none;
+      #     }
 
-          window.csd {
-            margin: 0px;
-            border-radius: 12px;
-            border: 3px solid #72d5ec;
-          }
+      #     window.csd {
+      #       margin: 0px;
+      #       border-radius: 12px;
+      #       border: 3px solid #72d5ec;
+      #     }
 
-          window.csd.popup,
-          window.csd.dialog.message {
-            border-radius: 12px;
-            border: 4px solid #7be6f4;
-          }
+      #     window.csd.popup,
+      #     window.csd.dialog.message {
+      #       border-radius: 12px;
+      #       border: 4px solid #7be6f4;
+      #     }
 
-          window.solid-csd {
-            margin: 0;
-            padding: 4px;
-            border-radius: 12px;
-            border: 4px solid #78d9fc;
-          }
+      #     window.solid-csd {
+      #       margin: 0;
+      #       padding: 4px;
+      #       border-radius: 12px;
+      #       border: 4px solid #78d9fc;
+      #     }
 
-          window.popup,
-          window.ssd {
-            border-radius: 12px;
-            border: 4px solid #77cff8;
-          }
+      #     window.popup,
+      #     window.ssd {
+      #       border-radius: 12px;
+      #       border: 4px solid #77cff8;
+      #     }
 
-          .titlebutton {
-          min-height: 20px;
-          min-width: 20px;
-            padding: 1px;
-            margin: 2.5px;
-          }
+      #     .titlebutton {
+      #     min-height: 20px;
+      #     min-width: 20px;
+      #       padding: 1px;
+      #       margin: 2.5px;
+      #     }
 
-          button.titlebutton.close {
-            background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fc5753), to(transparent));
-            color: transparent;
-          }
+      #     button.titlebutton.close {
+      #       background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fc5753), to(transparent));
+      #       color: transparent;
+      #     }
 
-          button.titlebutton.maximize {
-            background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fdbc40), to(transparent));
-            color: transparent;
-          }
+      #     button.titlebutton.maximize {
+      #       background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#fdbc40), to(transparent));
+      #       color: transparent;
+      #     }
 
-          button.titlebutton.minimize {
-            background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#33c748), to(transparent));
-            color: transparent;
-          }
-        '';
-      };
+      #     button.titlebutton.minimize {
+      #       background-image: -gtk-gradient(radial, center center, 0, center center, 0.4166666667, to(#33c748), to(transparent));
+      #       color: transparent;
+      #     }
+      #   '';
+      # };
     };
     #Rosé Pine Moon
     #eris
@@ -137,17 +139,17 @@
   # };
   #gtk.gtk4.theme = config.gtk.theme;
   xdg.userDirs.setSessionVariables = true;
-  dconf.enable = true;
-  dconf.settings = {
-    "org/gnome/desktop/interface" = {
-      accent-color = "teal";
-    };
-    /*
-      "org/gnome/desktop/input-sources" = {
-        xkb-options = [ "ctrl:nocaps" ];
-      };
-    */
-  };
+  # dconf.enable = true;
+  # dconf.settings = {
+  #   "org/gnome/desktop/interface" = {
+  #     accent-color = "teal";
+  #   };
+  #   /*
+  #     "org/gnome/desktop/input-sources" = {
+  #       xkb-options = [ "ctrl:nocaps" ];
+  #     };
+  #   */
+  # };
 
   /*
     gtk = {

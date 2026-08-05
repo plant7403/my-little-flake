@@ -268,14 +268,14 @@ layout {
 // See the binds section below for more spawn examples.
 
 // This line starts waybar, a commonly used bar for Wayland compositors.
-spawn-at-startup "waybar"
+// spawn-at-startup "waybar"
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
 
 hotkey-overlay {
     // Uncomment this line to disable the "Important Hotkeys" pop-up at startup.
-    // skip-at-startup
+    skip-at-startup
 }
 
 // Uncomment this line to ask the clients to omit their client-side decorations if possible.
@@ -647,10 +647,6 @@ binds {
 
 }
 
-
-
-
-
 spawn-at-startup "noctalia"
 
 window-rule {
@@ -662,12 +658,12 @@ window-rule {
 }
 
 // Floating Noctalia settings window.
-window-rule {
-  match app-id="dev.noctalia.Noctalia"
-  open-floating true
-  default-column-width { fixed 1080; }
-  default-window-height { fixed 920; }
-}
+// window-rule {
+//   match app-id="dev.noctalia.Noctalia"
+//   open-floating true
+//   default-column-width { fixed 1080; }
+//   default-window-height { fixed 920; }
+// }
 
 debug {
   // Allows notification actions and window activation from Noctalia.
@@ -686,7 +682,7 @@ overview {
 window-rule {
   background-effect {
     blur true
-    xray false
+    xray true
   }
 }
 
@@ -714,10 +710,10 @@ layer-rule {
 
 /* You can also fine-tune the blur effect globally. */
 blur {
-  passes 2        // more passes = stronger blur (default: 3)
+  passes 3        // more passes = stronger blur (default: 3)
   offset 3.0      // sample distance per pass (default: 3.0)
-  noise 0.03      // grain overlay (default: 0.02)
-  saturation 1.0  // color saturation boost (default: 1.5)
+  noise 0.02      // grain overlay (default: 0.02)
+  saturation 1.5  // color saturation boost (default: 1.5)
 }
 
 

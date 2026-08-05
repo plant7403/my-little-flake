@@ -35,24 +35,33 @@ in
           directories = [
             "/root"
             "/var/lib/nixos"
-        	"/etc/secureboot"
-        	"/var/lib/fprint"
-        	"/var/lib/libvirt"
-        	"/var/lib/power-profiles-daemon"
-        	"/var/lib/systemd/coredump"
-        	"/var/lib/systemd/rfkill"
-        	"/var/lib/systemd/timers"
+            # "/etc/secureboot"
+            "/var/lib/fprint"
+            "/var/lib/libvirt"
+            "/var/lib/power-profiles-daemon"
+            "/var/lib/systemd/coredump"
+            "/var/lib/systemd/rfkill"
+            "/var/lib/systemd/timers"
             "/var/lib/sbctl"
             "/var/lib/bluetooth"
             "/var/lib/upower"
-			"/var/spool"
-			"/srv"
-			"${config.boot.lanzaboote.measuredBoot.pcrlockDirectory}"
+            "/var/spool"
+            "/srv"
+            "${config.boot.lanzaboote.measuredBoot.pcrlockDirectory}"
           ];
           files = [
-            {file="${config.boot.lanzaboote.measuredBoot.pcrlockPolicy}"; method="symlink";  }
-            {file="/etc/machine-id";method="symlink";}
-            {file="/var/lib/systemd/random-seed";method="symlink";}
+            # {
+            # file = "${config.boot.lanzaboote.measuredBoot.pcrlockPolicy}";
+            # method = "symlink";
+            # }
+            # {
+            # file = "/etc/machine-id";
+            # method = "symlink";
+            # }
+            # {
+            # file = "/var/lib/systemd/random-seed";
+            # method = "symlink";
+            # }
           ];
         };
       };
@@ -60,7 +69,6 @@ in
       #boot.initrd.systemd.contents = {
       #"/etc/machine-id" =  /etc/machine-id;};
 
-      
       programs.fuse.userAllowOther = true;
 
       /*
@@ -86,7 +94,7 @@ in
       boot.initrd = {
         enable = true;
         systemd.enable = true;
-        supportedFilesystems = [ "btrfs"  ];
+        supportedFilesystems = [ "btrfs" ];
 
         # systemd.services."restore-root" = {
         #   description = "Rollback btrfs rootfs";
@@ -174,8 +182,8 @@ in
       ];
 
       # services.userborn.enable = true;
-      sops.secrets."ssh_host_ed25519_key" = { };
-      sops.secrets."ssh_host_rsa_key" = { };
+      # sops.secrets."ssh_host_ed25519_key" = { };
+      # sops.secrets."ssh_host_rsa_key" = { };
     })
     # (mkIf (regularSecrets != { } && config.environment.persistence != { }) {
     #   system.activationScripts.setupSecrets.deps = [ "persist-files" ];

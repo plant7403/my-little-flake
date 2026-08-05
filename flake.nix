@@ -14,11 +14,11 @@
       url = "github:danth/stylix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # noctalia = {
-    #   # url = "github:noctalia-dev/noctalia";
-    #   url = "github:noctalia-dev/noctalia/cachix";
-    #   # inputs.nixpkgs.follows = "nixpkgs"; # this line is optional, prevents downloading two versions of nixpkgs but disables cache
-    # };
+    noctalia = {
+      # url = "github:noctalia-dev/noctalia";
+      url = "github:noctalia-dev/noctalia/cachix";
+      # inputs.nixpkgs.follows = "nixpkgs"; # this line is optional, prevents downloading two versions of nixpkgs but disables cache
+    };
     noctalia-greeter = {
       url = "github:noctalia-dev/noctalia-greeter";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -90,6 +90,7 @@
       # nix-cachyos-kernel,
       chaotic,
       #determinate,
+      noctalia,
       ...
     }@inputs:
     let
@@ -120,6 +121,7 @@
             sops-nix.nixosModules.sops
             disko.nixosModules.disko
             stylix.nixosModules.stylix
+            # stylix.homeModules.stylix
             chaotic.nixosModules.default
             # nix-cachyos-kernel.overlays.pinned
             #nixos-hardware.nixosModules.common-pc-laptop

@@ -116,7 +116,7 @@
 
   environment.systemPackages = [
     pkgs.xf86_input_wacom
-    pkgs.gnome.nixos-gsettings-overrides
+    # pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
 
     # pkgs.gccNGPackages_15.libstdcxx
@@ -133,6 +133,8 @@
     # pkgs.libfprint-2-tod1-synatudor
     pkgs.nss
     pkgs.tcb
+
+    pkgs.dbus
 
   ];
   #services.homed.enable = true;
@@ -171,9 +173,12 @@
   systemd.services."failure-notification@" = {
     description = "Send a notification about a failed systemd unit";
     # runs as a temporary user/group and enables several other security precautions
+    environment = {
+      DISPLAY = ":0";
+    };
     serviceConfig = {
       Type = "oneshot";
-      # DynamicUser = true;
+      DynamicUser = true;
       User = "inti";
       ExecStart = "${pkgs.libnotify}/bin/notify-send %i";
     };

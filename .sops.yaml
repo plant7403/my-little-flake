@@ -14,36 +14,35 @@ creation_rules:
   - path_regex: ^secrets/[^/]+\.(yaml|json|env|ini)$
     key_groups:
     - pgp:
-        - *admin_yubikey
+      - *admin_yubikey
       age:
-        - *admin_home_m
-        - *admin_root
-
-        - *server_stellar
+      - *admin_home_m
+      - *admin_root
+      - *server_stellar
 
   - path_regex: ^secrets/stellar/[^/]+\.(yaml|json|env|ini)$
     key_groups:
     - pgp:
-        - *admin_yubikey
+      - *admin_yubikey
       age:
-        - *admin_root
-        - *admin_home_m
+      - *admin_root
+      - *admin_home_m
 
-        - *server_stellar
+      - *server_stellar
 
   - path_regex: ^home-manager/secrets/(.*?)/[^/]+\.(yaml|json|env|ini)$
     key_groups:
     - pgp:
-        - *admin_yubikey
+      - *admin_yubikey
       age:
-        - *admin_home_m
-        - *admin_root
+      - *admin_home_m
+      - *admin_root
 
 
   - path_regex: ^home-manager/secrets/[^/]+\.(yaml|json|env|ini)$
     key_groups:
     - pgp:
-        - *admin_yubikey
+      - *admin_yubikey
       age:
-        - *admin_home_m
-        - *admin_root
+      - *admin_home_m
+      - *admin_root

@@ -246,29 +246,27 @@ in
         "/share/bash"
       ];
       programs.bash = {
-      	shellAliases = {
-      		la = "ls -la";
-      		nano = "micro";
-      	};
-      	enableLsColors = true;
-      	shellInit = ''
-			export EDITOR=micro			
-      	''; 
+        shellAliases = {
+          la = "ls -la";
+          nano = "micro";
+        };
+        enableLsColors = true;
+        shellInit = ''
+          			export EDITOR=micro
+                	'';
       };
       programs.command-not-found.enable = false;
       programs.bash.interactiveShellInit = ''
-          source ${pkgs.nix-index}/etc/profile.d/command-not-found.sh
+        source ${pkgs.nix-index}/etc/profile.d/command-not-found.sh
       '';
-      
-      
     })
     (lib.mkIf cfg.docs {
       environment.systemPackages = [
         pkgs.man-pages
         pkgs.man-pages-posix
-        pkgs.cheat
-        pkgs.cht-sh
-        pkgs.navi
+        # pkgs.cheat
+        # pkgs.cht-sh
+        # pkgs.navi
       ];
       documentation.nixos.enable = true;
       documentation.dev.enable = true;
@@ -329,9 +327,9 @@ in
       # };
     })
     (lib.mkIf cfg.emergency {
-      boot.initrd.systemd.emergencyAccess = "$y$j9T$LSLJIAlFbp6k3cetejjE60$vcn.wkp7k/hmYG525hhkID5qCM8DXBQWsoqky.2kQ.4";
-      boot.initrd.systemd.initrdBin = [ ];
-      systemd.enableEmergencyMode = true; # !!! TODO !!! TO REMOVE !!!
+      # boot.initrd.systemd.emergencyAccess = "$y$j9T$LSLJIAlFbp6k3cetejjE60$vcn.wkp7k/hmYG525hhkID5qCM8DXBQWsoqky.2kQ.4";
+      # boot.initrd.systemd.initrdBin = [ ];
+      # systemd.enableEmergencyMode = true; # !!! TODO !!! TO REMOVE !!!
     })
 
     (lib.mkIf cfg.ssh {

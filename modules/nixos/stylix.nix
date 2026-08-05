@@ -26,7 +26,7 @@ in
 
       polarity = "dark";
       targets = {
-        # gnome.enable = true;
+        # gnome.enable = lib.mkForce false;
         gtk = {
           enable = true;
         };
