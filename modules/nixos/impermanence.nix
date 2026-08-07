@@ -31,7 +31,7 @@ in
       environment.persistence = {
         "/persist" = {
           hideMounts = true;
-          allowTrash = true;
+          allowTrash = false;
           directories = [
             "/root"
             "/var/lib/nixos"

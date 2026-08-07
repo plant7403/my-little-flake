@@ -9,10 +9,10 @@
         CustomProxyLocation = null;
         ShowNotification = true;
         UnlockDatabase = true;
-        #UpdateBinaryPath = false;
+        UpdateBinaryPath = false;
         UseCustomBrowser = true;
         CustomBrowserType = "Firefox";
-        #CustomBrowserLocation = "librewolf";
+        CustomBrowserLocation = "librewolf";
         AllowLocalhostWithPasskeys = true;
         #CustomExtensionId = "Ds+Kxi99E8PV7sjkisTgnfTkxy8wxQrI3mGLKazeqms=";
       };

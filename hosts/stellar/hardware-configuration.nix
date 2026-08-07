@@ -25,7 +25,7 @@
     "nvme"
   ];
   # boot.initrd.clevis.enable = true;
-  boot.plymouth.tpm2-totp.enable = true;
+  # boot.plymouth.tpm2-totp.enable = true;
   # boot.initrd.clevis.devices."nvme-crypt".secretFile = config.sops.secrets."encryption/stellar".path;
   boot.initrd = {
     systemd.enable = true; # initrd uses systemd

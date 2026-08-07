@@ -36,7 +36,7 @@ input {
         // drag false
         // drag-lock
         natural-scroll
-        accel-speed 0.45
+        accel-speed 0.55
         accel-profile "flat"
         // scroll-method "two-finger"
         // disabled-on-external-mouse
@@ -103,12 +103,12 @@ input {
 
     // You can use integer or fractional scale, for example use 1.5 for 150% scale.
     scale 1.25
-    variable-refresh-rate on-demand=true
+    variable-refresh-rate // on-demand=true
     focus-at-startup
     // Transform allows to rotate the output counter-clockwise, valid values are:
     // normal, 90, 180, 270, flipped, flipped-90, flipped-180 and flipped-270.
     transform "normal"
-    backdrop-color "#001100"
+    // backdrop-color "#001100"
 
     // Position of the output in the global coordinate space.
     // This affects directional monitor actions like "focus-monitor-left", and cursor movement.
@@ -124,13 +124,13 @@ input {
 
 output "HDMI-A-1" {
     // ...settings for HDMI-A-1...
-    variable-refresh-rate on-demand=true
+    variable-refresh-rate // on-demand=true
 
 }
 
 output "Some Company CoolMonitor 1234" {
     // ...settings for CoolMonitor...
-    variable-refresh-rate on-demand=true
+    variable-refresh-rate // on-demand=true
 }
 
 // Settings that influence how windows are positioned and sized.
@@ -138,7 +138,7 @@ output "Some Company CoolMonitor 1234" {
 // https://niri-wm.github.io/niri/Configuration:-Layout
 layout {
     // Set gaps around windows in logical pixels.
-    gaps 16
+    gaps 12
 
     // When to center a column when changing focus, options are:
     // - "never", default behavior, focusing an off-screen column will keep at the left
@@ -146,7 +146,7 @@ layout {
     // - "always", the focused column will always be centered.
     // - "on-overflow", focusing a column will center it if it doesn't fit
     //   together with the previously focused column.
-    center-focused-column "never"
+    center-focused-column "on-overflow"
 
     // You can customize the widths that "switch-preset-column-width" (Mod+R) toggles between.
     preset-column-widths {
@@ -186,7 +186,7 @@ layout {
         // off
 
         // How many logical pixels the ring extends out from the windows.
-        width 4
+        width 3
 
         // Colors can be set in a variety of ways:
         // - CSS named colors: "red"
@@ -209,7 +209,7 @@ layout {
         // You can use any CSS linear-gradient tool on the web to set these up.
         // Changing the color space is also supported, check the wiki for more info.
         //
-        active-gradient from="#80c8ff" to="#c7ff7f" angle=45
+        active-gradient from="#80c8ff" to="#ff00fb" angle=45
 
         // You can also color the gradient relative to the entire view
         // of the workspace, rather than relative to just the window itself.
@@ -224,7 +224,7 @@ layout {
         // If you enable the border, you probably want to disable the focus ring.
         off
 
-        width 4
+        width 3
         active-color "#ffc87f"
         inactive-color "#505050"
 
@@ -234,7 +234,7 @@ layout {
         // Gradients can use a few different interpolation color spaces.
         // For example, this is a pastel rainbow gradient via in="oklch longer hue".
         //
-        active-gradient from="#e5989b" to="#ffb4a2" angle=45 relative-to="workspace-view" in="oklch longer hue"
+        active-gradient from="#e5989b" to="#ff00fb" angle=45 relative-to="workspace-view" in="oklch longer hue"
 
         inactive-gradient from="#505050" to="#808080" angle=45 relative-to="workspace-view"
     }
@@ -310,7 +310,7 @@ hotkey-overlay {
 // Additionally, clients will be informed that they are tiled, removing some client-side rounded corners.
 // This option will also fix border/focus ring drawing behind some semitransparent windows.
 // After enabling or disabling this, you need to restart the apps for this to take effect.
-// prefer-no-csd
+prefer-no-csd
 
 // You can change the path where screenshots are saved.
 // A ~ at the front will be expanded to the home directory.
@@ -323,13 +323,13 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 // Animation settings.
 // The wiki explains how to configure individual animations:
 // https://niri-wm.github.io/niri/Configuration:-Animations
-animations {
-    // Uncomment to turn off all animations.
-    // off
-
-    // Slow down all animations by this factor. Values below 1 speed them up instead.
-    slowdown 0.5
-}
+//animations {
+//    // Uncomment to turn off all animations.
+//    // off
+//
+//    // Slow down all animations by this factor. Values below 1 speed them up instead.
+//    slowdown 0.5
+//}
 
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
@@ -390,13 +390,14 @@ binds {
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+T hotkey-overlay-title="Open a Terminal: ghostty" { spawn "ghostty"; }
-    // Mod+D hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
+    Mod+D hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
     Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
 
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
     // For example, this is a standard bind to toggle the screen reader (orca).
     Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill orca || exec orca"; }
+    // Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill orca || exec orca"; }
 
     // Example volume keys mappings for PipeWire & WirePlumber.
     // The allow-when-locked=true property makes them work even when the session is locked.
@@ -620,8 +621,8 @@ binds {
     Mod+Shift+Equal { set-window-height "+10%"; }
 
     // Move the focused window between the floating and the tiling layout.
-    Mod+V       { toggle-window-floating; }
-    Mod+Shift+V { switch-focus-between-floating-and-tiling; }
+    Mod+B       { toggle-window-floating; }
+    // Mod+Shift+V { switch-focus-between-floating-and-tiling; }
 
     // Toggle tabbed column display mode.
     // Windows in this column will appear as vertical tabs,
@@ -633,8 +634,11 @@ binds {
     // a matching layout switch hotkey configured in xkb options above.
     // Having both at once on the same hotkey will break the switching,
     // since it will switch twice upon pressing the hotkey (once by xkb, once by niri).
-    // Mod+Space       { switch-layout "next"; }
-    // Mod+Shift+Space { switch-layout "prev"; }
+    // Shift+Alt       { switch-layout "next"; }
+    // Alt+Shift+Space { switch-layout "prev"; }
+
+    Mod+Shift+V { spawn-sh "noctalia msg panel-open clipboard"; }
+
 
     Print { screenshot; }
     Ctrl+Print { screenshot-screen; }
@@ -654,7 +658,7 @@ binds {
     Mod+Shift+E { quit; }
     Ctrl+Alt+Delete { quit; }
 
-    // Powers off the monitors. To turn them back on, do any input like
+    // Powers off thestdenv.hostPlatform.system monitors. To turn them back on, do any input like
     // moving the mouse or pressing any other key.
     Mod+Shift+P { power-off-monitors; }
 
@@ -673,8 +677,83 @@ binds {
     XF86MonBrightnessDown { spawn-sh "noctalia msg brightness-down"; }
 
 }
+// Add lines like this to spawn processes at startup.
+// Note that running niri as a session supports xdg-desktop-autostart,
+// which may be more convenient to use.
+// See the binds section below for more spawn examples.
+// spawn-at-startup "dbus-update-activation-environment" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"
+// spawn-at-startup "pipewire"
+// spawn-at-startup "waybar" "-c" "/home/fabien/.config/waybar/config_niri.jsonc" "-s" "/home/fabien/.config/waybar/style_niri.css"
+// https://github.com/fabienjuif/choosme
+// spawn-at-startup "choosme" "daemon"
+// spawn-at-startup "swaync"
+// https://github.com/fabienjuif/debouncerd
+// spawn-at-startup "debouncerd"
+// spawn-at-startup "spotifyd" "-d" "Rody" "-b" "pulseaudio" "-B" "320"
+// spawn-at-startup "${HOME}/.local/bin/walker_watchdog.sh"
+// spawn-at-startup "walker" "--gapplication-service"
+// spawn-at-startup "xwayland-satellite"
 
 spawn-at-startup "noctalia"
+
+// Animation settings.
+// The wiki explains how to configure individual animations:
+// https://github.com/YaLTeR/niri/wiki/Configuration:-Animations
+animations {
+    // Uncomment to turn off all animations.
+    // off
+
+    // Slow down all animations by this factor. Values below 1 speed them up instead.
+    slowdown 0.5
+
+    window-open {
+      duration-ms 150
+      curve "ease-out-expo"
+      custom-shader r"
+        vec4 expanding_circle(vec3 coords_geo, vec3 size_geo) {
+            vec3 coords_tex = niri_geo_to_tex * coords_geo;
+            vec4 color = texture2D(niri_tex, coords_tex.st);
+            vec2 coords = (coords_geo.xy - vec2(0.5, 0.5)) * size_geo.xy * 2.0;
+            coords = coords / length(size_geo.xy);
+            float p = niri_clamped_progress;
+            if (p * p <= dot(coords, coords))
+            color = vec4(0.0);
+
+            return color;
+        }
+
+        vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+            return expanding_circle(coords_geo, size_geo);
+        }
+    "
+ }
+
+   window-close {
+      duration-ms 300
+      curve "linear"
+      custom-shader r"
+        vec4 fall_and_rotate(vec3 coords_geo, vec3 size_geo) {
+            float progress = niri_clamped_progress * niri_clamped_progress;
+            vec2 coords = (coords_geo.xy - vec2(0.5, 1.0)) * size_geo.xy;
+            coords.y -= progress * 1440.0;
+            float random = (niri_random_seed - 0.5) / 2.0;
+            random = sign(random) - random;
+            float max_angle = 0.5 * random;
+            float angle = progress * max_angle;
+            mat2 rotate = mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+            coords = rotate * coords;
+            coords_geo = vec3(coords / size_geo.xy + vec2(0.5, 1.0), 1.0);
+            vec3 coords_tex = niri_geo_to_tex * coords_geo;
+            vec4 color = texture2D(niri_tex, coords_tex.st);
+            return color;
+        }
+        vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+            return fall_and_rotate(coords_geo, size_geo);
+        }
+      "
+   }
+
+}
 
 window-rule {
   // Rounded corners for a modern look.
@@ -682,6 +761,17 @@ window-rule {
 
   // Clips window contents to the rounded corner boundaries.
   clip-to-geometry true
+  background-effect {
+    blur true
+    xray true
+  }
+}
+
+// Block broadcasting to these windows
+window-rule {
+    match app-id=r#"^signal$"#
+
+    block-out-from "screencast"
 }
 
 // Floating Noctalia settings window.
@@ -699,12 +789,15 @@ debug {
 
 
 
-overview {
-  // Choose your favorite color.
-  backdrop-color "#26233a"
+// overview {
+//   // Choose your favorite color.
+//   backdrop-color "#26233a"
+// }
+
+layer-rule {
+  match namespace="^noctalia-backdrop"
+  place-within-backdrop true
 }
-
-
 
 /*
   Noctalia
@@ -737,12 +830,15 @@ blur {
 }
 
 /* Apps: blur them all without xray so it looks more realistic. */
-window-rule {
-  background-effect {
-    blur true
-    xray true
-  }
-}
+//window-rule {
+//  background-effect {
+//    blur true
+//    xray true
+//  }
+//}
+
+
+
 
 
 switch-events {

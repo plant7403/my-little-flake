@@ -28,7 +28,7 @@
   #system.etc.overlay.mutable = true;
   services.userborn = {
     enable = true;
-    passwordFilesLocation = "/var/lib/secrets";
+    passwordFilesLocation = "/persist/etc";
   };
 
   /*
@@ -37,42 +37,26 @@
     '';
   */
 
-  users.users."inti" = {
-    homeMode = "700";
-    uid = 1000;
-    isNormalUser = true;
-    description = "inti";
-    extraGroups = [
-      "networkmanager"
-      "wheel"
-      "libvirtd"
-    ];
-    ignoreShellProgramCheck = false;
-    packages = with pkgs; [ ];
-    openssh.authorizedKeys.keys = [
-      "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC4OqADgjR4tD/2BFBTfhoi8AchffLyayrr0X5FSKC00ONzNpYeynuw9+bVbZ5a+O1EI3PPyCXKlmC4U3ZGl/jJWauhyXvT0068LC+hVwJfBwrHNbaq9b1Urgz2Mcv2tX9jbpi0hnxHwCQDTNtXptgxDvSLdz86gc6cBg48Y0cntSeNbHbvWFrcZ0iXUJYMpSVHNKPyR25r7SeNtXFvXzPTjPq/+wGsfnhXqbNDwec41zMsc4TBxHVKELFa1AaQF4QQ2SPQsWLSJ151EkybM4OfBxLulgqCzBYkHfjlqWuQqCwN9DOgFimoFLWJT9f8PUOHsu8q0ryTx7viyiFXK51enMGvthP4uRLWn6WdDb7zhe48HGbkWkVXETx78u5bL7hyIlMu9L3AB8gWKI7BYD+FrUyZkasK/e+JO0ECoil4c6jasqInvLVcyQY0loVyppL89CGTZZfTreZLv4Tt6rFuF9sBQ/FqDuA2L2wRgPZKRj1HiO3pppiAKuu5EG2Faotoi49WqM+RJD6O1RG7jWjCYKHB8TfiqrObJt9YRjYBctbWlNzZQs6oC1hKsLkfx1fjSA8PLDevPvK5jPgU6cUEFK22GouVxbdp8ZicTsi7AK6xGxJ2uENPAMFIuh6tqU6u9nI7mceK0vv343Y3pvvc0MawH/nS4+kIG57lL8hnNQ== cardno:19_271_673"
-    ];
-    hashedPasswordFile = config.sops.secrets."users/inti/password".path;
-  };
   services.resolved.settings.Resolve = {
     DNS = "9.9.9.9";
   };
-  networking.supplicant = {
-    "wlp0s20f3" = {
-      userControlled = {
-        enable = true;
-        group = "networkmanager";
-      };
-      extraConf = ''
-        ap_scan=1
-        p2p_disabled=1
-      '';
-      configFile = {
-        writable = false;
-        path = "/var/lib/wpa_supplicant/imperative.conf";
-      };
-    };
-  };
+
+  # networking.supplicant = {
+  #   "wlp0s20f3" = {
+  #     userControlled = {
+  #       enable = true;
+  #       group = "wpa_supplicant";
+  #     };
+  #     extraConf = ''
+  #       ap_scan=1
+  #       p2p_disabled=1
+  #     '';
+  #     configFile = {
+  #       writable = true;
+  #       path = "/var/lib/wpa_supplicant/imperative.conf";
+  #     };
+  #   };
+  # };
   environment.persistence."/persist" = {
     /*
       systemd.services = mkSystemdOrdering [
@@ -82,7 +66,7 @@
     */
 
     directories = [
-      config.services.userborn.passwordFilesLocation
+      # config.services.userborn.passwordFilesLocation
       #"/etc/wpa_supplicant"
       #"/var/lib/secrets"
     ];

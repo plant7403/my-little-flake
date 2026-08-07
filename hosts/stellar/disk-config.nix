@@ -1,4 +1,4 @@
-{config,...}:{
+{ config, ... }: {
   disko.devices = {
     disk = {
 
@@ -50,7 +50,7 @@
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
-    			      "discard"
+                "discard"
               ];
             };
             "/@HOME" = {
@@ -74,8 +74,8 @@
               mountpoint = "/persist";
               mountOptions = [
                 "compress=zstd:1"
-		        "noatime"
-		        "discard"
+                "noatime"
+                "discard"
               ];
             };
             "/@LOG" = {
@@ -88,6 +88,14 @@
             };
             "/@SNAPSHOTS" = {
               mountpoint = "/.snapshots";
+              mountOptions = [
+                "compress=zstd:1"
+                "noatime"
+                "discard"
+              ];
+            };
+            "/@SNAPSHOTS/@HOME-SNAPSHOTS" = {
+              mountpoint = "/@HOME/.snapshots";
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
@@ -120,7 +128,7 @@
     # };
   };
 
-  #fileSystems."/var/log".neededForBoot = true;
+  fileSystems."/var/log".neededForBoot = true;
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/home".neededForBoot = true;
 

@@ -58,12 +58,12 @@ in
             "flakes"
             "nix-command"
           ];
-          trusted-users = mkDefault [
+          trusted-users = lib.mkForce [
             "root"
             "inti"
             "@wheel"
           ];
-          allowed-users = mkDefault [
+          allowed-users = lib.mkForce [
             "root"
             "inti"
             "@wheel"
@@ -181,6 +181,8 @@ in
       home-manager.sharedModules = [
         inputs.sops-nix.homeManagerModules.sops
       ];
+      # home-manager.backupCommand = "${pkgs.trash-cli}/bin/trash-put";
+      home-manager.overwriteBackup = true;
       nixpkgs.overlays = [ inputs.nix4vscode.overlays.forVscode ];
     })
 

@@ -68,7 +68,6 @@ in
         default = "/home/inti/my-little-flake";
       };
     };
-
   };
   config = lib.mkMerge [
     {
@@ -90,6 +89,7 @@ in
         pkgs.figlet
         pkgs.nix-tree
         pkgs.tree
+        pkgs.nixd
       ];
 
       environment.pathsToLink = [
@@ -118,12 +118,16 @@ in
       programs.rust-motd.settings = {
         banner = {
           color = "light_magenta";
-          command = "cat ${../Fonts/banner.txt}";
+          command = ''
+            cat ${../Fonts/banner.txt}
+            systemctl --failed --legend false --no-pager
+          '';
         };
-        cg_stats = {
-          state_file = "cg_stats.toml";
-          threshold = 0.01;
-        };
+
+        # cg_stats = {
+        #   state_file = "cg_stats.toml";
+        #   threshold = 0.01;
+        # };
         /*
           docker = {
             "/nginx-nginx-1" = "Nginx";
@@ -145,9 +149,9 @@ in
         memory = {
           swap_pos = "beside";
         };
-        load_avg = {
-          format = "Load (1, 5, 15 min.): {one:.02}, {five:.02}, {fifteen:.02}";
-        };
+        # load_avg = {
+        #   format = "Load (1, 5, 15 min.): {one:.02}, {five:.02}, {fifteen:.02}";
+        # };
         global = {
           progress_empty_character = "=";
           progress_full_character = "=";
@@ -159,14 +163,14 @@ in
           inti = 2;
         };
         last_run = {
-          tailscaled = 1;
+          nixos-upgrade = 1;
         };
 
         service_status = {
           Accounts = "accounts-daemon";
-          Cron = "cronie";
+          # Cron = "cronie";
           # Beesd = "beesd@root";
-          Tailscale = "tailscaled";
+          # Tailscale = "tailscaled";
           Auto-Upgrade = "nixos-upgrade";
         };
         #user-service-status = {
@@ -182,6 +186,7 @@ in
         */
         uptime = {
           prefix = "Up";
+
         };
         /*
           weather = {
@@ -327,9 +332,9 @@ in
       # };
     })
     (lib.mkIf cfg.emergency {
-      # boot.initrd.systemd.emergencyAccess = "$y$j9T$LSLJIAlFbp6k3cetejjE60$vcn.wkp7k/hmYG525hhkID5qCM8DXBQWsoqky.2kQ.4";
-      # boot.initrd.systemd.initrdBin = [ ];
-      # systemd.enableEmergencyMode = true; # !!! TODO !!! TO REMOVE !!!
+      boot.initrd.systemd.emergencyAccess = "$y$j9T$LSLJIAlFbp6k3cetejjE60$vcn.wkp7k/hmYG525hhkID5qCM8DXBQWsoqky.2kQ.4";
+      boot.initrd.systemd.initrdBin = [ pkgs.sh ];
+      systemd.enableEmergencyMode = true; # !!! TODO !!! TO REMOVE !!!
     })
 
     (lib.mkIf cfg.ssh {

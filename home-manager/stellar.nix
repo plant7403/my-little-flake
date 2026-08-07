@@ -7,7 +7,6 @@
 {
   imports = [
     ./home.nix
-
     inputs.noctalia.homeModules.default
     ./bt_lock.nix
   ];
@@ -18,15 +17,16 @@
     #godot_4
     #flatpak
     #blender
-    clapper
+    # clapper
+    udiskie
     #inkscape
-    #krita
+    krita
     #libreoffice
-    pkgs.gst_all_1.gst-plugins-base
-    pkgs.gst_all_1.gst-plugins-good
-    pkgs.gst_all_1.gst-plugins-bad
-    pkgs.gst_all_1.gst-plugins-ugly
-    pkgs.gst_all_1.gst-plugins-rs
+    # pkgs.gst_all_1.gst-plugins-base
+    # pkgs.gst_all_1.gst-plugins-good
+    # pkgs.gst_all_1.gst-plugins-bad
+    # pkgs.gst_all_1.gst-plugins-ugly
+    # pkgs.gst_all_1.gst-plugins-rs
     rnote
     mpvpaper
     #bitwarden-desktop
@@ -62,7 +62,60 @@
         cp ${./config.kdl} $out
       '';
   services.kdeconnect.enable = true;
-  services.kdeconnect.indicator = true;
+  # programs.sherlock = {
+  #   enable = true;
+
+  #   # to run sherlock as a daemon
+  #   systemd.enable = true;
+
+  #   # If wanted, you can use this line for the _latest_ package. / Otherwise, you're relying on nixpkgs to update it frequently enough.
+  #   # For this to work, make sure to add sherlock as a flake input!
+  #   # package = inputs.sherlock.packages.${pkgs.system}.default;
+
+  #   # config.toml
+  #   settings = { };
+
+  #   # sherlock_alias.json
+  #   aliases = {
+  #     vesktop = {
+  #       name = "Discord";
+  #     };
+  #   };
+
+  #   # sherlockignore
+  #   ignore = ''
+  #     Avahi*
+  #   '';
+
+  #   # fallback.json
+  #   launchers = [
+  #     {
+  #       name = "Calculator";
+  #       type = "calculation";
+  #       args = {
+  #         capabilities = [
+  #           "calc.math"
+  #           "calc.units"
+  #         ];
+  #       };
+  #       priority = 1;
+  #     }
+  #     {
+  #       name = "App Launcher";
+  #       type = "app_launcher";
+  #       args = { };
+  #       priority = 2;
+  #       home = "Home";
+  #     }
+  #   ];
+
+  #   # main.css
+  #   style = /* css */ ''
+  #     * {
+  #       font-family: sans-serif;
+  #     }
+  #   '';
+  # };
   programs.noctalia = {
     enable = true;
 
@@ -74,15 +127,24 @@
       #  builtin = "Catppuccin";
       #};
 
-      wallpaper = {
-        enabled = true;
-        default.path = config.stylix.image;
-      };
+      # wallpaper = {
+      #   enabled = true;
+      #   default.path = config.stylix.image;
+      # };
     };
   };
-  programs.alacritty.enable = true; # Super+T in the default setting (terminal)
+  # programs.alacritty.enable = true; # Super+T in the default setting (terminal)
   programs.fuzzel.enable = true; # Super+D in the default setting (app launcher)
   programs.swaylock.enable = true; # Super+Alt+L in the default setting (screen locker)
+  # programs.swaylock.package = pkgs.swaylock-fancy; # Super+Alt+L in the default setting (screen locker)
+  programs.swaylock.settings = {
+    # color = "808080";
+    font-size = 24;
+    indicator-idle-visible = false;
+    indicator-radius = 100;
+    line-color = "ffffff";
+    show-failed-attempts = true;
+  };
   # programs.waybar.enable = true; # launch on startup in the default setting (bar)
   # programs.waybar.settings = {
   #   mainBar = {
@@ -138,19 +200,34 @@
   # '';
   # programs.waybar.systemd.enable = true;
   services.mako.enable = true; # notification daemon
+  services.mako.settings = {
+    "actionable=true" = {
+      anchor = "top-left";
+    };
+    actions = true;
+    anchor = "top-right";
+    # background-color = "#000000";
+    # border-color = "#FFFFFF";
+    # border-radius = 0;
+    default-timeout = 1;
+    # font = "monospace 10";
+    height = 75;
+    width = 250;
+    icons = true;
+    ignore-timeout = false;
+    layer = "top";
+    margin = 10;
+    markup = true;
+  };
   services.swayidle.enable = true; # idle management daemon
   services.polkit-gnome.enable = true; # polkit
   services.udiskie = {
     enable = true;
     settings = {
-      # workaround for
-      # https://github.com/nix-community/home-manager/issues/632
       program_options = {
-        # replace with your favorite file manager
         file_manager = "${pkgs.nautilus}/bin/nautilus";
         udisks_version = 2;
       };
-
     };
   };
 

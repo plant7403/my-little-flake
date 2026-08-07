@@ -113,8 +113,8 @@ in
       sopsFile = ./../../home-manager/secrets/common.yaml;
     };
     systemd.user.services.syncthing = {
-      Service = {
-        After = "sops-install-secrets-for-users.service";
+      Unit = {
+        After = [ "sops-install-secrets-for-users.service" ];
       };
     };
 

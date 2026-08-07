@@ -66,13 +66,12 @@
     gst_all_1.gst-editing-services
     gst_all_1.gst-plugins-rs
     gst_all_1.gst-libav
-
+    socat
     # dconf2nix
   ];
   home.sessionVariables.GST_PLUGIN_SYSTEM_PATH_1_0 =
     lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0"
       [
-
         pkgs.gst_all_1.gst-plugins-base
         pkgs.gst_all_1.gst-plugins-good
         pkgs.gst_all_1.gst-plugins-bad
@@ -80,11 +79,7 @@
         pkgs.gst_all_1.gst-plugins-rs
         pkgs.gst_all_1.gst-libav
       ];
-
   services.polkit-gnome.enable = true;
-
-  services.tailscale-systray.enable = true;
-  #services.trayscale.enable = true;
 
   /*
     xdg.configFile."gtk-3.0/bookmarks".force = true;
@@ -109,14 +104,14 @@
     ]; # TODO: NEED FIX; everything in english !!!
   };
 
-  xdg.autostart = {
-    enable = true;
-    entries = [
-      "${pkgs.element-desktop}/share/applications/element-desktop.desktop" # ${pkgs.element-desktop}/share/applications/
-      # "${pkgs.element-desktop}/share/applications/element-desktop.desktop" # ${pkgs.element-desktop}/share/applications/
-    ];
-  };
-
+  # xdg.autostart = {
+  #   enable = true;
+  #   entries = [
+  #     "${pkgs.element-desktop}/share/applications/element-desktop.desktop" # ${pkgs.element-desktop}/share/applications/
+  #     # "${pkgs.element-desktop}/share/applications/element-desktop.desktop" # ${pkgs.element-desktop}/share/applications/
+  #   ];
+  # };
+  programs.sftpman.enable = true;
   xdg.mimeApps = {
     enable = true;
     defaultApplications =
@@ -125,6 +120,8 @@
         documentViewer = "org.pwmt.zathura.desktop";
         imageViewer = "org.gnome.eog.desktop";
         emailClient = "thunderbird.desktop";
+        fileManager = "org.gnome.Nautilus.desktop";
+        textEditor = "zed.desktop";
       in
       {
         "text/html" = browser;
@@ -140,9 +137,20 @@
         "text/calendar" = emailClient;
         "text/x-vcard" = emailClient;
 
+        "image/apng" = imageViewer;
+        "image/avif" = imageViewer;
+        "image/gif" = imageViewer;
         "image/jpeg" = imageViewer;
         "image/png" = imageViewer;
-        "image/gif" = imageViewer;
+        "image/webp" = imageViewer;
+        "image/svg+xml" = imageViewer;
+
+        # "file" = fileManager;
+        # "file" = fileManager;
+        # "file" = fileManager;
+
+        "text/plain" = textEditor;
+        "application/octet-stream" = textEditor;
       };
   };
   xdg.configFile."mimeapps.list".force = true;

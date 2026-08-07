@@ -97,6 +97,9 @@
     '';
     pinentry.package = pkgs.pinentry-gnome3;
   };
+  # services.ssh-agent.enable = true;
+  # services.yubikey-agent.enable = true;
+  # programs.keychain.agents
   home.persistence."/persist" = {
     directories = [
       ".gnupg"

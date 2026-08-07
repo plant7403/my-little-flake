@@ -174,12 +174,33 @@
     description = "Send a notification about a failed systemd unit";
     # runs as a temporary user/group and enables several other security precautions
     environment = {
+      PATH = lib.mkForce "${lib.makeBinPath (
+        with pkgs;
+        [
+          bash
+          #bluez # bluetoothctl
+          #iw # iw
+          #wirelesstools # iwgetid
+          #iproute2 # ip, arp
+          #iputils # ping
+          dbus
+          libnotify # notify-send
+          #kdePackages.kdialog
+          #pamtester
+          #systemd # loginctl
+          #gawk # awk
+          #gnugrep # grep
+          #coreutils # date, sleep, echo, touch, rm
+        ]
+      )}";
       DISPLAY = ":0";
+      # Update 1000 to your actual user ID (run: id -u)
+      DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/1000/bus";
     };
     serviceConfig = {
       Type = "oneshot";
       DynamicUser = true;
-      User = "inti";
+      # User = "inti";
       ExecStart = "${pkgs.libnotify}/bin/notify-send %i";
     };
   };
@@ -352,6 +373,7 @@
   security.tpm2.enable = lib.mkDefault true;
   hardware = {
     brillo.enable = true;
+
     cpu.intel.updateMicrocode = true;
     rasdaemon.enable = lib.mkDefault true;
     graphics = {
@@ -628,6 +650,57 @@
   # services.xserver.synaptics.enable = true;
   services.iptsd.enable = true;
   programs.xwayland.enable = true;
+  # networking.wireless.userControlled = true;
+  # services.hostapd.enable = true;
+  # services.hostapd.radios = {
+  #   # Simple 2.4GHz AP
+  #   wlp0s20f3 = {
+  #     # countryCode = "US";
+  #     networks.wlp0s20f3 = {
+  #       ssid = "AP 1";
+  #       authentication.saePasswords = [ { passwordFile = "/run/secrets/my-password"; } ];
+  #     };
+  #   };
+  # };
+
+  networking.wlanInterfaces = {
+    wlan-station0 = {
+      device = "wlp0s20f3";
+    };
+    wlan-adhoc0 = {
+      type = "ibss";
+      device = "wlp0s20f3";
+      mac = "02:00:00:00:00:01";
+    };
+    wlan-p2p0 = {
+      device = "wlp0s20f3";
+      mac = "02:00:00:00:00:02";
+    };
+    wlan-ap0 = {
+      device = "wlp0s20f3";
+      mac = "02:00:00:00:00:03";
+    };
+  };
+  networking.wireless.enable = lib.mkForce true;
+  # networking.wireless.networks = {
+  #   Eventos = {
+  #     # SSID with no spaces or special characters
+  #     psk = "42Madrid"; # (password will be written to /nix/store!)
+  #   };
+
+  #   echelon = {
+  #     # safe version of the above: read PSK from the
+  #     pskRaw = "ext:psk_echelon"; # variable psk_echelon, defined in secretsFile,
+  #   }; # this won't leak into /nix/store
+
+  #   "echelon's AP" = {
+  #     # SSID with spaces and/or special characters
+  #     psk = "ijklmnop"; # (password will be written to /nix/store!)
+  #   };
+
+  #   "free.wifi" = { }; # Public wireless network
+  # };
+
   #boot.kernelPatches = [
   #  {
   #    # https://lkml.org/lkml/2023/9/24/381

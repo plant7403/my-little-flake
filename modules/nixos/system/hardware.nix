@@ -164,10 +164,10 @@ in
     ]))
     (mkIf cfg.tpm {
       security.tpm2.enable = true;
-      security.tpm2.pkcs11.enable = true; # expose /run/current-system/sw/lib/libtpm2_pkcs11.so
-      security.tpm2.pkcs11.package = pkgs.tpm2-pkcs11-esapi;
+      # security.tpm2.pkcs11.enable = true; # expose /run/current-system/sw/lib/libtpm2_pkcs11.so
+      # security.tpm2.pkcs11.package = pkgs.tpm2-pkcs11-esapi;
       security.tpm2.tctiEnvironment.enable = true; # TPM2TOOLS_TCTI and TPM2_PKCS11_TCTI env variables
-      security.tpm2.abrmd.enable = true;
+      # security.tpm2.abrmd.enable = true;
       security.tpm2.applyUdevRules = true;
       boot.initrd.systemd.tpm2.pcrphases.enable = true;
       systemd.tpm2.pcrphases.enable = true;
@@ -200,10 +200,10 @@ in
 
       services.snapper.cleanupInterval = "1d";
 
-      services.snapper.configs.home.ALLOW_GROUPS = [ ];
+      services.snapper.configs.home.ALLOW_GROUPS = [ "wheel" ];
       services.snapper.configs.home.ALLOW_USERS = [ "inti" ];
       services.snapper.configs.home.FSTYPE = "btrfs";
-      services.snapper.configs.home.SUBVOLUME = "/@HOME";
+      services.snapper.configs.home.SUBVOLUME = "/home";
       services.snapper.configs.home.TIMELINE_CLEANUP = true;
       services.snapper.configs.home.TIMELINE_CREATE = true;
       services.snapper.configs.home.TIMELINE_LIMIT_DAILY = 10;
@@ -248,10 +248,7 @@ in
 
         ];
         files = [
-          {
-            file = "/var/lib/logrotate.status";
-            method = "symlink";
-          }
+          "/var/lib/logrotate.status"
         ];
       };
     })

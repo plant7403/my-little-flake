@@ -43,8 +43,6 @@ in
         IOSchedulingPriority = lib.mkForce 7;
       };
 
-      services.xserver.enable = true;
-
       # services.displayManager.gdm.enable = true;
       # services.desktopManager.gnome.enable = false;
       #services.gnome.sushi.enable = true;
@@ -195,7 +193,7 @@ in
         #gnome-calculator
 
         xdg-desktop-portal
-        # xdg-desktop-portal-gnome
+        xdg-desktop-portal-gnome
         xdg-desktop-portal-gtk
       ];
       #++ builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
@@ -248,32 +246,37 @@ in
               ))
               { return polkit.Result.YES; }
             })
+            polkit.addRule(function(action, subject) {
+              if (action.id == "org.freedesktop.systemd1.manage-units" &&
+                //action.lookup("unit") == "run*")  &&
+                subject.isInGroup("wheel"))
+                {
+                  return polkit.Result.YES;
+                }
+            })
           '';
         };
       };
       security.pam.services.login.enableGnomeKeyring = true;
-      services.dbus = {
-        enable = true;
-        # Use the faster dbus-broker instead of the classic dbus-daemon
-        implementation = "broker";
-        packages = builtins.attrValues {
+      programs.gnome-disks.enable = true;
+      services = {
+        xserver.enable = true;
+        dbus.enable = true;
+        dbus.implementation = "broker";
+        dbus.packages = builtins.attrValues {
           inherit (pkgs)
             dconf
             gcr_4
             udisks
-            # gnome-keyring
+            gnome-keyring
             ;
         };
-      };
-
-      services.accounts-daemon.enable = true;
-      services = {
+        accounts-daemon.enable = true;
         gnome.gnome-keyring.enable = true;
         graphical-desktop.enable = true;
         udisks2.enable = true;
+        udisks2.mountOnMedia = true;
       };
-      programs.gnome-disks.enable = true;
-      services.udisks2.mountOnMedia = true;
       # services.scx-loader.enable = true;
       programs.nm-applet.indicator = true;
     })

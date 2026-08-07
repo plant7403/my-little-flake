@@ -70,7 +70,6 @@
     deploy-rs.url = "github:serokell/deploy-rs";
     # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
-
   };
   outputs =
     {
@@ -142,7 +141,7 @@
                 boot.loader.systemd-boot.enable = lib.mkForce false;
                 boot.lanzaboote = {
                   measuredBoot = {
-                    enable = false;
+                    enable = true;
                     pcrs = [
                       0
                       4

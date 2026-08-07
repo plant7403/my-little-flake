@@ -58,6 +58,7 @@ with lib;
         $XONSH_COPY_ON_DELETE = True
         # $XONSH_STDERR_PREFIX = "err: "
         # $XONSH_CAPTURE_ALWAYS = True
+        $COMPLETE_DOTS = "always"
         $ASYNC_PROMPT_THREAD_WORKERS = 4
         $COMPLETION_IN_THREAD = True
         $ENABLE_ASYNC_PROMPT = True

@@ -18,7 +18,7 @@ in
       pkgs.yubikey-personalization
       pkgs.yubikey-touch-detector
     ];
-    programs.dconf.enable = true;
+    # programs.dconf.enable = true;
     services.pcscd.enable = true;
     programs.gnupg.agent = {
       enable = true;

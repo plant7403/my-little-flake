@@ -19,6 +19,7 @@
 
   systemd.services.sops-hack = {
     wantedBy = [ "multi-user.target" ];
+    after = [ "sops-install-secrets.service" ];
     serviceConfig = {
       ExecStart = ''
         /run/current-system/activate
@@ -26,6 +27,7 @@
       Type = "oneshot";
       Restart = "on-failure"; # because oneshot
       RestartSec = "10s";
+
     };
   };
 
