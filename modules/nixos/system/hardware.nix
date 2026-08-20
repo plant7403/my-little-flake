@@ -145,7 +145,6 @@ in
           allow id 1050:0407 serial "" name "YubiKey OTP+FIDO+CCID" hash "Q+A8QQReKclmBSaDIYja0w4Bx6ld2IU6wF7HFKdtJ3Q=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" via-port "3-4" with-interface { 03:01:01 03:00:00 0b:00:00 } with-connect-type "hotplug"
           allow id 06cb:00be serial "4e54d91ae366" name "" hash "YBfVJIS4Nrm7E0hLzvNt/agV9ROs+xPDxZu7Zi23p5I=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" with-interface ff:00:00 with-connect-type "hardwired"
           allow id 8087:0aaa serial "" name "" hash "BpLyFNeiMugqZSYbuMBAIxEhNoXynuj0UMg83HPZkdU=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" via-port "3-10" with-interface { e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 } with-connect-type "hardwired"
-          allow id 152d:0586 serial "DD0000000000001E" name "External" hash "KoLTEoqNosbifkeHgu8I3ppnCueWQvk3jzmeaVdMtUM=" parent-hash "E8Zs26CP5+JQoiPVmDSuTb4j11VatW+WHlWxiX8+qJc=" via-port "4-6" with-interface { 08:06:50 08:06:62 } with-connect-type "hotplug"
         '';
         services.usbguard.ruleFile = "/var/lib/usbguard/rules.conf";
         services.usbguard.restoreControllerDeviceState = true;
@@ -154,7 +153,7 @@ in
           "root"
           "inti"
         ];
-        services.usbguard.deviceRulesWithPort = true;
+        services.usbguard.deviceRulesWithPort = false;
 
         # sops.secrets."usbguard.conf".sopsFile = ../../../secrets/${config.networking.hostName}/secrets.yaml;
         environment.persistence."/persist".directories = [
@@ -196,7 +195,7 @@ in
       #   settings.volume."/".snapshot_dir = "/.snapshots";
       #   settings.volume."/".subvolume = "@HOME";
       # };
-      systemd.tmpfiles.rules = [ "d /.snapshots 0755 root root" ]; # Btrbk snapshot directories
+      # systemd.tmpfiles.rules = [ "d /.snapshots 0755 root root" "d /home/.snapshots 0700 root root" ]; # Btrbk snapshot directories
 
       services.snapper.cleanupInterval = "1d";
 
@@ -207,10 +206,10 @@ in
       services.snapper.configs.home.TIMELINE_CLEANUP = true;
       services.snapper.configs.home.TIMELINE_CREATE = true;
       services.snapper.configs.home.TIMELINE_LIMIT_DAILY = 10;
-      services.snapper.configs.home.TIMELINE_LIMIT_HOURLY = 5;
-      services.snapper.configs.home.TIMELINE_LIMIT_MONTHLY = 5;
-      services.snapper.configs.home.TIMELINE_LIMIT_QUARTERLY = 5;
-      services.snapper.configs.home.TIMELINE_LIMIT_WEEKLY = 3;
+      services.snapper.configs.home.TIMELINE_LIMIT_HOURLY = 10;
+      services.snapper.configs.home.TIMELINE_LIMIT_MONTHLY = 10;
+      services.snapper.configs.home.TIMELINE_LIMIT_QUARTERLY = 10;
+      # services.snapper.configs.home.TIMELINE_LIMIT_WEEKLY = 3;
       services.snapper.configs.home.TIMELINE_LIMIT_YEARLY = 10;
       # services.snapper.filters = true;
       services.snapper.persistentTimer = true;

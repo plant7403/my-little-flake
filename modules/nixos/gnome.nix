@@ -42,7 +42,18 @@ in
         IOSchedulingClass = lib.mkForce "idle";
         IOSchedulingPriority = lib.mkForce 7;
       };
-
+      hardware.i2c.enable = true;
+      boot.extraModulePackages = with config.boot.kernelPackages; [ ddcci-driver ];
+      boot.kernelModules = [ "ddcci-backlight" ];
+      services.udev.extraRules =
+        let
+          bash = "${pkgs.bash}/bin/bash";
+          ddcciDev = "AUX USBC4/DDI TC4/PHY TC4";
+          ddcciNode = "/sys/bus/i2c/devices/i2c-17/new_device";
+        in
+        ''
+          SUBSYSTEM=="i2c", ACTION=="add", ATTR{name}=="${ddcciDev}", RUN+="${bash} -c 'sleep 30; printf ddcci\ 0x37 > ${ddcciNode}'"
+        '';
       # services.displayManager.gdm.enable = true;
       # services.desktopManager.gnome.enable = false;
       #services.gnome.sushi.enable = true;
@@ -74,7 +85,6 @@ in
       ];
 
       programs.dconf.enable = true;
-
       programs.noctalia-greeter = {
         enable = true;
 
@@ -87,6 +97,13 @@ in
             theme = "Bibata-Modern-Ice";
             size = 24;
             path = "${pkgs.bibata-cursors}/share/icons";
+          };
+          auth = {
+            allow_empty_password = true;
+          };
+          appearance = {
+            hide_logo = false;
+
           };
           keyboard = {
             layout = "us";
@@ -108,6 +125,7 @@ in
           common.default = "*";
         };
       };
+      services.gvfs.enable = true;
       programs.kdeconnect.enable = true;
       # services.greetd = {
       #   enable = true;
@@ -124,14 +142,13 @@ in
       # lets niri inherit the full PATH set up by niri-session.
       systemd.user.services.niri.enableDefaultPath = false;
       programs.niri.enable = true;
+      programs.niri.useNautilus = true;
+
       programs.noctalia = {
         enable = true;
         systemd.enable = true;
-
-        # Enables NetworkManager, Bluetooth, UPower, and a power profile service.
         recommendedServices.enable = true;
       };
-      security.pam.services.swaylock = { };
 
       # programs.waybar.enable = true; # top bar
       # environment.systemPackages = with pkgs; [
@@ -148,32 +165,12 @@ in
           "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         ];
       };
-      # services.displayManager.cosmic-greeter.enable = true;
-      # environment.cosmic.excludePackage
-      # services.displayManager.cosmic-greeter.package
-      # services.desktopManager.cosmic.enable = true;
-      # services.desktopManager.cosmic.xwayland.enable = true;
-      # services.desktopManager.cosmic.showExcludedPkgsWarning =
-      #services.gvfs.enable = true;
-      /*
-            nixpkgs.overlays = [
-              (_final: prev: {
-                nautilus = prev.nautilus.overrideAttrs (nprev: {
-                  buildInputs =
-                    nprev.buildInputs
-                    ++ (with pkgs.gst_all_1; [
-                      gst-plugins-good
-                      gst-plugins-bad
-                    ]);
-                });
-              })
-            ];
-      */
 
       environment.systemPackages = with pkgs; [
         # gnome-tweaks
         libsecret
         gtk4
+        ddcutil
         #xorg.xprop
         #gdm-settings
         #snoop
@@ -182,12 +179,12 @@ in
         wl-clipboard
         wofi-emoji
         pcscliteWithPolkit.out
-
+        glib
         # inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
         noctalia
         #copyq
         #gpaste
-        nautilus
+        nemo
         # gnome-disk-utility
         eog
         #gnome-calculator
@@ -195,30 +192,15 @@ in
         xdg-desktop-portal
         xdg-desktop-portal-gnome
         xdg-desktop-portal-gtk
+        # xdg-desktop-portal-kde
+        xdg-desktop-portal-wlr
+        xdg-desktop-portal-termfilechooser
       ];
       #++ builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
 
-      # services.udev.packages = [
-      #   pkgs.gnome-settings-daemon
-      # ];
       # services.sysprof.enable = true;
       hardware.sensor.iio.enable = true;
-      # Configure keymap in X11
-      #services.xserver = {
-      #  xkb.layout = "us";
-      #  xkb.variant = "";
-      #};
-
-      #services.xserver.enable = true;
       programs.xwayland.enable = true;
-      # programs.kdeconnect = {
-      #   enable = true;
-      #   package = pkgs.gnomeExtensions.gsconnect;
-      # };
-      # home-manager.users.inti.programs.gnome-shell = {
-      #   enable = true;
-      #   extensions = [ { package = pkgs.gnomeExtensions.gsconnect; } ];
-      # };
 
       networking.firewall = rec {
         allowedTCPPortRanges = [
@@ -235,6 +217,29 @@ in
       security = {
         rtkit.enable = true;
         polkit = {
+          # services.displayManager.cosmic-greeter.enable = true;
+          # environment.cosmic.excludePackage
+          # services.displayManager.cosmic-greeter.package
+          # services.desktopManager.cosmic.enable = true;
+          # services.desktopManager.cosmic.xwayland.enable = true;
+          # services.desktopManager.cosmic.showExcludedPkgsWarning =
+          #services.gvfs.enable = true;
+          /*
+                nixpkgs.overlays = [
+                  (_final: prev: {
+                    nemo = prev.nemo.overrideAttrs (nprev: {
+                      buildInputs =
+                        nprev.buildInputs
+                        ++ (with pkgs.gst_all_1; [
+                          gst-plugins-good
+                          gst-plugins-bad
+                        ]);
+                    });
+                  })
+                ];
+          */
+          enablePkexecWrapper = true;
+
           enable = true;
           extraConfig = ''
             polkit.addRule(function(action, subject) {
@@ -255,6 +260,7 @@ in
                 }
             })
           '';
+
         };
       };
       security.pam.services.login.enableGnomeKeyring = true;

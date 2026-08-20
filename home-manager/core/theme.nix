@@ -24,7 +24,7 @@
     #     ${lib.getExe' pkgs.imagemagick "convert"} "${inputImage}" -brightness-contrast ${brightness},${contrast} -fill ${fillColor} $out
     #   ''
     # );
-    image = ./wallpaper.jpg;
+    # image = ./wallpaper.jpg;
     targets = {
       # niri.enable = true;
       # gnome.enable = lib.mkForce false;
@@ -105,34 +105,45 @@
     #
     #
     #
-    base16Scheme = "${pkgs.base16-schemes}/share/themes/tokyo-night-dark.yaml";
+    # base16Scheme = "${pkgs.base16-schemes}/share/themes/vice.yaml";
     #override.base01 = "#252249";
 
     # base16Scheme = "${pkgs.base16-schemes}/share/themes/moonlight.yaml";
 
-    # base16Scheme = {
-    #   slug = "metheme";
-    #   scheme = "Theme by me";
-    #   author = "me";
-    #   base00 = "241b26";
-    #   base01 = "2f2a3f";
-    #   base02 = "46354a";
-    #   base03 = "89787f";
-    #   base04 = "ffffff";
-    #   base05 = "eed5d9";
-    #   base06 = "d9c2c6";
-    #   base07 = "e4ccd0";
-    #   base08 = "877bb6";
-    #   base09 = "de5b44";
-    #   base0A = "a84a73";
-    #   base0B = "c965bf";
-    #   base0C = "9c5fce";
-    #   base0D = "6a9eb5";
-    #   base0E = "78a38f";
-    #   base0F = "9e5769";
-    # };
-  };
+    base16Scheme = {
+      slug = "metheme";
+      scheme = "Theme by me";
+      author = "me";
+      base00 = "#27292E";
+      base01 = "#32363d";
+      base02 = "#4c4f5c";
+      base03 = "#685a67";
+      base04 = "#656e80";
+      base05 = "#9bacce";
+      base06 = "#c2cfe9";
+      base07 = "#f6f6f9";
+      base08 = "#ff29a8";
+      base09 = "#85ffe0";
+      base0A = "#f0ffaa";
+      base0B = "#0badff";
+      base0C = "#8265ff";
+      base0D = "#00eaff";
+      base0E = "#00f6d9";
+      base0F = "#ff3d81";
+      base10 = "#17191E";
+      base11 = "#17191E";
+      base12 = "#ff29a8";
+      base13 = "#f0ffaa";
+      base14 = "#0badff";
+      base15 = "#8265ff";
+      base16 = "#00eaff";
+      base17 = "#00f6d9";
+      description = "metheme";
+      system = "base16";
+      variant = "dark";
+    };
 
+  };
   # gtk.theme = lib.mkForce {
   #   package = pkgs.adw-gtk3;
   #   name = "adw-gtk3";
@@ -193,4 +204,5 @@
         General.Theme = "Catppuccin-Mocha-Mauve";
       };
   */
+
 }

@@ -27,6 +27,8 @@
       Type = "oneshot";
       Restart = "on-failure"; # because oneshot
       RestartSec = "10s";
+      RestartSteps = "5";
+      RestartMaxDelaySec = "160s";
 
     };
   };

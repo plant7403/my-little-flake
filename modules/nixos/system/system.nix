@@ -282,10 +282,10 @@ in
       documentation.man.cache.generateAtRuntime = true;
     })
     (lib.mkIf cfg.vmtest {
-      users.users.nixosvmtest.isSystemUser = true;
-      users.users.nixosvmtest.initialPassword = "hellohowareyou?";
-      users.groups.nixosvmtest = { };
-      users.users.nixosvmtest.group = "nixosvmtest";
+      # users.users.nixosvmtest.isSystemUser = true;
+      # users.users.nixosvmtest.initialPassword = "hellohowareyou?";
+      # users.groups.nixosvmtest = { };
+      # users.users.nixosvmtest.group = "nixosvmtest";
 
       # sops.secrets."encryption/stellar" = { };
       #'.#nixosConfigurations.mymachine.config.system.build.vmWithDisko'

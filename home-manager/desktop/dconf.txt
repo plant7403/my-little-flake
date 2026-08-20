@@ -153,10 +153,10 @@ toggle-tiled-right=@as []
 [org/gnome/mutter/wayland/keybindings]
 restore-shortcuts=@as []
 
-[org/gnome/nautilus/preferences]
+[org/gnome/nemo/preferences]
 migrated-gtk-settings=true
 
-[org/gnome/nautilus/window-state]
+[org/gnome/nemo/window-state]
 initial-size=(890, 1035)
 initial-size-file-chooser=(890, 550)
 
@@ -186,7 +186,7 @@ app-picker-layout=[{'qt6ct.desktop': <{'position': <0>}>, 'qt5ct.desktop': <{'po
 disable-user-extensions=true
 disabled-extensions=@as []
 enabled-extensions=['caffeine@patapon.info', 'drive-menu@gnome-shell-extensions.gcampax.github.com', 'screenshot-window-sizer@gnome-shell-extensions.gcampax.github.com', 'gsconnect@andyholmes.github.io', 'Vitals@CoreCoding.com', 'ddterm@amezin.github.com', 'paperwm@paperwm.github.com', 'pingbot@gudlenieks.lv', 'lilypad@shendrew.github.io', 'appindicatorsupport@rgcjonas.gmail.com', 'gsconnect@andyholmes.github.io', 'copyous@boerdereinar.dev', 'grand-theft-focus@zalckos.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com']
-favorite-apps=['com.mitchellh.ghostty.desktop', 'org.gnome.Nautilus.desktop', 'librewolf.desktop', 'codium.desktop', 'element-desktop.desktop', 'signal.desktop', 'obsidian.desktop', 'org.keepassxc.KeePassXC.desktop', 'Grayjay.desktop', 'org.gnome.Settings.desktop', 'virtualbox.desktop']
+favorite-apps=['com.mitchellh.ghostty.desktop', 'org.gnome.nemo.desktop', 'librewolf.desktop', 'codium.desktop', 'element-desktop.desktop', 'signal.desktop', 'obsidian.desktop', 'org.keepassxc.KeePassXC.desktop', 'Grayjay.desktop', 'org.gnome.Settings.desktop', 'virtualbox.desktop']
 welcome-dialog-last-shown-version='49.2'
 
 [org/gnome/shell/extensions/blur-my-shell/appfolder]

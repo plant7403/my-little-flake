@@ -173,7 +173,7 @@ with lib.hm.gvariant;
       restore-shortcuts = [ ];
     };
 
-    "org/gnome/nautilus/preferences" = {
+    "org/gnome/nemo/preferences" = {
       migrated-gtk-settings = true;
     };
 
@@ -230,7 +230,7 @@ with lib.hm.gvariant;
       ];
       favorite-apps = [
         "com.mitchellh.ghostty.desktop"
-        "org.gnome.Nautilus.desktop"
+        "org.gnome.nemo.desktop"
         "librewolf.desktop"
         "chromium-browser.desktop"
         "codium.desktop"

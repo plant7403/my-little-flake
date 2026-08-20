@@ -1,7 +1,7 @@
 { pkgs, lib, ... }:
 {
   home.packages = with pkgs; [
-    bluez # bluetoothctl — Bluetooth management
+    bluez # \ctl — Bluetooth management
     iw # iw dev — WiFi BSSID detection
     wirelesstools # iwgetid — WiFi SSID detection
     iproute2 # ip link — network interface status

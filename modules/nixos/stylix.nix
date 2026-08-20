@@ -37,7 +37,7 @@ in
       };
 
       #base16Scheme = "${pkgs.base16-schemes}/share/themes/moonlight.yaml";
-      base16Scheme = "${pkgs.base16-schemes}/share/themes/tokyo-night-dark.yaml";
+      base16Scheme = "${pkgs.base16-schemes}/share/themes/vice.yaml";
       # Purpledream
       # Pasque
       # Outrun Dark
@@ -49,16 +49,16 @@ in
 
       fonts = {
         sansSerif = {
-          package = pkgs.nerd-fonts.monofur;
-          name = lib.mkForce "Monofur Nerd Font Mono Bold";
+          package = pkgs.nerd-fonts.sauce-code-pro;
+          name = lib.mkForce "Sauce Nerd Font Mono Bold";
         };
         serif = {
-          package = pkgs.nerd-fonts.monofur;
-          name = lib.mkForce "Monofur Nerd Font Mono Bold Italic";
+          package = pkgs.nerd-fonts.sauce-code-pro;
+          name = lib.mkForce "Sauce Nerd Font Mono Bold Italic";
         };
         monospace = {
-          package = pkgs.nerd-fonts.monofur;
-          name = lib.mkForce "Monofur Nerd Font Mono Regular";
+          package = pkgs.nerd-fonts.sauce-code-pro;
+          name = lib.mkForce "Sauce Nerd Font Mono Regular";
         };
         emoji = {
           package = pkgs.noto-fonts-color-emoji;
@@ -76,12 +76,16 @@ in
         package = pkgs.rose-pine-cursor;
         size = 24;
       };
+      opacity.applications = 0.2;
+      opacity.desktop = 0.2;
+      opacity.popups = 0.2;
+      opacity.terminal = 0.2;
     };
     console.enable = false;
     services.kmscon = {
       enable = true;
       config = {
-        font-name = "Monofur Nerd Font Mono Regular";
+        font-name = "Sauce Nerd Font Mono Regular";
       };
       config.hwaccel = true;
       useXkbConfig = true;

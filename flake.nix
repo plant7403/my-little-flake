@@ -68,14 +68,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     deploy-rs.url = "github:serokell/deploy-rs";
-    # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
   };
   outputs =
     {
       self,
       nixpkgs,
-
+      musnix,
       deploy-rs,
       sops-nix,
       disko,
@@ -86,10 +86,12 @@
       systems,
       home-manager,
       nix-ld,
-      # nix-cachyos-kernel,
+      nix-cachyos-kernel,
       chaotic,
       #determinate,
       noctalia,
+      noctalia-greeter,
+      nixos-hardware,
       ...
     }@inputs:
     let
@@ -123,8 +125,8 @@
             # stylix.homeModules.stylix
             chaotic.nixosModules.default
             # nix-cachyos-kernel.overlays.pinned
-            #nixos-hardware.nixosModules.common-pc-laptop
-            #nixos-hardware.nixosModules.common-pc-ssd
+            nixos-hardware.nixosModules.common-pc-laptop
+            nixos-hardware.nixosModules.common-pc-ssd
 
             nix-ld.nixosModules.nix-ld
             { programs.nix-ld.dev.enable = true; }
@@ -163,14 +165,14 @@
                 };
               }
             )
-            #inputs.musnix.nixosModules.musnix
-            #{
-            #  musnix.enable = true;
-            #  musnix.alsaSeq.enable = true;
-            #  musnix.ffado.enable = true;
-            #  musnix.rtcqs.enable = true;
-            #  musnix.kernel.realtime = false;
-            #}
+            # inputs.musnix.nixosModules.musnix
+            # {
+            # musnix.enable = true;
+            # musnix.alsaSeq.enable = true;
+            # musnix.ffado.enable = true;
+            # musnix.rtcqs.enable = true;
+            # musnix.kernel.realtime = true;
+            # }
           ];
         };
       };

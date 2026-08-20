@@ -12,6 +12,8 @@
     transmission_4-gtk
     #python315FreeThreading
     #python315Packages.pip
+    #
+    playerctl
 
     krita
     gst

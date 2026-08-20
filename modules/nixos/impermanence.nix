@@ -35,7 +35,6 @@ in
           directories = [
             "/root"
             "/var/lib/nixos"
-            # "/etc/machine-id"
             "/var/lib/fprint"
             "/var/lib/libvirt"
             "/var/lib/power-profiles-daemon"
@@ -50,25 +49,19 @@ in
             "${config.boot.lanzaboote.measuredBoot.pcrlockDirectory}"
           ];
           files = [
-            {
-              file = "${config.boot.lanzaboote.measuredBoot.pcrlockPolicy}";
-              method = "symlink";
-            }
+            # {
+            # file =
+            # "${config.boot.lanzaboote.measuredBoot.pcprlockPolicy}"
+            #   method = "symlink";
+            # }
             {
               file = "/etc/machine-id";
               method = "symlink";
             }
-            # {
-            # file = "/var/lib/systemd/random-seed";
-            # method = "symlink";
-            # }
+
           ];
         };
       };
-      #networking.hostid = "";
-      # boot.initrd.systemd.contents = {
-      #   "/etc/machine-id" = /etc/machine-id;
-      # };
 
       programs.fuse.userAllowOther = true;
 

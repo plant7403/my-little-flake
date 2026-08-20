@@ -79,7 +79,7 @@
         pkgs.gst_all_1.gst-plugins-rs
         pkgs.gst_all_1.gst-libav
       ];
-  services.polkit-gnome.enable = true;
+  # services.polkit-gnome.enable = true;
 
   /*
     xdg.configFile."gtk-3.0/bookmarks".force = true;
@@ -88,6 +88,13 @@
       ...
     '';
   */
+  xdg.desktopEntries.nemo = {
+    name = "Nemo";
+    exec = "${pkgs.nemo-with-extensions}/bin/nemo";
+  };
+  xdg.mimeApps = {
+
+  };
   gtk.gtk3 = {
     bookmarks = [
       "file://${config.xdg.userDirs.download}"
@@ -112,6 +119,31 @@
   #   ];
   # };
   programs.sftpman.enable = true;
+  dconf = {
+    settings = {
+      "org/cinnamon/desktop/applications/terminal" = {
+        exec = "ghostty";
+        # exec-arg = ""; # argument
+      };
+      "org/nemo/preferences" = {
+        click-policy = "double";
+        date-format = "iso";
+        show-advanced-permissions = true;
+        show-hidden-files = true;
+        show-toggle-extra-pane-toolbar = true;
+        size-prefixes = "base-10";
+        tooltips-in-icon-view = false;
+        tooltips-in-list-view = false;
+      };
+      "org/nemo/preferences/menu-config" = {
+        selection-menu-open-as-root = false;
+        selection-menu-open-in-new-tab = false;
+        selection-menu-pin = false;
+      };
+
+    };
+  };
+
   xdg.mimeApps = {
     enable = true;
     defaultApplications =
@@ -120,7 +152,7 @@
         documentViewer = "org.pwmt.zathura.desktop";
         imageViewer = "org.gnome.eog.desktop";
         emailClient = "thunderbird.desktop";
-        fileManager = "org.gnome.Nautilus.desktop";
+        # fileManager = "org.gnome.nemo.desktop";
         textEditor = "zed.desktop";
       in
       {
@@ -151,6 +183,10 @@
 
         "text/plain" = textEditor;
         "application/octet-stream" = textEditor;
+
+        "inode/directory" = [ "nemo.desktop" ];
+        "application/x-gnome-saved-search" = [ "nemo.desktop" ];
+
       };
   };
   xdg.configFile."mimeapps.list".force = true;

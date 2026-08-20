@@ -1,9 +1,7 @@
 { config, ... }: {
+  # disko.imageBuilder.imageFormat = "qcow2";
   disko.devices = {
     disk = {
-
-      ##
-      ###########
       nvme.type = "disk";
       nvme.device = "/dev/nvme0n1";
       nvme.content.type = "gpt";
@@ -94,12 +92,15 @@
                 "discard"
               ];
             };
-            "/@SNAPSHOTS/@HOME-SNAPSHOTS" = {
-              mountpoint = "/@HOME/.snapshots";
+            "/@HOME/.snapshots" = {
+              # mountpoint = "/home/.snapshots";
               mountOptions = [
+                "auto"
+                "nofail"
                 "compress=zstd:1"
                 "noatime"
                 "discard"
+                # nofail
               ];
             };
             "/@BEESHOME" = {
@@ -131,6 +132,7 @@
   fileSystems."/var/log".neededForBoot = true;
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/home".neededForBoot = true;
+  # fileSystems."/".neededForBoot = true;
 
   sops.secrets."encryption/stellar" = { };
 

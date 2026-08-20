@@ -154,6 +154,7 @@ in
 
             # NixOS
             "jnoortheen.nix-ide"
+            "v1hz.kdl"
 
             "signageos.signageos-vscode-sops"
             "jeff-hykin.better-nix-syntax"

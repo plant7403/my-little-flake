@@ -3,12 +3,10 @@
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 {
   pkgs,
-  nixosModules,
-  modules,
   outputs,
   lib,
-  inputs,
   config,
+  inputs,
   ...
 }:
 {
@@ -23,7 +21,9 @@
     ./../common/users/root.nix
     ./../common/virtualization.nix
     ./../common/forgejo-runner.nix
-    ./../common/nix_ld.nix
+    # ./../common/nix_ld.nix
+
+    # inputs.nix-cachyos-kernel.overlays.pinned
 
   ]
   ++ (builtins.attrValues outputs.nixosModules);
@@ -139,8 +139,8 @@
   ];
   #services.homed.enable = true;
   # LAPTOP STUFF - NEW
-  services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
-  services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
+  services.logind.settings.Login.HandleLidSwitch = "ignore";
+  services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
   #services.logind.lidSwitchDocked = "ignore";
   # one of "ignore", "poweroff", "reboot", "halt", "kexec", "suspend", "hibernate", "hybrid-sleep", "suspend-then-hibernate", "lock"
 
@@ -178,29 +178,19 @@
         with pkgs;
         [
           bash
-          #bluez # bluetoothctl
-          #iw # iw
-          #wirelesstools # iwgetid
-          #iproute2 # ip, arp
-          #iputils # ping
           dbus
           libnotify # notify-send
-          #kdePackages.kdialog
-          #pamtester
-          #systemd # loginctl
-          #gawk # awk
-          #gnugrep # grep
-          #coreutils # date, sleep, echo, touch, rm
         ]
       )}";
       DISPLAY = ":0";
       # Update 1000 to your actual user ID (run: id -u)
       DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/1000/bus";
     };
+
     serviceConfig = {
       Type = "oneshot";
-      DynamicUser = true;
-      # User = "inti";
+      # DynamicUser = true;
+      User = "inti";
       ExecStart = "${pkgs.libnotify}/bin/notify-send %i";
     };
   };
@@ -279,27 +269,27 @@
 
   boot = {
     loader.systemd-boot.enable = true;
-    loader.systemd-boot.configurationLimit = 10;
+    loader.systemd-boot.configurationLimit = 8;
     loader.efi.canTouchEfiVariables = true;
     plymouth.enable = true;
     # Enable "Silent boot"
     consoleLogLevel = 3;
-    initrd.verbose = false;
+    initrd.verbose = true;
 
     # Hide the OS choice for bootloaders.
     # It's still possible to open the bootloader list by pressing any key
     # It will just not appear on screen unless a key is pressed
-    #loader.timeout = 0;
+    # loader.timeout = 0;
 
     #extraModulePackages = [
     #config.boot.kernelPackages.v4l2loopback
     #config.boot.kernelPackages.rtl88xxau-aircrack
     #];
   };
-  #boot.kernelModules = [
-  #  "ideapad_laptop"
-  #  "uinput"
-  #];
+  boot.kernelModules = [
+    "ideapad_laptop"
+    "uinput"
+  ];
   services.irqbalance.enable = lib.mkDefault true;
 
   #nixpkgs.config.packageOverrides = pkgs: {
@@ -348,7 +338,7 @@
 
       # Workaround: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A
       #             See https://www.dedoimedo.com/computers/intel-microcode-atomic-update.html
-      "i915.enable_psr=0"
+      # "i915.enable_psr=0"
 
       # Workaround: Seems like guc on VT-d is faulty and may also cause GUC: TLB invalidation response timed out.
       #             It will cause random gpu resets under hw video decoding.
@@ -359,7 +349,7 @@
 
       # Workaround: i915 0000:00:02.0: [drm] *ERROR* [CRTC:82:pipe A] flip_done timed out
       #             See https://github.com/pop-os/pop/issues/3130
-      "i915.dmc_firmware_path=\"\""
+      # "i915.dmc_firmware_path=\"\""
     ];
   };
 
@@ -389,13 +379,17 @@
         # libvdpau-va-gl       # Only if you must run VDPAU-only apps
       ];
     };
-    # May help services that have trouble accessing /dev/dri (e.g., jellyfin/plex):
-    # users.users.<service>.extraGroups = [ "video" "render" ];
+
     firmware = [ pkgs.sof-firmware ];
     # environment.systemPackages = [];
     enableRedistributableFirmware = lib.mkForce true; # WiFi
     i2c.enable = lib.mkDefault true; # Touchpad
   };
+  # May help services that have trouble accessing /dev/dri (e.g., jellyfin/plex):
+  users.users.inti.extraGroups = [
+    "video"
+    "render"
+  ];
   # environment.systemPackages = [  ];
   services.dbus.packages = [ pkgs.synatudor ];
   systemd.packages = [
@@ -419,8 +413,30 @@
   systemd.units."fprintd.service" = {
     wantedBy = [
       "multi-user.target"
-      "post-resume.target"
     ];
+  };
+  systemd.targets."post-resume.target" = {
+    wants = [ "fprintd.service" ];
+  };
+  security.pam.services.login.fprintAuth = true;
+  security.pam.services.noctalia-greeter = lib.mkIf (config.services.fprintd.enable) {
+    text = ''
+      auth       required                    pam_shells.so
+      auth       requisite                   pam_nologin.so
+      auth       requisite                   pam_faillock.so      preauth
+      auth       required                    ${pkgs.fprintd}/lib/security/pam_fprintd.so
+      auth       optional                    pam_permit.so
+      auth       required                    pam_env.so
+      # auth       [success=ok default=1]      ${pkgs.noctalia-greeter}/lib/security/pam_gdm.so
+      auth       optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so
+
+      account    include                     login
+
+      password   required                    pam_deny.so
+
+      session    include                     login
+      session    optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so auto_start
+    '';
   };
   services.fprintd = {
     enable = true;
@@ -439,158 +455,37 @@
   programs.wireshark.dumpcap.enable = true;
   programs.wireshark.enable = true;
   programs.wireshark.usbmon.enable = true;
-  #services.victoriametrics.stateDir
-  #services.victoriametrics.retentionPeriod
-  ##services.victoriametrics.prometheusConfig
-  #services.victoriametrics.package
-  #services.victoriametrics.listenAddress
-  #services.victoriametrics.extraOptions = [];
-  #services.victoriametrics.enable = true;
-  #services.victoriametrics.checkConfig = true;
-  #services.victoriametrics.basicAuthUsername = "Victoria";
-  #services.victoriametrics.basicAuthPasswordFile = config.sops.secrets."metrics/victoria".path;
-  #services.victoriametrics.prometheusConfig = {
-  #  global = {
-  #    #     scrape_intervals = "10s";
-  #  };
-  #  scrape_configs = [
-  #    {
-  #      job_name = "node-exporter";
-  #      # stream_parse = true;
-  #      scrape_interval = "60s";
-  #      static_configs = [
-  #        {
-  #          targets = [ "127.0.0.1:9100" ];
-  #          labels.type = "node";
-  #        }
-  #      ];
-  #    }
-  #    {
-  #      job_name = "victoriametrics";
-  #      # stream_parse = true;
-  #      scrape_interval = "60s";
-  #      static_configs = [ { targets = [ "http://127.0.0.1:8428/metrics" ]; } ];
-  #    }
-  #  ];
-  #};
 
-  #services.prometheus.exporters.node.enable = true;
+  xdg.portal = {
+    enable = true;
 
-  # Default port: 9428
-  # services.victorialogs = {
-  #   enable = true;
-  #   extraOptions = [
-  #     "-retentionPeriod=14d"
-  #   ];
-  # };
-
-  # services.journald.upload = {
-  #   enable = true;
-  #   #settings.Upload.URL = "http://localhost:9428/insert/journald";
-  # };
-
-  /*
-    specialisation.NO-DCONF.configuration = {
-      home-manager.home.inti.dconf.settings = lib.mkForce { };
-    };
-  */
-  /*
-    specialisation.NO-EXTENSIONS.configuration = {
-      home-manager.home.inti.dconf.settings = lib.mkForce { };
-      home-manager.home.inti.dconf.settings = lib.mkForce { };
-    };
-  */
-  /*
-    specialisation.NO-GUI.configuration = {
-      #home-manager.home.inti.dconf.settings = lib.mkForce { };
-      modules.gnome.enable = lib.mkForce false;
-      services.displayManager.enable = lib.mkForce false;
-      modules.hardware.btrfs = lib.mkForce false;
-      services.locate.enable = lib.mkForce false;
-      services.flatpak.enable = lib.mkForce false;
-      xdg.portal.enable = lib.mkForce false;
-
-      services.victorialogs.enable = lib.mkForce false;
-      modules.frameworks.homeManager.variant = lib.mkForce "home.nix";
-
-      services.xserver.enable = lib.mkForce false;
-      programs.xwayland.enable = lib.mkForce false;
-      # Enable serial console on ttyS0
-      boot.kernelParams = [
-        "console=ttyS0,115200"
+    config = {
+      kde.default = [
+        "kde"
+        "gtk"
+        "gnome"
+        "wrl"
       ];
+      kde."org.freedesktop.portal.FileChooser" = [ "kde" ];
 
-      # Disable the upstream getty module's automatic configuration for serial-getty@
-      # This prevents conflicts with our custom configuration
-      systemd.services."serial-getty@" = {
-        enable = false;
-      };
-      powerManagement.enable = true;
-      powerManagement.cpufreq.max = 10000;
-      #powerManagement.cpufreq.min = [ ];
-      powerManagement.bootCommands = "${pkgs.networkmanager}/bin/nmcli radio wifi off";
-      #powerManagement.resumeCommands = "${pkgs.util-linux}/bin/rfkill unblock all";
-      powerManagement.scsiLinkPolicy = "min_power";
-      powerManagement.cpuFreqGovernor = "powersave";
-      #powerManagement.powerUpCommands = "${pkgs.powertop}/bin/powertop --auto-tune";
-      #powerManagement.powertop.enable = [ ];
-      services.tlp.settings.SATA_LINKPWR_ON_AC = lib.mkForce false;
-      services.tlp.settings.SATA_LINKPWR_ON_BAT = lib.mkForce false;
-      #powerManagement.powerDownCommands = "${pkgs.hdparm}/sbin/hdparm -B 255 /dev/sda";
-      #powerManagement.powertop.preStart = [ ];
-      #powerManagement.powertop.postStart = [ ];
-      services.logind.settings.Login.HandleLidSwitch = lib.mkForce "poweroff";
-      services.logind.settings.Login.HandleLidSwitchExternalPower = lib.mkForce "poweroff";
-      services.tlp.enable = lib.mkForce false;
-      hardware = {
-        brillo.enable = lib.mkForce true;
-        cpu.intel.updateMicrocode = lib.mkForce true;
-        rasdaemon.enable = lib.mkDefault true;
-        graphics.enable = lib.mkForce true;
-      };
-      # Configure our own serial-getty@ttyS0 service
-      systemd.services."serial-getty@ttyS0" = {
-        enable = true;
-        wantedBy = [ "getty.target" ];
-        after = [ "systemd-user-sessions.service" ];
-        wants = [ "systemd-user-sessions.service" ];
-        serviceConfig = {
-          Type = "idle";
-          Restart = "always";
-          Environment = "TERM=vt220";
-          ExecStart = "${pkgs.util-linux}/bin/agetty --login-program ${pkgs.shadow}/bin/login --noclear --keep-baud ttyS0 115200,57600,38400,9600 vt220";
-          UtmpIdentifier = "ttyS0";
-          StandardInput = "tty";
-          StandardOutput = "tty";
-          TTYPath = "/dev/ttyS0";
-          TTYReset = "yes";
-          TTYVHangup = "yes";
-          IgnoreSIGPIPE = "no";
-          SendSIGHUP = "yes";
-        };
-      };
+      hyprland.default = [
+        "hyprland"
+        "gtk"
+        "termfilechooser"
+      ];
+      hyprland."org.freedesktop.portal.FileChooser" = [ "termfilechooser" ];
+    };
 
-      # Enable early console output during boot
-      boot.consoleLogLevel = lib.mkForce 7; # Show all kernel messages
-      boot.initrd.verbose = true; # Show initrd messages
-    };
-  */
-  #services.flatpak.enable = true;
-  /*
-    systemd.services.flatpak-repo = {
-      wantedBy = [ "multi-user.target" ];
-      path = [ pkgs.flatpak ];
-      script = ''
-        flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-      '';
-    };
-  */
-  #nixpkgs.config.permittedInsecurePackages = [
-  #  "libsoup-2.74.3"
-  #  "electron-39.8.10"
-  #];
-  xdg.portal.enable = true;
-  xdg.portal.config.common.default = "*";
+    extraPortals = [
+      pkgs.xdg-desktop-portal-wlr
+      pkgs.xdg-desktop-portal-gtk
+      pkgs.xdg-desktop-portal-gnome
+      pkgs.xdg-desktop-portal-termfilechooser
+
+      pkgs.kdePackages.xdg-desktop-portal-kde
+      # pkgs.hyprlandPackages.xdg-desktop-portal-hyprland
+    ];
+  };
 
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
@@ -647,40 +542,9 @@
   #};
 
   services.xserver.wacom.enable = true;
-  # services.xserver.synaptics.enable = true;
   services.iptsd.enable = true;
   programs.xwayland.enable = true;
-  # networking.wireless.userControlled = true;
-  # services.hostapd.enable = true;
-  # services.hostapd.radios = {
-  #   # Simple 2.4GHz AP
-  #   wlp0s20f3 = {
-  #     # countryCode = "US";
-  #     networks.wlp0s20f3 = {
-  #       ssid = "AP 1";
-  #       authentication.saePasswords = [ { passwordFile = "/run/secrets/my-password"; } ];
-  #     };
-  #   };
-  # };
 
-  networking.wlanInterfaces = {
-    wlan-station0 = {
-      device = "wlp0s20f3";
-    };
-    wlan-adhoc0 = {
-      type = "ibss";
-      device = "wlp0s20f3";
-      mac = "02:00:00:00:00:01";
-    };
-    wlan-p2p0 = {
-      device = "wlp0s20f3";
-      mac = "02:00:00:00:00:02";
-    };
-    wlan-ap0 = {
-      device = "wlp0s20f3";
-      mac = "02:00:00:00:00:03";
-    };
-  };
   networking.wireless.enable = lib.mkForce true;
   # networking.wireless.networks = {
   #   Eventos = {
@@ -721,7 +585,7 @@
   #   };
   # in
   #{
-  # nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
+  # nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
   # boot.kernelPackages = (pkgs.linuxKernel.packagesFor kernel).extend (
   # final: prev: {
   # zfs_cachyos = pkgs.cachyosKernels.zfs-cachyos.override {
@@ -744,12 +608,12 @@
   #     "_localmodcfg" = "true";
   #   };
   # };
-  #nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
-  boot.kernelPackages = pkgs.linuxPackages_cachyos-lto;
+  # nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
+  # boot.kernelPackages = pkgs.linuxPackages_cachyos-lto;
 
   environment.persistence."/persist" = {
     directories = [
-      #"/var/cachelocate"
+      "/var/cache/locate"
       config.services.immich.mediaLocation
       # config.services.postgresql.dataDir
     ];
