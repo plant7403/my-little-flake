@@ -1,11 +1,10 @@
 { pkgs, ... }:
 {
   home.packages = with pkgs; [
-
     nixfmt
     nil
     nixd
-
+    thunderbird-cli
     # gonzo
     dnsutils
     sirikali
@@ -19,13 +18,13 @@
     gst
     deploy-rs
 
-    birdtray
+    # birdtray
     zellij
 
     usbguard-notifier
 
     nmap
-    amberol
+    # amberol
     vlc
 
     prismlauncher
@@ -41,6 +40,8 @@
     # distroshelf
 
     toml2nix
+    nix-converter
+    nurl
     # textsnatcher
     # normcap
 

@@ -129,7 +129,7 @@ in
     (mkIf cfg.usbguard.enable (mkMerge [
       {
         services.systembus-notify.enable = true;
-        services.udev.packages = [ pkgs.usbguard-notifier ];
+        services.udev.packages = [ pkgs.usbguard-notifier pkgs.nrf-udev ];
         systemd.user.services.usbguard-notifier.enable = true;
         systemd.packages = [ pkgs.usbguard-notifier ];
         environment.systemPackages = [ pkgs.usbguard-notifier ];
@@ -145,6 +145,7 @@ in
           allow id 1050:0407 serial "" name "YubiKey OTP+FIDO+CCID" hash "Q+A8QQReKclmBSaDIYja0w4Bx6ld2IU6wF7HFKdtJ3Q=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" via-port "3-4" with-interface { 03:01:01 03:00:00 0b:00:00 } with-connect-type "hotplug"
           allow id 06cb:00be serial "4e54d91ae366" name "" hash "YBfVJIS4Nrm7E0hLzvNt/agV9ROs+xPDxZu7Zi23p5I=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" with-interface ff:00:00 with-connect-type "hardwired"
           allow id 8087:0aaa serial "" name "" hash "BpLyFNeiMugqZSYbuMBAIxEhNoXynuj0UMg83HPZkdU=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" via-port "3-10" with-interface { e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 } with-connect-type "hardwired"
+          allow id 152d:0586 serial "DD0000000000001E" name "External" hash "KoLTEoqNosbifkeHgu8I3ppnCueWQvk3jzmeaVdMtUM=" parent-hash "E8Zs26CP5+JQoiPVmDSuTb4j11VatW+WHlWxiX8+qJc=" via-port "4-5" with-interface { 08:06:50 08:06:62 } with-connect-type "hotplug"
         '';
         services.usbguard.ruleFile = "/var/lib/usbguard/rules.conf";
         services.usbguard.restoreControllerDeviceState = true;

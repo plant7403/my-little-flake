@@ -7,7 +7,7 @@
     ./vscode.nix
     ./ghostty.nix
     ./obsidian.nix
-    #./chromium.nix
+    ./chromium.nix
     ./thunderbird.nix
     ./keepassxc.nix
     ./element.nix

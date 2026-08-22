@@ -10,7 +10,7 @@ let
   cfg = config.modules.syncthing;
 
   all_devices = [
-    "immortal"
+    # "immortal"
     "stellar"
     #"horizon"
     "pixel8"
@@ -37,9 +37,9 @@ in
       guiCredentials.passwordFile = config.sops.secrets."syncthing/password".path;
       settings = {
         devices = {
-          immortal = {
-            id = "HOYMAKE-ZN44TBY-LVD5YVO-ML57TIP-Z2HDDLO-BB5OSBM-XYD43WX-DOPPZAJ";
-          };
+          # immortal = {
+          #   id = "HOYMAKE-ZN44TBY-LVD5YVO-ML57TIP-Z2HDDLO-BB5OSBM-XYD43WX-DOPPZAJ";
+          # };
           stellar = {
             id = "CA3XBIH-S6U2TFK-LX5VJBS-SMZXGSI-2UM6PO2-AN4MM4J-2NLKLQL-UKEO7Q6";
           };
@@ -104,8 +104,8 @@ in
         };
       };
       #tray.command = "";
-      tray.enable = true;
-      tray.package = pkgs.syncthingtray-minimal;
+      # tray.enable = true;
+      # tray.package = pkgs.syncthingtray;
     };
     sops.secrets."syncthing/cert" = { };
     sops.secrets."syncthing/key" = { };

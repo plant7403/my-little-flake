@@ -110,7 +110,11 @@ in
       '';
       hardware.bluetooth.enable = true;
       hardware.bluetooth.powerOnBoot = true;
-      hardware.bluetooth.settings.General."Experimental" = true;
+      # hardware.bluetooth.settings.General."Experimental" = true;
+
+      systemd.settings.Manager = {
+        DefaultLimitNOFILE = "1024:1048576";
+      };
 
       users.motd = lib.mkForce "";
       users.motdFile = lib.mkForce null;
@@ -167,7 +171,7 @@ in
         };
 
         service_status = {
-          Accounts = "accounts-daemon";
+          # Accounts = "accounts-daemon";
           # Cron = "cronie";
           # Beesd = "beesd@root";
           # Tailscale = "tailscaled";
@@ -335,6 +339,7 @@ in
       boot.initrd.systemd.emergencyAccess = "$y$j9T$LSLJIAlFbp6k3cetejjE60$vcn.wkp7k/hmYG525hhkID5qCM8DXBQWsoqky.2kQ.4";
       boot.initrd.systemd.initrdBin = [ pkgs.sh ];
       systemd.enableEmergencyMode = true; # !!! TODO !!! TO REMOVE !!!
+      boot.kernelParams = [ "rd.systemd.debug_shell=1" ];
     })
 
     (lib.mkIf cfg.ssh {

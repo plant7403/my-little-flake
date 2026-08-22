@@ -9,7 +9,7 @@
       # max_scrollbapck = 10000000
       font-size = 12;
       background = "000000";
-      #foreground = "00000000";
+      foreground = "fafafa";
       keybind = [
         #"ctrl+h=goto_split:left"
         #"ctrl+l=goto_split:right"
@@ -22,7 +22,7 @@
       mouse-shift-capture = "true";
 
       # Transparency
-      background-opacity = 0.3;
+      background-opacity = 0.5;
       # background-blur-radius = 0;
       link-previews = true;
       window-show-tab-bar = "never";

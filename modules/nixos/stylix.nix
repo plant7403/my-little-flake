@@ -50,15 +50,15 @@ in
       fonts = {
         sansSerif = {
           package = pkgs.nerd-fonts.sauce-code-pro;
-          name = lib.mkForce "Sauce Nerd Font Mono Bold";
+          name = lib.mkForce "SauceCodePro Nerd Font Mono";
         };
         serif = {
           package = pkgs.nerd-fonts.sauce-code-pro;
-          name = lib.mkForce "Sauce Nerd Font Mono Bold Italic";
+          name = lib.mkForce "SauceCodePro Nerd Font Mono";
         };
         monospace = {
           package = pkgs.nerd-fonts.sauce-code-pro;
-          name = lib.mkForce "Sauce Nerd Font Mono Regular";
+          name = lib.mkForce "SauceCodePro Nerd Font Mono";
         };
         emoji = {
           package = pkgs.noto-fonts-color-emoji;
@@ -85,7 +85,7 @@ in
     services.kmscon = {
       enable = true;
       config = {
-        font-name = "Sauce Nerd Font Mono Regular";
+        font-name = "SauceCodePro Nerd Font Mono";
       };
       config.hwaccel = true;
       useXkbConfig = true;

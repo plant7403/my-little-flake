@@ -1,82 +1,74 @@
 { inputs, pkgs, ... }:
 {
-  imports = [ inputs.nvf.homeManagerModules.default ];
-  home.packages = [
-    pkgs.alejandra
-    pkgs.tree-sitter
+  # imports = [ inputs.nvf.homeManagerModules.default ];
+  # programs.nvf = {
+  #   enable = true;
+  #   # your settings need to go into the settings attribute set
+  #   # most settings are documented in the appendix
+  #   settings = {
+  #     vim.viAlias = false;
+  #     vim.vimAlias = true;
 
-    #pkgs.tree-sitter-grammars.tree-sitter-python
-    #pkgs.tree-sitter-grammars.tree-sitter-c
+  #     vim.treesitter = {
+  #       addDefaultGrammars = true;
+  #       context.enable = true;
+  #       enable = true;
+  #       fold = false;
+  #       highlight = {
+  #         enable = true;
+  #       };
+  #       indent.enable = true;
+  #       textobjects.enable = true;
 
-  ];
-  programs.nvf = {
-    enable = true;
-    # your settings need to go into the settings attribute set
-    # most settings are documented in the appendix
-    settings = {
-      vim.viAlias = false;
-      vim.vimAlias = true;
+  #     };
+  #     vim.autocomplete.blink-cmp = {
+  #       enable = true;
+  #       friendly-snippets.enable = true;
+  #     };
+  #     vim.utility.snacks-nvim.enable = true;
+  #     vim.utility.smart-splits.enable = true;
+  #     vim.binds.whichKey.enable = true;
 
-      vim.treesitter = {
-        addDefaultGrammars = true;
-        context.enable = true;
-        enable = true;
-        fold = false;
-        highlight = {
-          enable = true;
-        };
-        indent.enable = true;
-        textobjects.enable = true;
+  #     vim.lsp = {
+  #       enable = true;
+  #       formatOnSave = true;
+  #       inlayHints.enable = true;
+  #       lightbulb.enable = true;
+  #       lspconfig.enable = true;
+  #       null-ls.enable = true;
+  #       nvim-docs-view.enable = true;
+  #       otter-nvim.enable = true;
+  #       presets = {
+  #         basedpyright.enable = true;
 
-      };
-      vim.autocomplete.blink-cmp = {
-        enable = true;
-        friendly-snippets.enable = true;
-      };
-      vim.utility.snacks-nvim.enable = true;
-      vim.utility.smart-splits.enable = true;
-      vim.binds.whichKey.enable = true;
+  #       };
+  #     };
+  #     vim.languages = {
+  #       enableFormat = true;
+  #       enableTreesitter = true;
+  #       nix = {
+  #         enable = true;
+  #         extraDiagnostics = {
+  #           enable = true;
 
-      vim.lsp = {
-        enable = true;
-        formatOnSave = true;
-        inlayHints.enable = true;
-        lightbulb.enable = true;
-        lspconfig.enable = true;
-        null-ls.enable = true;
-        nvim-docs-view.enable = true;
-        otter-nvim.enable = true;
-        presets = {
-          basedpyright.enable = true;
+  #         };
+  #         /*
+  #           format = {
 
-        };
-      };
-      vim.languages = {
-        enableFormat = true;
-        enableTreesitter = true;
-        nix = {
-          enable = true;
-          extraDiagnostics = {
-            enable = true;
+  #           };
+  #         */
+  #       };
+  #     };
 
-          };
-          /*
-            format = {
+  #     vim.dashboard.dashboard-nvim.enable = true;
 
-            };
-          */
-        };
-      };
-
-      vim.dashboard.dashboard-nvim.enable = true;
-
-    };
-    # vim.extraPlugins = { };
-    # lazy.plugins = {
-    #
-    # };
-  };
-  stylix.targets.nvf.transparentBackground = true;
+  #   };
+  #   # vim.extraPlugins = { };
+  #   # lazy.plugins = {
+  #   #
+  #   # };
+  # };
+  # stylix.targets.nvf.transparentBackground = true;
   targets.genericLinux.nixGL.vulkan.enable = true;
   # systemd.user.services.polkit-gnome-authentication-agent-1 = {
   #   Unit = {
@@ -95,6 +87,11 @@
   #     TimeoutStopSec = 10;
   #   };
   # };
+  home.packages = with pkgs; [
+    pkgs.alejandra
+    pkgs.tree-sitter
+    pkgs.gram
+  ];
   programs.zed-editor = {
     enable = true;
     extensions = [
@@ -105,6 +102,9 @@
       # "rust"
     ];
     userSettings = {
+      "prettier" = {
+        "allowed" = true;
+      };
       "profiles" = {
         "Blue" = {
           "base" = "user";
@@ -143,21 +143,20 @@
         "enable_preview_file_from_code_navigation" = true;
         "enable_keep_preview_on_code_navigation" = true;
       };
-      # "theme" = {
-      #   "mode" = "dark";
-      #   "light" = "Base16 vice";
-      #   "dark" = "Base16 vice";
-      # };
+      "theme" = "Base16 Theme by me";
       "terminal" = {
         "shell" = "system";
       };
       "ssh_connections" = [
         {
+          "args" = [];
           "host" = "git.disroot.org";
-          "args" = [ ];
-          "projects" = [ ];
+          "projects" = [];
         }
       ];
+      "jupyter" = {
+        "kernel_selections" = {};
+      };
       "auto_update" = false;
       "restore_on_startup" = "last_workspace";
       "redact_private_values" = true;
@@ -178,6 +177,7 @@
       "gutter" = {
         "line_numbers" = true;
         "runnables" = true;
+        "bookmarks" = false;
         "breakpoints" = true;
         "folds" = true;
         "min_line_number_digits" = 4;
@@ -194,6 +194,9 @@
         "restore_unsaved_buffers" = true;
         "trust_all_worktrees" = true;
       };
+      "always_treat_brackets_as_autoclosed" = false;
+      "linked_edits" = true;
+      "seed_search_query_from_cursor" = "selection";
       "extend_comment_on_newline" = false;
       "format_on_save" = "modifications_if_available";
       "status_bar" = {
@@ -226,12 +229,55 @@
         "python" = true;
         "toml" = true;
       };
-      # "buffer_font_family" = "SauceCodePro Nerd Font";
+      "buffer_font_family" = "SauceCodePro Nerd Font Mono";
       "buffer_font_size" = 16.0;
-      # "ui_font_family" = "SauceCodePro Nerd Font";
+      "ui_font_family" = "SauceCodePro Nerd Font Mono";
       "ui_font_size" = 16.0;
       "vim_mode" = false;
       "lsp" = {
+        "basedpyright" = {
+          "settings" = {
+            "basedpyright" = {
+              "analysis" = {
+                "typeCheckingMode" = "abracadabra";
+                "diagnosticMode" = "workspace";
+                "exclude" = [
+                  ".venv"
+                  "**/__pycache__"
+                  "build"
+                  "dist"
+                  "venv"
+                  ".direnv"
+                ];
+                "autoImportCompletions" = true;
+                "includeExternalModules" = true;
+                "reportUnusedVariable" = false;
+                "reportUnusedImport" = false;
+                "inlayHints" = {
+                  "callArgumentNames" = true;
+                  "functionReturnTypes" = true;
+                  "variableTypes" = true;
+                };
+              };
+            };
+            "basedpyright.analysis" = {
+              "diagnosticMode" = "workspace";
+              "inlayHints" = {
+                "callArgumentNames" = true;
+              };
+            };
+          };
+        };
+        "ty" = {
+          "settings" = {
+            "ty.analysis" = {
+              "diagnosticMode" = "workspace";
+              "inlayHints" = {
+                "callArgumentNames" = true;
+              };
+            };
+          };
+        };
         "nixd" = {
           "settings" = {
             "diagnostic" = {
@@ -244,7 +290,7 @@
             "formatting" = {
               "command" = [
                 "nixfmt"
-                "--"
+                "-"
               ];
             };
           };
@@ -275,6 +321,7 @@
           "max_severity" = "all";
         };
       };
+      "lsp_document_colors" = "background";
       "git" = {
         "git_gutter" = "tracked_files";
         "inline_blame" = {
@@ -289,16 +336,23 @@
         };
       };
       "languages" = {
+        "Python" = {
+          "code_actions_on_format" = {
+            "source.organizeImports.ruff" = true;
+          };
+        };
         "C" = {
-          "format_on_save" = "off";
+          "format_on_save" = "modifications_if_available";
           "preferred_line_length" = 64;
           "soft_wrap" = "bounded";
         };
-        "JSON" = {
-          "tab_size" = 4;
+        "Nix" = {
+          "language_servers" = [
+            "nixd"
+            "!nil"
+          ];
         };
       };
-      "max_tabs" = 3;
       "middle_click_paste" = false;
       "journal" = {
         "path" = "~";
@@ -307,50 +361,50 @@
       "jsx_tag_auto_close" = {
         "enabled" = true;
       };
-      "debugger" = { };
+      "debugger" = {};
       "bottom_dock_layout" = "contained";
       "semantic_tokens" = "combined";
       "global_lsp_settings" = {
         "semantic_token_rules" = [
           {
-            "token_type" = "zed-highlight-0";
-            "foreground_color" = "#F5B041";
             "background_color" = "#F5B04150";
+            "foreground_color" = "#F5B041";
+            "token_type" = "zed-highlight-0";
           }
           {
-            "token_type" = "zed-highlight-1";
-            "foreground_color" = "#85C1E9";
             "background_color" = "#85C1E950";
+            "foreground_color" = "#85C1E9";
+            "token_type" = "zed-highlight-1";
           }
           {
-            "token_type" = "zed-highlight-2";
-            "foreground_color" = "#CD6155";
             "background_color" = "#CD615550";
+            "foreground_color" = "#CD6155";
+            "token_type" = "zed-highlight-2";
           }
           {
-            "token_type" = "zed-highlight-3";
-            "foreground_color" = "#AF7AC5";
             "background_color" = "#AF7AC550";
+            "foreground_color" = "#AF7AC5";
+            "token_type" = "zed-highlight-3";
           }
           {
-            "token_type" = "zed-highlight-4";
-            "foreground_color" = "#48C9B0";
             "background_color" = "#48C9B050";
+            "foreground_color" = "#48C9B0";
+            "token_type" = "zed-highlight-4";
           }
           {
-            "token_type" = "zed-highlight-5";
-            "foreground_color" = "#F4D03F";
             "background_color" = "#F4D03F50";
+            "foreground_color" = "#F4D03F";
+            "token_type" = "zed-highlight-5";
           }
           {
-            "token_type" = "zed-highlight-6";
-            "foreground_color" = "#52BE80";
             "background_color" = "#52BE8050";
+            "foreground_color" = "#52BE80";
+            "token_type" = "zed-highlight-6";
           }
           {
-            "token_type" = "zed-highlight-7";
-            "foreground_color" = "#FF9933";
             "background_color" = "#FF993350";
+            "foreground_color" = "#FF9933";
+            "token_type" = "zed-highlight-7";
           }
         ];
       };
@@ -358,6 +412,9 @@
         "background" = "#00000000";
         "border" = "#00000010";
         "border.variant" = "#00000010";
+        "panel.indent_guide" = "#99999940";
+        "panel.indent_guide_active" = "#999999e0";
+        "panel.indent_guide_hover" = "#aaaaaaf0";
         "element.background" = "#00000000";
         "element.hover" = "#00000020";
         "element.selection_background" = "#00000000";
@@ -371,9 +428,7 @@
         "elevated_surface.background" = "#222222ee";
         "panel.background" = "#00000030";
         "panel.overlay_background" = "#00000055";
-        "panel.indent_guide" = "#99999940";
-        "panel.indent_guide_active" = "#999999e0";
-        "panel.indent_guide_hover" = "#aaaaaaf0";
+        "panel.focused_border" = "#00000005";
         "scrollbar.thumb.background" = "#52525bc0";
         "scrollbar.track.background" = "#52525ba0";
         "status_bar.background" = "#00000070";
@@ -389,5 +444,4 @@
       };
     };
   };
-
 }

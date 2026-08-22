@@ -48,6 +48,11 @@
     xwayland-satellite # xwayland support
   ];
 
+  services.wluma.enable = true;
+  services.wluma.systemd.enable = true;
+  services.wluma.settings = { };
+  # services.wluma.package
+  services.wluma.systemd.target = "graphical.target";
   xdg.portal.config.niri = {
     "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ]; # or "kde"
   };
@@ -62,7 +67,7 @@
 
   #wayland.windowManager.niri.extraConfig = ./config.kdl;
   services.kdeconnect.enable = true;
-  services.hyprpolkitagent.enable = true;
+  # services.hyprpolkitagent.enable = true;
   programs.noctalia = {
     enable = true;
 
@@ -91,6 +96,7 @@
       # dynamic-padding = true;
     };
   };
+nixGL.vulkan.enable = true;
   programs.fuzzel.enable = true; # Super+D in the default setting (app launcher)
   programs.swaylock.enable = true; # Super+Alt+L in the default setting (screen locker)
   programs.swaylock.package = pkgs.swaylock-effects; # Super+Alt+L in the default setting (screen locker)
@@ -128,7 +134,7 @@
     enable = true;
     settings = {
       program_options = {
-        file_manager = "${pkgs.nemo}/bin/nemo";
+        file_manager = "${pkgs.nemo-with-extensions}/bin/nemo";
         udisks_version = 2;
       };
     };

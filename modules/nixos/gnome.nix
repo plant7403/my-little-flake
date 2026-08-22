@@ -43,8 +43,8 @@ in
         IOSchedulingPriority = lib.mkForce 7;
       };
       hardware.i2c.enable = true;
-      boot.extraModulePackages = with config.boot.kernelPackages; [ ddcci-driver ];
-      boot.kernelModules = [ "ddcci-backlight" ];
+      # boot.extraModulePackages = with config.boot.kernelPackages; [ ddcci-driver ];
+      boot.kernelModules = [ "i2c-dev" "ddcci-backlight" ];
       services.udev.extraRules =
         let
           bash = "${pkgs.bash}/bin/bash";
@@ -52,6 +52,8 @@ in
           ddcciNode = "/sys/bus/i2c/devices/i2c-17/new_device";
         in
         ''
+          KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
+
           SUBSYSTEM=="i2c", ACTION=="add", ATTR{name}=="${ddcciDev}", RUN+="${bash} -c 'sleep 30; printf ddcci\ 0x37 > ${ddcciNode}'"
         '';
       # services.displayManager.gdm.enable = true;
@@ -62,27 +64,6 @@ in
       #  services.gnome.core-developer-tools.enable = false;
       #  services.gnome.games.enable = false;
       # services.gnome.localsearch.enable = true;
-
-      environment.gnome.excludePackages = with pkgs; [
-        #gnome-photos
-        gnome-tour
-
-        #gedit # text editor
-
-        #cheese # webcam tool
-        #gnome-music
-
-        epiphany # web browser
-        geary # email reader
-        gnome-characters
-        yelp # Help view
-        gnome-contacts
-        gnome-initial-setup
-        gnome-terminal
-        gnome-console
-
-        evolution
-      ];
 
       programs.dconf.enable = true;
       programs.noctalia-greeter = {
@@ -125,7 +106,7 @@ in
           common.default = "*";
         };
       };
-      services.gvfs.enable = true;
+      # services.gvfs.enable = true;
       programs.kdeconnect.enable = true;
       # services.greetd = {
       #   enable = true;
@@ -171,6 +152,7 @@ in
         libsecret
         gtk4
         ddcutil
+        nirius
         #xorg.xprop
         #gdm-settings
         #snoop
@@ -181,10 +163,12 @@ in
         pcscliteWithPolkit.out
         glib
         # inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
+
         noctalia
         #copyq
         #gpaste
-        nemo
+        nemo-with-extensions
+
         # gnome-disk-utility
         eog
         #gnome-calculator
@@ -213,10 +197,14 @@ in
       };
 
       programs.seahorse.enable = true; # enable the graphical frontend
-
+      system.tools.nixos-rebuild.enableRun0Elevation = true;
       security = {
         rtkit.enable = true;
         polkit = {
+          adminIdentities = [
+             "unix-user:inti"
+             "unix-group:wheel"
+          ];
           # services.displayManager.cosmic-greeter.enable = true;
           # environment.cosmic.excludePackage
           # services.displayManager.cosmic-greeter.package
@@ -238,8 +226,8 @@ in
                   })
                 ];
           */
-          enablePkexecWrapper = true;
 
+          enablePkexecWrapper = true;
           enable = true;
           extraConfig = ''
             polkit.addRule(function(action, subject) {
@@ -260,13 +248,12 @@ in
                 }
             })
           '';
-
         };
       };
       security.pam.services.login.enableGnomeKeyring = true;
       programs.gnome-disks.enable = true;
       services = {
-        xserver.enable = true;
+        # xserver.enable = true;
         dbus.enable = true;
         dbus.implementation = "broker";
         dbus.packages = builtins.attrValues {
@@ -284,7 +271,7 @@ in
         udisks2.mountOnMedia = true;
       };
       # services.scx-loader.enable = true;
-      programs.nm-applet.indicator = true;
+      # programs.nm-applet.indicator = true;
     })
     (mkIf cfg.autologin {
       # Enable automatic login for the user.

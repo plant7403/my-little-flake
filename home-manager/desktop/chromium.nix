@@ -14,7 +14,7 @@
   */
   #programs.chromium.finalPackage = pkgs.ungoogled-chromium;
   #programs.chromium.nativeMessagingHosts
-  programs.chromium.package = pkgs.brave;
+  programs.chromium.package = pkgs.brave-origin;
   /*
     home.packages = with pkgs; [
       ungoogled-chromium

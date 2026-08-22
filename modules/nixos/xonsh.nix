@@ -25,8 +25,16 @@ with lib;
       prmt
       spaceship-prompt
       jj-starship
+      python314Packages.ipykernel
+      python314Packages.jupyter-c-kernel
+      python314Packages.bash-kernel
+      python314Packages.nix-kernel
+      python314Packages.jupyter
       # (lib.meta.lowPrio python314)
     ];
+    # services.jupyter.enable = true;
+    # services.jupyterhub.enable = true;
+    # services.jupyter.user = "inti";
 
     programs.xonsh = {
       config = ''

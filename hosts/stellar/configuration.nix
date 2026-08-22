@@ -21,8 +21,8 @@
     ./../common/users/root.nix
     ./../common/virtualization.nix
     ./../common/forgejo-runner.nix
-    # ./../common/nix_ld.nix
-
+    ./../common/nix_ld.nix
+    inputs.pinpam.nixosModules.default
     # inputs.nix-cachyos-kernel.overlays.pinned
 
   ]
@@ -93,12 +93,45 @@
   };
 
   modules.yubikey.enable = true;
+  # Pinpam-specific configurations can go here
+  security.pinpam = {
+    auth = {
+      enable = true;
+      services = [
+        "sudo"
+        "login"
+      ];
+    };
+    masterKey = {
+      enable = true;
+      services.login = {
+        enable = true;
+        # Auth methods whose success should route into the master-key stage.
+        # Each is copied into the decision substack as `sufficient` and disabled
+        # in the parent stack. List exactly the methods you use; add network /
+        # identity methods (e.g. "systemd_home", "ldap", "sss") here too.
+        successRules = [
+          "pinpam"
+          "fprintd"
+          "unix"
+        ];
+        # Keyring rules moved to run after master-key so they capture the
+        # stamped token. Defaults to the common keyring/secret modules.
+        postAuthRules = [
+          "kwallet"
+          "gnome_keyring"
+          "gnupg"
+        ];
+      };
+    };
+  };
 
   networking.firewall = {
     allowedTCPPorts = [
       #11434
       #1080
       # 33333
+      6150
       80
       443
     ];
@@ -113,12 +146,19 @@
   # Before changing this value read the documentation for this option
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
   system.stateVersion = "26.11";
-
+  nixpkgs.config.permittedInsecurePackages = [
+                 "segger-jlink-qt4-952"
+              ];
   environment.systemPackages = [
     pkgs.xf86_input_wacom
     # pkgs.gnome.nixos-gsettings-overrides
     pkgs.libnotify
-
+    pkgs.nrfutil
+    pkgs.nrf5-sdk
+    pkgs.nrfconnect
+    pkgs.nrf-command-line-tools
+    pkgs.nrfconnect-bluetooth-low-energy
+    pkgs.nrf-udev
     # pkgs.gccNGPackages_15.libstdcxx
     # pkgs.llvmPackages.libstdcxxClang
     pkgs.gcc
@@ -295,6 +335,7 @@
   #nixpkgs.config.packageOverrides = pkgs: {
   #  intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
   #};
+  # TODO
 
   networking.extraHosts = ''
     127.0.0.2 twitter.com
@@ -306,15 +347,16 @@
 
   services.scx = {
     enable = true;
-    scheduler = "scx_lavd";
-    package = pkgs.scx.rustscheds; # not interested in C scheds
-    extraArgs = [ "--autopower" ];
+    # scheduler = "scx_lavd";
+    # package = pkgs.scx.rustscheds; # not interested in C scheds
+    # extraArgs = [ "--autopower" ];
   };
-  services.systemd-lock-handler.enable = true; # TODO maybe run some housekeeping tasks
+  # services.systemd-lock-handler.enable = true; # TODO maybe run some housekeeping tasks
   environment.sessionVariables = {
     XDG_SESSION_TYPE = "wayland"; # absolutly force wayland
     QT_QPA_PLATFORM = "wayland";
     NIXOS_OZONE_WL = 1;
+    ELECTRON_OZONE_PLATFORM_HINT = "auto";
     # desynchronize mouse mouvement from desktop composition
     MUTTER_DEBUG_FORCE_KMS_MODE = "simple";
     # sacrifice a few milliseconds latency in order to gain a smoother frame rate
@@ -338,7 +380,7 @@
 
       # Workaround: i915 0000:00:02.0: [drm] *ERROR* Atomic update failure on pipe A
       #             See https://www.dedoimedo.com/computers/intel-microcode-atomic-update.html
-      # "i915.enable_psr=0"
+      "i915.enable_psr=0"
 
       # Workaround: Seems like guc on VT-d is faulty and may also cause GUC: TLB invalidation response timed out.
       #             It will cause random gpu resets under hw video decoding.
@@ -349,7 +391,7 @@
 
       # Workaround: i915 0000:00:02.0: [drm] *ERROR* [CRTC:82:pipe A] flip_done timed out
       #             See https://github.com/pop-os/pop/issues/3130
-      # "i915.dmc_firmware_path=\"\""
+      "i915.dmc_firmware_path=\"\""
     ];
   };
 
@@ -379,7 +421,7 @@
         # libvdpau-va-gl       # Only if you must run VDPAU-only apps
       ];
     };
-
+    # hardware.graphics.extraPackages32 = with pkgs.pkgsi686Linux; [ intel-vaapi-driver ];
     firmware = [ pkgs.sof-firmware ];
     # environment.systemPackages = [];
     enableRedistributableFirmware = lib.mkForce true; # WiFi
@@ -415,29 +457,30 @@
       "multi-user.target"
     ];
   };
-  systemd.targets."post-resume.target" = {
-    wants = [ "fprintd.service" ];
-  };
-  security.pam.services.login.fprintAuth = true;
-  security.pam.services.noctalia-greeter = lib.mkIf (config.services.fprintd.enable) {
-    text = ''
-      auth       required                    pam_shells.so
-      auth       requisite                   pam_nologin.so
-      auth       requisite                   pam_faillock.so      preauth
-      auth       required                    ${pkgs.fprintd}/lib/security/pam_fprintd.so
-      auth       optional                    pam_permit.so
-      auth       required                    pam_env.so
-      # auth       [success=ok default=1]      ${pkgs.noctalia-greeter}/lib/security/pam_gdm.so
-      auth       optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so
+  # systemd.targets."post-resume.target" = {
+  #   wants = [ "fprintd.service" ];
+  # };
+  # security.pam.services.login.fprintAuth = true;
+  # security.pam.services.noctalia-greeter = lib.mkIf (config.services.fprintd.enable) {
+  #   text = ''
+  #     auth       sufficient                  ${pkgs.fprintd}/lib/security/pam_fprintd.so max_tries=5 timeout=10
+  #     auth       sufficient                  ${pkgs.pinpam}/lib/security/pam_
+  #     auth       required                    pam_shells.so
+  #     auth       requisite                   pam_nologin.so
+  #     auth       requisite                   pam_faillock.so      preauth
+  #     auth       optional                    pam_permit.so
+  #     auth       required                    pam_env.so
+  #     # auth       [success=ok default=1]      ${pkgs.noctalia-greeter}/lib/security/pam_gdm.so
+  #     auth       optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so
 
-      account    include                     login
+  #     account    include                     login
 
-      password   required                    pam_deny.so
+  #     password   required                    pam_deny.so
 
-      session    include                     login
-      session    optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so auto_start
-    '';
-  };
+  #     session    include                     login
+  #     session    optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so auto_start
+  #   '';
+  # };
   services.fprintd = {
     enable = true;
     tod.enable = true;
@@ -481,7 +524,6 @@
       pkgs.xdg-desktop-portal-gtk
       pkgs.xdg-desktop-portal-gnome
       pkgs.xdg-desktop-portal-termfilechooser
-
       pkgs.kdePackages.xdg-desktop-portal-kde
       # pkgs.hyprlandPackages.xdg-desktop-portal-hyprland
     ];
@@ -541,9 +583,14 @@
   #  extraGroups = [ "users" ];
   #};
 
+  nixpkgs.config.segger-jlink.acceptLicense = true;
+
   services.xserver.wacom.enable = true;
   services.iptsd.enable = true;
   programs.xwayland.enable = true;
+
+  programs.localsend.enable = true;
+  programs.localsend.openFirewall = true;
 
   networking.wireless.enable = lib.mkForce true;
   # networking.wireless.networks = {

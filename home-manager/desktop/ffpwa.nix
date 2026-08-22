@@ -23,7 +23,7 @@
     */
   };
   home.packages = with pkgs; [
-    pkgs.firefoxpwa
+    # firefoxpwa
   ];
 
   programs.firefox = {
@@ -32,14 +32,18 @@
     nativeMessagingHosts =
       with pkgs;
       with inputs.firefox-addons.packages.${pkgs.system};
-      [ firefoxpwa ];
+      [
+        # firefoxpwa
+      ];
   };
   programs.librewolf = {
     enable = true;
     nativeMessagingHosts =
       with pkgs;
       with inputs.firefox-addons.packages.${pkgs.system};
-      [ firefoxpwa ];
+      [
+        # firefoxpwa
+      ];
   };
   home.persistence."/persist" = {
     directories = [

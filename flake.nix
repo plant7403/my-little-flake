@@ -14,6 +14,7 @@
       url = "github:danth/stylix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    pinpam.url = "github:razelighter777/pinpam";
     noctalia = {
       # url = "github:noctalia-dev/noctalia";
       url = "github:noctalia-dev/noctalia/cachix";
@@ -68,7 +69,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     deploy-rs.url = "github:serokell/deploy-rs";
-    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+    # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
   };
   outputs =
@@ -86,7 +87,7 @@
       systems,
       home-manager,
       nix-ld,
-      nix-cachyos-kernel,
+      # nix-cachyos-kernel,
       chaotic,
       #determinate,
       noctalia,

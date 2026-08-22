@@ -21,8 +21,6 @@ input {
             // If this section is empty, niri will fetch xkb settings
             // from org.freedesktop.locale1. You can control these using
             // localectl set-x11-keymap.
-
-
         }
 
         // Enable numlock on startup, omitting this setting disables it.
@@ -106,7 +104,7 @@ output "eDP-1" {
     // mode "1920x1080@59.977"
 
     // You can use integer or fractional scale, for example use 1.5 for 150% scale.
-    scale 1.25
+    scale 1.15
     variable-refresh-rate // on-demand=true
     focus-at-startup
     // Transform allows to rotate the output counter-clockwise, valid values are:
@@ -123,7 +121,7 @@ output "eDP-1" {
     // so to put another output directly adjacent to it on the right, set its x to 1920.
     // If the position is unset or results in an overlap, the output is instead placed
     // automatically.
-    position x=0 y=0
+    // position x=0 y=0
 }
 
 output "HDMI-A-1" {
@@ -699,18 +697,25 @@ binds {
 // Note that running niri as a session supports xdg-desktop-autostart,
 // which may be more convenient to use.
 // See the binds section below for more spawn examples.
-// spawn-at-startup "dbus-update-activation-environment" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"
+spawn-at-startup "dbus-update-activation-environment" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"
 // spawn-at-startup "pipewire"
 // spawn-at-startup "waybar" "-c" "/home/fabien/.config/waybar/config_niri.jsonc" "-s" "/home/fabien/.config/waybar/style_niri.css"
 // https://github.com/fabienjuif/choosme
 // spawn-at-startup "choosme" "daemon"
-// spawn-at-startup "swaync"
+spawn-at-startup "swaync"
+spawn-at-startup "niriusd"
+// spawn-at-startup /usr/lib/polkit-kde-authentication-agent-1
+spawn-at-startup "wl-paste --type text --watch cliphist store"
+spawn-at-startup "wl-paste --type image --watch cliphist store"
+// spawn-at-startup "swayidle" timeout 300 "swaylock -f --clock --fade-in 1 --grace 30 --indicator-idle-visible && systemctl suspend" lock "swaylock -f --clock --fade-in 1" before-sleep "swaylock -f --clock --fade-in 1"
+
+
 // https://github.com/fabienjuif/debouncerd
 // spawn-at-startup "debouncerd"
 // spawn-at-startup "spotifyd" "-d" "Rody" "-b" "pulseaudio" "-B" "320"
 // spawn-at-startup "${HOME}/.local/bin/walker_watchdog.sh"
 // spawn-at-startup "walker" "--gapplication-service"
-// spawn-at-startup "xwayland-satellite"
+spawn-at-startup "xwayland-satellite"
 
 spawn-at-startup "noctalia"
 
@@ -860,28 +865,28 @@ window-rule {
 
 debug {
     // Allows notification actions and window activation from Noctalia.
-    preview-render "screencast"
+    // preview-render "screencast"
     // preview-render "screen-capture"
-    enable-overlay-planes
-    disable-cursor-plane
-    disable-direct-scanout
-    restrict-primary-scanout-to-matching-format
-    force-disable-connectors-on-resume
-    render-drm-device "/dev/dri/renderD128"
+    // enable-overlay-planes
+    // disable-cursor-plane
+    // disable-direct-scanout
+    // restrict-primary-scanout-to-matching-format
+    // force-disable-connectors-on-resume
+    // render-drm-device "/dev/dri/renderD128"
     // ignore-drm-device "/dev/dri/renderD128"
     // ignore-drm-device "/dev/dri/renderD130"
-    force-pipewire-invalid-modifier
-    dbus-interfaces-in-non-session-instances
-    wait-for-frame-completion-before-queueing
-    emulate-zero-presentation-time
-    disable-resize-throttling
-    disable-transactions
-    keep-laptop-panel-on-when-lid-is-closed
-    disable-monitor-names
-    strict-new-window-focus-policy
+    // force-pipewire-invalid-modifier
+    // dbus-interfaces-in-non-session-instances
+    // wait-for-frame-completion-before-queueing
+    // emulate-zero-presentation-time
+    // disable-resize-throttling
+    // disable-transactions
+    // keep-laptop-panel-on-when-lid-is-closed
+    // disable-monitor-names
+    // strict-new-window-focus-policy
     honor-xdg-activation-with-invalid-serial
-    skip-cursor-only-updates-during-vrr
-    deactivate-unfocused-windows
+    // skip-cursor-only-updates-during-vrr
+    // deactivate-unfocused-windows
 }
 
 
