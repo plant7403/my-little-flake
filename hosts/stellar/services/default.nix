@@ -7,5 +7,8 @@
     #./impermanence.nix
     #./../../common/optional/flatpaks.nix
     #./../../common/optional/nix-flatpak.nix
+    ./grafana-dash.nix
+    ./grafana-logs.nix
+    ./grafana-metrics.nix
   ];
 }

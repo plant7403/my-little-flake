@@ -1,6 +1,8 @@
 {
   pkgs,
   inputs,
+  config,
+  lib,
   ...
 }:
 {
@@ -39,7 +41,6 @@
 
     dbeaver-bin
     signal-desktop
-    #nemo-with-extensions
 
     #sptlrx # add ff extention
     #bustle
@@ -96,16 +97,16 @@
       # dynamic-padding = true;
     };
   };
-nixGL.vulkan.enable = true;
+# nixGL.vulkan.enable = true;
   programs.fuzzel.enable = true; # Super+D in the default setting (app launcher)
   programs.swaylock.enable = true; # Super+Alt+L in the default setting (screen locker)
   programs.swaylock.package = pkgs.swaylock-effects; # Super+Alt+L in the default setting (screen locker)
   programs.swaylock.settings = {
-    indicator-idle-visible = true;
-    indicator-radius = 0;
-    line-color = "ffffff";
-    show-failed-attempts = true;
-    font-size = 24;
+    # indicator-idle-visible = true;
+    # indicator-radius = 0;
+    # line-color = "ffffff";
+    # show-failed-attempts = true;
+    # font-size = 24;
   };
 
   services.mako.enable = true; # notification daemon
@@ -118,7 +119,7 @@ nixGL.vulkan.enable = true;
     # background-color = "#000000";
     # border-color = "#FFFFFF";
     # border-radius = 0;
-    default-timeout = 2;
+    default-timeout = 3;
     # font = "monospace 10";
     height = 75;
     width = 250;
