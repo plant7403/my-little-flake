@@ -230,7 +230,7 @@ with lib.hm.gvariant;
       ];
       favorite-apps = [
         "com.mitchellh.ghostty.desktop"
-        "org.gnome.nemo.desktop"
+        # "org.gnome.nemo.desktop"
         "librewolf.desktop"
         "chromium-browser.desktop"
         "codium.desktop"

@@ -132,13 +132,13 @@
         show-hidden-files = true;
         show-toggle-extra-pane-toolbar = true;
         size-prefixes = "base-10";
-        tooltips-in-icon-view = false;
-        tooltips-in-list-view = false;
+        tooltips-in-icon-view = true;
+        tooltips-in-list-view = true;
       };
       "org/nemo/preferences/menu-config" = {
-        selection-menu-open-as-root = false;
-        selection-menu-open-in-new-tab = false;
-        selection-menu-pin = false;
+        selection-menu-open-as-root = true;
+        selection-menu-open-in-new-tab = true;
+        selection-menu-pin = true;
       };
 
     };

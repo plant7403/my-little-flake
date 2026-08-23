@@ -7,3 +7,4 @@ flake.lock
 secrets/**
 tools/**
 pkgs/**
+pkgs
