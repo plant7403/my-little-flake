@@ -104,13 +104,13 @@ output "eDP-1" {
     // mode "1920x1080@59.977"
 
     // You can use integer or fractional scale, for example use 1.5 for 150% scale.
-    scale 1.15
+    scale 1
     variable-refresh-rate // on-demand=true
     focus-at-startup
     // Transform allows to rotate the output counter-clockwise, valid values are:
     // normal, 90, 180, 270, flipped, flipped-90, flipped-180 and flipped-270.
     transform "normal"
-    // backdrop-color "#001100"
+    backdrop-color "#001100"
 
     // Position of the output in the global coordinate space.
     // This affects directional monitor actions like "focus-monitor-left", and cursor movement.
@@ -143,7 +143,7 @@ output "Some Company CoolMonitor 1234" {
 // https://niri-wm.github.io/niri/Configuration:-Layout
 layout {
     // Set gaps around windows in logical pixels.
-    gaps 12
+    gaps 8
 
     // When to center a column when changing focus, options are:
     // - "never", default behavior, focusing an off-screen column will keep at the left
@@ -250,7 +250,7 @@ layout {
     // You can enable drop shadows for windows.
     shadow {
         // Uncomment the next line to enable shadows.
-        on
+        off
 
         // By default, the shadow draws only around its window, and not behind it.
         // Uncomment this setting to make the shadow draw behind its window.
@@ -707,7 +707,6 @@ spawn-at-startup "niriusd"
 // spawn-at-startup /usr/lib/polkit-kde-authentication-agent-1
 spawn-at-startup "wl-paste --type text --watch cliphist store"
 spawn-at-startup "wl-paste --type image --watch cliphist store"
-// spawn-at-startup "swayidle" timeout 300 "swaylock -f --clock --fade-in 1 --grace 30 --indicator-idle-visible && systemctl suspend" lock "swaylock -f --clock --fade-in 1" before-sleep "swaylock -f --clock --fade-in 1"
 
 
 // https://github.com/fabienjuif/debouncerd

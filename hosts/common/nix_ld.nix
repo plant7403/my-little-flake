@@ -3,7 +3,7 @@
   ...
 }:
 {
-  programs.nix-ld.dev = {
+  programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [
       # List by default

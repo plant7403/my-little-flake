@@ -524,7 +524,7 @@ enabled = true
 
 [idle]
 behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
-pre_action_fade_seconds = 2.0
+pre_action_fade_seconds = 5.0
 
     [idle.behavior.lock]
     action = "lock"
@@ -1080,7 +1080,7 @@ time_format = "{:%H:%M}"
     fetch_exchange_rates = false
     pinned = [ "librewolf", "org.gnome.Nautilus", "tauonmb", "org.keepassxc.KeePassXC" ]
     provider_prefix = "/"
-    show_app_actions = false
+    show_app_actions = true
     show_app_origin_indicator = true
     show_icons = true
     sort_by_usage = true

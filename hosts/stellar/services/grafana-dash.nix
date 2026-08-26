@@ -10,7 +10,8 @@
                 http_port = 2345; # default: 3000
                 enable_gzip = true;
             };
-            security.admin_email = systemSettings.extraSettings.email;
+            security.admin_email = "me@uwuu.space";
+            security.secret_key = config.sops.secrets."metrics/grafana".path;
             analytics.reporting_enabled = false;
         };
 
@@ -46,4 +47,6 @@
             victoriametrics-logs-datasource
         ];
     };
+    sops.secrets."metrics/grafana" = { };
+
 }

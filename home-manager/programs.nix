@@ -16,7 +16,7 @@
 
     krita
     gst
-    deploy-rs
+    # deploy-rs
 
     # birdtray
     zellij

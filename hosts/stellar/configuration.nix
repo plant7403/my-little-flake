@@ -100,6 +100,7 @@
       services = [
         "sudo"
         "login"
+        "polkit"
       ];
     };
     masterKey = {
@@ -152,9 +153,13 @@
   environment.systemPackages = [
     pkgs.xf86_input_wacom
     # pkgs.gnome.nixos-gsettings-overrides
+    pkgs.ffmpegthumbnailer
+    pkgs.ffmpeg-headless
     pkgs.libnotify
     pkgs.nrfutil
     pkgs.nrf5-sdk
+    pkgs.sirikali
+    # pkgs.encfs # :CCC
     pkgs.nrfconnect
     pkgs.nrf-command-line-tools
     pkgs.nrfconnect-bluetooth-low-energy
@@ -173,7 +178,6 @@
     # pkgs.libfprint-2-tod1-synatudor
     pkgs.nss
     pkgs.tcb
-
     pkgs.dbus
 
   ];
@@ -181,11 +185,11 @@
   # LAPTOP STUFF - NEW
   services.logind.settings.Login.HandleLidSwitch = "ignore";
   services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
-  #services.logind.lidSwitchDocked = "ignore";
+  # services.logind.lidSwitchDocked = "ignore";
   # one of "ignore", "poweroff", "reboot", "halt", "kexec", "suspend", "hibernate", "hybrid-sleep", "suspend-then-hibernate", "lock"
 
-  powerManagement.enable = true;
-  powerManagement.powertop.enable = true;
+  # powerManagement.enable = true;
+  # powerManagement.powertop.enable = true;
 
   services.thermald.enable = true;
 
@@ -297,6 +301,22 @@
       ];
     };
   */
+  users.groups.fan_ctl = { };
+  users.users.inti.extraGroups = [ "fan_ctl"     "video"
+  "render"];
+  # Workaround: Out of the box, resuming from hibernation will break sounds.
+  #             See https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/issues/766
+
+  boot.extraModprobeConfig = ''
+    options thinkpad_acpi fan_control=1
+    options snd-hda-intel model=generic
+    options snd-hda-intel snd-intel-dspcfg.dsp_driver=1
+    blacklist snd_soc_skl
+  '';
+
+  services.udev.extraRules = ''
+    ACTION=="add|bind", SUBSYSTEM=="platform", DRIVER=="thinkpad_acpi", RUN+="${pkgs.coreutils}/bin/chgrp fan_ctl /proc/acpi/ibm/fan", RUN+="${pkgs.coreutils}/bin/chmod 0664 /proc/acpi/ibm/fan"
+  '';
   security = {
     sudo = {
       enable = true;
@@ -330,7 +350,7 @@
     "ideapad_laptop"
     "uinput"
   ];
-  services.irqbalance.enable = lib.mkDefault true;
+  # services.irqbalance.enable = lib.mkDefault true;
 
   #nixpkgs.config.packageOverrides = pkgs: {
   #  intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
@@ -363,13 +383,6 @@
     CLUTTER_PAINT = "disable-dynamic-max-render-time";
   };
   boot = {
-    # Workaround: Out of the box, resuming from hibernation will break sounds.
-    #             See https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/issues/766
-    extraModprobeConfig = ''
-      options snd-hda-intel model=generic
-      options snd-hda-intel snd-intel-dspcfg.dsp_driver=1
-      blacklist snd_soc_skl
-    '';
 
     kernelParams = [
       "quiet"
@@ -404,10 +417,9 @@
   # TPM2 module
   security.tpm2.enable = lib.mkDefault true;
   hardware = {
-    brillo.enable = true;
-
+    # brillo.enable = true;
     cpu.intel.updateMicrocode = true;
-    rasdaemon.enable = lib.mkDefault true;
+    # rasdaemon.enable = lib.mkDefault true;
     graphics = {
       enable = true;
       extraPackages = with pkgs; [
@@ -418,7 +430,7 @@
         # Optional (compute / tooling):
         intel-compute-runtime-legacy1 # OpenCL (NEO) + Level Zero for Arc/Xe
         # NOTE: 'intel-ocl' also exists as a legacy package; not recommended for Arc/Xe.
-        # libvdpau-va-gl       # Only if you must run VDPAU-only apps
+        libvdpau-va-gl       # Only if you must run VDPAU-only apps
       ];
     };
     # hardware.graphics.extraPackages32 = with pkgs.pkgsi686Linux; [ intel-vaapi-driver ];
@@ -428,10 +440,6 @@
     i2c.enable = lib.mkDefault true; # Touchpad
   };
   # May help services that have trouble accessing /dev/dri (e.g., jellyfin/plex):
-  users.users.inti.extraGroups = [
-    "video"
-    "render"
-  ];
   # environment.systemPackages = [  ];
   services.dbus.packages = [ pkgs.synatudor ];
   systemd.packages = [
@@ -488,7 +496,7 @@
   };
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "iHD"; # Prefer the modern iHD backend
-    # VDPAU_DRIVER = "va_gl";      # Only if using libvdpau-va-gl
+    VDPAU_DRIVER = "va_gl";      # Only if using libvdpau-va-gl
   };
 
   services = {
@@ -501,7 +509,6 @@
 
   xdg.portal = {
     enable = true;
-
     config = {
       kde.default = [
         "kde"
@@ -660,11 +667,10 @@
 
   environment.persistence."/persist" = {
     directories = [
-      "/var/cache/locate"
       config.services.immich.mediaLocation
       # config.services.postgresql.dataDir
     ];
-    files = [ ];
+    files = [ "/var/cache/locatedb" ];
   };
-  #sops.secrets."metrics/victoria".neededForUsers = true;
+  sops.secrets."metrics/victoria".neededForUsers = true;
 }

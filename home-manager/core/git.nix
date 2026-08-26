@@ -26,14 +26,14 @@
       rebase.autoSquash = true;
       pull.rebase = false;
       push.autoSetupRemote = true;
-      merge.tool = "vscode";
+      merge.tool = "zeditor";
       merge.conflictStyle = "diff3";
-      diff.tool = "vscode";
+      diff.tool = "zedidor";
       mergeTool = {
         keepBackup = false;
-        vscode.cmd = "code --wait --new-window $MERGED";
+        zeditor.cmd = "code --wait --new-window $MERGED";
       };
-      difftool.vscode.cmd = "code --wait --new-window --diff $LOCAL $REMOTE";
+      difftool.zeditor.cmd = "code --wait --new-window --diff $LOCAL $REMOTE";
       include.path = "./local";
     };
   };

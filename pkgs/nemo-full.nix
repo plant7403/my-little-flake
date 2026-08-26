@@ -8,10 +8,10 @@
 with lib;
 
 let
-  cfg = config.kernelcore.applications.nemo;
+  cfg = config.programs.nemo-full;
 in
 {
-  options.kernelcore.applications.nemo = {
+  cfg = {
     enable = mkEnableOption "Nemo file manager with full features";
 
     package = mkOption {

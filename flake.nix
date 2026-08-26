@@ -57,18 +57,15 @@
       url = "github:mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nix4vscode = {
-      url = "github:nix-community/nix4vscode";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+
     musnix = {
       url = "github:musnix/musnix";
     };
-    nix-ld = {
-      url = "github:Mic92/nix-ld";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    deploy-rs.url = "github:serokell/deploy-rs";
+    # nix-ld = {
+    #   url = "github:Mic92/nix-ld";
+    #   inputs.nixpkgs.follows = "nixpkgs";
+    # };
+    # deploy-rs.url = "github:serokell/deploy-rs";
     # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
   };
@@ -77,16 +74,14 @@
       self,
       nixpkgs,
       musnix,
-      deploy-rs,
+      # deploy-rs,
       sops-nix,
       disko,
       lanzaboote,
       stylix,
-      nix4vscode,
-      # nixos-hardware,
       systems,
       home-manager,
-      nix-ld,
+      # nix-ld,
       # nix-cachyos-kernel,
       chaotic,
       #determinate,
@@ -129,11 +124,7 @@
             nixos-hardware.nixosModules.common-pc-laptop
             nixos-hardware.nixosModules.common-pc-ssd
 
-            nix-ld.nixosModules.nix-ld
-            { programs.nix-ld.dev.enable = true; }
-            #{
-            #  nixpkgs.overlays = [ nix4vscode.overlays.default ];
-            #}
+            # nix-ld.nixosModules.nix-ld
 
             lanzaboote.nixosModules.lanzaboote
             (
@@ -166,36 +157,36 @@
                 };
               }
             )
-            # inputs.musnix.nixosModules.musnix
+            # musnix.nixosModules.musnix
             # {
-            # musnix.enable = true;
-            # musnix.alsaSeq.enable = true;
-            # musnix.ffado.enable = true;
-            # musnix.rtcqs.enable = true;
-            # musnix.kernel.realtime = true;
-            # }
+            #  musnix.enable = true;
+            #  musnix.alsaSeq.enable = true;
+            #  musnix.ffado.enable = true;
+            #  musnix.rtcqs.enable = true;
+            #  musnix.kernel.realtime = true;
+            #  }
           ];
         };
       };
 
-      deploy.nodes = {
-        stellar = {
-          sshOpts = [
-            "-p"
-            "3370"
-          ];
-          hostname = "100.64.0.7";
-          fastConnection = true;
-          profiles = {
-            system = {
-              sshUser = "root";
-              path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.stellar;
-              user = "root";
-              remoteBuild = true;
-            };
-          };
-        };
-      };
+      # deploy.nodes = {
+      #   stellar = {
+      #     sshOpts = [
+      #       "-p"
+      #       "3370"
+      #     ];
+      #     hostname = "100.64.0.7";
+      #     fastConnection = true;
+      #     profiles = {
+      #       system = {
+      #         sshUser = "root";
+      #         path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.stellar;
+      #         user = "root";
+      #         remoteBuild = true;
+      #       };
+      #     };
+      #   };
+      # };
 
       # This is highly advised, and will prevent many possible mistakes
       #checks = builtins.mapAttrs (_system: deployLib: deployLib.deployChecks self.deploy) deploy-rs.lib;

@@ -34,7 +34,9 @@
 
     #gnome-boxes
     #gnome-decoder
+
     thunderbird
+    thunderbird-cli
 
     #libresprite
     #pixelorama
@@ -72,7 +74,7 @@
   programs.noctalia = {
     enable = true;
 
-    settings = {
+    # settings = {
       # This may also be a string or path to a .toml file.
       #theme = {
       #  mode = "dark";
@@ -85,30 +87,17 @@
       #   default.path = config.stylix.image;
       # };
     };
-  };
+
   programs.alacritty.enable = true; # Super+T in the default setting (terminal)
   programs.alacritty = {
-
     settings = {
       padding = {
         x = "5";
         y = "5";
       };
-      # dynamic-padding = true;
     };
   };
-# nixGL.vulkan.enable = true;
   programs.fuzzel.enable = true; # Super+D in the default setting (app launcher)
-  programs.swaylock.enable = true; # Super+Alt+L in the default setting (screen locker)
-  programs.swaylock.package = pkgs.swaylock-effects; # Super+Alt+L in the default setting (screen locker)
-  programs.swaylock.settings = {
-    # indicator-idle-visible = true;
-    # indicator-radius = 0;
-    # line-color = "ffffff";
-    # show-failed-attempts = true;
-    # font-size = 24;
-  };
-
   services.mako.enable = true; # notification daemon
   services.mako.settings = {
     "actionable=true" = {
@@ -129,8 +118,6 @@
     margin = 10;
     markup = true;
   };
-  # services.swayidle.enable = true; # idle management daemon
-  # services.polkit-gnome.enable = true; # polkit
   services.udiskie = {
     enable = true;
     settings = {

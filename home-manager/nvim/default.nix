@@ -1,5 +1,5 @@
 { inputs, pkgs, ... }:
-{
+
   # imports = [ inputs.nvf.homeManagerModules.default ];
   # programs.nvf = {
   #   enable = true;
@@ -69,7 +69,9 @@
   #   # };
   # };
   # stylix.targets.nvf.transparentBackground = true;
-  targets.genericLinux.nixGL.vulkan.enable = true;
+  # targets.genericLinux.nixGL.vulkan.enable = true
+
+
   # systemd.user.services.polkit-gnome-authentication-agent-1 = {
   #   Unit = {
   #     Description = "polkit-gnome-authentication-agent-1";
@@ -86,7 +88,7 @@
   #     RestartSec = 1;
   #     TimeoutStopSec = 10;
   #   };
-  # };
+{
   home.packages = with pkgs; [
     pkgs.alejandra
     pkgs.tree-sitter

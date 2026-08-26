@@ -30,6 +30,7 @@ with lib;
       python314Packages.bash-kernel
       python314Packages.nix-kernel
       python314Packages.jupyter
+      # python314Packages.euporie
       # (lib.meta.lowPrio python314)
     ];
     # services.jupyter.enable = true;
@@ -129,6 +130,12 @@ with lib;
         ps.xonsh.xontribs.xonsh-direnv
         ps.xonsh.xontribs.xontrib-abbrevs
         ps.xonsh.xontribs.xontrib-vox
+        ps.ipykernel
+        ps.jupyter-c-kernel
+        ps.bash-kernel
+        ps.nix-kernel
+        ps.jupyter
+        # ps.euporie
         # ps.xonsh.xontribs.cmd_done
         #xontrib-envrc
 
@@ -150,6 +157,7 @@ with lib;
         # ps.xonsh.xontribs.xontrib-voxapi
         ps.xonsh.xontribs.xontrib-whole-word-jumping
         ps.xonsh.xontribs.xontrib-fish-completer
+        # ps.xonsh.xontribs.xontrib-term-integrations
         #ps.xonsh.xontribs.xontrib-envrc
       ];
       package = pkgs.xonsh.override {
@@ -188,6 +196,20 @@ with lib;
               hash = "sha256-W1KwzngUrUuZGR+nLg0NuQAcj46je0r+/+nIOK+/CM4=";
             };
           })
+
+          (ps.buildPythonPackage {
+            name = "xontrib-term-integrations";
+            version = "1ae335ea4a0abebf15a8812cf3ebbba6d5b3e1d0";
+            format = "pyproject";
+            src = pkgs.fetchFromGitHub {
+              owner = "jnoortheen";
+              repo = "xontrib-term-integrations";
+              rev = "1ae335ea4a0abebf15a8812cf3ebbba6d5b3e1d0";
+              hash = "sha256-WIbY+uWHeGlM6tdzztSfTLrNOu0T2nYf/szYvdsXbzg=";
+            };
+          })
+
+
 
           (ps.buildPythonPackage rec {
             name = "xontrib-zoxide";

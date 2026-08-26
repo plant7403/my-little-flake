@@ -183,7 +183,7 @@ in
       ];
       # home-manager.backupCommand = "${pkgs.trash-cli}/bin/trash-put";
       home-manager.overwriteBackup = true;
-      nixpkgs.overlays = [ inputs.nix4vscode.overlays.forVscode ];
+      # nixpkgs.overlays = [ inputs.nix4vscode.overlays.forVscode ];
     })
 
     (mkIf cfg.distributed {

@@ -49,7 +49,7 @@ in
             };
           */
           pixel8 = {
-            id = "FR6RKN5-N7WNOUT-7G2HLO2-DXV27JC-7764HKZ-HTYXDXR-X5ACXVT-DAEC3Q6";
+            id = "7P6BQPS-7YTEVSE-MIQAPVV-J4NKQW4-57AYHPR-4SN5DZ4-MNWP7WB-KPBTNAH";
           };
           pixel6 = {
             id = "6JHCNHN-KJ3AEVM-GH6GYAA-F3M4E4N-2GQL7X5-26L36YQ-6F5D52A-WCL3DA5";
@@ -57,17 +57,28 @@ in
 
         };
         folders = {
-          "${config.xdg.userDirs.documents}" = {
+          "Documents" = {
             id = "Documents";
             devices = all_devices;
+            path = "~/Documents";
+
           };
-          "${config.xdg.userDirs.music}" = {
+          "Music" = {
             id = "Music";
             devices = all_devices;
+            path = "~/Music";
+
           };
-          "${config.xdg.userDirs.pictures}" = {
+          "Pictures" = {
             id = "Pictures";
             devices = all_devices;
+            path = "~/Pictures";
+
+          };
+          "42" = {
+            id = "42";
+            devices = all_devices;
+            path = "~/42";
           };
           "Sync" = {
             id = "Sync";
@@ -114,7 +125,7 @@ in
     };
     systemd.user.services.syncthing = {
       Unit = {
-        After = [ "sops-install-secrets-for-users.service" ];
+        After = [ "sops-install-secrets-for-users.service" "graphical-session.target" "display-manager.service"];
       };
     };
 

@@ -24,6 +24,8 @@ in
 {
   #home.file."${config.xdg.cacheHome}/oh-my-zsh/.keep".text = "";
 
+  programs.fish.enable = true;
+
   home.packages = [
     pkgs.mosh
     pkgs.zsh-bd

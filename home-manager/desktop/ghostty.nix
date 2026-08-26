@@ -22,7 +22,7 @@
       mouse-shift-capture = "true";
 
       # Transparency
-      background-opacity = 0.5;
+      background-opacity = 0.35;
       # background-blur-radius = 0;
       link-previews = true;
       window-show-tab-bar = "never";

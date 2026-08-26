@@ -5,12 +5,9 @@
   inputs,
   ...
 }:
-with lib;
-let
+with lib; let
   cfg = config.modules.gnome;
-
-in
-{
+in {
   options.modules.gnome = {
     enable = mkEnableOption "service";
     autologin = mkOption {
@@ -21,20 +18,17 @@ in
       type = types.bool;
       default = false;
     };
-
     isSteamDeck = mkOption {
       type = types.bool;
       default = false;
     };
   };
-
   imports = [
     # inputs.noctalia.nixosModules.default
     inputs.noctalia-greeter.nixosModules.default
   ];
   config = mkMerge [
     (mkIf cfg.enable {
-
       nix.daemonCPUSchedPolicy = "idle";
       nix.daemonIOSchedClass = "idle";
       systemd.services.nix-daemon.serviceConfig = {
@@ -44,18 +38,15 @@ in
       };
       hardware.i2c.enable = true;
       # boot.extraModulePackages = with config.boot.kernelPackages; [ ddcci-driver ];
-      boot.kernelModules = [ "i2c-dev" "ddcci-backlight" ];
-      services.udev.extraRules =
-        let
-          bash = "${pkgs.bash}/bin/bash";
-          ddcciDev = "AUX USBC4/DDI TC4/PHY TC4";
-          ddcciNode = "/sys/bus/i2c/devices/i2c-17/new_device";
-        in
-        ''
-          KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
-
-          SUBSYSTEM=="i2c", ACTION=="add", ATTR{name}=="${ddcciDev}", RUN+="${bash} -c 'sleep 30; printf ddcci\ 0x37 > ${ddcciNode}'"
-        '';
+      boot.kernelModules = ["i2c-dev" "ddcci-backlight"];
+      services.udev.extraRules = let
+        bash = "${pkgs.bash}/bin/bash";
+        ddcciDev = "AUX USBC4/DDI TC4/PHY TC4";
+        ddcciNode = "/sys/bus/i2c/devices/i2c-17/new_device";
+      in ''
+        KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
+        SUBSYSTEM=="i2c", ACTION=="add", ATTR{name}=="${ddcciDev}", RUN+="${bash} -c 'sleep 30; printf ddcci\ 0x37 > ${ddcciNode}'"
+      '';
       # services.displayManager.gdm.enable = true;
       # services.desktopManager.gnome.enable = false;
       #services.gnome.sushi.enable = true;
@@ -64,11 +55,12 @@ in
       #  services.gnome.core-developer-tools.enable = false;
       #  services.gnome.games.enable = false;
       # services.gnome.localsearch.enable = true;
-
+      services.ollama.enable = true;
+      services.llama-cpp.enable = true;
+      services.open-webui.enable = true;
       programs.dconf.enable = true;
       programs.noctalia-greeter = {
         enable = true;
-
         # Optional configuration
         greeter-args = "";
         # Full declarative greeter.toml (overwritten on each activation).
@@ -83,8 +75,7 @@ in
             allow_empty_password = true;
           };
           appearance = {
-            hide_logo = false;
-
+            hide_logo = true;
           };
           keyboard = {
             layout = "us";
@@ -92,7 +83,6 @@ in
         };
       };
       xdg.mime.enable = true;
-
       xdg.portal = {
         enable = true;
         xdgOpenUsePortal = true;
@@ -100,7 +90,6 @@ in
           xdg-desktop-portal
           # xdg-desktop-portal-gnome
           xdg-desktop-portal-gtk
-
         ];
         config = {
           common.default = "*";
@@ -141,7 +130,7 @@ in
       # ];
 
       nix.settings = {
-        extra-substituters = [ "https://noctalia.cachix.org" ];
+        extra-substituters = ["https://noctalia.cachix.org"];
         extra-trusted-public-keys = [
           "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         ];
@@ -167,7 +156,6 @@ in
         noctalia
         #copyq
         #gpaste
-        nemo-with-extensions
 
         # gnome-disk-utility
         eog
@@ -202,8 +190,8 @@ in
         rtkit.enable = true;
         polkit = {
           adminIdentities = [
-             "unix-user:inti"
-             "unix-group:wheel"
+            "unix-user:inti"
+            "unix-group:wheel"
           ];
           # services.displayManager.cosmic-greeter.enable = true;
           # environment.cosmic.excludePackage
@@ -213,18 +201,18 @@ in
           # services.desktopManager.cosmic.showExcludedPkgsWarning =
           #services.gvfs.enable = true;
           /*
-                nixpkgs.overlays = [
-                  (_final: prev: {
-                    nemo = prev.nemo.overrideAttrs (nprev: {
-                      buildInputs =
-                        nprev.buildInputs
-                        ++ (with pkgs.gst_all_1; [
-                          gst-plugins-good
-                          gst-plugins-bad
-                        ]);
-                    });
-                  })
-                ];
+          nixpkgs.overlays = [
+            (_final: prev: {
+              nemo = prev.nemo.overrideAttrs (nprev: {
+                buildInputs =
+                  nprev.buildInputs
+                  ++ (with pkgs.gst_all_1; [
+                    gst-plugins-good
+                    gst-plugins-bad
+                  ]);
+              });
+            })
+          ];
           */
 
           enablePkexecWrapper = true;
@@ -257,7 +245,8 @@ in
         dbus.enable = true;
         dbus.implementation = "broker";
         dbus.packages = builtins.attrValues {
-          inherit (pkgs)
+          inherit
+            (pkgs)
             dconf
             gcr_4
             udisks
@@ -301,8 +290,8 @@ in
       # Open ports in the firewall.
       networking.firewall = {
         enable = true;
-        allowedTCPPorts = [ 3389 ];
-        allowedUDPPorts = [ 3389 ];
+        allowedTCPPorts = [3389];
+        allowedUDPPorts = [3389];
       };
     })
 

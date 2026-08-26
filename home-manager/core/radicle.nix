@@ -6,8 +6,8 @@
     #programs.radicle.settings.publicExplorer
     radicle.uri.rad.browser.enable = true;
     #programs.radicle.uri.rad.browser.preferredNode
-    #radicle.uri.rad.vscode.enable = true;
-    #programs.radicle.uri.rad.vscode.extension
+    #radicle.uri.rad.zeditor.enable = true;
+    #programs.radicle.uri.rad.zeditor.extension
     radicle.uri.web-rad.browser = "librewolf.desktop";
     radicle.uri.web-rad.enable = true;
   };

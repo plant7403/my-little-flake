@@ -25,6 +25,12 @@
                     scrape_interval = "60s";
                     static_configs = [ { targets = ["http://127.0.0.1:8428/metrics"]; } ];
                 }
+                {
+                    job_name = "btrfs";
+                    scrape_interval = "60s";
+                    static_configs = [ { targets = ["http://127.0.0.1:8428/metrics"]; } ];
+                }
+
             ];
         };
     };

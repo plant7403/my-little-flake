@@ -5,7 +5,7 @@
     # mise.enable = true;
     nix-direnv.enable = true;
     silent = true;
-    stdlib = true;
+    # stdlib = true;
   };
 
   programs.direnv-instant.enable = true;
