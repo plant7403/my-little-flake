@@ -1,93 +1,93 @@
 { inputs, pkgs, ... }:
 
-  # imports = [ inputs.nvf.homeManagerModules.default ];
-  # programs.nvf = {
-  #   enable = true;
-  #   # your settings need to go into the settings attribute set
-  #   # most settings are documented in the appendix
-  #   settings = {
-  #     vim.viAlias = false;
-  #     vim.vimAlias = true;
+# imports = [ inputs.nvf.homeManagerModules.default ];
+# programs.nvf = {
+#   enable = true;
+#   # your settings need to go into the settings attribute set
+#   # most settings are documented in the appendix
+#   settings = {
+#     vim.viAlias = false;
+#     vim.vimAlias = true;
 
-  #     vim.treesitter = {
-  #       addDefaultGrammars = true;
-  #       context.enable = true;
-  #       enable = true;
-  #       fold = false;
-  #       highlight = {
-  #         enable = true;
-  #       };
-  #       indent.enable = true;
-  #       textobjects.enable = true;
+#     vim.treesitter = {
+#       addDefaultGrammars = true;
+#       context.enable = true;
+#       enable = true;
+#       fold = false;
+#       highlight = {
+#         enable = true;
+#       };
+#       indent.enable = true;
+#       textobjects.enable = true;
 
-  #     };
-  #     vim.autocomplete.blink-cmp = {
-  #       enable = true;
-  #       friendly-snippets.enable = true;
-  #     };
-  #     vim.utility.snacks-nvim.enable = true;
-  #     vim.utility.smart-splits.enable = true;
-  #     vim.binds.whichKey.enable = true;
+#     };
+#     vim.autocomplete.blink-cmp = {
+#       enable = true;
+#       friendly-snippets.enable = true;
+#     };
+#     vim.utility.snacks-nvim.enable = true;
+#     vim.utility.smart-splits.enable = true;
+#     vim.binds.whichKey.enable = true;
 
-  #     vim.lsp = {
-  #       enable = true;
-  #       formatOnSave = true;
-  #       inlayHints.enable = true;
-  #       lightbulb.enable = true;
-  #       lspconfig.enable = true;
-  #       null-ls.enable = true;
-  #       nvim-docs-view.enable = true;
-  #       otter-nvim.enable = true;
-  #       presets = {
-  #         basedpyright.enable = true;
+#     vim.lsp = {
+#       enable = true;
+#       formatOnSave = true;
+#       inlayHints.enable = true;
+#       lightbulb.enable = true;
+#       lspconfig.enable = true;
+#       null-ls.enable = true;
+#       nvim-docs-view.enable = true;
+#       otter-nvim.enable = true;
+#       presets = {
+#         basedpyright.enable = true;
 
-  #       };
-  #     };
-  #     vim.languages = {
-  #       enableFormat = true;
-  #       enableTreesitter = true;
-  #       nix = {
-  #         enable = true;
-  #         extraDiagnostics = {
-  #           enable = true;
+#       };
+#     };
+#     vim.languages = {
+#       enableFormat = true;
+#       enableTreesitter = true;
+#       nix = {
+#         enable = true;
+#         extraDiagnostics = {
+#           enable = true;
 
-  #         };
-  #         /*
-  #           format = {
+#         };
+#         /*
+#           format = {
 
-  #           };
-  #         */
-  #       };
-  #     };
+#           };
+#         */
+#       };
+#     };
 
-  #     vim.dashboard.dashboard-nvim.enable = true;
+#     vim.dashboard.dashboard-nvim.enable = true;
 
-  #   };
-  #   # vim.extraPlugins = { };
-  #   # lazy.plugins = {
-  #   #
-  #   # };
-  # };
-  # stylix.targets.nvf.transparentBackground = true;
-  # targets.genericLinux.nixGL.vulkan.enable = true
+#   };
+#   # vim.extraPlugins = { };
+#   # lazy.plugins = {
+#   #
+#   # };
+# };
+# stylix.targets.nvf.transparentBackground = true;
+# targets.genericLinux.nixGL.vulkan.enable = true
 
 
-  # systemd.user.services.polkit-gnome-authentication-agent-1 = {
-  #   Unit = {
-  #     Description = "polkit-gnome-authentication-agent-1";
-  #     Wants = [ "graphical-session.target" ];
-  #     After = [ "graphical-session.target" ];
-  #   };
-  #   Install = {
-  #     WantedBy = [ "graphical-session.target" ];
-  #   };
-  #   Service = {
-  #     Type = "simple";
-  #     ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
-  #     Restart = "on-failure";
-  #     RestartSec = 1;
-  #     TimeoutStopSec = 10;
-  #   };
+# systemd.user.services.polkit-gnome-authentication-agent-1 = {
+#   Unit = {
+#     Description = "polkit-gnome-authentication-agent-1";
+#     Wants = [ "graphical-session.target" ];
+#     After = [ "graphical-session.target" ];
+#   };
+#   Install = {
+#     WantedBy = [ "graphical-session.target" ];
+#   };
+#   Service = {
+#     Type = "simple";
+#     ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
+#     Restart = "on-failure";
+#     RestartSec = 1;
+#     TimeoutStopSec = 10;
+#   };
 {
   home.packages = with pkgs; [
     pkgs.alejandra
@@ -104,9 +104,7 @@
       # "rust"
     ];
     userSettings = {
-      "prettier" = {
-        "allowed" = true;
-      };
+
       "profiles" = {
         "Blue" = {
           "base" = "user";
@@ -151,13 +149,13 @@
       };
       "ssh_connections" = [
         {
-          "args" = [];
+          "args" = [ ];
           "host" = "git.disroot.org";
-          "projects" = [];
+          "projects" = [ ];
         }
       ];
       "jupyter" = {
-        "kernel_selections" = {};
+        "kernel_selections" = { };
       };
       "auto_update" = false;
       "restore_on_startup" = "last_workspace";
@@ -196,7 +194,7 @@
         "restore_unsaved_buffers" = true;
         "trust_all_worktrees" = true;
       };
-      "always_treat_brackets_as_autoclosed" = false;
+      "always_treat_brackets_as_autoclosed" = true;
       "linked_edits" = true;
       "seed_search_query_from_cursor" = "selection";
       "extend_comment_on_newline" = false;
@@ -282,21 +280,32 @@
         };
         "nixd" = {
           "settings" = {
+            "nixpkgs" = {
+              "expr" = "import <nixpkgs> { }";
+            };
+            "formatting" = {
+              "command" = [
+                "nixpkgs-fmt"
+              ];
+            };
+            "options" = {
+              "nixos" = {
+                "expr" = "(builtins.getFlake \"/home/inti/my-little-flake\").nixosConfigurations.stellar.options";
+              };
+              "home-manager" = {
+                "expr" = "(builtins.getFlake \"/home/inti/my-little-flake\").nixosConfigurations.stellar.options.home-manager.users.type.getSubOptions []";
+              };
+            };
             "diagnostic" = {
               "suppress" = [
                 "sema-extra-with"
               ];
             };
           };
-          "initialization_options" = {
-            "formatting" = {
-              "command" = [
-                "nixfmt"
-                "-"
-              ];
-            };
-          };
         };
+
+
+
         "json-language-server" = {
           "settings" = {
             "json" = {
@@ -363,7 +372,7 @@
       "jsx_tag_auto_close" = {
         "enabled" = true;
       };
-      "debugger" = {};
+      "debugger" = { };
       "bottom_dock_layout" = "contained";
       "semantic_tokens" = "combined";
       "global_lsp_settings" = {

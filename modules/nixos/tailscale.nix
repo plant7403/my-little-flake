@@ -1,8 +1,7 @@
-{
-  lib,
-  pkgs,
-  config,
-  ...
+{ lib
+, pkgs
+, config
+, ...
 }:
 with lib;
 let
@@ -91,25 +90,25 @@ in
 }
 /*
   services.tailscale = {
-    enable = true;
-    useRoutingFeatures = lib.mkDefault "client";
-    extraUpFlags = [
+  enable = true;
+  useRoutingFeatures = lib.mkDefault "client";
+  extraUpFlags = [
       "--login-server https://head.pak.academy"
       "--hostname ${cfg.hostname}"
-    ];
+  ];
   };
 
   networking.firewall = {
-    checkReversePath = "loose";
-    trustedInterfaces = ["tailscale0"];
-    allowedUDPPorts = [config.services.tailscale.port];
+  checkReversePath = "loose";
+  trustedInterfaces = ["tailscale0"];
+  allowedUDPPorts = [config.services.tailscale.port];
   };
 
   boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
 
   systemd.services.NetworkManager-wait-online = {
-    serviceConfig = {
+  serviceConfig = {
       ExecStart = ["" "${pkgs.networkmanager}/bin/nm-online -q"];
-    };
+  };
   };
 */

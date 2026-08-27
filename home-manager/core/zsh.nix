@@ -1,9 +1,7 @@
-{
-  pkgs,
-  lib,
-  config,
-
-  ...
+{ pkgs
+, lib
+, config
+, ...
 }: # ### https://github.com/nix-community/home-manager/issues/1224 #####
 let
   my_theme = pkgs.fetchFromGitHub {
@@ -25,7 +23,8 @@ in
   #home.file."${config.xdg.cacheHome}/oh-my-zsh/.keep".text = "";
 
   programs.fish.enable = true;
-
+  # programs.fzf.tmux.shellIntegrationOptions
+  programs.fzf.tmux.enableShellIntegration = true;
   home.packages = [
     pkgs.mosh
     pkgs.zsh-bd

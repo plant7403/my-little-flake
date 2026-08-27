@@ -1,8 +1,7 @@
-{
-  lib,
-  pkgs,
-  config,
-  ...
+{ lib
+, pkgs
+, config
+, ...
 }:
 with lib;
 let
@@ -232,7 +231,7 @@ in
       services.fstrim.enable = true;
       services.smartd.notifications.systembus-notify.enable = true;
       services.smartd.enable = true;
-      services.smartd.devices = [ { device = "/dev/nvme0n1"; } ];
+      services.smartd.devices = [{ device = "/dev/nvme0n1"; }];
       services.udisks2.enable = true;
       services.devmon.enable = true;
       services.gvfs.enable = true;

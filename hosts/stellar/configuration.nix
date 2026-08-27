@@ -1,13 +1,12 @@
 # Edit this configuration file to define what should be installed on
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
-{
-  pkgs,
-  outputs,
-  lib,
-  config,
-  inputs,
-  ...
+{ pkgs
+, outputs
+, lib
+, config
+, inputs
+, ...
 }:
 {
   imports = [
@@ -148,9 +147,10 @@
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
   system.stateVersion = "26.11";
   nixpkgs.config.permittedInsecurePackages = [
-                 "segger-jlink-qt4-952"
-              ];
+    "segger-jlink-qt4-952"
+  ];
   environment.systemPackages = [
+    pkgs.mcp-nixos
     pkgs.xf86_input_wacom
     # pkgs.gnome.nixos-gsettings-overrides
     pkgs.ffmpegthumbnailer
@@ -302,8 +302,7 @@
     };
   */
   users.groups.fan_ctl = { };
-  users.users.inti.extraGroups = [ "fan_ctl"     "video"
-  "render"];
+  users.users.inti.extraGroups = [ "fan_ctl" "video" "render" ];
   # Workaround: Out of the box, resuming from hibernation will break sounds.
   #             See https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/issues/766
 
@@ -430,7 +429,7 @@
         # Optional (compute / tooling):
         intel-compute-runtime-legacy1 # OpenCL (NEO) + Level Zero for Arc/Xe
         # NOTE: 'intel-ocl' also exists as a legacy package; not recommended for Arc/Xe.
-        libvdpau-va-gl       # Only if you must run VDPAU-only apps
+        libvdpau-va-gl # Only if you must run VDPAU-only apps
       ];
     };
     # hardware.graphics.extraPackages32 = with pkgs.pkgsi686Linux; [ intel-vaapi-driver ];
@@ -496,7 +495,7 @@
   };
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "iHD"; # Prefer the modern iHD backend
-    VDPAU_DRIVER = "va_gl";      # Only if using libvdpau-va-gl
+    VDPAU_DRIVER = "va_gl"; # Only if using libvdpau-va-gl
   };
 
   services = {
@@ -538,57 +537,11 @@
 
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
-  # Automatically creates a loader in /lib/* to avoid patching stuff
-  # To disable it temporarily use
-  # unset NIX_LDS
-
-  #NIX_LD = lib.fileContents "${pkgs.stdenv.cc}/nix-support/dynamic-linker";
 
   services.locate.enable = true;
   services.locate.output = "/var/cache/locatedb";
 
-  #services.locate.interval = 0;
-  #services.locate.pruneNames = [ ];
-  #services.locate.prunePaths = [ ];
-
-  # services.immich = {
-  #   enable = true;
-  # };
-
-  /*
-    systemd.services.immich-server = {
-      enable = true;
-      unitConfig.Requires = [
-        "run-media-inti-External.mount"
-        "postgresql.target"
-      ];
-      serviceConfig = {
-        Restart = lib.mkForce "no";
-      };
-    };
-  */
-  # systemd.mounts = [
-  #   {
-  #     name = "run-media-inti-External.mount";
-  #     onSuccess = "immich-server.service";
-  #     where = "/run/media/inti/External/";
-  #   }
-  # ];
   environment.localBinInPath = true;
-
-  # nix.settings.substituters = [
-  #   "https://attic.xuyh0120.win/lantian"
-  #   "https://cache.xinux.uz"
-  # ];
-
-  # nix.settings.trusted-public-keys = [
-  #   "cache.xinux.uz:BXCrtqejFjWzWEB9YuGB7X2MV4ttBur1N8BkwQRdH+0="
-  #   "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
-  # ];
-
-  #users.users.immich = {
-  #  extraGroups = [ "users" ];
-  #};
 
   nixpkgs.config.segger-jlink.acceptLicense = true;
 
@@ -600,70 +553,8 @@
   programs.localsend.openFirewall = true;
 
   networking.wireless.enable = lib.mkForce true;
-  # networking.wireless.networks = {
-  #   Eventos = {
-  #     # SSID with no spaces or special characters
-  #     psk = "42Madrid"; # (password will be written to /nix/store!)
-  #   };
-
-  #   echelon = {
-  #     # safe version of the above: read PSK from the
-  #     pskRaw = "ext:psk_echelon"; # variable psk_echelon, defined in secretsFile,
-  #   }; # this won't leak into /nix/store
-
-  #   "echelon's AP" = {
-  #     # SSID with spaces and/or special characters
-  #     psk = "ijklmnop"; # (password will be written to /nix/store!)
-  #   };
-
-  #   "free.wifi" = { }; # Public wireless network
-  # };
-
-  #boot.kernelPatches = [
-  #  {
-  #    # https://lkml.org/lkml/2023/9/24/381
-  #    name = "6M-args.patch";
-  #    patch = ./MAX_ARG_STRLEN.patch;
-  #  }
-  #];
-
-  # let
-  #   kernel = pkgs.cachyosKernels.linux-cachyos-latest.override {
-  #     # Customize CachyOS settings
-  #     cpusched = "bore";
-  #     lto = "thin";
-  #     processorOpt = "x86_64-v3";
-  #     hzTicks = "1000";
-  #     bbr3 = true;
-  #     hardened = false;
-  #   };
-  # in
-  #{
   # nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
-  # boot.kernelPackages = (pkgs.linuxKernel.packagesFor kernel).extend (
-  # final: prev: {
-  # zfs_cachyos = pkgs.cachyosKernels.zfs-cachyos.override {
-  # inherit kernel;
-  # };
-  # }
-  # );
-  # boot.kernelPackages = pkgs.linuxPackages_cachyos.cachyOverride {
-  #   passthru = pkgs.linuxPackages_cachyos.kernel.passthru // {
-  #     open = pkgs.linuxPackages_cachyos.kernel.passthru (o: {
-  #       makeFlags = (o.makeFlags or [ ]) ++ [
-  #         "CC=${pkgs.llvmPackages.clang-unwrapped}/bin/clang"
-  #         "KCFLAGS+=-isystem ${pkgs.glibc.dev}/include"
-  #         "KCFLAGS+=-Wno-implicit-function-declaration"
-  #       ];
-  #     });
-  #   };
-  #   cachyVars = pkgs.linuxPackages_cachyos.kernel.cachyConfig.cachyVars // {
-  #     "_processor_opt" = "GENERIC_V3";
-  #     "_localmodcfg" = "true";
-  #   };
-  # };
-  # nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
-  # boot.kernelPackages = pkgs.linuxPackages_cachyos-lto;
+  boot.kernelPackages = pkgs.linuxPackages_cachyos-lto;
 
   environment.persistence."/persist" = {
     directories = [

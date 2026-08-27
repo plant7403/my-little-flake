@@ -20,7 +20,7 @@
 }
 
 /*
-    stylix.targets.obsidian.colors.override = {
+  stylix.targets.obsidian.colors.override = {
       base08 = "ff0000";
       base08-hex-r = "ff";
       base08-dec-r = "0.996094";
@@ -31,7 +31,7 @@
         base08 = "#ff0000";
         # ...
       };
-    };
+  };
 */
 /*
   programs.obsidian.defaultSettings.appearance = { };
@@ -44,8 +44,8 @@
   programs.obsidian.defaultSettings.themes = true;
 */
 /*
-     programs.obsidian.vaults.main.settings.appearance = ;
-     programs.obsidian.vaults.main.settings.app = ;
+   programs.obsidian.vaults.main.settings.appearance = ;
+   programs.obsidian.vaults.main.settings.app = ;
 */
 /*
   programs.obsidian.vaults.main.settings.communityPlugins.*.enable = true;

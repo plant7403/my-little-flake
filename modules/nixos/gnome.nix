@@ -1,13 +1,13 @@
-{
-  pkgs,
-  lib,
-  config,
-  inputs,
-  ...
+{ pkgs
+, lib
+, config
+, inputs
+, ...
 }:
 with lib; let
   cfg = config.modules.gnome;
-in {
+in
+{
   options.modules.gnome = {
     enable = mkEnableOption "service";
     autologin = mkOption {
@@ -38,15 +38,17 @@ in {
       };
       hardware.i2c.enable = true;
       # boot.extraModulePackages = with config.boot.kernelPackages; [ ddcci-driver ];
-      boot.kernelModules = ["i2c-dev" "ddcci-backlight"];
-      services.udev.extraRules = let
-        bash = "${pkgs.bash}/bin/bash";
-        ddcciDev = "AUX USBC4/DDI TC4/PHY TC4";
-        ddcciNode = "/sys/bus/i2c/devices/i2c-17/new_device";
-      in ''
-        KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
-        SUBSYSTEM=="i2c", ACTION=="add", ATTR{name}=="${ddcciDev}", RUN+="${bash} -c 'sleep 30; printf ddcci\ 0x37 > ${ddcciNode}'"
-      '';
+      boot.kernelModules = [ "i2c-dev" "ddcci-backlight" ];
+      services.udev.extraRules =
+        let
+          bash = "${pkgs.bash}/bin/bash";
+          ddcciDev = "AUX USBC4/DDI TC4/PHY TC4";
+          ddcciNode = "/sys/bus/i2c/devices/i2c-17/new_device";
+        in
+        ''
+          KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
+          SUBSYSTEM=="i2c", ACTION=="add", ATTR{name}=="${ddcciDev}", RUN+="${bash} -c 'sleep 30; printf ddcci\ 0x37 > ${ddcciNode}'"
+        '';
       # services.displayManager.gdm.enable = true;
       # services.desktopManager.gnome.enable = false;
       #services.gnome.sushi.enable = true;
@@ -130,7 +132,7 @@ in {
       # ];
 
       nix.settings = {
-        extra-substituters = ["https://noctalia.cachix.org"];
+        extra-substituters = [ "https://noctalia.cachix.org" ];
         extra-trusted-public-keys = [
           "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         ];
@@ -290,8 +292,8 @@ in {
       # Open ports in the firewall.
       networking.firewall = {
         enable = true;
-        allowedTCPPorts = [3389];
-        allowedUDPPorts = [3389];
+        allowedTCPPorts = [ 3389 ];
+        allowedUDPPorts = [ 3389 ];
       };
     })
 

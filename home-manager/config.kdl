@@ -643,7 +643,7 @@ binds {
     // Having both at once on the same hotkey will break the switching,
     // since it will switch twice upon pressing the hotkey (once by xkb, once by niri).
     // Shift+Alt       { switch-layout "next"; }
-    // Alt+Shift+Space { switch-layout "prev"; }
+    Mod+Ctrl+Space { switch-layout "next"; }
 
     Mod+Shift+V { spawn-sh "noctalia msg panel-toggle clipboard"; }
     Mod+Shift+N { spawn-sh "noctalia msg panel-toggle noctalia/notes:panel"; }
@@ -704,6 +704,10 @@ spawn-at-startup "dbus-update-activation-environment" "WAYLAND_DISPLAY" "XDG_CUR
 // spawn-at-startup "choosme" "daemon"
 spawn-at-startup "swaync"
 spawn-at-startup "niriusd"
+
+// spawn-at-startup "easyeffects"
+// spawn-at-startup "element-desktop"
+
 // spawn-at-startup /usr/lib/polkit-kde-authentication-agent-1
 spawn-at-startup "wl-paste --type text --watch cliphist store"
 spawn-at-startup "wl-paste --type image --watch cliphist store"

@@ -1,8 +1,7 @@
-{
-  pkgs,
-  config,
-  lib,
-  ...
+{ pkgs
+, config
+, lib
+, ...
 }:
 {
   imports = [ ./dconf.nix ];
@@ -92,9 +91,7 @@
     name = "Nemo";
     exec = "${pkgs.nemo-with-extensions}/bin/nemo";
   };
-  xdg.mimeApps = {
-
-  };
+  xdg.mimeApps = { };
   gtk.gtk3 = {
     bookmarks = [
       "file://${config.xdg.userDirs.download}"

@@ -1,8 +1,7 @@
-{
-  pkgs,
-  inputs,
-  lib,
-  ...
+{ pkgs
+, inputs
+, lib
+, ...
 }:
 {
   /*
@@ -39,9 +38,7 @@
     ];
     nativeMessagingHosts = with pkgs; [ pkgs.keepassxc ];
     profiles.default = {
-      settings = {
-
-      };
+      settings = { };
 
       extensions = {
         force = true;
@@ -191,7 +188,7 @@
         order = [ "Startpage" ];
         engines = {
           "Startpage" = {
-            urls = [ { template = "https://www.startpage.com/rvd/search?query={searchTerms}&language=auto"; } ];
+            urls = [{ template = "https://www.startpage.com/rvd/search?query={searchTerms}&language=auto"; }];
             icon = "https://www.startpage.com/sp/cdn/favicons/mobile/android-icon-192x192.png";
             updateInterval = 24 * 60 * 60 * 1000; # every day
             definedAliases = [ "@s" ];
@@ -223,7 +220,7 @@
 
           nixos-wiki = {
             name = "NixOS Wiki";
-            urls = [ { template = "https://wiki.nixos.org/w/index.php?search={searchTerms}"; } ];
+            urls = [{ template = "https://wiki.nixos.org/w/index.php?search={searchTerms}"; }];
             iconMapObj."16" = "https://wiki.nixos.org/favicon.ico";
             definedAliases = [ "@nw" ];
           };

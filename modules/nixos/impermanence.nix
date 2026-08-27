@@ -1,8 +1,7 @@
-{
-  lib,
-  config,
-  inputs,
-  ...
+{ lib
+, config
+, inputs
+, ...
 }:
 with lib;
 let
@@ -64,7 +63,6 @@ in
       };
 
       programs.fuse.userAllowOther = true;
-
       /*
         system.activationScripts.persistent-dirs.text =
              let
@@ -88,7 +86,7 @@ in
       boot.initrd = {
         enable = true;
         systemd.enable = true;
-        supportedFilesystems = [ "btrfs" "encfs" "cryfs"];
+        supportedFilesystems = [ "btrfs" "encfs" "cryfs" ];
 
         # systemd.services."restore-root" = {
         #   description = "Rollback btrfs rootfs";

@@ -70,25 +70,24 @@
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
   };
   outputs =
-    {
-      self,
-      nixpkgs,
-      musnix,
-      # deploy-rs,
-      sops-nix,
-      disko,
-      lanzaboote,
-      stylix,
-      systems,
-      home-manager,
-      # nix-ld,
+    { self
+    , nixpkgs
+    , musnix
+    , # deploy-rs,
+      sops-nix
+    , disko
+    , lanzaboote
+    , stylix
+    , systems
+    , home-manager
+    , # nix-ld,
       # nix-cachyos-kernel,
-      chaotic,
-      #determinate,
-      noctalia,
-      noctalia-greeter,
-      nixos-hardware,
-      ...
+      chaotic
+    , #determinate,
+      noctalia
+    , noctalia-greeter
+    , nixos-hardware
+    , ...
     }@inputs:
     let
       inherit (self) outputs;

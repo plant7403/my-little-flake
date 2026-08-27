@@ -28,9 +28,7 @@
         MinimizeOnStartup = true;
         MinimizeOnClose = true;
       };
-      KeeShare = {
-
-      };
+      KeeShare = { };
       Security.QuickUnlock = true;
       SSHAgent.Enabled = true;
     };

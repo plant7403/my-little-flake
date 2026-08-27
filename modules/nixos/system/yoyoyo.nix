@@ -1,12 +1,11 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
+{ config
+, lib
+, pkgs
+, ...
 }:
 /*
   let
-    mkSystemdOrdering =
+  mkSystemdOrdering =
       units: mount:
       lib.concatMapAttrs (name: _: {
         ${name}.unitConfig.RequiresMountsFor = mount;

@@ -1,9 +1,8 @@
-{
-  pkgs,
-  inputs,
-  config,
-  lib,
-  ...
+{ pkgs
+, inputs
+, config
+, lib
+, ...
 }:
 {
   imports = [
@@ -22,6 +21,8 @@
     udiskie
     #inkscape
     krita
+    nixpkgs-fmt
+    nixfmt
     #libreoffice
     # pkgs.gst_all_1.gst-plugins-base
     # pkgs.gst_all_1.gst-plugins-good
@@ -54,6 +55,7 @@
   services.wluma.enable = true;
   services.wluma.systemd.enable = true;
   services.wluma.settings = { };
+
   # services.wluma.package
   services.wluma.systemd.target = "graphical.target";
   xdg.portal.config.niri = {
@@ -75,27 +77,45 @@
     enable = true;
 
     # settings = {
-      # This may also be a string or path to a .toml file.
-      #theme = {
-      #  mode = "dark";
-      #  source = "builtin";
-      #  builtin = "Catppuccin";
-      #};
+    # This may also be a string or path to a .toml file.
+    #theme = {
+    #  mode = "dark";
+    #  source = "builtin";
+    #  builtin = "Catppuccin";
+    #};
 
-      # wallpaper = {
-      #   enabled = true;
-      #   default.path = config.stylix.image;
-      # };
-    };
+    # wallpaper = {
+    #   enabled = true;
+    #   default.path = config.stylix.image;
+    # };
+  };
 
   programs.alacritty.enable = true; # Super+T in the default setting (terminal)
   programs.alacritty = {
     settings = {
-      padding = {
-        x = "5";
-        y = "5";
+
+      keyboard = {
+        bindings = [
+          {
+            chars = "\\u000c";
+            key = "K";
+            mods = "Control";
+          }
+        ];
       };
+      window = {
+        padding = {
+          x = 10;
+          y = 10;
+        };
+        dimensions = {
+          columns = 200;
+          lines = 3;
+        };
+      };
+
     };
+
   };
   programs.fuzzel.enable = true; # Super+D in the default setting (app launcher)
   services.mako.enable = true; # notification daemon

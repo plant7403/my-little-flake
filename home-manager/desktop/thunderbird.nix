@@ -1,4 +1,4 @@
-{pkgs,...}:{
+{ pkgs, ... }: {
   # # # # # # #
   # # you can do it
   # # # # # # #
@@ -6,7 +6,7 @@
   programs.thunderbird = {
     enable = true;
     profiles.default.isDefault = true;
-    nativeMessagingHosts = [pkgs.thunderbird-cli];
+    nativeMessagingHosts = [ pkgs.thunderbird-cli ];
   };
 
 

@@ -1,6 +1,7 @@
 { pkgs, ... }:
 {
   home.packages = with pkgs; [
+    mcp-nixos
     nixfmt
     nil
     nixd
@@ -9,6 +10,7 @@
     dnsutils
     sirikali
     transmission_4-gtk
+    deploy-rs
     #python315FreeThreading
     #python315Packages.pip
     #

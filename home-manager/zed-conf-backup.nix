@@ -46,13 +46,13 @@
   };
   "ssh_connections" = [
     {
-      "args" = [];
+      "args" = [ ];
       "host" = "git.disroot.org";
-      "projects" = [];
+      "projects" = [ ];
     }
   ];
   "jupyter" = {
-    "kernel_selections" = {};
+    "kernel_selections" = { };
   };
   "auto_update" = false;
   "restore_on_startup" = "last_workspace";
@@ -257,7 +257,7 @@
   "jsx_tag_auto_close" = {
     "enabled" = true;
   };
-  "debugger" = {};
+  "debugger" = { };
   "bottom_dock_layout" = "contained";
   "semantic_tokens" = "combined";
   "global_lsp_settings" = {

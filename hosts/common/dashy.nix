@@ -1,4 +1,5 @@
-{  #services.dashy.virtualHost.enableNginx = true;
+{
+  #services.dashy.virtualHost.enableNginx = true;
   services.dashy.enable = true;
   services.dashy.settings = ''
     {

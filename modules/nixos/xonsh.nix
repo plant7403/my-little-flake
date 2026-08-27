@@ -1,8 +1,7 @@
-{
-  lib,
-  config,
-  pkgs,
-  ...
+{ lib
+, config
+, pkgs
+, ...
 }:
 with lib;
 {
@@ -18,18 +17,19 @@ with lib;
       vivid
       psutils
       #python315FreeThreading
-      python314
-      python314Packages.pip
+      # python314
+      # python314Packages.pip
       iay
       gitprompt-rs
       prmt
-      spaceship-prompt
+      # spaceship-prompt
       jj-starship
-      python314Packages.ipykernel
-      python314Packages.jupyter-c-kernel
-      python314Packages.bash-kernel
-      python314Packages.nix-kernel
-      python314Packages.jupyter
+      # python314Packages.ipykernel
+      # python314Packages.jupyter-c-kernel
+      # python314Packages.bash-kernel
+      # python314Packages.nix-kernel
+      # python314Packages.jupyter
+      coreutils-prefixed
       # python314Packages.euporie
       # (lib.meta.lowPrio python314)
     ];
@@ -47,7 +47,7 @@ with lib;
         xontrib load autovox
         xontrib load bashisms
         xontrib load distributed
-        xontrib load fish_completer
+        # xontrib load fish_completer
         xontrib load jupyter
         xontrib load pdb
         xontrib load vox
@@ -55,8 +55,9 @@ with lib;
         xontrib load whole_word_jumping
         xontrib load xog
         xontrib load direnv
+        xontrib load fzf_completions
 
-        $CARAPACE_BRIDGES='zsh,fish,bash,inshellisense' # optional
+        $CARAPACE_BRIDGES='zsh,fish,bash,inshellisense,argcomplete' # optional
         $COMPLETIONS_CONFIRM=True
         exec($(carapace _carapace))
         $COMMANDS_CACHE_SAVE_INTERMEDIATE = True
@@ -64,7 +65,7 @@ with lib;
         $VC_GIT_INCLUDE_UNTRACKED = True
         $XONSH_BUILTINS_TO_CMD = True
         # $XONSH_COMMANDS_CACHE_TRACE = True
-        $XONSH_COPY_ON_DELETE = True
+        # $XONSH_COPY_ON_DELETE = True
         # $XONSH_STDERR_PREFIX = "err: "
         # $XONSH_CAPTURE_ALWAYS = True
         $COMPLETE_DOTS = "always"
@@ -73,17 +74,19 @@ with lib;
         $ENABLE_ASYNC_PROMPT = True
         $XONSH_SUPPRESS_WELCOME = True
         # $MOUSE_SUPPORT = True
-        # $UPDATE_COMPLETIONS_ON_KEYPRESS = True
+        $UPDATE_COMPLETIONS_ON_KEYPRESS = True
         # $UPDATE_PROMPT_ON_KEYPRESS = True
         $XONSH_AUTOPAIR = True
-        $XONSH_CACHE_EVERYTHING = True
+        # $XONSH_CACHE_EVERYTHING = True
         $XONSH_COMPLETER_EMOJI_PREFIX = "::"
         $XONSH_COMPLETER_SYMBOLS_PREFIX = ":::"
         $XONSH_HISTORY_SIZE = (18128, 'commands')
+        # $COMPLETIONS_DISPLAY = "readline"
+
 
 
         $LS_COLORS="$(vivid generate molokai)"
-        # #alias ls="gls --color"
+        alias ls="gls --color"
         $BASE16_SHELL = $HOME + "/.config/base16-shell/"
         # xontrib load base16_shell
         #./xonsh-prewarmed-zellij
@@ -96,7 +99,7 @@ with lib;
         # # This works for custom fields as well
         # # The format is `<prompt-field-name>__pl_colors`. It can be a function returning `tuple[str, str]`
         # # or set tuples directly as below.
-        $PROMPT_FIELDS["cwd__pl_colors"] = ("WHITE", "CYAN")
+        $PROMPT_FIELDS["cwd__pl_colors"] = ("PINK", "CYAN")
 
         # # choose the powerline glyph used
         $POWERLINE_MODE = "powerline" # if not set then it will choose random
@@ -105,18 +108,25 @@ with lib;
         # $RIGHT_PROMPT = '{long_cmd_duration:⌛{}}{user:{{BOLD_RED}}🤖{}}{hostname:{{BOLD_#FA8072}}🖥{}}'
         # $XONTRIB_CD_LONG_DURATION = 5  # default
         # xontrib load cmd_done
+        $UPDATE_COMPLETIONS_ON_KEYPRESS = True
+        $ALIAS_COMPLETIONS_OPTIONS_BY_DEFAULT = True
+        $XONSH_HISTORY_SIGINT_FLUSH = True
+        $HISTCONTROL = "ignorespace,ignoreerr,ignoredups"
+
 
         # $ALIAS_COMPLETIONS_OPTIONS_LONGEST = True
         $AUTO_CD = True
-        $AUTO_SUGGEST_IN_COMPLETIONS = True
+        # $AUTO_SUGGEST_IN_COMPLETIONS = True
+        $XONSH_STORE_STDOUT = True
+        $BASH_COMPLETIONS += ["~/.bash_completions"]
         $CMD_COMPLETIONS_SHOW_DESC = True
         $COLOR_RESULTS = True
         $SHELL_TYPE = "prompt_toolkit"
-        $THREAD_SUBPROCS = True
-        # $XONSH_CAPTURE_ALWAYS = True
+        # $THREAD_SUBPROCS = True
+        $XONSH_CAPTURE_ALWAYS = True
         $XONSH_CTRL_BKSP_DELETION = True
         # XONSH_HISTORY_IGNORE_REGEX
-        $XONSH_HISTORY_MATCH_ANYWHERE = True
+        # $XONSH_HISTORY_MATCH_ANYWHERE = True
 
       '';
       enable = true;
@@ -124,17 +134,17 @@ with lib;
       extraPackages = ps: [
         ps.setuptools
         ps.prompt-toolkit
-        ps.psutil
-        ps.pip
+        # ps.psutil
+        # ps.pip
         ps.numpy
         ps.xonsh.xontribs.xonsh-direnv
         ps.xonsh.xontribs.xontrib-abbrevs
         ps.xonsh.xontribs.xontrib-vox
-        ps.ipykernel
-        ps.jupyter-c-kernel
-        ps.bash-kernel
-        ps.nix-kernel
-        ps.jupyter
+        # ps.ipykernel
+        # ps.jupyter-c-kernel
+        # ps.bash-kernel
+        # ps.nix-kernel
+        # ps.jupyter
         # ps.euporie
         # ps.xonsh.xontribs.cmd_done
         #xontrib-envrc
@@ -157,8 +167,57 @@ with lib;
         # ps.xonsh.xontribs.xontrib-voxapi
         ps.xonsh.xontribs.xontrib-whole-word-jumping
         ps.xonsh.xontribs.xontrib-fish-completer
+        # ps.xonsh.xontribs.xontrib-prompt-bar
         # ps.xonsh.xontribs.xontrib-term-integrations
         #ps.xonsh.xontribs.xontrib-envrc
+
+        (ps.buildPythonPackage {
+          name = "xontrib-fzf-completions";
+          version = "321aa59caa3223b89ca09bce56abc53361257858";
+          format = "pyproject";
+          src = pkgs.fetchFromGitHub {
+            owner = "doronz88";
+            repo = "xontrib-fzf-completions";
+            rev = "321aa59caa3223b89ca09bce56abc53361257858";
+            hash = "sha256-qPDX4VsNX9h0wIuXoIdWOljXWP9ZO2y06lDu/flU8Eo=";
+          };
+          buildInputs = [
+            pkgs.python314Packages.setuptools
+          ];
+          postPatch = ''
+            cat > pyproject.toml <<TOML
+            [project]
+            name = "xontrib-fzf-completions"
+            version = "0.0.1"
+            description = "fzf completions for xonsh"
+            readme = "README.md"
+            requires-python = ">=3.8"
+            license = { text = "GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007" }
+            keywords = ["shell", "xonsh", "xontrib"]
+            authors = [
+                { name = "doronz88", email = "doron88@gmail.com" }
+            ]
+
+            [project.urls]
+            "Homepage" = "https://github.com/doronz88/xontrib-fzf-completions"
+
+            [tool.setuptools]
+            package-data = { "xontrib_fzf_completions" = ["xontrib/*.xsh"] }
+
+            [tool.setuptools.packages.find]
+            exclude = ["docs*", "tests*"]
+
+            [project.entry-points."xonsh.xontribs"]
+            fzf_completions = "xontrib_fzf_completions"
+
+            [build-system]
+            requires = ["setuptools>=43.0.0", "wheel"]
+            build-backend = "setuptools.build_meta"
+            TOML
+            mkdir -p xontrib_fzf_completions && touch xontrib_fzf_completions/__init__.py
+          '';
+          doCheck = false;
+        })
       ];
       package = pkgs.xonsh.override {
         # python3 = pkgs.python314;
@@ -195,6 +254,26 @@ with lib;
               rev = "cb9f8508f37ade621d8416cd3804d8ce2041e98b";
               hash = "sha256-W1KwzngUrUuZGR+nLg0NuQAcj46je0r+/+nIOK+/CM4=";
             };
+            doCheck = false;
+          })
+
+          (ps.buildPythonPackage {
+            name = "prompt-bar";
+            version = "05250af31c80ff67fa44273069cbb43c95741400";
+            format = "pyproject";
+            src = pkgs.fetchFromGitHub {
+              owner = "anki-code";
+              repo = "xontrib-prompt-bar";
+              rev = "05250af31c80ff67fa44273069cbb43c95741400";
+              hash = "sha256-25Lc7FCIaNdFpffxxplIVZXMgqWkW8dW7ZRvMrvqfZ8=";
+            };
+            buildInputs = [
+              pkgs.python314Packages.pdm-pep517
+              pkgs.python314Packages.hatchling
+              pkgs.python314Packages.setuptools
+              pkgs.python314Packages.poetry-core
+            ];
+            doCheck = false;
           })
 
           (ps.buildPythonPackage {
@@ -207,6 +286,7 @@ with lib;
               rev = "1ae335ea4a0abebf15a8812cf3ebbba6d5b3e1d0";
               hash = "sha256-WIbY+uWHeGlM6tdzztSfTLrNOu0T2nYf/szYvdsXbzg=";
             };
+            doCheck = false;
           })
 
 
@@ -221,6 +301,7 @@ with lib;
               rev = "${version}";
               sha256 = "9xAR2R7IwGttv84qVb+8TkW6OAK6OGLW3o/tDQnUwII=";
             };
+            doCheck = false;
           })
 
           (ps.buildPythonPackage rec {
@@ -233,24 +314,7 @@ with lib;
               rev = "ed16de890ef1b33494d4633492479cb070b9caee";
               hash = "sha256-of8TkPFL+9fy+Lpv43MPMKYaEAd0NkXAaN0OmBadexg=";
             };
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-fzf-completions";
-            version = "v0.0.3";
-            # format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "doronz88";
-              repo = "xontrib-fzf-completions";
-              rev = "321aa59caa3223b89ca09bce56abc53361257858";
-              hash = "sha256-qPDX4VsNX9h0wIuXoIdWOljXWP9ZO2y06lDu/flU8Eo=";
-            };
-            buildInputs = [
-              pdm-pep517
-              hatchling
-              setuptools
-              pkgs.python314Packages.poetry-core
-            ];
+            doCheck = false;
           })
 
           (ps.buildPythonPackage {
@@ -270,11 +334,12 @@ with lib;
               maintainers = [ ];
             };
             buildInputs = [
-              pdm-pep517
-              hatchling
-              setuptools
-              pkgs.python3Packages.poetry-core
+              pkgs.python314Packages.pdm-pep517
+              pkgs.python314Packages.hatchling
+              pkgs.python314Packages.setuptools
+              pkgs.python314Packages.poetry-core
             ];
+            doCheck = false;
           })
 
           # (ps.buildPythonPackage {
@@ -304,6 +369,7 @@ with lib;
               pkgs.python314Packages.poetry-core
               pkgs.python314Packages.notify-py
             ];
+            doCheck = false;
           })
 
           (ps.buildPythonPackage {
@@ -485,21 +551,21 @@ with lib;
             };
           })
 
-          (ps.buildPythonPackage rec {
-            name = "xontrib-prompt-starship";
-            version = "dd9262fdfcd256408b881952339db84c8b29da8d";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "anki-code";
-              repo = "${name}";
-              rev = "${version}";
-              sha256 = "LIqwlbn3XsbdJ1wT7Q+9Ex2heIq6EIDPCWUNLVn3N5k=";
-            };
-            #nativeBuildInputs = [
-            #  pkgs.python3Packages.pip
-            #  pkgs.python3Packages.poetry-core
-            #];
-          })
+          # (ps.buildPythonPackage rec {
+          #   name = "xontrib-prompt-starship";
+          #   version = "dd9262fdfcd256408b881952339db84c8b29da8d";
+          #   format = "pyproject";
+          #   src = pkgs.fetchFromGitHub {
+          #     owner = "anki-code";
+          #     repo = "${name}";
+          #     rev = "${version}";
+          #     sha256 = "LIqwlbn3XsbdJ1wT7Q+9Ex2heIq6EIDPCWUNLVn3N5k=";
+          #   };
+          #   #nativeBuildInputs = [
+          #   #  pkgs.python3Packages.pip
+          #   #  pkgs.python3Packages.poetry-core
+          #   #];
+          # })
           (ps.buildPythonPackage {
             name = "broot";
             #format = "pyproject";

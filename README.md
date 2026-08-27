@@ -4,10 +4,11 @@
 
 
 ### (Method 1) encrypt secret with tpm
-`echo -n "thisismyverylongpassword" | clevis encrypt tpm2 '{}' > hi.jwe`
+`echo - n "thisismyverylongpassword" | clevis encrypt tpm2 '{ }' > hi.jwe`
 
-### (Method 2) or generate a random secret with tpm and then encrypt it
-`sudo tpm2_getrandom --hex 32 >> mysecret.txt`
+  ### (Method 2) or generate a random secret with tpm and then encrypt it
+  `sudo
+  tpm2_getrandom - -hex 32 >> mysecret.txt`
 
 and
 
