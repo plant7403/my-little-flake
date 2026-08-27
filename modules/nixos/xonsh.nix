@@ -24,11 +24,10 @@ with lib;
       prmt
       # spaceship-prompt
       jj-starship
-      # python314Packages.ipykernel
-      # python314Packages.jupyter-c-kernel
-      # python314Packages.bash-kernel
-      # python314Packages.nix-kernel
-      # python314Packages.jupyter
+      python314Packages.jupyter-core
+      python314Packages.jupyter-client
+      python314Packages.notebook
+      python314Packages.jupyterlab
       coreutils-prefixed
       # python314Packages.euporie
       # (lib.meta.lowPrio python314)
@@ -56,6 +55,14 @@ with lib;
         xontrib load xog
         xontrib load direnv
         xontrib load fzf_completions
+        xontrib load prompt_bar
+        xontrib load term_integration
+        xontrib load history_looseene
+
+        $fzf_history_binding = "c-r"
+        $fzf_ssh_binding = "c-s"
+        $fzf_file_binding = "c-t"
+        $fzf_dir_binding = "c-g"
 
         $CARAPACE_BRIDGES='zsh,fish,bash,inshellisense,argcomplete' # optional
         $COMPLETIONS_CONFIRM=True
@@ -74,7 +81,7 @@ with lib;
         $ENABLE_ASYNC_PROMPT = True
         $XONSH_SUPPRESS_WELCOME = True
         # $MOUSE_SUPPORT = True
-        $UPDATE_COMPLETIONS_ON_KEYPRESS = True
+        # $UPDATE_COMPLETIONS_ON_KEYPRESS = True
         # $UPDATE_PROMPT_ON_KEYPRESS = True
         $XONSH_AUTOPAIR = True
         # $XONSH_CACHE_EVERYTHING = True
@@ -91,7 +98,7 @@ with lib;
         # xontrib load base16_shell
         #./xonsh-prewarmed-zellij
         # xontrib load powerline3 prompt_ret_code
-        # xontrib load jedi
+        xontrib load jedi
 
         $XONSH_COLOR_STYLE = 'rrt'
 
@@ -108,7 +115,6 @@ with lib;
         # $RIGHT_PROMPT = '{long_cmd_duration:⌛{}}{user:{{BOLD_RED}}🤖{}}{hostname:{{BOLD_#FA8072}}🖥{}}'
         # $XONTRIB_CD_LONG_DURATION = 5  # default
         # xontrib load cmd_done
-        $UPDATE_COMPLETIONS_ON_KEYPRESS = True
         $ALIAS_COMPLETIONS_OPTIONS_BY_DEFAULT = True
         $XONSH_HISTORY_SIGINT_FLUSH = True
         $HISTCONTROL = "ignorespace,ignoreerr,ignoredups"
@@ -118,7 +124,7 @@ with lib;
         $AUTO_CD = True
         # $AUTO_SUGGEST_IN_COMPLETIONS = True
         $XONSH_STORE_STDOUT = True
-        $BASH_COMPLETIONS += ["~/.bash_completions"]
+        $BASH_COMPLETIONS += ["~/.bash_completion"]
         $CMD_COMPLETIONS_SHOW_DESC = True
         $COLOR_RESULTS = True
         $SHELL_TYPE = "prompt_toolkit"
@@ -127,6 +133,7 @@ with lib;
         $XONSH_CTRL_BKSP_DELETION = True
         # XONSH_HISTORY_IGNORE_REGEX
         # $XONSH_HISTORY_MATCH_ANYWHERE = True
+        $COMPLETION_QUERY_LIMIT = 50000
 
       '';
       enable = true;
@@ -137,14 +144,12 @@ with lib;
         # ps.psutil
         # ps.pip
         ps.numpy
+        ps.jupyterlab
+        ps.ipykernel
+        ps.ipykernel
         ps.xonsh.xontribs.xonsh-direnv
         ps.xonsh.xontribs.xontrib-abbrevs
         ps.xonsh.xontribs.xontrib-vox
-        # ps.ipykernel
-        # ps.jupyter-c-kernel
-        # ps.bash-kernel
-        # ps.nix-kernel
-        # ps.jupyter
         # ps.euporie
         # ps.xonsh.xontribs.cmd_done
         #xontrib-envrc
@@ -152,21 +157,136 @@ with lib;
         ps.xonsh.xontribs.xontrib-bashisms
         ps.xonsh.xontribs.xontrib-debug-tools
         ps.xonsh.xontribs.xontrib-distributed
-        # ps.xonsh.xontribs.xonsh-cheatsheet
-        # ps.xonsh.xontribs.xontrib-envrc
-        # ps.xonsh.xontribs.xontrib-jedi
-        #ps.jedi
-        #ps.jedi-language-server
+        ps.jedi
         ps.xonsh.xontribs.xontrib-jupyter
-        # ps.xonsh.xontribs.xontrib-jupyter
-        # ps.xonsh.xontribs.xontrib-history-looseene
+
+        (ps.buildPythonPackage {
+          name = "xontrib-prompt-bar";
+          version = "05250af31c80ff67fa44273069cbb43c95741400";
+          format = "pyproject";
+          src = pkgs.fetchFromGitHub {
+            owner = "anki-code";
+            repo = "xontrib-prompt-bar";
+            rev = "05250af31c80ff67fa44273069cbb43c95741400";
+            hash = "sha256-25Lc7FCIaNdFpffxxplIVZXMgqWkW8dW7ZRvMrvqfZ8=";
+          };
+          buildInputs = [
+            pkgs.python314Packages.setuptools
+          ];
+          postPatch = ''
+            cat > pyproject.toml <<TOML
+            [project]
+            name = "xontrib-prompt-bar"
+            version = "0.0.1"
+            description = "xontrib-prompt-bar"
+            requires-python = ">=3.8"
+            license = { text = "MIT" }
+
+            [tool.setuptools]
+            package-data = { "xontrib" = ["*.py"] }
+
+            [tool.setuptools.packages.find]
+            include = ["xontrib*"]
+            exclude = ["docs*", "tests*"]
+
+            [project.entry-points."xonsh.xontribs"]
+            prompt_bar = "xontrib.prompt_bar"
+
+            [build-system]
+            requires = ["setuptools>=43.0.0", "wheel"]
+            build-backend = "setuptools.build_meta"
+            TOML
+          '';
+          doCheck = false;
+        })
+
+        (ps.buildPythonPackage {
+          name = "xontrib-term-integrations";
+          version = "1ae335ea4a0abebf15a8812cf3ebbba6d5b3e1d0";
+          format = "pyproject";
+          src = pkgs.fetchFromGitHub {
+            owner = "jnoortheen";
+            repo = "xontrib-term-integrations";
+            rev = "1ae335ea4a0abebf15a8812cf3ebbba6d5b3e1d0";
+            hash = "sha256-WIbY+uWHeGlM6tdzztSfTLrNOu0T2nYf/szYvdsXbzg=";
+          };
+          buildInputs = [
+            pkgs.python314Packages.setuptools
+          ];
+          postPatch = ''
+            cat > pyproject.toml <<TOML
+            [project]
+            name = "xontrib-term-integrations"
+            version = "0.0.1"
+            description = "xontrib-term-integrations"
+            requires-python = ">=3.8"
+            license = { text = "MIT" }
+
+            [tool.setuptools]
+            packages = ["xontrib", "xontrib_term_integrations"]
+
+            [tool.setuptools.package-dir]
+            xontrib = "xontrib"
+            xontrib_term_integrations = "xontrib_term_integrations"
+
+            [project.entry-points."xonsh.xontribs"]
+            term_integration = "xontrib.term_integration"
+
+            [build-system]
+            requires = ["setuptools>=43.0.0", "wheel"]
+            build-backend = "setuptools.build_meta"
+            TOML
+            touch xontrib/__init__.py
+          '';
+          doCheck = false;
+        })
+
+        (ps.buildPythonPackage {
+          name = "xontrib-history-looseene";
+          version = "ed16de890ef1b33494d4633492479cb070b9caee";
+          format = "pyproject";
+          src = pkgs.fetchFromGitHub {
+            owner = "Hammer2900";
+            repo = "xontrib-history-looseene";
+            rev = "ed16de890ef1b33494d4633492479cb070b9caee";
+            hash = "sha256-of8TkPFL+9fy+Lpv43MPMKYaEAd0NkXAaN0OmBadexg=";
+          };
+          buildInputs = [
+            pkgs.python314Packages.setuptools
+          ];
+          postPatch = ''
+            cat > pyproject.toml <<TOML
+            [project]
+            name = "xontrib-history-looseene"
+            version = "0.0.1"
+            description = "xontrib-history-looseene"
+            requires-python = ">=3.8"
+            license = { text = "MIT" }
+
+            [tool.setuptools]
+            package-data = { "xontrib_looseene" = ["*.py"] }
+
+            [tool.setuptools.packages.find]
+            include = ["xontrib_looseene*"]
+            exclude = ["docs*", "tests*"]
+
+            [project.entry-points."xonsh.xontribs"]
+            history_looseene = "xontrib_looseene.main"
+
+            [build-system]
+            requires = ["setuptools>=43.0.0", "wheel"]
+            build-backend = "setuptools.build_meta"
+            TOML
+          '';
+          doCheck = false;
+        })
 
         # ps.xonsh.xontribs.xontrib-onepath
         # ps.xonsh.xontribs.xontrib-fzf-completions
 
         # ps.xonsh.xontribs.xontrib-voxapi
         ps.xonsh.xontribs.xontrib-whole-word-jumping
-        ps.xonsh.xontribs.xontrib-fish-completer
+        # ps.xonsh.xontribs.xontrib-fish-completer
         # ps.xonsh.xontribs.xontrib-prompt-bar
         # ps.xonsh.xontribs.xontrib-term-integrations
         #ps.xonsh.xontribs.xontrib-envrc
@@ -257,40 +377,6 @@ with lib;
             doCheck = false;
           })
 
-          (ps.buildPythonPackage {
-            name = "prompt-bar";
-            version = "05250af31c80ff67fa44273069cbb43c95741400";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "anki-code";
-              repo = "xontrib-prompt-bar";
-              rev = "05250af31c80ff67fa44273069cbb43c95741400";
-              hash = "sha256-25Lc7FCIaNdFpffxxplIVZXMgqWkW8dW7ZRvMrvqfZ8=";
-            };
-            buildInputs = [
-              pkgs.python314Packages.pdm-pep517
-              pkgs.python314Packages.hatchling
-              pkgs.python314Packages.setuptools
-              pkgs.python314Packages.poetry-core
-            ];
-            doCheck = false;
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-term-integrations";
-            version = "1ae335ea4a0abebf15a8812cf3ebbba6d5b3e1d0";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "jnoortheen";
-              repo = "xontrib-term-integrations";
-              rev = "1ae335ea4a0abebf15a8812cf3ebbba6d5b3e1d0";
-              hash = "sha256-WIbY+uWHeGlM6tdzztSfTLrNOu0T2nYf/szYvdsXbzg=";
-            };
-            doCheck = false;
-          })
-
-
-
           (ps.buildPythonPackage rec {
             name = "xontrib-zoxide";
             version = "v1.0.0";
@@ -300,19 +386,6 @@ with lib;
               repo = "${name}";
               rev = "${version}";
               sha256 = "9xAR2R7IwGttv84qVb+8TkW6OAK6OGLW3o/tDQnUwII=";
-            };
-            doCheck = false;
-          })
-
-          (ps.buildPythonPackage rec {
-            name = "xontrib-history-looseene";
-            version = "ed16de890ef1b33494d4633492479cb070b9caee";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "Hammer2900";
-              repo = "xontrib-history-looseene";
-              rev = "ed16de890ef1b33494d4633492479cb070b9caee";
-              hash = "sha256-of8TkPFL+9fy+Lpv43MPMKYaEAd0NkXAaN0OmBadexg=";
             };
             doCheck = false;
           })
