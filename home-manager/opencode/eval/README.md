@@ -1,0 +1,74 @@
+# OpenCode Plugin Evaluation Harness
+
+Trial each plugin one at a time. The global `~/.config/opencode/opencode.json`
+is nix-managed (a symlink into /nix/store), so **do not edit it directly**.
+
+## How to trial a plugin quickly
+
+Option A — temporary project config (fastest, no rebuild):
+Create `opencode.json` at a test-project root (or `/tmp/eval/opencode.json`)
+and run opencode from there. Project config merges over global. Example:
+
+    mkdir -p /tmp/eval && cd /tmp/eval
+    cp eval/25-snip.json opencode.json
+    opencode
+
+Option B — flip the nix `settings.plugin` array and `home-manager switch`
+(after we finalize which packages to keep).
+
+Each file below is a complete native `opencode.json` containing exactly one
+plugin (plus any required support files). Restart opencode after enabling.
+
+## Files
+
+| File | Package | Trial notes |
+|------|---------|-------------|
+| README.md | this file | |
+| 01-snip.json | opencode-snip | needs `snip` binary |
+| 02-ignore.json | opencode-ignore | add a `.ignore` file |
+| 03-token-monitor.json | opencode-token-monitor | optional budgets file |
+| 04-tokenscope.json | @ramtinj95/opencode-tokenscope | ALREADY LIVE; /tokenscope cmd |
+| 05-ascii.json | opencode-ascii | |
+| 06-unmoji.json | @bastiangx/opencode-unmoji | |
+| 07-autotitle.json | opencode-autotitle | loads from plugin FILE |
+| 08-handoff.json | opencode-handoff | joshuadavidthomas |
+| 09-handoff-amp.json | @andrewhampton/opencode-handoff | pick ONE of 08/09 |
+| 10-subtask2.json | @spoons-and-mirrors/subtask2 | PolyForm Noncommercial license |
+| 11-morph.json | opencode-morph-fast-apply | needs MORPH_API_KEY |
+| 12-plan-manager.json | opencode-plan-manager | needs plan-agent perms |
+| 13-opentmux.json | opentmux | tmux integration; tmux present |
+| 14-beads.json | opencode-beads | beads issue tracker; user already runs `bd` |
+
+## Final decisions (wired into live config)
+
+Approved plugins (all added to `settings.plugin` in `home-manager/opencode.nix`):
+tokenscope, snip, ignore, token-monitor, ascii, unmoji, autotitle, handoff
+(joshuadavidthomas), subtask2, plan-manager, opentmux, beads, plus the
+pre-existing deps (superpowers, notify, ntfy.sh, quota, direnv, agentdeals).
+
+Not in `settings.plugin` (source-loaded / not npm-fetchable, parked as follow-up:
+- `opencode-morph-fast-apply` — not published on npm; loads from repo source;
+  additionally requires a PAID `MORPH_API_KEY` to function.
+- `opencode-context-analysis-plugin` — not published on npm.
+- Andrewhampton `opencode-handoff` — CONFLICTS with joshuadavidthomas's
+  `opencode-handoff` (both define `/handoff` + `read_session`). Only one kept.
+
+MCP candidates researched, not added by default:
+- `AlaeddineMessadi/opencode-mcp` — lets OTHER MCP clients drive opencode;
+  marginal when you already run opencode itself.
+- `nosolosoft/opencode-mcp` — too immature (6 tools).
+
+## Keyboard-lag bisect (in progress)
+
+Root cause: opencode runs all plugin hooks serially with NO timeout
+(plugin/index.ts:291-294). 17 plugins caused TUI typing lag (doubled chars).
+The prior "tuning" keys were NOT valid opencode keys (silently ignored),
+so they were removed: settings.performance{max_concurrent_plugins,
+plugin_timeout,input_debounce} and tui.keybinds{disable_key_repeat_delay,
+debounce_input}.
+
+Phase 1 (done, in live config): removed superpowers, opentmux, unmoji.
+Kept beads. Rebuild via `sudo nixos-rebuild switch --flake /home/inti/my-little-flake`
+(home-manager is a NixOS module here; NO standalone home-manager switch).
+If lag persists, Phase 2 drops ascii/token-monitor/tokenscope/autotitle,
+then notify/ntfy.sh/quota/direnv/agentdeals. Re-add innocent ones after.

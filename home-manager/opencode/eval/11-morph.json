@@ -1,0 +1,5 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["~/.config/opencode/instructions/morph-tools.md"],
+  "plugin": ["opencode-morph-fast-apply@latest"]
+}

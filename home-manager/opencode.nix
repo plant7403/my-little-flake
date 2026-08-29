@@ -8,6 +8,9 @@
     settings = {
       autoupdate = false;
       shell = "bash";
+      provider = {
+        zai = { };
+      };
       plugin = [
         "opencode-notify@latest"
         "opencode-ntfy.sh@latest"
@@ -26,24 +29,13 @@
         "opencode-beads@latest"
         "oh-my-opencode-slim@2.2.17"
       ];
+      plugins.subtask2.replace_generic = true;
       mcp = {
         mcp-nixos = {
           type = "local";
           command = [ "mcp-nixos" ];
           enabled = true;
         };
-        # agent-of-empires = {
-        #   type = "local";
-        #   command = [ "${pkgs.nodejs}/bin/npx" ];
-        #   args = ["-y" "agent-of-empires"];
-        #   enabled = true;
-        # };
-        # lemma = {
-        #   type = "local";
-        #   command = [ "${pkgs.nodejs}/bin/npx" ];
-        #   args = ["-y" "lemma-mcp"];
-        #   enabled = true;
-        # };
       };
     };
     tui = {
@@ -55,6 +47,7 @@
         disable_key_repeat_delay = true;
         debounce_input = 50; # milliseconds
       };
+      plugin = [ "./herdr-tui-session.js" ];
     };
 
     skills.nixos = ''
@@ -219,5 +212,15 @@
   };
   xdg.configFile."opencode/oh-my-opencode-slim.json" = {
     source = ./opencode/oh-my-opencode-slim.json;
+  };
+  xdg.configFile."opencode/eval" = {
+    source = ./opencode/eval;
+    recursive = true;
+  };
+  xdg.configFile."opencode/herdr-tui-session.js" = {
+    source = ./opencode/herdr-tui-session.js;
+  };
+  xdg.configFile."opencode/subtask2.jsonc" = {
+    source = ./opencode/subtask2.jsonc;
   };
 }
