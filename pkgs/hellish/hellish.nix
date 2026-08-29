@@ -46,7 +46,7 @@ stdenv.mkDerivation {
   #   ls -la
   #   pwd
   # '';
-  buildTarge
+  buildTarget = "hellish";
   # setSourceRoot = "sourceRoot=$(echo */my-sub-directory)";
   # buildPhase = ''
   #   runHook preBuild
