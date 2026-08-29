@@ -9,13 +9,23 @@
       autoupdate = false;
       shell = "bash";
       plugin = [
+        "opencode-notify@latest"
+        "opencode-ntfy.sh@latest"
+        "@slkiser/opencode-quota@latest"
+        "@simonwjackson/opencode-direnv@latest"
+        # "agentdeals@latest"
         "@ramtinj95/opencode-tokenscope@latest"
+        "opencode-snip@latest"
+        "opencode-ignore@latest"
+        "opencode-token-monitor@latest"
+        "opencode-ascii@latest"
+        "opencode-autotitle@latest"
+        "opencode-handoff@latest"
+        "@spoons-and-mirrors/subtask2@latest"
+        "opencode-plan-manager@latest"
+        "opencode-beads@latest"
+        "oh-my-opencode-slim@2.2.17"
       ];
-      performance = {
-        max_concurrent_plugins = 3;
-        plugin_timeout = 5000;  # 5 seconds
-        input_debounce = 50;  # milliseconds
-      };
       mcp = {
         mcp-nixos = {
           type = "local";
@@ -43,7 +53,7 @@
         command_list = "ctrl+alt+p";
         # Fix keyboard input lag by disabling problematic plugins
         disable_key_repeat_delay = true;
-        debounce_input = 50;  # milliseconds
+        debounce_input = 50; # milliseconds
       };
     };
 
@@ -206,5 +216,8 @@
   };
   xdg.configFile."opencode/command/tokenscope.md" = {
     source = ./opencode/command/tokenscope.md;
+  };
+  xdg.configFile."opencode/oh-my-opencode-slim.json" = {
+    source = ./opencode/oh-my-opencode-slim.json;
   };
 }

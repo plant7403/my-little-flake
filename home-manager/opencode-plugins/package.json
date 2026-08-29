@@ -12,6 +12,6 @@
     // "lemma-mcp": "latest",
     "@simonwjackson/opencode-direnv": "latest",
     "@igorwarzocha/opencode-context-analysis-plugin": "latest",
-    "agentdeals": "latest"
+    // "agentdeals": "latest"
   }
 }

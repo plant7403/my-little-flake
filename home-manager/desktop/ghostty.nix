@@ -22,12 +22,15 @@
       mouse-shift-capture = "true";
 
       # Transparency
-      background-opacity = 0.35;
+      background-opacity = 0.5;
       # background-blur-radius = 0;
       link-previews = true;
       window-show-tab-bar = "never";
-      alpha-blending = "native";
-      window-colorspace = "display-p3";
+      # native alpha blending + display-p3 forcing can intermittently stall the
+      # GPU frame loop under the niri (Wayland) compositor, freezing the whole
+      # window (visuals + input). Use linear blending + sRGB for stability.
+      alpha-blending = "linear";
+      window-colorspace = "srgb";
       window-padding-x = 15;
       window-padding-y = 15;
       window-padding-balance = true;
