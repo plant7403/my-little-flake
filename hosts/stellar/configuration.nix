@@ -1,12 +1,13 @@
 # Edit this configuration file to define what should be installed on
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
-{ pkgs
-, outputs
-, lib
-, config
-, inputs
-, ...
+{
+  pkgs,
+  outputs,
+  lib,
+  config,
+  inputs,
+  ...
 }:
 {
   imports = [
@@ -53,6 +54,8 @@
   modules.xonsh.enable = true;
 
   modules.sound.enable = true;
+
+  modules.oplire.enable = true;
 
   modules.tailscale = {
     enable = true;
@@ -194,6 +197,9 @@
 
   hardware.uinput.enable = true;
 
+  services.cloudflare-warp.enable = true;
+
+  services.cloudflare-warp.openFirewall = true;
   services.udev.enable = true;
   # services.udev.extraRules = ''
   #   ACTION=="add", SUBSYSTEM=="pci", DRIVER=="pcieport", ATTR{power/wakeup}="disabled"

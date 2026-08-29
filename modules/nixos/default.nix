@@ -17,6 +17,7 @@
   yggdrasil = import ./yggdrasil.nix;
   ollama = import ./ollama.nix;
   xonsh = import ./xonsh.nix;
+  oplire = import ./oplire.nix;
   stylix = import ./stylix.nix;
 
   system = import ./system/system.nix;
