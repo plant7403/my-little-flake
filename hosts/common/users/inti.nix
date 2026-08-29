@@ -1,6 +1,7 @@
-{ pkgs
-, config
-, ...
+{
+  pkgs,
+  config,
+  ...
 }:
 let
   ifTheyExist = groups: builtins.filter (group: builtins.hasAttr group config.users.groups) groups;
@@ -24,7 +25,6 @@ in
     extraGroups = [
       "networkmanager"
       "wheel"
-      "libvirtd"
       "audio"
       "networkmanager"
       "video"
@@ -37,7 +37,6 @@ in
       "docker"
       "git"
       "i2c"
-      "libvirtd"
       "media"
       "minecraft"
       "network"
@@ -45,7 +44,6 @@ in
       "sync"
       "syncthing"
       "wireshark"
-      "vboxusers"
       "42"
       "wpa_supplicant"
     ];

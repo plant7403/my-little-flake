@@ -1,10 +1,12 @@
-{ pkgs
-, lib
-, config
-, inputs
-, ...
+{
+  pkgs,
+  lib,
+  config,
+  inputs,
+  ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.modules.gnome;
 in
 {
@@ -38,7 +40,10 @@ in
       };
       hardware.i2c.enable = true;
       # boot.extraModulePackages = with config.boot.kernelPackages; [ ddcci-driver ];
-      boot.kernelModules = [ "i2c-dev" "ddcci-backlight" ];
+      boot.kernelModules = [
+        "i2c-dev"
+        "ddcci-backlight"
+      ];
       services.udev.extraRules =
         let
           bash = "${pkgs.bash}/bin/bash";
@@ -59,7 +64,7 @@ in
       # services.gnome.localsearch.enable = true;
       services.ollama.enable = true;
       services.llama-cpp.enable = true;
-      services.open-webui.enable = true;
+      # services.open-webui.enable = true;
       programs.dconf.enable = true;
       programs.noctalia-greeter = {
         enable = true;
@@ -69,9 +74,9 @@ in
         # See examples/greeter.toml for every key (appearance.palette, output, …).
         settings = {
           cursor = {
-            theme = "Bibata-Modern-Ice";
+            theme = "BreezeX-RosePineDawn-Linux";
             size = 24;
-            path = "${pkgs.bibata-cursors}/share/icons";
+            path = "${pkgs.rose-pine-cursor}/share/icons";
           };
           auth = {
             allow_empty_password = true;
@@ -203,18 +208,18 @@ in
           # services.desktopManager.cosmic.showExcludedPkgsWarning =
           #services.gvfs.enable = true;
           /*
-          nixpkgs.overlays = [
-            (_final: prev: {
-              nemo = prev.nemo.overrideAttrs (nprev: {
-                buildInputs =
-                  nprev.buildInputs
-                  ++ (with pkgs.gst_all_1; [
-                    gst-plugins-good
-                    gst-plugins-bad
-                  ]);
-              });
-            })
-          ];
+            nixpkgs.overlays = [
+              (_final: prev: {
+                nemo = prev.nemo.overrideAttrs (nprev: {
+                  buildInputs =
+                    nprev.buildInputs
+                    ++ (with pkgs.gst_all_1; [
+                      gst-plugins-good
+                      gst-plugins-bad
+                    ]);
+                });
+              })
+            ];
           */
 
           enablePkexecWrapper = true;
@@ -247,8 +252,7 @@ in
         dbus.enable = true;
         dbus.implementation = "broker";
         dbus.packages = builtins.attrValues {
-          inherit
-            (pkgs)
+          inherit (pkgs)
             dconf
             gcr_4
             udisks

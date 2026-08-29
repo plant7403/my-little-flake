@@ -1,5 +1,11 @@
 # victorialogs.nix
-{ config, pkgs, systemSettings, userSettings, ... }:
+{
+  config,
+  pkgs,
+  systemSettings,
+  userSettings,
+  ...
+}:
 
 {
   # Default port: 9428

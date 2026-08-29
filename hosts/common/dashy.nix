@@ -77,22 +77,24 @@
   services.dashy.virtualHost.domain = "stellar.internal";
   services.dashy.finalDrv = "/var/lib/dashy";
 
-  /* services.nginx = {
-    enable = true;
-    virtualHosts."stellar.internal" = {
-      #enableACME = true;
-      #forceSSL = true;
-      root = "/var/www/dashy";
-    };
-    virtualHosts."test.stellar.internal" = {
-      #enableACME = true;
-      #forceSSL = true;
-      #root = "/var/www/blog";
-      locations."/" = {
-        proxyPass = "http://127.0.0.1:9001";
+  /*
+    services.nginx = {
+      enable = true;
+      virtualHosts."stellar.internal" = {
+        #enableACME = true;
+        #forceSSL = true;
+        root = "/var/www/dashy";
+      };
+      virtualHosts."test.stellar.internal" = {
+        #enableACME = true;
+        #forceSSL = true;
+        #root = "/var/www/blog";
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:9001";
+        };
       };
     };
-  }; */
+  */
 
   /*
     networking.firewall.allowedTCPPorts = [

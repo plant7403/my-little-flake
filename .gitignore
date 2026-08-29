@@ -6,3 +6,8 @@ result/
 pkgs/hanabi/
 pkgs/hellish
 home-manager/animations/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key

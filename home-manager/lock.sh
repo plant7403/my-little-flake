@@ -42,7 +42,7 @@ TRUSTED_ROUTER_IP="192.168.1.1"
 TRUSTED_ROUTER_MAC="AA:BB:CC:DD:EE:FF"
 
 # Timing
-CHECK_INTERVAL=5        # Seconds between each BT check
+CHECK_INTERVAL=20        # Seconds between each BT check
 BT_MISS_HOME=4           # Misses before lock on trusted network (2 × 5s = 10s)
 BT_MISS_HOME_DIALOG=4    # Misses if pause dialog is open (4 × 5s = 20s total)
 BT_MISS_AWAY=2           # Misses before lock on unknown network (immediate)

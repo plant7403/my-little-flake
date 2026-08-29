@@ -1,7 +1,8 @@
-{ lib
-, config
-, pkgs
-, ...
+{
+  lib,
+  config,
+  pkgs,
+  ...
 }:
 with lib;
 {
@@ -114,11 +115,10 @@ with lib;
 
         # $RIGHT_PROMPT = '{long_cmd_duration:⌛{}}{user:{{BOLD_RED}}🤖{}}{hostname:{{BOLD_#FA8072}}🖥{}}'
         # $XONTRIB_CD_LONG_DURATION = 5  # default
-        # xontrib load cmd_done
+        xontrib load cmd_done
         $ALIAS_COMPLETIONS_OPTIONS_BY_DEFAULT = True
         $XONSH_HISTORY_SIGINT_FLUSH = True
         $HISTCONTROL = "ignorespace,ignoreerr,ignoredups"
-
 
         # $ALIAS_COMPLETIONS_OPTIONS_LONGEST = True
         $AUTO_CD = True
@@ -134,7 +134,6 @@ with lib;
         # XONSH_HISTORY_IGNORE_REGEX
         # $XONSH_HISTORY_MATCH_ANYWHERE = True
         $COMPLETION_QUERY_LIMIT = 50000
-
       '';
       enable = true;
       bashCompletion.enable = true;
@@ -151,7 +150,48 @@ with lib;
         ps.xonsh.xontribs.xontrib-abbrevs
         ps.xonsh.xontribs.xontrib-vox
         # ps.euporie
-        # ps.xonsh.xontribs.cmd_done
+
+        (ps.buildPythonPackage {
+          name = "xontrib-cmd-done";
+          version = "0.3.2";
+          format = "pyproject";
+          src = pkgs.fetchFromGitHub {
+            owner = "jnoortheen";
+            repo = "xontrib-cmd-durations";
+            rev = "c4101bb94ca54507e0af588963ea46424c10e090";
+            hash = "sha256-qFIjXBLyNqGnrslMvhqKpTvJDT79yWdHkDvS6JebVUk=";
+          };
+          buildInputs = [
+            pkgs.python314Packages.setuptools
+          ];
+          postPatch = ''
+            cat > pyproject.toml <<TOML
+            [project]
+            name = "xontrib-cmd-done"
+            version = "0.3.2"
+            description = "Show long running commands durations in prompt with option to send notification when terminal is not focused."
+            readme = "README.md"
+            requires-python = ">=3.7"
+            license = { text = "MIT" }
+            keywords = ["xontrib", "xonsh"]
+
+            [tool.setuptools]
+            package-data = { "xontrib" = ["*.py"] }
+
+            [tool.setuptools.packages.find]
+            include = ["xontrib*"]
+            exclude = ["docs*", "tests*"]
+
+            [project.entry-points."xonsh.xontribs"]
+            cmd_done = "xontrib.cmd_done"
+
+            [build-system]
+            requires = ["setuptools>=43.0.0", "wheel"]
+            build-backend = "setuptools.build_meta"
+            TOML
+          '';
+          doCheck = false;
+        })
         #xontrib-envrc
 
         ps.xonsh.xontribs.xontrib-bashisms
@@ -222,8 +262,9 @@ with lib;
             requires-python = ">=3.8"
             license = { text = "MIT" }
 
-            [tool.setuptools]
-            packages = ["xontrib", "xontrib_term_integrations"]
+            [tool.setuptools.packages.find]
+            include = ["xontrib*", "xontrib_term_integrations*"]
+            exclude = ["docs*", "tests*"]
 
             [tool.setuptools.package-dir]
             xontrib = "xontrib"
@@ -236,7 +277,6 @@ with lib;
             requires = ["setuptools>=43.0.0", "wheel"]
             build-backend = "setuptools.build_meta"
             TOML
-            touch xontrib/__init__.py
           '';
           doCheck = false;
         })

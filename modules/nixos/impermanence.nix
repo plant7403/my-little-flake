@@ -1,7 +1,8 @@
-{ lib
-, config
-, inputs
-, ...
+{
+  lib,
+  config,
+  inputs,
+  ...
 }:
 with lib;
 let
@@ -35,7 +36,6 @@ in
             "/root"
             "/var/lib/nixos"
             "/var/lib/fprint"
-            "/var/lib/libvirt"
             "/var/lib/power-profiles-daemon"
             "/var/lib/systemd/coredump"
             "/var/lib/systemd/rfkill"
@@ -80,13 +80,18 @@ in
       security.sudo.extraConfig = ''
         # rollback results in sudo lectures after each reboot
         Defaults lecture = never
+        Defaults timestamp_timeout = 15
         # Defaults passprompt="^G[sudo] password for %p: "
       '';
 
       boot.initrd = {
         enable = true;
         systemd.enable = true;
-        supportedFilesystems = [ "btrfs" "encfs" "cryfs" ];
+        supportedFilesystems = [
+          "btrfs"
+          "encfs"
+          "cryfs"
+        ];
 
         # systemd.services."restore-root" = {
         #   description = "Rollback btrfs rootfs";

@@ -1,13 +1,12 @@
 { pkgs
 , inputs
-, config
-, lib
 , ...
 }:
 {
   imports = [
     ./home.nix
-    inputs.noctalia.homeModules.default
+    ./niri.nix
+    ./noctalia.nix
     ./bt_lock.nix
   ];
 
@@ -50,6 +49,8 @@
     #sushi
     swaybg # wallpaper
     xwayland-satellite # xwayland support
+    cliphist
+    snip # opencode-snip: reduce shell output in LLM context
   ];
 
   services.wluma.enable = true;
@@ -61,34 +62,8 @@
   xdg.portal.config.niri = {
     "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ]; # or "kde"
   };
-  # nix shell nixpkgs#json-diff -c bash -c "json-diff <(jq -S . ~/.config/noctalia/settings.json) <(noctalia-shell ipc call state all | jq -S .settings)"
-  xdg.configFile."niri/config.kdl".source =
-    pkgs.runCommand "niri-config-checked" { nativeBuildInputs = [ pkgs.niri ]; }
-      ''
-        niri validate --config ${./config.kdl}
-        cp ${./config.kdl} $out
-      '';
-  wayland.windowManager.niri.extraConfig = "./animations/glitch-cyberpunk.kdl";
 
-  #wayland.windowManager.niri.extraConfig = ./config.kdl;
   services.kdeconnect.enable = true;
-  # services.hyprpolkitagent.enable = true;
-  programs.noctalia = {
-    enable = true;
-
-    # settings = {
-    # This may also be a string or path to a .toml file.
-    #theme = {
-    #  mode = "dark";
-    #  source = "builtin";
-    #  builtin = "Catppuccin";
-    #};
-
-    # wallpaper = {
-    #   enabled = true;
-    #   default.path = config.stylix.image;
-    # };
-  };
 
   programs.alacritty.enable = true; # Super+T in the default setting (terminal)
   programs.alacritty = {

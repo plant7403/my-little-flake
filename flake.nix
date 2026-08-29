@@ -24,6 +24,10 @@
       url = "github:noctalia-dev/noctalia-greeter";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    niri = {
+      url = "github:sodiboo/niri-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     direnv-instant = {
       url = "github:Mic92/direnv-instant";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -70,24 +74,25 @@
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
   };
   outputs =
-    { self
-    , nixpkgs
-    , musnix
-    , # deploy-rs,
-      sops-nix
-    , disko
-    , lanzaboote
-    , stylix
-    , systems
-    , home-manager
-    , # nix-ld,
+    {
+      self,
+      nixpkgs,
+      musnix,
+      # deploy-rs,
+      sops-nix,
+      disko,
+      lanzaboote,
+      stylix,
+      systems,
+      home-manager,
+      # nix-ld,
       # nix-cachyos-kernel,
-      chaotic
-    , #determinate,
-      noctalia
-    , noctalia-greeter
-    , nixos-hardware
-    , ...
+      chaotic,
+      #determinate,
+      noctalia,
+      noctalia-greeter,
+      nixos-hardware,
+      ...
     }@inputs:
     let
       inherit (self) outputs;

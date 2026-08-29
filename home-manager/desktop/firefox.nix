@@ -1,7 +1,8 @@
-{ pkgs
-, inputs
-, lib
-, ...
+{
+  pkgs,
+  inputs,
+  lib,
+  ...
 }:
 {
   /*
@@ -37,6 +38,11 @@
       "en-US"
     ];
     nativeMessagingHosts = with pkgs; [ pkgs.keepassxc ];
+    policies = {
+      SearchEngines = {
+        Default = "qwant";
+      };
+    };
     profiles.default = {
       settings = { };
 
@@ -183,12 +189,19 @@
 
       search = {
         force = true;
-        default = "Startpage";
-        privateDefault = "Startpage";
-        order = [ "Startpage" ];
+        default = "qwant";
+        privateDefault = "qwant";
+        order = [ "qwant" ];
         engines = {
+          "ddg" = {
+            name = "qwant";
+            urls = [ { template = "https://lite.qwant.com/?q={searchTerms}&t=web"; } ];
+            icon = "https://lite.qwant.com/favicon.ico";
+            updateInterval = 24 * 60 * 60 * 1000;
+            definedAliases = [ "@q" ];
+          };
           "Startpage" = {
-            urls = [{ template = "https://www.startpage.com/rvd/search?query={searchTerms}&language=auto"; }];
+            urls = [ { template = "https://www.startpage.com/rvd/search?query={searchTerms}&language=auto"; } ];
             icon = "https://www.startpage.com/sp/cdn/favicons/mobile/android-icon-192x192.png";
             updateInterval = 24 * 60 * 60 * 1000; # every day
             definedAliases = [ "@s" ];
@@ -220,7 +233,7 @@
 
           nixos-wiki = {
             name = "NixOS Wiki";
-            urls = [{ template = "https://wiki.nixos.org/w/index.php?search={searchTerms}"; }];
+            urls = [ { template = "https://wiki.nixos.org/w/index.php?search={searchTerms}"; } ];
             iconMapObj."16" = "https://wiki.nixos.org/favicon.ico";
             definedAliases = [ "@nw" ];
           };

@@ -1,7 +1,8 @@
-{ lib
-, pkgs
-, config
-, ...
+{
+  lib,
+  pkgs,
+  config,
+  ...
 }:
 with lib;
 let
@@ -43,12 +44,12 @@ in
        ];
     */
 
-    services.open-webui = {
-      enable = false;
-      openFirewall = true;
-      host = "0.0.0.0";
-      port = 9001;
-    };
+    # services.open-webui = {
+    #   enable = false;
+    #   openFirewall = true;
+    #   host = "0.0.0.0";
+    #   port = 9001;
+    # };
 
     environment.persistence."/persist".directories = [
       "/var/lib/private/ollama"

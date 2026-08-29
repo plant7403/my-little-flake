@@ -3,6 +3,5 @@
 pkgs: {
   # libfprint-2-tod1-synatudor = pkgs.callPackage ./libfprint-2-tod1-synatudor { };
   synatudor = pkgs.callPackage ./synatudor { };
-  nemo-full = pkgs.callPackage ./nemo-full.nix { };
 
 }

@@ -1,7 +1,8 @@
-{ pkgs
-, lib
-, config
-, ...
+{
+  pkgs,
+  lib,
+  config,
+  ...
 }: # ### https://github.com/nix-community/home-manager/issues/1224 #####
 let
   my_theme = pkgs.fetchFromGitHub {

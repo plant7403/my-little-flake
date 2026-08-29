@@ -1,34 +1,40 @@
 # Agent Context
 
-## Project Overview
-NixOS flake configuration for the `stellar` host. Xonsh is the primary shell.
+## Repository Layout
+NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is the primary shell.
 
-## Key Files
-- `modules/nixos/xonsh.nix` — xonsh module config (custom packages, xonshrc, env vars)
-- `flake.nix` — flake entry point
-- Rebuild: `sudo nixos-rebuild switch --flake .` (requires FIDO auth)
+- `flake.nix` — entry point; flake uses `nixos-unstable`. `formatter.x86_64-linux = nixfmt-tree` is the formatter (`nix fmt` / `nixfmt-tree .`).
+- `hosts/stellar/` — host config + `common/` shared host config. `stellar` is the only active host.
+- `modules/nixos/` & `modules/home-manager/` — reusable modules, each registered in its `default.nix`; auto-imported via `outputs.nixosModules` / `outputs.homeManagerModules`.
+- `home-manager/` — user config. Which file is used is selected by `modules.frameworks.homeManager.variant` (currently `"stellar.nix"`, which imports `home.nix`) in `modules/nixos/system/frameworks.nix`.
+- `pkgs/` — custom packages, wired via `pkgs/default.nix` + `overlays/additions` (`import ../pkgs final.pkgs`). Build any with `nix build .#<name>`.
+- `overlays/` — `additions`, `modifications`, `unstable-packages` (exposes `pkgs.unstablePkgs`).
+- `secrets/` and `home-manager/secrets/<host>/` — sops-encrypted (see `.sops.yaml`). `secretdir/**` and `*.key` are git-crypt protected; `secrets/**` is gitignored.
+- `result` is a stale symlink into `/nix/store`; ignore it.
+
+## Rebuild & Verification
+- Rebuild: `sudo nixos-rebuild switch --flake /home/inti/my-little-flake` (FIDO/pinpam auth required for sudo).
+- `nh` is also configured (`modules.frameworks.nh = true`): `nh os switch` with `progams.nh.flake` hardcoded to `/home/inti/my-little-flake` and `NH_NO_CHECKS=true`. Hardcoded flake paths (`configuration.nix:70`) break if the repo is moved.
+- Format: `nix fmt` (nixfmt-tree).
+
+## Impermanence / Persist
+The system is stateless; anything meant to survive reboot must be added to `environment.persistence."/persist"` (NixOS) or `home.persistence."/persist"` (home-manager). Always add new stateful dirs/files there (see `modules/nixos/impermanence.nix` for the pattern).
+
+## VCS
+Git repo with git-crypt. `origin` is `ssh://git.disroot.org/me/my-little-flake.git`; README documents the radicle mirror workflow (`git push rad main` + `rad node start`). A `.jj` (jujutsu) repo also exists.
 
 ## Packaging Custom Xontribs from Source
 
-### Problem
-Some xontribs (e.g. `xontrib-fzf-completions`) aren't in nixpkgs and must be built from source via `buildPythonPackage`. The upstream `pyproject.toml` may use `setuptools_scm`, dynamic versioning, or missing dependencies that break the Nix build.
+Some xontribs (e.g. `xontrib-fzf-completions`) aren't in nixpkgs and must be built from source via `buildPythonPackage`. The upstream `pyproject.toml` may use `setuptools_scm`, dynamic versioning, or missing dependencies that break the Nix build. Use `postPatch` to replace the entire `pyproject.toml` with a clean version, then add the xonsh entry point.
 
-### Solution Pattern
-Use `postPatch` to replace the entire `pyproject.toml` with a clean version, then add the xonsh entry point.
+Critical details:
+1. **Entry point group must be `xonsh.xontribs`** (with an **s**) — not `xonsh.xontrib`. Xonsh 0.24.x uses `importlib.metadata.entry_points(group="xonsh.xontribs")`. Most common mistake.
+2. **The `postPatch` heredoc must use consistent indentation** for Nix's multi-line string (`''`) whitespace stripping.
+3. **TOML uses double quotes only** — single quotes are invalid in TOML values.
+4. **Create an empty `__init__.py`** for the Python package dir if the source only contains `.xsh` files.
+5. **Place the package in `programs.xonsh.extraPackages`** (top-level), not `programs.xonsh.package.extraPackages` (the xonsh override). Top-level adds to `PYTHONPATH` via the xonsh wrapper. Load it from `config` with `xontrib load <name>` (matches the entry point name, e.g. `fzf_completions`).
 
-### Critical Details
-
-1. **Entry point group must be `xonsh.xontribs`** (with an **s**) — not `xonsh.xontrib`. Xonsh 0.24.x uses `importlib.metadata.entry_points(group="xonsh.xontribs")` internally. This is the most common mistake.
-
-2. **The `postPatch` heredoc must use consistent indentation** for Nix's multi-line string (`''`) to strip common whitespace correctly.
-
-3. **TOML uses double quotes only** — single quotes are invalid in TOML string values.
-
-4. **Create an empty `__init__.py`** for the Python package directory if the source only contains `.xsh` files.
-
-5. **Place the package in `programs.xonsh.extraPackages`** (top-level), not `programs.xonsh.package.extraPackages` (the xonsh override). The top-level `extraPackages` adds packages to `PYTHONPATH` via the xonsh wrapper.
-
-### Template (from `modules/nixos/xonsh.nix`)
+### Template
 ```nix
 (ps.buildPythonPackage {
   name = "xontrib-<name>";
@@ -41,7 +47,7 @@ Use `postPatch` to replace the entire `pyproject.toml` with a clean version, the
     hash = "sha256-...";
   };
   buildInputs = [
-    pkgs.python3Packages.setuptools
+    pkgs.python314Packages.setuptools
   ];
   postPatch = ''
     cat > pyproject.toml <<TOML
@@ -53,9 +59,7 @@ Use `postPatch` to replace the entire `pyproject.toml` with a clean version, the
     requires-python = ">=3.8"
     license = { text = "..." }
     keywords = ["shell", "xonsh", "xontrib"]
-    authors = [
-        { name = "...", email = "..." }
-    ]
+    authors = [ { name = "...", email = "..." } ]
 
     [project.urls]
     "Homepage" = "https://github.com/..."
@@ -79,17 +83,129 @@ Use `postPatch` to replace the entire `pyproject.toml` with a clean version, the
 })
 ```
 
-### Xonshrc Loading
-In `programs.xonsh.extraConfig`, load with:
-```python
-xontrib load <name>
-```
-(The name matches the entry point name, e.g. `fzf_completions`.)
-
-### How Xonsh Discovers Xontribs (0.24.x)
-1. Scans `xontrib` namespace package directory for `.py`/`.xsh` files
-2. Queries `importlib.metadata.entry_points(group="xonsh.xontribs")`
-3. Both methods are merged; either works
-
 ### Reference
-The working implementation is in `modules/nixos/xonsh.nix` lines ~174-220 (the `xontrib-fzf-completions` build).
+Working implementation in `modules/nixos/xonsh.nix` ~lines 333-379 (the `xontrib-fzf-completions` build; a second example `xontrib-history-looseene` sits just above at ~lines 290-321). Note packages are built against `pkgs.python314Packages` in that file — match the surrounding versions when adding new ones.
+
+
+<!-- BEGIN BEADS INTEGRATION v:1 profile:full hash:f65d5d33 -->
+## Issue Tracking with bd (beads)
+
+**IMPORTANT**: This project uses **bd (beads)** for ALL issue tracking. Do NOT use markdown TODOs, task lists, or other tracking methods.
+
+### Why bd?
+
+- Dependency-aware: Track blockers and relationships between issues
+- Git-friendly: Dolt-powered version control with native sync
+- Agent-optimized: JSON output, ready work detection, discovered-from links
+- Prevents duplicate tracking systems and confusion
+
+### Quick Start
+
+**Check for ready work:**
+
+```bash
+bd ready --json
+```
+
+**Create new issues:**
+
+```bash
+bd create "Issue title" --description="Detailed context" -t bug|feature|task -p 0-4 --json
+bd create "Issue title" --description="What this issue is about" -p 1 --deps discovered-from:bd-123 --json
+```
+
+**Claim and update:**
+
+```bash
+bd update <id> --claim --json
+bd update bd-42 --priority 1 --json
+```
+
+**Complete work:**
+
+```bash
+bd close bd-42 --reason "Completed" --json
+```
+
+### Issue Types
+
+- `bug` - Something broken
+- `feature` - New functionality
+- `task` - Work item (tests, docs, refactoring)
+- `epic` - Large feature with subtasks
+- `chore` - Maintenance (dependencies, tooling)
+
+### Priorities
+
+- `0` - Critical (security, data loss, broken builds)
+- `1` - High (major features, important bugs)
+- `2` - Medium (default, nice-to-have)
+- `3` - Low (polish, optimization)
+- `4` - Backlog (future ideas)
+
+### Workflow for AI Agents
+
+1. **Check ready work**: `bd ready` shows unblocked issues
+2. **Claim your task atomically**: `bd update <id> --claim`
+3. **Work on it**: Implement, test, document
+4. **Discover new work?** Create linked issue:
+   - `bd create "Found bug" --description="Details about what was found" -p 1 --deps discovered-from:<parent-id>`
+5. **Complete**: `bd close <id> --reason "Done"`
+
+### Quality
+- Use `--acceptance` and `--design` fields when creating issues
+- Use `--validate` to check description completeness
+
+### Lifecycle
+- `bd defer <id>` / `bd supersede <id>` for issue management
+- `bd stale` / `bd orphans` / `bd lint` for hygiene
+- `bd human <id>` to flag for human decisions
+- `bd formula list` / `bd mol pour <name>` for structured workflows
+
+### Auto-Sync
+
+bd automatically syncs via Dolt:
+
+- Each write auto-commits to Dolt history
+- Use `bd dolt push`/`bd dolt pull` for remote sync
+- No manual export/import needed!
+
+### Important Rules
+
+- ✅ Use bd for ALL task tracking
+- ✅ Always use `--json` flag for programmatic use
+- ✅ Link discovered work with `discovered-from` dependencies
+- ✅ Check `bd ready` before asking "what should I work on?"
+- ❌ Do NOT create markdown TODO lists
+- ❌ Do NOT use external issue trackers
+- ❌ Do NOT duplicate tracking systems
+
+For more details, see README.md and docs/QUICKSTART.md.
+
+## Session Completion
+
+**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
+
+**MANDATORY WORKFLOW:**
+
+1. **File issues for remaining work** - Create issues for anything that needs follow-up
+2. **Run quality gates** (if code changed) - Tests, linters, builds
+3. **Update issue status** - Close finished work, update in-progress items
+4. **PUSH TO REMOTE** - This is MANDATORY:
+   ```bash
+   git pull --rebase
+   bd dolt push
+   git push
+   git status  # MUST show "up to date with origin"
+   ```
+5. **Clean up** - Clear stashes, prune remote branches
+6. **Verify** - All changes committed AND pushed
+7. **Hand off** - Provide context for next session
+
+**CRITICAL RULES:**
+- Work is NOT complete until `git push` succeeds
+- NEVER stop before pushing - that leaves work stranded locally
+- NEVER say "ready to push when you are" - YOU must push
+- If push fails, resolve and retry until it succeeds
+
+<!-- END BEADS INTEGRATION -->

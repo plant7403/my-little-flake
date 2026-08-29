@@ -1,7 +1,8 @@
-{ lib
-, pkgs
-, config
-, ...
+{
+  lib,
+  pkgs,
+  config,
+  ...
 }:
 with lib;
 let
@@ -128,7 +129,10 @@ in
     (mkIf cfg.usbguard.enable (mkMerge [
       {
         services.systembus-notify.enable = true;
-        services.udev.packages = [ pkgs.usbguard-notifier pkgs.nrf-udev ];
+        services.udev.packages = [
+          pkgs.usbguard-notifier
+          pkgs.nrf-udev
+        ];
         systemd.user.services.usbguard-notifier.enable = true;
         systemd.packages = [ pkgs.usbguard-notifier ];
         environment.systemPackages = [ pkgs.usbguard-notifier ];
@@ -231,7 +235,7 @@ in
       services.fstrim.enable = true;
       services.smartd.notifications.systembus-notify.enable = true;
       services.smartd.enable = true;
-      services.smartd.devices = [{ device = "/dev/nvme0n1"; }];
+      services.smartd.devices = [ { device = "/dev/nvme0n1"; } ];
       services.udisks2.enable = true;
       services.devmon.enable = true;
       services.gvfs.enable = true;
@@ -248,7 +252,7 @@ in
 
         ];
         files = [
-          "/var/lib/logrotate.status"
+          #"/var/lib/logrotate.status"  -- moved to logrotate config to avoid ProtectSystem=full conflict
         ];
       };
     })

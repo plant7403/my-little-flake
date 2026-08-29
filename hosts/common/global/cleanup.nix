@@ -1,7 +1,8 @@
-{ pkgs
-, inputs
-, lib
-, ...
+{
+  pkgs,
+  inputs,
+  lib,
+  ...
 }:
 let
   upgradeRepoPath = "/var/lib/nixos-upgrade-repo";

@@ -9,7 +9,6 @@
     nativeMessagingHosts = [ pkgs.thunderbird-cli ];
   };
 
-
   home.persistence."/persist" = {
     directories = [
       ".config/.mozilla/thunderbird"

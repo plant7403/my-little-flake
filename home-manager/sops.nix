@@ -1,9 +1,10 @@
-{ inputs
-, pkgs
-, osConfig
-, lib
-, config
-, ...
+{
+  inputs,
+  pkgs,
+  osConfig,
+  lib,
+  config,
+  ...
 }:
 let
   age_key = "${config.home.homeDirectory}/.config/sops/age/keys.txt";

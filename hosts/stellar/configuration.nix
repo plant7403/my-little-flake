@@ -15,12 +15,14 @@
     ./sops.nix
     ./disk-config.nix
     # ./clevis.nix
+    ./nym.nix
 
     ./../common/users/inti.nix
     ./../common/users/root.nix
     ./../common/virtualization.nix
     ./../common/forgejo-runner.nix
     ./../common/nix_ld.nix
+    # ./nrf.nix
     inputs.pinpam.nixosModules.default
     # inputs.nix-cachyos-kernel.overlays.pinned
 
@@ -156,14 +158,8 @@
     pkgs.ffmpegthumbnailer
     pkgs.ffmpeg-headless
     pkgs.libnotify
-    pkgs.nrfutil
-    pkgs.nrf5-sdk
     pkgs.sirikali
     # pkgs.encfs # :CCC
-    pkgs.nrfconnect
-    pkgs.nrf-command-line-tools
-    pkgs.nrfconnect-bluetooth-low-energy
-    pkgs.nrf-udev
     # pkgs.gccNGPackages_15.libstdcxx
     # pkgs.llvmPackages.libstdcxxClang
     pkgs.gcc
@@ -254,6 +250,7 @@
   services.logrotate = {
     enable = true;
     checkConfig = true; # TODO check logrotate
+    extraArgs = [ "--state=/persist/var/lib/logrotate.status" ];
     settings.audit = {
       files = "/var/log/audit/*.log";
       frequency = "daily";
@@ -302,7 +299,11 @@
     };
   */
   users.groups.fan_ctl = { };
-  users.users.inti.extraGroups = [ "fan_ctl" "video" "render" ];
+  users.users.inti.extraGroups = [
+    "fan_ctl"
+    "video"
+    "render"
+  ];
   # Workaround: Out of the box, resuming from hibernation will break sounds.
   #             See https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/issues/766
 
@@ -435,7 +436,6 @@
     # hardware.graphics.extraPackages32 = with pkgs.pkgsi686Linux; [ intel-vaapi-driver ];
     firmware = [ pkgs.sof-firmware ];
     # environment.systemPackages = [];
-    enableRedistributableFirmware = lib.mkForce true; # WiFi
     i2c.enable = lib.mkDefault true; # Touchpad
   };
   # May help services that have trouble accessing /dev/dri (e.g., jellyfin/plex):

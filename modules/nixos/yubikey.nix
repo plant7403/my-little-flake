@@ -1,7 +1,8 @@
-{ lib
-, pkgs
-, config
-, ...
+{
+  lib,
+  pkgs,
+  config,
+  ...
 }:
 with lib;
 let
@@ -34,6 +35,7 @@ in
 
     security.pam.u2f = {
       enable = true;
+      control = "sufficient";
       settings = {
         cue = true;
       };

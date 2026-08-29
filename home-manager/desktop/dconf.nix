@@ -240,7 +240,6 @@ with lib.hm.gvariant;
         "org.keepassxc.KeePassXC.desktop"
         "Grayjay.desktop"
         "org.gnome.Settings.desktop"
-        "virtualbox.desktop"
         "org.gnome.Extensions.desktop"
       ];
       welcome-dialog-last-shown-version = "49.2";

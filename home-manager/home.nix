@@ -1,8 +1,9 @@
 # This is your home-manager configuration file
 # Use this to configure your home environment (it replaces ~/.config/nixpkgs/home.nix)
-{ outputs
-, inputs
-, ...
+{
+  outputs,
+  inputs,
+  ...
 }:
 
 {
@@ -22,10 +23,12 @@
     ./core
 
     ./nvim/default.nix
+    ./zed/default.nix
 
     ./sops.nix
 
     ./programs.nix
+    ./opencode.nix
     ./persist.nix
 
     inputs.direnv-instant.homeModules.direnv-instant

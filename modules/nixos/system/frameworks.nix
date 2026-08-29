@@ -1,9 +1,10 @@
-{ lib
-, pkgs
-, inputs
-, outputs
-, config
-, ...
+{
+  lib,
+  pkgs,
+  inputs,
+  outputs,
+  config,
+  ...
 }:
 with lib;
 let
@@ -175,10 +176,11 @@ in
       home-manager.useUserPackages = true;
       home-manager.users.inti = import ../../../home-manager/${cfg.homeManager.variant};
       #../home-manager/saturn.nix;
-      home-manager.extraSpecialArgs = { inherit inputs outputs; };
+      home-manager.extraSpecialArgs = { inherit inputs outputs pkgs; };
       home-manager.backupFileExtension = "backup";
       home-manager.sharedModules = [
         inputs.sops-nix.homeManagerModules.sops
+        inputs.niri.homeModules.niri
       ];
       # home-manager.backupCommand = "${pkgs.trash-cli}/bin/trash-put";
       home-manager.overwriteBackup = true;

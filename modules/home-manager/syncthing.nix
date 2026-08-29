@@ -1,7 +1,8 @@
-{ pkgs
-, config
-, lib
-, #sops-nix,
+{
+  pkgs,
+  config,
+  lib,
+  #sops-nix,
   ...
 }:
 #with lib;
@@ -124,7 +125,11 @@ in
     };
     systemd.user.services.syncthing = {
       Unit = {
-        After = [ "sops-install-secrets-for-users.service" "graphical-session.target" "display-manager.service" ];
+        After = [
+          "sops-install-secrets-for-users.service"
+          "graphical-session.target"
+          "display-manager.service"
+        ];
       };
     };
 

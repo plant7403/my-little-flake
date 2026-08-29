@@ -1,5 +1,11 @@
 # grafana.nix
-{ config, pkgs, systemSettings, userSettings, ... }:
+{
+  config,
+  pkgs,
+  systemSettings,
+  userSettings,
+  ...
+}:
 
 {
   services.grafana = {
@@ -17,7 +23,10 @@
 
     provision = {
       dashboards.settings.providers = [
-        { name = "Overview"; options.path = "/var/lib/grafana-dashboards"; }
+        {
+          name = "Overview";
+          options.path = "/var/lib/grafana-dashboards";
+        }
       ];
 
       datasources.settings = {
