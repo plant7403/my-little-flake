@@ -426,7 +426,6 @@ widget_order = [
         opacity = 1.0
 
 [dock]
-background_opacity = 0.23999999463558197
 border = "primary"
 border_width = 1.0
 icon_size = 55
@@ -784,9 +783,10 @@ widget_order = [
 filter_order = [ "filter" ]
 offset_x = 30
 offset_y = 20
+# background_opacity managed by Stylix
 
 [osd]
-background_opacity = 0.19999999552965164
+# background_opacity managed by Stylix
 offset_y = 10
 orientation = "vertical"
 position_vertical = "top_left"
@@ -899,7 +899,7 @@ enabled = [
 
 [shell]
 external_ip_enabled = true
-font_family = "SauceCodePro Nerd Font Mono"
+# font_family managed by Stylix
 launch_apps_as_systemd_services = true
 niri_overview_type_to_launch_enabled = true
 panel_anchor_bar = "main"
@@ -942,8 +942,7 @@ network_poll_seconds = 15
 [theme]
 builtin = "Ayu"
 community_palette = "Neon Surf"
-mode = "auto"
-source = "custom"
+# mode and source managed by Stylix
 wallpaper_scheme = "dysfunctional"
 
     [theme.templates]
