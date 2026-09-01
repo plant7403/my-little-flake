@@ -1,4 +1,4 @@
-{ pkgs, ... }: {
+{ ... }: {
   # # # # # # #
   # # you can do it
   # # # # # # #
@@ -6,13 +6,15 @@
   programs.thunderbird = {
     enable = true;
     profiles.default.isDefault = true;
-    nativeMessagingHosts = [ pkgs.thunderbird-cli ];
+    nativeMessagingHosts = [ ];
   };
 
   home.persistence."/persist" = {
     directories = [
-      ".config/.mozilla/thunderbird"
       ".thunderbird"
+      ".mozilla/native-messaging-hosts"
+      ".local/share/noctalia-thunderbird-companion"
+      ".local/state/noctalia"
     ];
     files = [
     ];
