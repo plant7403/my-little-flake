@@ -55,7 +55,10 @@
 
   modules.sound.enable = true;
 
-  modules.oplire.enable = true;
+  modules.oplire = {
+    enable = true;
+    daemon.enable = true;
+  };
 
   modules.tailscale = {
     enable = true;
@@ -271,8 +274,9 @@
       '';
     };
   };
+
   /*
-    security.auditd = {
+      security.auditd = {
       enable = true;
       settings = {
         # local_events = "yes";
@@ -285,10 +289,10 @@
         # max_log_file = 8; # size in MB per one log file
         # num_logs = 5; # keep n amount of rotated logs
       };
-    };
+      };
   */
   /*
-    security.audit = {
+      security.audit = {
       enable = true;
       failureMode = "printk";
       backlogLimit = 8192;
@@ -302,7 +306,7 @@
         "-w /etc/shadow -p wa -k shadow_changes"
         "-w /etc/ssh/sshd_config -p wa -k sshd_config_changes"
       ];
-    };
+      };
   */
   users.groups.fan_ctl = { };
   users.users.inti.extraGroups = [
@@ -393,6 +397,7 @@
     kernelParams = [
       "quiet"
       "splash"
+      "plymouth.use-simpledrm"
       "boot.shell_on_fail"
       "udev.log_priority=3"
       "rd.systemd.show_status=auto"

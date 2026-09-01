@@ -4,4 +4,5 @@ pkgs: {
   # libfprint-2-tod1-synatudor = pkgs.callPackage ./libfprint-2-tod1-synatudor { };
   synatudor = pkgs.callPackage ./synatudor { };
   oplire = pkgs.callPackage ./oplire { };
+  aoe = pkgs.callPackage ./aoe { craneLib = pkgs.craneLib; };
 }

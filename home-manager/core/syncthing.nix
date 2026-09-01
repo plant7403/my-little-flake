@@ -4,6 +4,7 @@
   home.persistence."/persist" = {
     # blocksort
     directories = [
+      ".config/syncthing"
       ".local/state/syncthing"
       "Campus"
       "DCIM"

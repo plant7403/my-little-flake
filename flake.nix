@@ -25,7 +25,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     niri = {
-      url = "github:sodiboo/niri-flake";
+      url = "github:epireyn/niri-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     direnv-instant = {
@@ -65,10 +65,13 @@
     musnix = {
       url = "github:musnix/musnix";
     };
-    # nix-ld = {
-    #   url = "github:Mic92/nix-ld";
-    #   inputs.nixpkgs.follows = "nixpkgs";
-    # };
+    crane = {
+      url = "github:ipetkov/crane";
+    };
+    nix-ld = {
+      url = "github:Mic92/nix-ld";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # deploy-rs.url = "github:serokell/deploy-rs";
     # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
@@ -85,6 +88,7 @@
       stylix,
       systems,
       home-manager,
+      crane,
       # nix-ld,
       # nix-cachyos-kernel,
       chaotic,
@@ -109,7 +113,14 @@
     in
     {
       inherit lib;
-      packages = forAllSystems (system: import ./pkgs nixpkgs.legacyPackages.${system});
+      packages = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          craneLib = inputs.crane.mkLib pkgs;
+        in
+        import ./pkgs (pkgs // { inherit craneLib; })
+      );
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-tree;
       overlays = import ./overlays { inherit inputs; };
       nixosModules = import ./modules/nixos;

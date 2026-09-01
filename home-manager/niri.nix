@@ -1,8 +1,9 @@
-{ config
-, lib
-, pkgs
-, inputs
-, ...
+{
+  config,
+  lib,
+  pkgs,
+  inputs,
+  ...
 }:
 {
   programs.niri = {
@@ -24,8 +25,16 @@
         tablet = {
           map-to-output = "eDP-1";
           calibration-matrix = [
-            [ 1.0 0.0 0.0 ]
-            [ 0.0 1.0 0.0 ]
+            [
+              1.0
+              0.0
+              0.0
+            ]
+            [
+              0.0
+              1.0
+              0.0
+            ]
           ];
         };
         touch = {
@@ -85,7 +94,6 @@
           proportion = 0.5;
         };
 
-
         focus-ring = {
           enable = false;
           width = 3;
@@ -140,6 +148,13 @@
         };
       };
 
+      blur = {
+        passes = 3;
+        offset = 2.0;
+        noise = 0.02;
+        saturation = 1.5;
+      };
+
       hotkey-overlay = {
         skip-at-startup = true;
       };
@@ -191,20 +206,19 @@
             { }
           ];
           # Rounded corners for a modern look.
-          geometry-corner-radius =
-            {
-              top-right = 20.0;
-              top-left = 20.0;
-              bottom-right = 20.0;
-              bottom-left = 20.0;
-            };
+          geometry-corner-radius = {
+            top-right = 20.0;
+            top-left = 20.0;
+            bottom-right = 20.0;
+            bottom-left = 20.0;
+          };
 
           # Clips window contents to the rounded corner boundaries.
           clip-to-geometry = true;
-          # background-effect = {
-          #   blur = true;
-          #   xray = true;
-          # };
+          background-effect = {
+            blur = true;
+            xray = true;
+          };
           # opacity 0.2
           draw-border-with-background = false;
         }
@@ -427,10 +441,18 @@
               "Mod+C".action = center-column;
               "Mod+Ctrl+C".action = center-visible-columns;
 
-              "Mod+Minus".action = { set-column-width = "-10%"; };
-              "Mod+Equal".action = { set-column-width = "+10%"; };
-              "Mod+Shift+Minus".action = { set-window-height = "-10%"; };
-              "Mod+Shift+Equal".action = { set-window-height = "+10%"; };
+              "Mod+Minus".action = {
+                set-column-width = "-10%";
+              };
+              "Mod+Equal".action = {
+                set-column-width = "+10%";
+              };
+              "Mod+Shift+Minus".action = {
+                set-window-height = "-10%";
+              };
+              "Mod+Shift+Equal".action = {
+                set-window-height = "+10%";
+              };
 
               "Mod+B".action = toggle-window-floating;
               "Mod+W".action = toggle-column-tabbed-display;
@@ -440,7 +462,9 @@
               "Mod+TouchpadScrollDown".action = spawn "${wpctl}" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.02+";
               "Mod+TouchpadScrollUp".action = spawn "${wpctl}" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.02-";
 
-              "Print".action = { screenshot = { }; };
+              "Print".action = {
+                screenshot = { };
+              };
               # "Ctrl+Print".action = screenshot-screen;
               # "Alt+Print".action = screenshot-window;
 
@@ -497,14 +521,15 @@
         }
       ];
 
-
       debug = {
         honor-xdg-activation-with-invalid-serial = true;
       };
 
-       switch-events = {
-         lid-close = { action.spawn = "noctalia msg session lock-and-suspend"; };
-       };
+      switch-events = {
+        lid-close = {
+          action.spawn = "noctalia msg session lock-and-suspend";
+        };
+      };
     };
   };
 }

@@ -23,6 +23,8 @@
 
   boot.initrd.availableKernelModules = [
     "nvme"
+    "tpm_tis"
+    "tpm_crb"
   ];
   # boot.initrd.clevis.enable = true;
   # boot.plymouth.tpm2-totp.enable = true;

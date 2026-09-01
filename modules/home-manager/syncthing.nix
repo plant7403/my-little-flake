@@ -126,9 +126,11 @@ in
     systemd.user.services.syncthing = {
       Unit = {
         After = [
-          "sops-install-secrets-for-users.service"
+          "sops-nix.service"
           "graphical-session.target"
-          "display-manager.service"
+        ];
+        Requires = [
+          "sops-nix.service"
         ];
       };
     };
