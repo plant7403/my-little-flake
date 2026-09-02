@@ -117,11 +117,11 @@
       base00 = "#27292E";
       base01 = "#32363d";
       base02 = "#4c4f5c";
-      base03 = "#685a67";
-      base04 = "#656e80";
-      base05 = "#C0D0E8";
-      base06 = "#D4DFF4";
-      base07 = "#f6f6f9";
+      base03 = "#A89DB8";
+      base04 = "#B0BCCC";
+      base05 = "#EAF2FF";
+      base06 = "#F2F7FF";
+      base07 = "#ffffff";
       base08 = "#ff29a8";
       base09 = "#85ffe0";
       base0A = "#f0ffaa";

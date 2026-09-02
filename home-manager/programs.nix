@@ -72,6 +72,7 @@
     # zathura # pdf
 
     aoe
+    deskmat
     workmux
 
     # --- beads ecosystem ---
@@ -116,6 +117,7 @@
 
   home.persistence."/persist" = {
     directories = [
+      ".config/deskmat"
       ".local/share/Grayjay/"
     ];
     files = [

@@ -76,10 +76,10 @@ in
         package = pkgs.rose-pine-cursor;
         size = 24;
       };
-      opacity.applications = 0.2;
-      opacity.desktop = 0.2;
-      opacity.popups = 0.2;
-      opacity.terminal = 0.2;
+      opacity.applications = 0.90;
+      opacity.desktop = 0.4;
+      opacity.popups = 0.92;
+      opacity.terminal = 0.4;
     };
     console.enable = false;
     services.kmscon = {

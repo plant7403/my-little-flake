@@ -311,6 +311,7 @@
               "Mod+T".action = spawn "${ghostty}";
               "Mod+G".action = spawn "${librewolf}";
               "Mod+D".action = spawn "${fuzzel}";
+              "Mod+F5".action = spawn "${lib.getExe pkgs.deskmat}";
               "Super+Alt+L".action = spawn-sh "noctalia msg session lock";
 
               "Super+Alt+S".action = spawn-sh "pkill orca || exec orca";

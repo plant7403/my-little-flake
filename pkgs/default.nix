@@ -8,4 +8,5 @@ pkgs: {
   beadstui = pkgs.callPackage ./beadstui { };
   beads-dashboard = pkgs.callPackage ./beads-dashboard { };
   passless = pkgs.callPackage ./passless { };
+  deskmat = pkgs.callPackage ./deskmat { };
 }
