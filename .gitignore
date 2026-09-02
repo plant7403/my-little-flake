@@ -1,5 +1,6 @@
 .vscode/
 .gitsigners
+result
 result/
 #home-manager/temp.txt
 .Trash-1000/
@@ -11,6 +12,10 @@ home-manager/animations/
 .dolt/
 *.db
 .beads-credential-key
+
+# Logs and opencode workspace
+.logs/
+.opencode/
 
 # BEGIN oh-my-opencode-slim worktrees
 .slim/worktrees/
