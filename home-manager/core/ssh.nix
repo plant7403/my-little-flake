@@ -26,7 +26,7 @@
       User = "git";
       IdentityFile = "~/.ssh/git-disroot";
     };
-    pizza = lib.hm.dag.entryBefore [ "git.pak.aacademy" ] {
+    pizza = lib.hm.dag.entryBefore [ "git.pak.academy" ] {
       PreferredAuthentications = "publickey";
       IdentitiesOnly = "yes";
       User = "git";

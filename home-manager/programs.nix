@@ -2,10 +2,13 @@
 {
   home.packages = with pkgs; [
     mcp-nixos
+    cloudflare-warp
+
     nixfmt
     nil
     nixd
     thunderbird-cli
+    # keyguard
     # gonzo
     dnsutils
     sirikali
@@ -69,9 +72,18 @@
     # zathura # pdf
 
     aoe
+    workmux
 
   ];
   programs.readline.enable = true;
+
+  xdg.configFile."workmux/config.yaml".text = ''
+    merge_strategy: rebase
+    agent: opencode
+    panes:
+      - command: opencode
+        focus: true
+  '';
 
   home.persistence."/persist" = {
     directories = [

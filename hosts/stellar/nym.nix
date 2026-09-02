@@ -1,4 +1,9 @@
-{ lib, config, pkgs, ... }:
+{
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 
 # Required on NixOS:
 # without these tools in the service PATH,
@@ -33,13 +38,14 @@ let
       sha256 = "sha256-9JGJZfLtju8PLDj6az0o2U4UYNZ/4hmERHAjx9Ya4+0=";
     };
 
-    extraPkgs = pkgs: with pkgs; [
-      xdg-utils
-      gtk3
-      glib
-      webkitgtk_4_1
-      libayatana-appindicator
-    ];
+    extraPkgs =
+      pkgs: with pkgs; [
+        xdg-utils
+        gtk3
+        glib
+        webkitgtk_4_1
+        libayatana-appindicator
+      ];
   };
 
   nym-vpn-desktop = pkgs.makeDesktopItem {
@@ -152,6 +158,12 @@ in
     nym-vpn-app
     nym-vpn-desktop
   ];
+  services.flatpak.enable = true;
+  users.users."inti" = {
+    packages = with pkgs; [
+      flatpak
+    ];
+  };
 
   # =========================================================
   # POLKIT
@@ -181,8 +193,7 @@ in
     serviceConfig = {
       Type = "simple";
 
-      ExecStart =
-        "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
+      ExecStart = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
 
       Restart = "on-failure";
     };
@@ -220,8 +231,7 @@ in
     startLimitIntervalSec = 24;
 
     serviceConfig = {
-      ExecStart =
-        "${nym-vpn-core}/bin/nym-vpnd -v run-as-service";
+      ExecStart = "${nym-vpn-core}/bin/nym-vpnd -v run-as-service";
 
       Restart = "always";
       RestartSec = 2;

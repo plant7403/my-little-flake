@@ -69,9 +69,48 @@ in
 
   programs.tmux = {
     enable = true;
-    extraConfig = "";
+    terminal = "tmux-256color";
+    historyLimit = 50000;
+    mouse = true;
+    keyMode = "vi";
+    escapeTime = 10;
+    baseIndex = 1;
+    clock24 = true;
+    focusEvents = true;
+    newSession = true;
+    disableConfirmationPrompt = true;
+    extraConfig = ''
+      # Truecolor passthrough so herdr/opencode 256-color themes render
+      # correctly when tmux is the outer terminal.
+      set -as terminal-overrides ',*:Tc'
+
+      # Renumber windows so closing one never leaves gaps.
+      set -g renumber-windows on
+
+      # Keep windows labelled by session/window/pane.
+      set -g set-titles on
+      set -g set-titles-string "#S:#I:#W"
+
+      # Copy-mode scrollback search with fzf (fuzzback upstream expects /).
+      # Everything else (resize, split, navigate) honours tilish defaults.
+
+      # Keep session/status sane and light for a standby multiplexer.
+      set -g status-interval 5
+      set -g history-limit 50000
+
+      # Fix aoe "couldn't consume pane" - aoe creates panes via `exec bash <env-file>`
+      # and waits for the file to be deleted. When default-shell is xonsh,
+      # xonsh's exec blocks consumption -> "Pane did not consume its protected
+      # launch script" (src/tmux/session.rs:556). Keep POSIX shell for pane
+      # spawn, keep xonsh as interactive shell via default-command.
+      set -g default-shell "${pkgs.bash}/bin/bash"
+      set -g default-command "${pkgs.xonsh}/bin/xonsh"
+      # aoe expects pane-base-index 0 but baseIndex=1 sets it to 1 -> race
+      # where it targets ^.0 before per-session override. Keep window at 1,
+      # force pane to 0.
+      set -g pane-base-index 0
+    '';
     plugins = with pkgs; [
-      tmuxPlugins.cpu
       {
         plugin = tmuxPlugins.resurrect;
         extraConfig = "set -g @resurrect-strategy-nvim 'session'";
@@ -95,7 +134,7 @@ in
         extraConfig = ''
           set -g @fuzzback-popup 1
           set -g @fuzzback-popup-size '90%'
-          set -g @fuzzback-fzf-colors 'bg+:#100E23,gutter:#323F4E,pointer:#F48FB1,info:#ffe6b3,hl:#F48FB1,hl+:#63f2f1'
+          set -g @fuzzback-fzf-colors 'bg+:#313244,pointer:#f5c2e7,info:#a6e3a1,hl:#cba6f7,hl+:#89b4fa,gutter:#1e1e2e'
         '';
       }
       {
@@ -505,6 +544,8 @@ in
       #".cache/oh-my-zsh"
       # ".cache/nix-index"
       ".local/share/zsh"
+      # tmux resurrect/continuum save state (resurrect saves to ~/.tmux/resurrect)
+      ".tmux"
       #".config/atuin"
       #".local/share/atuin"
       #".atuin"

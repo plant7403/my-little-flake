@@ -37,6 +37,7 @@
       libxshmfence
       libxxf86vm
       libelf
+      fribidi
 
       # Required
       glib
@@ -126,6 +127,13 @@
       libvdpau
       # ...
       # Some more libraries that I needed to run programs
+      openssl_4_0
+      openssl_4_0.dev
+      openssl_4_0.bin
+      openssl_4_0.debug
+      rustls-libssl
+      pkg-config
+
       pango
       cairo
       atk
@@ -138,6 +146,12 @@
       # for blender
       libxkbcommon
       python314
+      pkg-config
+      bear # genera compile_commands.json a partir de un build real
+      #pkgconfig
+      openssl
+      zlib
+      libgit2
 
       libxcrypt-legacy # For natron
       libGLU # For natron

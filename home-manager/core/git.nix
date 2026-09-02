@@ -1,5 +1,10 @@
 { pkgs, config, ... }:
 {
+  sops.secrets."system/nix-token" = {
+    sopsFile = ../../secrets/common.yaml;
+    # Used for both nix (extra-access-tokens) and git credential helper
+  };
+
   programs.gitui.enable = true;
 
   programs.git = {
@@ -35,6 +40,14 @@
       };
       difftool.zeditor.cmd = "code --wait --new-window --diff $LOCAL $REMOTE";
       include.path = "./local";
+      # GitHub token from sops (system/nix-token = "extra-access-tokens = github.com= <token>")
+      # Makes `git clone https://github.com/...` use the same PAT that Nix uses for
+      # `extra-access-tokens`, without storing the token in the Nix store.
+      # Scoped to github.com only so it doesn't leak to git.disroot.org etc.
+      credential."https://github.com".helper =
+        "!f() { token=$(cat ${
+          config.sops.secrets."system/nix-token".path
+        } 2>/dev/null | sed -n 's/.*github\\.com= *//p' | tr -d ' \\n'); if [ -n \"$token\" ]; then echo \"username=oauth2\"; echo \"password=$token\"; fi; }; f";
     };
   };
   programs.jujutsu = {

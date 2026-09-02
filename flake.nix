@@ -68,6 +68,10 @@
     crane = {
       url = "github:ipetkov/crane";
     };
+    workmux = {
+      url = "github:raine/workmux/f8535fc";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nix-ld = {
       url = "github:Mic92/nix-ld";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -75,6 +79,10 @@
     # deploy-rs.url = "github:serokell/deploy-rs";
     # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
+    cheatbind = {
+      url = "github:Xhelliom/cheatbind";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     {

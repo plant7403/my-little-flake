@@ -41,6 +41,8 @@ in
             "/var/lib/systemd/rfkill"
             "/var/lib/systemd/timers"
             "/var/lib/sbctl"
+            "/var/lib/sops-nix"
+            "/var/lib/usbguard"
             "/var/lib/bluetooth"
             "/var/lib/upower"
             "/var/spool"
@@ -48,16 +50,10 @@ in
             "${config.boot.lanzaboote.measuredBoot.pcrlockDirectory}"
           ];
           files = [
-            # {
-            # file =
-            # "${config.boot.lanzaboote.measuredBoot.pcprlockPolicy}"
-            #   method = "symlink";
-            # }
             {
               file = "/etc/machine-id";
               method = "symlink";
             }
-
           ];
         };
       };

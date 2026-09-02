@@ -171,29 +171,28 @@
             "XDG_CURRENT_DESKTOP=niri"
           ];
         }
-        { command = [ "${pkgs.niri}/bin/niriusd" ]; }
+        { command = [ "niriusd" ]; }
         {
           command = [
-            "${pkgs.coreutils}/bin/wl-paste"
+            "wl-paste"
             "--type"
             "text"
             "--watch"
-            "${pkgs.cliphist}/bin/cliphist"
+            "cliphist"
             "store"
           ];
         }
         {
           command = [
-            "${pkgs.coreutils}/bin/wl-paste"
+            "wl-paste"
             "--type"
             "image"
             "--watch"
-            "${pkgs.cliphist}/bin/cliphist"
+            "cliphist"
             "store"
           ];
         }
-        { command = [ "${pkgs.xwayland-satellite}/bin/xwayland-satellite" ]; }
-        { command = [ "${pkgs.noctalia}/bin/noctalia" ]; }
+        { command = [ "xwayland-satellite" ]; }
       ];
 
       # animations = {
@@ -307,6 +306,7 @@
             # Bindings
             {
               "Mod+Shift+Slash".action = show-hotkey-overlay;
+              "Mod+Slash".action = spawn "${lib.getExe inputs.cheatbind.packages.x86_64-linux.default}";
 
               "Mod+T".action = spawn "${ghostty}";
               "Mod+G".action = spawn "${librewolf}";
@@ -488,6 +488,12 @@
               "Mod+Comma".action = spawn-sh "noctalia msg settings-toggle";
               "Alt+Tab".action = spawn-sh "noctalia msg window-switcher";
 
+              # nirius scratchpad
+              "Mod+P".action = spawn-sh "nirius scratchpad-toggle";
+              "Mod+E".action = spawn-sh "nirius scratchpad-show";
+              # nirius follow-mode (window follows you across workspaces)
+              "Mod+Ctrl+P".action = spawn-sh "nirius toggle-follow-mode";
+
               "XF86AudioRaiseVolume".action = spawn-sh "noctalia msg volume-up";
               "XF86AudioLowerVolume".action = spawn-sh "noctalia msg volume-down";
               "XF86AudioMute".action = spawn-sh "noctalia msg volume-mute";
@@ -527,7 +533,11 @@
 
       switch-events = {
         lid-close = {
-          action.spawn = "noctalia msg session lock-and-suspend";
+          action.spawn = [
+            "sh"
+            "-c"
+            "noctalia msg session lock-and-suspend"
+          ];
         };
       };
     };

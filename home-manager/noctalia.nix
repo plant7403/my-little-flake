@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
 {
   imports = [
     inputs.noctalia.homeModules.default
@@ -10,6 +10,6 @@
 
     settings = builtins.fromTOML (builtins.readFile ./config/settings.toml);
 
-    customPalettes.stylix = builtins.fromJSON (builtins.readFile ./config/stylix.json);
+    customPalettes.stylix = lib.mkForce (builtins.fromJSON (builtins.readFile ./config/stylix.json));
   };
 }

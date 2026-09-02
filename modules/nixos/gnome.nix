@@ -63,7 +63,10 @@ in
       #  services.gnome.games.enable = false;
       # services.gnome.localsearch.enable = true;
       services.ollama.enable = true;
-      services.llama-cpp.enable = true;
+      services.llama-cpp = {
+        enable = true;
+        settings.port = 8081;
+      };
       # services.open-webui.enable = true;
       programs.dconf.enable = true;
       programs.noctalia-greeter = {

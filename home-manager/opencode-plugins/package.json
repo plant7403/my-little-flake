@@ -2,16 +2,10 @@
   "dependencies": {
     "jsonc-parser": "^3.3.1",
     "zod": "^3.23.0",
-    "@opencode-ai/plugin": "latest",
-    "@opencode-ai/sdk": "latest",
-    "opencode-ignore": "latest",
-    "@obra/superpowers": "latest",
-    "@kdcokenny/opencode-notify": "latest",
+    "@opencode-ai/plugin": "1.18.26",
+    "@opencode-ai/sdk": "1.18.26",
+    "opencode-ignore": "1.1.0",
     "@lannuttia/opencode-ntfy.sh": "latest",
-    "@slkiser/opencode-quota": "latest",
-    // "lemma-mcp": "latest",
-    "@simonwjackson/opencode-direnv": "latest",
-    "@igorwarzocha/opencode-context-analysis-plugin": "latest",
-    // "agentdeals": "latest"
+    "@simonwjackson/opencode-direnv": "2025.1211.9"
   }
 }

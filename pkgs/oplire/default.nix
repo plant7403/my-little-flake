@@ -22,6 +22,9 @@ rustPlatform.buildRustPackage rec {
 
   postPatch = ''
     cp ${./Cargo.lock} Cargo.lock
+    # NixOS module is cloudflare-warp.service; upstream hardcodes warp-svc.service
+    substituteInPlace src/warp/resolver.rs --replace "warp-svc" "cloudflare-warp"
+    substituteInPlace src/main.rs --replace "warp-svc" "cloudflare-warp" || true
   '';
 
   nativeBuildInputs = [ pkg-config ];

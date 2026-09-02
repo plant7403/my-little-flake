@@ -1,6 +1,8 @@
-{ pkgs
-, inputs
-, ...
+{
+  pkgs,
+  inputs,
+  lib,
+  ...
 }:
 {
   imports = [
@@ -10,48 +12,53 @@
     ./bt_lock.nix
   ];
 
-  home.packages = with pkgs; [
-    #ardour
-    #guitarix
-    #godot_4
-    #flatpak
-    #blender
-    # clapper
-    udiskie
-    #inkscape
-    krita
-    nixpkgs-fmt
-    nixfmt
-    #libreoffice
-    # pkgs.gst_all_1.gst-plugins-base
-    # pkgs.gst_all_1.gst-plugins-good
-    # pkgs.gst_all_1.gst-plugins-bad
-    # pkgs.gst_all_1.gst-plugins-ugly
-    # pkgs.gst_all_1.gst-plugins-rs
-    rnote
-    mpvpaper
-    #bitwarden-desktop
+  home.packages =
+    with pkgs;
+    [
+      #ardour
+      #guitarix
+      #godot_4
+      #flatpak
+      #blender
+      # clapper
+      udiskie
+      #inkscape
+      krita
+      nixpkgs-fmt
+      nixfmt
+      #libreoffice
+      # pkgs.gst_all_1.gst-plugins-base
+      # pkgs.gst_all_1.gst-plugins-good
+      # pkgs.gst_all_1.gst-plugins-bad
+      # pkgs.gst_all_1.gst-plugins-ugly
+      # pkgs.gst_all_1.gst-plugins-rs
+      rnote
+      mpvpaper
+      #bitwarden-desktop
 
-    #gnome-boxes
-    #gnome-decoder
+      #gnome-boxes
+      #gnome-decoder
 
-    thunderbird
-    thunderbird-cli
+      thunderbird
+      thunderbird-cli
 
-    #libresprite
-    #pixelorama
+      #libresprite
+      #pixelorama
 
-    dbeaver-bin
-    signal-desktop
+      dbeaver-bin
+      signal-desktop
 
-    #sptlrx # add ff extention
-    #bustle
-    #sushi
-    swaybg # wallpaper
-    xwayland-satellite # xwayland support
-    cliphist
-    snip # opencode-snip: reduce shell output in LLM context
-  ];
+      #sptlrx # add ff extention
+      #bustle
+      #sushi
+      swaybg # wallpaper
+      xwayland-satellite # xwayland support
+      cliphist
+      snip # opencode-snip: reduce shell output in LLM context
+    ]
+    ++ [
+      inputs.cheatbind.packages.x86_64-linux.default
+    ];
 
   services.wluma.enable = true;
   services.wluma.systemd.enable = true;
@@ -65,10 +72,16 @@
 
   services.kdeconnect.enable = true;
 
+  stylix.targets.alacritty.enable = false;
   programs.alacritty.enable = true; # Super+T in the default setting (terminal)
   programs.alacritty = {
     settings = {
-
+      # Match ghostty.nix: background #000000, foreground #fafafa, opacity 0.5, padding 15
+      font.size = 12;
+      colors.primary = {
+        background = lib.mkForce "#000000";
+        foreground = lib.mkForce "#fafafa";
+      };
       keyboard = {
         bindings = [
           {
@@ -79,18 +92,18 @@
         ];
       };
       window = {
+        opacity = 0.5;
         padding = {
-          x = 10;
-          y = 10;
+          x = 15;
+          y = 15;
         };
+        dynamic_padding = true;
         dimensions = {
           columns = 200;
           lines = 3;
         };
       };
-
     };
-
   };
   programs.fuzzel.enable = true; # Super+D in the default setting (app launcher)
   services.mako.enable = true; # notification daemon

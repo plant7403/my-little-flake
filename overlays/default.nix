@@ -1,6 +1,17 @@
 { inputs, ... }: {
   # This one brings our custom packages from the 'pkgs' directory
-  additions = final: _prev: import ../pkgs final.pkgs;
+  # Inject craneLib for packages that need it (aoe) so NixOS eval doesn't break
+  additions =
+    final: _prev:
+    (import ../pkgs (
+      final
+      // {
+        craneLib = inputs.crane.mkLib final;
+      }
+    ))
+    // {
+      workmux = inputs.workmux.packages.${final.stdenv.hostPlatform.system}.default;
+    };
 
   # This one contains whatever you want to overlay
   # You can change versions, add patches, set compilation flags, anything really.

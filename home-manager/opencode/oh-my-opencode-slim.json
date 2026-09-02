@@ -1,22 +1,52 @@
 {
-  "preset": "openai",
+  "preset": "opencode",
   "setDefaultAgent": true,
   "autoUpdate": false,
   "compactSidebar": true,
   "presets": {
-    "openai": {
-      "orchestrator": { "model": "openai/gpt-5.6-terra", "variant": "high", "skills": ["*"], "mcps": ["*", "!context7"] },
-      "oracle": { "model": "openai/gpt-5.6-sol", "variant": "high", "skills": ["simplify"], "mcps": [] },
-      "librarian": { "model": "openai/gpt-5.6-luna", "variant": "low", "skills": [], "mcps": ["context7", "gh_grep"] },
-      "explorer": { "model": "openai/gpt-5.6-luna", "variant": "low", "skills": [], "mcps": [] },
-      "designer": { "model": "openai/gpt-5.6-luna", "variant": "medium", "skills": [], "mcps": [] },
-      "fixer": { "model": "openai/gpt-5.6-luna", "variant": "high", "skills": [], "mcps": [] }
+    "opencode": {
+      "orchestrator": {
+        "model": "opencode/mimo-v2.5-free",
+        "variant": "high",
+        "skills": ["*"],
+        "mcps": ["*"]
+      },
+      "oracle": {
+        "model": "opencode/mimo-v2.5-free",
+        "variant": "high",
+        "skills": ["simplify"],
+        "mcps": []
+      },
+      "librarian": {
+        "model": "opencode/mimo-v2.5-free",
+        "variant": "low",
+        "skills": [],
+        "mcps": ["context7", "gh_grep"]
+      },
+      "explorer": {
+        "model": "opencode/mimo-v2.5-free",
+        "variant": "low",
+        "skills": [],
+        "mcps": []
+      },
+      "designer": {
+        "model": "opencode/mimo-v2.5-free",
+        "variant": "medium",
+        "skills": [],
+        "mcps": []
+      },
+      "fixer": {
+        "model": "opencode/mimo-v2.5-free",
+        "variant": "high",
+        "skills": [],
+        "mcps": []
+      }
     }
   },
   "companion": {
-    "enabled": false
+    "enabled": true
   },
   "multiplexer": {
-    "type": "none"
+    "type": "tmux"
   }
 }

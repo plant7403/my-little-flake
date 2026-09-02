@@ -31,6 +31,10 @@
     passwordFilesLocation = "/persist/etc";
   };
 
+  # userborn bind-mounts subids RO into /etc (newuidmap rejects symlinks) - Nix's setup-etc must not try to overwrite them.
+  environment.etc."subuid".enable = lib.mkForce false;
+  environment.etc."subgid".enable = lib.mkForce false;
+
   /*
     system.activationScripts.setupSecrets.text = ''
       "/var/lib/secrets"

@@ -9,12 +9,8 @@
         CustomProxyLocation = null;
         ShowNotification = true;
         UnlockDatabase = true;
-        UpdateBinaryPath = false;
-        UseCustomBrowser = true;
-        CustomBrowserType = "Firefox";
-        CustomBrowserLocation = "librewolf";
+        UpdateBinaryPath = true;
         AllowLocalhostWithPasskeys = true;
-        #CustomExtensionId = "Ds+Kxi99E8PV7sjkisTgnfTkxy8wxQrI3mGLKazeqms=";
       };
       General.ConfigVersion = 2;
       GUI = {
@@ -27,9 +23,14 @@
         MinimizeToTray = true;
         MinimizeOnStartup = true;
         MinimizeOnClose = true;
+        MinimizeOnLock = false;
       };
       KeeShare = { };
-      Security.QuickUnlock = true;
+      Security = {
+        QuickUnlock = true;
+        LockDatabaseIdleScreen = true;
+        IdleTimeout = 30;
+      };
       SSHAgent.Enabled = true;
     };
   };
