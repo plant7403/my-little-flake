@@ -22,7 +22,6 @@
     # ./core/radicle.nix
     ./core
 
-    ./nvim/default.nix
     ./zed/default.nix
 
     ./sops.nix
@@ -45,6 +44,10 @@
   programs.home-manager.enable = true;
 
   modules.yubikey-unlock = {
+    enable = true;
+  };
+
+  modules.nvim = {
     enable = true;
   };
 

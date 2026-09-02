@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 {
   home.packages = with pkgs; [
     easyeffects
@@ -8,13 +8,13 @@
 
   systemd.user.services.easyeffects = {
     Unit = {
-      Description = "EasyEffects";
+      Description = lib.mkForce "EasyEffects";
       After = [ "graphical-session.target" ];
       PartOf = [ "graphical-session.target" ];
     };
     Service = {
       Type = "simple";
-      ExecStart = "${pkgs.easyeffects}/bin/easyeffects --gapplication-service";
+      ExecStart = lib.mkForce "${pkgs.easyeffects}/bin/easyeffects --gapplication-service";
       Restart = "on-failure";
     };
     Install = {

@@ -197,35 +197,25 @@
 
       animations = {
         slowdown = 1.0;
-        workspace-switch = {
-          spring = {
-            damping-ratio = 1.0;
-            stiffness = 1000;
-            epsilon = 0.0001;
-          };
+        workspace-switch.kind.spring = {
+          damping-ratio = 1.0;
+          stiffness = 1000;
+          epsilon = 0.0001;
         };
-        horizontal-view-movement = {
-          spring = {
-            damping-ratio = 1.0;
-            stiffness = 800;
-            epsilon = 0.0001;
-          };
+        horizontal-view-movement.kind.spring = {
+          damping-ratio = 1.0;
+          stiffness = 800;
+          epsilon = 0.0001;
         };
-        window-movement = {
-          spring = {
-            damping-ratio = 1.0;
-            stiffness = 800;
-            epsilon = 0.0001;
-          };
+        window-movement.kind.spring = {
+          damping-ratio = 1.0;
+          stiffness = 800;
+          epsilon = 0.0001;
         };
-        window-open = {
-          kind.easing.duration-ms = 150;
-          kind.easing.curve = "ease-out-expo";
-        };
-        window-close = {
-          kind.easing.duration-ms = 300;
-          kind.easing.curve = "linear";
-        };
+        window-open.kind.easing.duration-ms = 150;
+        window-open.kind.easing.curve = "ease-out-expo";
+        window-close.kind.easing.duration-ms = 300;
+        window-close.kind.easing.curve = "linear";
       };
 
       window-rules = [
