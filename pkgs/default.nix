@@ -5,4 +5,7 @@ pkgs: {
   synatudor = pkgs.callPackage ./synatudor { };
   oplire = pkgs.callPackage ./oplire { };
   aoe = pkgs.callPackage ./aoe { craneLib = pkgs.craneLib; };
+  beadstui = pkgs.callPackage ./beadstui { };
+  beads-dashboard = pkgs.callPackage ./beads-dashboard { };
+  passless = pkgs.callPackage ./passless { craneLib = pkgs.craneLib; };
 }

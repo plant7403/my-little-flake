@@ -58,4 +58,10 @@
   };
   sops.secrets."metrics/grafana" = { };
 
+  # Provision opencode dashboard into Grafana
+  system.activationScripts.grafana-opencode-dashboard = ''
+    mkdir -p /var/lib/grafana-dashboards
+    cp ${./opencode-dashboard.json} /var/lib/grafana-dashboards/opencode-dashboard.json
+    chown grafana:grafana /var/lib/grafana-dashboards/opencode-dashboard.json
+  '';
 }

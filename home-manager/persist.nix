@@ -43,6 +43,17 @@
       ".config/FreeTube"
       ".local/share/firefoxpwa"
 
+      # opencode-benchmark-dashboard (prompts, results, solutions)
+      ".local/share/opencode-benchmark-dashboard"
+
+      # beads state (.bt/ project registry, Dolt history)
+      ".local/share/bt"
+      ".config/bt"
+
+      # passless FIDO2 authenticator (config, password store, local data)
+      ".config/passless"
+      ".local/share/passless"
+
     ];
     # blocksort
     files = [

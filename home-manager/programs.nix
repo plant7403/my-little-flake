@@ -74,8 +74,37 @@
     aoe
     workmux
 
+    # --- beads ecosystem ---
+    beadstui # bt - TUI for beads issue tracker (custom derivation)
+    beads-dashboard # visual dashboard for beads (custom derivation)
+    bun # bun runtime for opencode-benchmark-dashboard
+
   ];
   programs.readline.enable = true;
+
+  programs.bash = {
+    shellAliases = {
+      ocs = "opencode -c";
+      ocss = "opencode session list";
+    };
+    initExtra = ''
+      _ocs_complete() {
+        COMPREPLY=()
+        local word="''${COMP_WORDS[COMP_CWORD]}"
+        local sessions
+        sessions="$(opencode session list 2>/dev/null | awk '{print $1}')"
+        COMPREPLY=($(compgen -W "$sessions" -- "$word"))
+      }
+      complete -F _ocs_complete ocs
+    '';
+  };
+
+  # --- benchmark dashboard setup script ---
+  home.file.".local/share/scripts/setup-opencode-benchmark-dashboard.sh" = {
+    source = ./setup-opencode-benchmark-dashboard.sh;
+    executable = true;
+    force = true;
+  };
 
   xdg.configFile."workmux/config.yaml".text = ''
     merge_strategy: rebase

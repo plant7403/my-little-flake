@@ -17,6 +17,36 @@
   # You can change versions, add patches, set compilation flags, anything really.
   # https://nixos.wiki/wiki/Overlays
   modifications = final: prev: {
+    noctalia = prev.noctalia.overrideAttrs (oldAttrs: {
+      postPatch = (oldAttrs.postPatch or "") + ''
+        # Match bar border (secondary, 3px) for panels / menus / popups / OSD / notifications
+        #  - bar: [bar.main] border="secondary" border_width=3.0 in home-manager/config/settings.toml
+        #  - panels/cards/popups default to Outline/1px; patch to secondary/3px
+        substituteInPlace src/ui/style.h \
+          --replace-fail "inline constexpr float borderWidth = 1.0F;" "inline constexpr float borderWidth = 3.0F;"
+
+        # Box / Flex card & panel styles
+        substituteInPlace src/ui/controls/box.cpp \
+          --replace-fail "colorSpecFromRole(ColorRole::Outline)" "colorSpecFromRole(ColorRole::Secondary)"
+        substituteInPlace src/ui/controls/flex.cpp \
+          --replace-fail "colorSpecFromRole(ColorRole::Outline)" "colorSpecFromRole(ColorRole::Secondary)"
+
+        # Attached/floating panel backgrounds (panel_manager + persistent host)
+        substituteInPlace src/shell/panel/panel_manager.cpp \
+          --replace-fail "colorSpecFromRole(ColorRole::Outline" "colorSpecFromRole(ColorRole::Secondary"
+        substituteInPlace src/shell/panel/persistent_panel_host.cpp \
+          --replace-fail "colorSpecFromRole(ColorRole::Outline" "colorSpecFromRole(ColorRole::Secondary"
+
+        # OSD popup card (outline -> secondary, width already patched via style.h)
+        substituteInPlace src/shell/osd/osd_overlay.cpp \
+          --replace-fail "colorSpecFromRole(ColorRole::Outline)" "colorSpecFromRole(ColorRole::Secondary)"
+
+        # Notification toast: keep Error for critical, map normal Outline -> secondary
+        substituteInPlace src/shell/notification/notification_toast.cpp \
+          --replace-fail "ColorRole::Outline), borderWidth" "ColorRole::Secondary), borderWidth"
+      '';
+    });
+
     # libfprint-tod = prev.libfprint-tod.overrideAttrs (prevAttrs: rec {
     #   version = "1.94.6+tod1";
     #   src = final.fetchFromGitLab {

@@ -95,6 +95,8 @@ with lib;
 
         $LS_COLORS="$(vivid generate molokai)"
         alias ls="gls --color"
+        alias ocs='opencode -c'
+        alias ocss='opencode session list'
         $BASE16_SHELL = $HOME + "/.config/base16-shell/"
         # xontrib load base16_shell
         #./xonsh-prewarmed-zellij

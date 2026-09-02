@@ -19,14 +19,28 @@
         "@simonwjackson/opencode-direnv@2025.1211.9"
         "@ramtinj95/opencode-tokenscope@1.8.1" # /tokenscope command; replaces token-monitor
         "opencode-snip@1.6.1"
+        "opencode-log-sanitizer@1.0.0" # strips nix build log noise
         "opencode-ignore@1.1.0"
         "opencode-ascii@0.1.8"
         "opencode-autotitle@0.1.3"
         "opencode-handoff@0.5.0" # joshuadavidthomas handoff (not andrewhampton variant)
+        "opencode-session-switch@latest" # session switching via sidebar dropdown
         "@spoons-and-mirrors/subtask2@0.3.5" # PolyForm Noncommercial license
         "opencode-plan-manager@1.1.11"
         "opencode-beads@0.8.0"
+        "opentmux@latest" # tmux integration; see eval/13-opentmux.json
         "oh-my-opencode-slim@2.2.17" # pinned; update available (2.2.18)
+        "opencode-agents-sidebar@latest" # TUI sidebar showing all agents grouped by category
+        [
+          "@devtheops/opencode-plugin-otel"
+          {
+            enabled = true;
+            endpoint = "http://localhost:8428";
+            protocol = "http/protobuf";
+            metricsInterval = 60000;
+            resourceAttributes = "service.name=opencode,host.name=stellar";
+          }
+        ]
       ];
       plugins.subtask2.replace_generic = true;
       mcp = {

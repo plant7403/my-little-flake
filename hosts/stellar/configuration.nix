@@ -60,6 +60,13 @@
     daemon.enable = true;
   };
 
+  modules.passless = {
+    enable = true;
+    backend = "tpm";
+    tpm.portable = true;
+    enableAgent = true;
+  };
+
   modules.tailscale = {
     enable = true;
     exit = false;
