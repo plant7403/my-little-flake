@@ -23,7 +23,7 @@ order = [ "main" ]
     capsule_padding = 8.0
     capsule_radius = 16
     capsule_thickness = 0.64999998919665813
-    center = [ "group:g5", "active_window", "clock", "group:g3", "lyrics_2" ]
+    center = [ "group:g5", "active_window", "clock", "group:g3", "lyrics" ]
     color = "primary"
     concave_edge_corners = false
     end = [ "group:g6", "group:g4", "session" ]
@@ -166,7 +166,8 @@ widget_order = [
     "desktop-widget-0000000000000011",
     "desktop-widget-0000000000000012",
     "desktop-widget-0000000000000013",
-    "desktop-widget-0000000000000014"
+    "desktop-widget-0000000000000014",
+    "desktop-widget-0000000000000015"
 ]
 
     [desktop_widgets.grid]
@@ -424,6 +425,23 @@ widget_order = [
         background_opacity = 0.32000000000000001
         image_path = "/home/inti/Pictures/3ZvS.gif"
         opacity = 1.0
+
+    [desktop_widgets.widget.desktop-widget-0000000000000015]
+    box_height = 128.0
+    box_width = 192.0
+    cx = 900.0
+    cy = 700.0
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "noctalia/bongocat:cat"
+
+        [desktop_widgets.widget.desktop-widget-0000000000000015.settings]
+        audio_spectrum = true
+        scale = 2.0
+        tappy_mode = true
+        rave_mode = true
 
 [dock]
 border = "secondary"
@@ -1154,6 +1172,10 @@ type = "8bury/lid-guard:lid-guard"
 [widget.lyrics]
 anchor = true
 type = "h465855hgg/lyrics:lyrics"
+
+    [widget.lyrics.actions]
+    left = "exec tauon"
+    right = "settings-toggle"
 
 [widget.lyrics_2]
 enabled = false
