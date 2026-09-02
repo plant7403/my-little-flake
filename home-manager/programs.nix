@@ -68,6 +68,8 @@
 
     # zathura # pdf
 
+    aoe
+
   ];
   programs.readline.enable = true;
 

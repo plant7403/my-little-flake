@@ -144,6 +144,12 @@ in
       };
 
       environment.systemPackages = with pkgs; [
+        (python314.withPackages (
+          ps: with ps; [
+            pip
+            venv
+          ]
+        ))
         # gnome-tweaks
         libsecret
         gtk4
