@@ -219,12 +219,12 @@
           };
         };
         window-open = {
-          duration-ms = 150;
-          curve = "ease-out-expo";
+          kind.easing.duration-ms = 150;
+          kind.easing.curve = "ease-out-expo";
         };
         window-close = {
-          duration-ms = 300;
-          curve = "linear";
+          kind.easing.duration-ms = 300;
+          kind.easing.curve = "linear";
         };
       };
 
