@@ -1,7 +1,11 @@
-{ ... }: {
+{ pkgs, ... }: {
   # # # # # # #
   # # you can do it
   # # # # # # #
+
+  home.packages = with pkgs; [
+    python3
+  ];
 
   programs.thunderbird = {
     enable = true;
