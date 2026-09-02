@@ -1,0 +1,19 @@
+# Filter: nix-search
+# Condenses nix search output to package names and versions
+name: "nix-search"
+version: 1
+description: "Condense nix search output to package names and versions"
+
+match:
+  command: "nix"
+  subcommand: "search"
+
+pipeline:
+  - action: "keep_lines"
+    pattern: "^(.*\\.[a-zA-Z]|-.*Description:)"
+  - action: "truncate_lines"
+    max: 80
+  - action: "format_template"
+    template: "{{.count}} results:\n{{.lines}}"
+
+on_error: "passthrough"

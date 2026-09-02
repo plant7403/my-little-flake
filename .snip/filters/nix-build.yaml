@@ -1,0 +1,19 @@
+# Filter: nix-build
+# Condenses nix build output to essential info (store paths, errors)
+name: "nix-build"
+version: 1
+description: "Condense nix build output to store paths and summary"
+
+match:
+  command: "nix"
+  subcommand: "build"
+
+pipeline:
+  - action: "keep_lines"
+    pattern: "^(error|warning|trace|copying|building|running|fetching|downloading|trying|already built|/nix/store/)"
+  - action: "truncate_lines"
+    max: 80
+  - action: "format_template"
+    template: "{{.count}} lines:\n{{.lines}}"
+
+on_error: "passthrough"

@@ -8,26 +8,25 @@
     settings = {
       autoupdate = false;
       shell = "bash";
+      model = "opencode/mimo-v2.5-free";
+      small_model = "opencode/mimo-v2.5-free";
       provider = {
         zai = { };
+        opencode = { };
       };
       plugin = [
-        "opencode-notify@latest"
-        "opencode-ntfy.sh@latest"
-        "@slkiser/opencode-quota@latest"
-        "@simonwjackson/opencode-direnv@latest"
-        # "agentdeals@latest"
-        "@ramtinj95/opencode-tokenscope@latest"
-        "opencode-snip@latest"
-        "opencode-ignore@latest"
-        "opencode-token-monitor@latest"
-        "opencode-ascii@latest"
-        "opencode-autotitle@latest"
-        "opencode-handoff@latest"
-        "@spoons-and-mirrors/subtask2@latest"
-        "opencode-plan-manager@latest"
-        "opencode-beads@latest"
-        "oh-my-opencode-slim@2.2.17"
+        "opencode-simple-notify@1.0.0" # native dbus notifications (freedesktop); replaces ntfy.sh
+        "@simonwjackson/opencode-direnv@2025.1211.9"
+        "@ramtinj95/opencode-tokenscope@1.8.1" # /tokenscope command; replaces token-monitor
+        "opencode-snip@1.6.1"
+        "opencode-ignore@1.1.0"
+        "opencode-ascii@0.1.8"
+        "opencode-autotitle@0.1.3"
+        "opencode-handoff@0.5.0" # joshuadavidthomas handoff (not andrewhampton variant)
+        "@spoons-and-mirrors/subtask2@0.3.5" # PolyForm Noncommercial license
+        "opencode-plan-manager@1.1.11"
+        "opencode-beads@0.8.0"
+        "oh-my-opencode-slim@2.2.17" # pinned; update available (2.2.18)
       ];
       plugins.subtask2.replace_generic = true;
       mcp = {
@@ -36,16 +35,39 @@
           command = [ "mcp-nixos" ];
           enabled = true;
         };
+        # Context7 MCP for documentation retrieval (was excluded by oh-my-opencode-slim orchestrator)
+        context7 = {
+          type = "local";
+          command = [
+            "npx"
+            "-y"
+            "@upstash/context7-mcp@4.0.4"
+          ];
+          enabled = true;
+        };
+        # Grafana MCP for dashboards, metrics, logs, alerting
+        grafana = {
+          type = "local";
+          command = [
+            "uvx"
+            "mcp-grafana"
+          ];
+          enabled = true;
+          environment = {
+            GRAFANA_URL = "http://localhost:2345";
+            GRAFANA_SERVICE_ACCOUNT_TOKEN = "REDACTED_GRAFANA_SERVICE_ACCOUNT_TOKEN";
+          };
+        };
       };
     };
+    web.extraArgs = [
+      "--port"
+      "3000"
+    ];
     tui = {
       theme = lib.mkForce "system";
       keybinds = {
-        # leader = "alt+b";
         command_list = "ctrl+alt+p";
-        # Fix keyboard input lag by disabling problematic plugins
-        disable_key_repeat_delay = true;
-        debounce_input = 50; # milliseconds
       };
       plugin = [ "./herdr-tui-session.js" ];
     };

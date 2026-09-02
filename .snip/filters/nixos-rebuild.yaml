@@ -1,0 +1,18 @@
+# Filter: nixos-rebuild
+# Condenses nixos-rebuild output to actions and store paths
+name: "nixos-rebuild"
+version: 1
+description: "Condense nixos-rebuild output to actions and summary"
+
+match:
+  command: "nixos-rebuild"
+
+pipeline:
+  - action: "keep_lines"
+    pattern: "^(building|copying|activating|stopping|starting|reloading|error|warning|trace|/nix/store/|System|old config|new config)"
+  - action: "truncate_lines"
+    max: 100
+  - action: "format_template"
+    template: "{{.count}} lines:\n{{.lines}}"
+
+on_error: "passthrough"

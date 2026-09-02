@@ -1,0 +1,30 @@
+# Project-level snip config for my-little-flake (NixOS)
+mode = "project"
+
+[display]
+summary = true
+emoji = true
+
+[filters.override.nix-build]
+# nix build produces store paths and download info - keep summary only
+head = 50
+
+[filters.override.nixos-rebuild]
+# nixos-rebuild outputs are verbose with download/build progress
+head = 100
+
+[filters.override.nix-flake-check]
+# flake check can be verbose with warnings
+head = 80
+
+[filters.override.git-status]
+# git status shows lots of untracked/modified files in this repo
+head = 50
+
+[filters.override.git-log]
+# git log - keep concise
+head = 30
+
+[filters.global]
+# Cap output at reasonable limits for LLM context
+max_output_bytes = 51200

@@ -1,0 +1,22 @@
+# Filter: nix-flake-check
+# Condenses nix flake check output to errors and warnings
+name: "nix-flake-check"
+version: 1
+description: "Condense nix flake check output to errors and summary"
+
+match:
+  command: "nix"
+  subcommand: "flake"
+
+inject:
+  args: ["check"]
+
+pipeline:
+  - action: "keep_lines"
+    pattern: "^(error|warning|trace|evaluating|checking| Evaluating| Checking)"
+  - action: "truncate_lines"
+    max: 80
+  - action: "format_template"
+    template: "{{.count}} lines:\n{{.lines}}"
+
+on_error: "passthrough"
