@@ -17,6 +17,9 @@ NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is 
 - `nh` is also configured (`modules.frameworks.nh = true`): `nh os switch` with `progams.nh.flake` hardcoded to `/home/inti/my-little-flake` and `NH_NO_CHECKS=true`. Hardcoded flake paths (`configuration.nix:70`) break if the repo is moved.
 - Format: `nix fmt` (nixfmt-tree).
 
+## Hash Management
+- For any `fetchFromGitHub`/`fetchurl`/`fetchzip` use `nurl https://github.com/<owner>/<repo> <rev> 2>&1` to obtain `sha256-...`; for `cargoHash`/`vendorHash` run `nix build .#<pkg> 2>&1 | grep got:` - never leave `sha256-AAAA...` placeholder. New `pkgs/`/`modules/` files must be `git add`ed before `nix flake check` will see them.
+
 ## Impermanence / Persist
 The system is stateless; anything meant to survive reboot must be added to `environment.persistence."/persist"` (NixOS) or `home.persistence."/persist"` (home-manager). Always add new stateful dirs/files there (see `modules/nixos/impermanence.nix` for the pattern).
 

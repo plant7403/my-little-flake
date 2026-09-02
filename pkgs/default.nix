@@ -7,5 +7,5 @@ pkgs: {
   aoe = pkgs.callPackage ./aoe { craneLib = pkgs.craneLib; };
   beadstui = pkgs.callPackage ./beadstui { };
   beads-dashboard = pkgs.callPackage ./beads-dashboard { };
-  passless = pkgs.callPackage ./passless { craneLib = pkgs.craneLib; };
+  passless = pkgs.callPackage ./passless { };
 }

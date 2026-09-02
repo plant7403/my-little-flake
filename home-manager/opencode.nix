@@ -8,6 +8,9 @@
     settings = {
       autoupdate = false;
       shell = "bash";
+      instructions = [
+        "https://raw.githubusercontent.com/JRedeker/opencode-shell-strategy/trunk/shell_strategy.md"
+      ];
       model = "opencode/mimo-v2.5-free";
       small_model = "opencode/mimo-v2.5-free";
       provider = {
