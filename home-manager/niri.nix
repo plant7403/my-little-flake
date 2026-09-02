@@ -195,9 +195,38 @@
         { command = [ "xwayland-satellite" ]; }
       ];
 
-      # animations = {
-      #   slowdown = 1;
-      # };
+      animations = {
+        slowdown = 1.0;
+        workspace-switch = {
+          spring = {
+            damping-ratio = 1.0;
+            stiffness = 1000;
+            epsilon = 0.0001;
+          };
+        };
+        horizontal-view-movement = {
+          spring = {
+            damping-ratio = 1.0;
+            stiffness = 800;
+            epsilon = 0.0001;
+          };
+        };
+        window-movement = {
+          spring = {
+            damping-ratio = 1.0;
+            stiffness = 800;
+            epsilon = 0.0001;
+          };
+        };
+        window-open = {
+          duration-ms = 150;
+          curve = "ease-out-expo";
+        };
+        window-close = {
+          duration-ms = 300;
+          curve = "linear";
+        };
+      };
 
       window-rules = [
         {
@@ -276,6 +305,9 @@
           niri = lib.getExe pkgs.niri;
           jq = lib.getExe pkgs.jq;
           noctalia = lib.getExe pkgs.noctalia;
+          notify-send = lib.getExe pkgs.libnotify;
+          wl-copy = "${pkgs.wl-clipboard}/bin/wl-copy";
+          less = "${pkgs.less}/bin/less";
         in
         lib.mergeAttrsList (
           with config.lib.niri.actions;
@@ -482,6 +514,13 @@
               "Mod+Shift+V".action = spawn-sh "noctalia msg panel-toggle clipboard";
               "Mod+Shift+N".action = spawn-sh "noctalia msg panel-toggle noctalia/notes:panel";
               "Mod+Shift+B".action = spawn-sh "noctalia msg panel-toggle dunarand/bookmarks:panel";
+
+              # Window info
+              "Mod+Alt+I".action =
+                spawn-sh "${niri} msg focused-window | ${notify-send} \"niri window\" \"$(cat)\" & ${niri} msg --json focused-window | ${jq} . | ${ghostty} -e sh -c '${niri} msg focused-window; echo ---; ${niri} msg --json focused-window | ${jq} -C | ${less} -R'";
+              "Mod+Alt+O".action =
+                spawn-sh "${niri} msg --json focused-window | ${jq} -c . | ${wl-copy} && ${notify-send} \"Window JSON copied\" \"$(${niri} msg --json focused-window | ${jq} -r '.title')\" && ${noctalia} msg panel-toggle weinguyen/opencode-companion:panel";
+
               "Mod+Y".action = spawn-sh "noctalia msg bar-toggle";
 
               "Mod+Space".action = spawn-sh "noctalia msg panel-toggle launcher";
