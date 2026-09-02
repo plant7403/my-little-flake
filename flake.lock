@@ -871,7 +871,6 @@
         "sops-nix": "sops-nix",
         "stylix": "stylix",
         "systems": "systems_3",
-        "way-edges": "way-edges",
         "workmux": "workmux"
       }
     },
@@ -1117,30 +1116,6 @@
         "owner": "numtide",
         "repo": "treefmt-nix",
         "type": "github"
-      }
-    },
-    "way-edges": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "rust-overlay": [
-          "rust-overlay"
-        ]
-      },
-      "locked": {
-        "lastModified": 1786852753,
-        "narHash": "sha256-DT1235dt5XeLLvIj6sDafTt0/5mCfJQ1zBr1Ii0O580=",
-        "ref": "master",
-        "rev": "d15f79ba666d73d6f54830144259060e08a0beb8",
-        "revCount": 744,
-        "type": "git",
-        "url": "https://github.com/way-edges/way-edges"
-      },
-      "original": {
-        "ref": "master",
-        "type": "git",
-        "url": "https://github.com/way-edges/way-edges"
       }
     },
     "workmux": {

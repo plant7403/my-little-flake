@@ -87,11 +87,6 @@
       url = "git+https://github.com/oxalica/rust-overlay?ref=master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    way-edges = {
-      url = "git+https://github.com/way-edges/way-edges?ref=master";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.rust-overlay.follows = "rust-overlay";
-    };
   };
   outputs =
     {
