@@ -24,7 +24,7 @@
         "opencode-snip@1.6.1"
         "opencode-log-sanitizer@1.0.0" # strips nix build log noise
         "opencode-ignore@1.1.0"
-        "opencode-ascii@0.1.8"
+        # "opencode-ascii@0.1.8" # disabled per user request
         "opencode-autotitle@0.1.3"
         "opencode-handoff@0.5.0" # joshuadavidthomas handoff (not andrewhampton variant)
         "opencode-session-switch@latest" # session switching via sidebar dropdown

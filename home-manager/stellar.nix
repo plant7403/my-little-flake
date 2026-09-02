@@ -9,6 +9,7 @@
     ./home.nix
     ./niri.nix
     ./noctalia.nix
+    ./way-edges.nix
     ./bt_lock.nix
   ];
 
