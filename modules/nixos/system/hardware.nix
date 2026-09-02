@@ -187,10 +187,18 @@ in
       services.beesd.filesystems."root".workDir = "/.beeshome";
       services.beesd.filesystems."root".hashTableSizeMB = 64; # 2048;
       services.beesd.filesystems."root".verbosity = "info"; # crit
+      # tuned for laptop desktop responsiveness
       services.beesd.filesystems."root".extraOptions = [
         "--loadavg-target"
-        "4.0"
+        "2.0"
       ];
+
+      systemd.services."beesd@root" = {
+        serviceConfig = {
+          Nice = 19;
+          IOSchedulingClass = "idle";
+        };
+      };
       # services.btrbk.instances."home" = {
       #   onCalendar = "hourly";
       #   settings.stream_compress = "zstd"; # "lz4";

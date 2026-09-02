@@ -8,6 +8,7 @@
   installShellFiles,
   zlib,
   openssl,
+  bash,
   makeWrapper,
   tmux,
   git,
@@ -52,10 +53,18 @@ craneLib.buildPackage (
   // {
     inherit cargoArtifacts;
     cargoExtraArgs = "--package agent-of-empires";
+    # xonsh is not POSIX-compatible for the protected launch script
+    # quoting (see src/session/environment.rs NON_POSIX_SHELLS). Upstream
+    # only lists fish/nu/pwsh; without this aoe does `exec xonsh /tmp/aoe-pane-env-*`
+    # which never deletes the sentinel -> "Pane did not consume its protected
+    # launch script" (src/tmux/session.rs:519). Force bash for that wrapper.
+    postPatch = ''
+      substituteInPlace src/session/environment.rs --replace-fail 'const NON_POSIX_SHELLS: &[&str] = &["fish"' 'const NON_POSIX_SHELLS: &[&str] = &["xonsh", "fish"'
+    '';
     doCheck = false;
     postInstall = ''
       installShellCompletion --cmd aoe --bash <($out/bin/aoe completion bash) --fish <($out/bin/aoe completion fish) --zsh <($out/bin/aoe completion zsh)
-      wrapProgram $out/bin/aoe --prefix PATH : ${lib.makeBinPath runtimeDeps}
+      wrapProgram $out/bin/aoe --prefix PATH : ${lib.makeBinPath runtimeDeps} --set SHELL "${bash}/bin/bash"
     '';
     nativeBuildInputs = commonArgs.nativeBuildInputs ++ [ makeWrapper ];
     meta = with lib; {

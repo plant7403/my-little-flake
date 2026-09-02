@@ -5,3 +5,4 @@ excludes = ["pkgs/hellish/*", "pkgs/hanabi/*", "result/*", ".opencode/*", ".logs
 command = "nixfmt"
 includes = ["*.nix"]
 excludes = ["pkgs/hellish/*", "pkgs/hanabi/*"]
+

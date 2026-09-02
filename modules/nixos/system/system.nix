@@ -118,6 +118,11 @@ in
 
       users.motd = lib.mkForce "";
       users.motdFile = lib.mkForce null;
+      # ccache: persistent compiler cache to speed up repeated builds
+      programs.ccache.enable = true;
+      programs.ccache.cacheDir = "/var/cache/ccache";
+      nix.settings.extra-sandbox-paths = [ "/var/cache/ccache" ];
+
       programs.rust-motd.enable = true;
       programs.rust-motd.settings = {
         banner = {

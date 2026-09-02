@@ -283,6 +283,12 @@
       "jsx_tag_auto_close" = {
         "enabled" = true;
       };
+      "dap" = {
+        "CodeLLDB" = {
+          "binary" =
+            "${pkgs.vscode-extensions.vadimcn.vscode-lldb}/share/vscode/extensions/vadimcn.vscode-lldb/adapter/codelldb";
+        };
+      };
       "debugger" = { };
       "bottom_dock_layout" = "contained";
       "semantic_tokens" = "combined";

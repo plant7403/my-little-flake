@@ -206,7 +206,8 @@ in
   systemd.services.nym-vpnd = {
     description = "nym-vpnd daemon";
 
-    wantedBy = [ "multi-user.target" ];
+    # on-demand: start manually with `systemctl start nym-vpnd` or via alias
+    wantedBy = lib.mkForce [ ];
     before = [ "network-online.target" ];
 
     after = [

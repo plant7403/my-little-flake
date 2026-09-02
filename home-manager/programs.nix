@@ -68,6 +68,7 @@
     htop
     smartmontools
     perf
+    vscode-extensions.vadimcn.vscode-lldb
 
     # zathura # pdf
 

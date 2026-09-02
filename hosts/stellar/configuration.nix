@@ -197,8 +197,9 @@
   # services.logind.lidSwitchDocked = "ignore";
   # one of "ignore", "poweroff", "reboot", "halt", "kexec", "suspend", "hibernate", "hybrid-sleep", "suspend-then-hibernate", "lock"
 
-  # powerManagement.enable = true;
-  # powerManagement.powertop.enable = true;
+  powerManagement.enable = true;
+  powerManagement.powertop.enable = true;
+  powerManagement.cpuFreqGovernor = lib.mkDefault "powersave";
 
   services.thermald.enable = true;
 
@@ -367,7 +368,7 @@
     "ideapad_laptop"
     "uinput"
   ];
-  # services.irqbalance.enable = lib.mkDefault true;
+  services.irqbalance.enable = true;
 
   #nixpkgs.config.packageOverrides = pkgs: {
   #  intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
@@ -384,9 +385,8 @@
 
   services.scx = {
     enable = true;
-    # scheduler = "scx_lavd";
-    # package = pkgs.scx.rustscheds; # not interested in C scheds
-    # extraArgs = [ "--autopower" ];
+    scheduler = "scx_lavd";
+    extraArgs = [ "--autopower" ];
   };
   # services.systemd-lock-handler.enable = true; # TODO maybe run some housekeeping tasks
   environment.sessionVariables = {
@@ -424,6 +424,8 @@
       #             See https://github.com/pop-os/pop/issues/3130
       "i915.dmc_firmware_path=\"\""
     ];
+
+    kernel.sysctl."vm.swappiness" = 20;
   };
 
   environment.variables = {
@@ -556,7 +558,14 @@
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
-  services.locate.enable = true;
+  services.locate = {
+    enable = true;
+    interval = "weekly";
+    prunePaths = [
+      "/nix/store"
+      "/var/cache"
+    ];
+  };
   services.locate.output = "/var/cache/locatedb";
 
   environment.localBinInPath = true;

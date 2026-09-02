@@ -4,7 +4,8 @@
     easyeffects
   ];
   services.easyeffects.enable = true;
-  services.easyeffects.preset = "my-preset";
+  # programs.easyeffects.preset = "light" — lightweight autogain + 5-band EQ; heavy preset preserved as my-preset-heavy below
+  services.easyeffects.preset = "light";
 
   systemd.user.services.easyeffects = {
     Unit = {
@@ -24,7 +25,163 @@
 
   services.easyeffects.extraPresets = {
 
-    my-preset = {
+    # Light preset: autogain + 5-band EQ + limiter (bypassed). Low CPU, good for laptop desktop use.
+    light = {
+      output = {
+        autogain = {
+          target = -12;
+        };
+        blocklist = [ ];
+        equalizer = {
+          input-gain = 0;
+          left = {
+            band0 = {
+              frequency = 80;
+              gain = 0;
+              mode = "RLC (BT)";
+              mute = false;
+              q = 0.7;
+              slope = "x2";
+              solo = false;
+              type = "Hi-pass";
+              width = 4;
+            };
+            band1 = {
+              frequency = 220;
+              gain = -2;
+              mode = "RLC (MT)";
+              mute = false;
+              q = 0.7;
+              slope = "x1";
+              solo = false;
+              type = "Bell";
+              width = 4;
+            };
+            band2 = {
+              frequency = 1000;
+              gain = 0;
+              mode = "RLC (BT)";
+              mute = false;
+              q = 1.0;
+              slope = "x1";
+              solo = false;
+              type = "Bell";
+              width = 4;
+            };
+            band3 = {
+              frequency = 3500;
+              gain = 2;
+              mode = "BWC (BT)";
+              mute = false;
+              q = 0.9;
+              slope = "x2";
+              solo = false;
+              type = "Bell";
+              width = 4;
+            };
+            band4 = {
+              frequency = 10000;
+              gain = 2;
+              mode = "LRX (MT)";
+              mute = false;
+              q = 0.7;
+              slope = "x1";
+              solo = false;
+              type = "Hi-shelf";
+              width = 4;
+            };
+          };
+          mode = "IIR";
+          num-bands = 5;
+          output-gain = 0;
+          right = {
+            band0 = {
+              frequency = 80;
+              gain = 0;
+              mode = "RLC (BT)";
+              mute = false;
+              q = 0.7;
+              slope = "x2";
+              solo = false;
+              type = "Hi-pass";
+              width = 4;
+            };
+            band1 = {
+              frequency = 220;
+              gain = -2;
+              mode = "RLC (MT)";
+              mute = false;
+              q = 0.7;
+              slope = "x1";
+              solo = false;
+              type = "Bell";
+              width = 4;
+            };
+            band2 = {
+              frequency = 1000;
+              gain = 0;
+              mode = "RLC (BT)";
+              mute = false;
+              q = 1.0;
+              slope = "x1";
+              solo = false;
+              type = "Bell";
+              width = 4;
+            };
+            band3 = {
+              frequency = 3500;
+              gain = 2;
+              mode = "BWC (BT)";
+              mute = false;
+              q = 0.9;
+              slope = "x2";
+              solo = false;
+              type = "Bell";
+              width = 4;
+            };
+            band4 = {
+              frequency = 10000;
+              gain = 2;
+              mode = "LRX (MT)";
+              mute = false;
+              q = 0.7;
+              slope = "x1";
+              solo = false;
+              type = "Hi-shelf";
+              width = 4;
+            };
+          };
+          split-channels = false;
+        };
+        limiter = {
+          alr = false;
+          alr-attack = 5;
+          alr-knee = 0;
+          alr-release = 50;
+          attack = 5;
+          dithering = "None";
+          gain-boost = false;
+          input-gain = 0;
+          lookahead = 10;
+          mode = "Herm Thin";
+          output-gain = 0;
+          oversampling = "None";
+          release = 5;
+          sidechain-preamp = 0;
+          stereo-link = 100;
+          threshold = 0;
+        };
+        plugins_order = [
+          "equalizer"
+          "autogain"
+          "limiter"
+        ];
+      };
+    };
+
+    # Heavy preset (original): 30-band EQ + exciter + autogain + limiter. Kept for reference.
+    # To switch: set services.easyeffects.preset = "my-preset-heavy";
+    my-preset-heavy = {
       output = {
         autogain = {
           target = -12;

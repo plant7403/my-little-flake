@@ -88,8 +88,12 @@ in
 
           ];
           auto-optimise-store = false;
-          max-jobs = "auto";
-          cores = 0;
+          # Desktop balance: cap parallel builds at 2 and leave 2 cores free for
+          # compositor/GNOME so the system stays responsive during heavy rebuilds.
+          # 0 meant "use all cores" which starved the DE; 6 is enough for fast
+          # rebuilds while keeping interactive work smooth.
+          max-jobs = lib.mkDefault 2;
+          cores = lib.mkDefault 6;
           connect-timeout = 10;
           commit-lockfile-summary = "Update flake.lock";
           keep-outputs = true;

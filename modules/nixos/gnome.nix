@@ -62,9 +62,10 @@ in
       #  services.gnome.core-developer-tools.enable = false;
       #  services.gnome.games.enable = false;
       # services.gnome.localsearch.enable = true;
-      services.ollama.enable = true;
+      # mkDefault: stellar already disables via hosts/stellar/configuration.nix:37
+      services.ollama.enable = lib.mkDefault false;
       services.llama-cpp = {
-        enable = true;
+        enable = lib.mkDefault false;
         settings.port = 8081;
       };
       # services.open-webui.enable = true;
