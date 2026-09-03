@@ -11,8 +11,8 @@
       instructions = [
         "https://raw.githubusercontent.com/JRedeker/opencode-shell-strategy/trunk/shell_strategy.md"
       ];
-      model = "opencode/mimo-v2.5-free";
-      small_model = "opencode/mimo-v2.5-free";
+      model = "opencode/muse-spark-1.3-contributor-free";
+      small_model = "opencode/ling-3.0-flash-fin-free";
       provider = {
         zai = { };
         opencode = { };

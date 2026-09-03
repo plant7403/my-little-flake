@@ -32,6 +32,10 @@ The system is stateless; anything meant to survive reboot must be added to `envi
 ## VCS
 Git repo with git-crypt. `origin` is `ssh://git.disroot.org/me/my-little-flake.git`; README documents the radicle mirror workflow (`git push rad main` + `rad node start`). A `.jj` (jujutsu) repo also exists.
 
+### Concurrent lanes (shared repo)
+- Never run bare `git commit` in a shared tree with parallel writers — it commits the whole index including other lanes' staged work. Always commit with an explicit pathspec of only your lane's files.
+- Verify specialist completion claims independently (git status/diff + the relevant check, e.g. `nix flake check`) before closing beads issues — do not trust terminal summaries alone.
+
 ## Packaging Custom Xontribs from Source
 
 Some xontribs (e.g. `xontrib-fzf-completions`) aren't in nixpkgs and must be built from source via `buildPythonPackage`. The upstream `pyproject.toml` may use `setuptools_scm`, dynamic versioning, or missing dependencies that break the Nix build. Use `postPatch` to replace the entire `pyproject.toml` with a clean version, then add the xonsh entry point.
