@@ -508,7 +508,13 @@
                     desc: "www (dconf)"
                     example: "open default browser"
 
-              - name: "Xonsh"
+              - name: "Alacritty"
+                commands:
+                  - cmd: "Ctrl+K"
+                    desc: "form feed (alacritty)"
+                    example: "clear screen"
+
+              - name: "Xonsh shell"
                 commands:
                   - cmd: "Ctrl+R"
                     desc: "history search"
@@ -522,12 +528,241 @@
                   - cmd: "Ctrl+G"
                     desc: "dir picker"
                     example: "select directory"
+                  - cmd: "snip <cmd>"
+                    desc: "trimmed output wrapper"
+                    example: "single simple cmds only, never pipes/loops"
 
-              - name: "Alacritty"
+      # ── Editor (Zed, VSCode keymap) ──────────────────────────────────────────
+      - category: "Editor (Zed)"
+        accent: green
+        sections:
+          - title: "Zed Essentials"
+            expanded: true
+            groups:
+              - name: "Navigate"
                 commands:
-                  - cmd: "Ctrl+K"
-                    desc: "form feed (alacritty)"
-                    example: "clear screen"
+                  - cmd: "Ctrl+P"
+                    desc: "quick open file"
+                    example: "fuzzy file finder"
+                  - cmd: "Ctrl+Shift+P"
+                    desc: "command palette"
+                    example: "run any command"
+                  - cmd: "Ctrl+G"
+                    desc: "go to line"
+                    example: "jump to line number"
+                  - cmd: "F12"
+                    desc: "go to definition"
+                    example: "jump to symbol"
+                  - cmd: "Alt+F12"
+                    desc: "peek definition"
+                    example: "inline preview"
+                  - cmd: "Ctrl+Shift+F"
+                    desc: "search in project"
+                    example: "global text search"
+                  - cmd: "Ctrl+Shift+E"
+                    desc: "explorer panel"
+                    example: "file tree focus"
+
+              - name: "Edit"
+                commands:
+                  - cmd: "Ctrl+D"
+                    desc: "select next occurrence"
+                    example: "multi-cursor add"
+                  - cmd: "Ctrl+Shift+L"
+                    desc: "select all occurrences"
+                    example: "edit all at once"
+                  - cmd: "Ctrl+/"
+                    desc: "toggle comment"
+                    example: "comment line"
+                  - cmd: "Alt+Up / Down"
+                    desc: "move line"
+                    example: "move current line"
+                  - cmd: "Shift+Alt+F"
+                    desc: "format document"
+                    example: "run formatter"
+                  - cmd: "F2"
+                    desc: "rename symbol"
+                    example: "rename everywhere"
+                  - cmd: "Ctrl+."
+                    desc: "quick fix"
+                    example: "code actions"
+
+              - name: "Panels"
+                commands:
+                  - cmd: "Ctrl+`"
+                    desc: "terminal toggle"
+                    example: "integrated terminal"
+                  - cmd: "Ctrl+B"
+                    desc: "sidebar toggle"
+                    example: "hide/show sidebar"
+                  - cmd: "Ctrl+,"
+                    desc: "settings"
+                    example: "open settings"
+                  - cmd: "Ctrl+K Ctrl+S"
+                    desc: "keyboard shortcuts"
+                    example: "edit keybindings"
+
+      # ── Git & jj ─────────────────────────────────────────────────────────────
+      - category: "Git & jj"
+        accent: yellow
+        sections:
+          - title: "Git Daily"
+            expanded: false
+            groups:
+              - name: "Inspect"
+                commands:
+                  - cmd: "git status -sb"
+                    desc: "short status + branch"
+                    example: "what changed"
+                  - cmd: "git log --oneline -10"
+                    desc: "recent commits"
+                    example: "last 10 one-liners"
+                  - cmd: "git diff"
+                    desc: "unstaged diff"
+                    example: "review changes"
+                  - cmd: "git diff --staged"
+                    desc: "staged diff"
+                    example: "review to-commit"
+
+              - name: "Commit & Sync"
+                commands:
+                  - cmd: "git add <file>"
+                    desc: "stage file (never -p headless)"
+                    example: "stage for commit"
+                  - cmd: "git commit -m \"msg\""
+                    desc: "commit (never bare)"
+                    example: "commit with message"
+                  - cmd: "git pull --rebase"
+                    desc: "pull + rebase"
+                    example: "update branch"
+                  - cmd: "git push"
+                    desc: "push (work NOT done until this)"
+                    example: "publish work"
+                  - cmd: "git stash / pop"
+                    desc: "shelve changes"
+                    example: "park work temporarily"
+
+              - name: "Branches & Worktrees"
+                commands:
+                  - cmd: "git switch -c <name>"
+                    desc: "new branch"
+                    example: "start feature lane"
+                  - cmd: "git worktree add <path>"
+                    desc: "linked worktree"
+                    example: "parallel lane (mongols pattern)"
+                  - cmd: "rad push / git push rad"
+                    desc: "radicle mirror"
+                    example: "publish to radicle"
+
+          - title: "jj (jujutsu)"
+            expanded: false
+            groups:
+              - name: "Basics"
+                commands:
+                  - cmd: "jj st"
+                    desc: "status"
+                    example: "working copy changes"
+                  - cmd: "jj log"
+                    desc: "commit graph"
+                    example: "view history"
+                  - cmd: "jj diff"
+                    desc: "uncommitted diff"
+                    example: "review changes"
+                  - cmd: "jj desc -m \"msg\""
+                    desc: "describe change"
+                    example: "set commit message"
+                  - cmd: "jj new"
+                    desc: "new change on top"
+                    example: "start next change"
+                  - cmd: "jj squash"
+                    desc: "fold into parent"
+                    example: "amend parent"
+                  - cmd: "jj undo"
+                    desc: "undo last op"
+                    example: "recover from mistake"
+
+      # ── NixOS & Flake ────────────────────────────────────────────────────────
+      - category: "NixOS & Flake"
+        accent: purple
+        sections:
+          - title: "Rebuild & Deploy"
+            expanded: false
+            groups:
+              - name: "Switch"
+                commands:
+                  - cmd: "nh os switch"
+                    desc: "rebuild + activate (manual PIN)"
+                    example: "primary deploy path"
+                  - cmd: "sudo nixos-rebuild switch --flake ."
+                    desc: "classic rebuild"
+                    example: "needs FIDO PIN"
+                  - cmd: "agent trigger"
+                    desc: "nixos-rebuild-agent start"
+                    example: "sudo -n systemctl start (no PIN)"
+                  - cmd: "nix fmt"
+                    desc: "format tree (nixfmt)"
+                    example: "before commit"
+
+              - name: "Flake"
+                commands:
+                  - cmd: "nix flake update"
+                    desc: "bump all inputs"
+                    example: "needs github token if rate-limited"
+                  - cmd: "nix flake check"
+                    desc: "eval + checks"
+                    example: "CI-equivalent locally"
+                  - cmd: "nix build .#<pkg>"
+                    desc: "build custom package"
+                    example: "nix build .#oplire"
+                  - cmd: "nix-collect-garbage -d"
+                    desc: "delete old generations"
+                    example: "free ESP + store"
+
+              - name: "Inspect"
+                commands:
+                  - cmd: "readlink /nix/var/nix/profiles/system"
+                    desc: "current generation"
+                    example: "system-NNN-link"
+                  - cmd: "nix store diff-closures"
+                    desc: "compare generations"
+                    example: "what changed"
+
+      # ── Agents (bd / opencode) ───────────────────────────────────────────────
+      - category: "Agents"
+        accent: orange
+        sections:
+          - title: "Beads (bd)"
+            expanded: false
+            groups:
+              - name: "Track"
+                commands:
+                  - cmd: "bd ready --json"
+                    desc: "unblocked work"
+                    example: "what can I do"
+                  - cmd: "bd show <id>"
+                    desc: "issue details"
+                    example: "read before claim"
+                  - cmd: "bd update <id> --claim"
+                    desc: "claim atomically"
+                    example: "start work"
+                  - cmd: "bd close <id> --reason"
+                    desc: "complete work"
+                    example: "finish + reason"
+                  - cmd: "bd dolt push / pull"
+                    desc: "sync issue DB"
+                    example: "before git push"
+
+              - name: "Session Close"
+                commands:
+                  - cmd: "git pull --rebase"
+                    desc: "sync first"
+                    example: "avoid divergent push"
+                  - cmd: "bd dolt push && git push"
+                    desc: "push issues + code"
+                    example: "work done only when pushed"
+                  - cmd: "git status"
+                    desc: "must show clean"
+                    example: "verify nothing stranded"
   '';
 
   home.persistence."/persist" = {

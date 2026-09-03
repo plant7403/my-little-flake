@@ -31,13 +31,8 @@ in
   ];
   config = mkMerge [
     (mkIf cfg.enable {
-      nix.daemonCPUSchedPolicy = "idle";
-      nix.daemonIOSchedClass = "idle";
-      systemd.services.nix-daemon.serviceConfig = {
-        Nice = lib.mkForce 15;
-        IOSchedulingClass = lib.mkForce "idle";
-        IOSchedulingPriority = lib.mkForce 7;
-      };
+      # Restored defaults: idle scheduling starved nix-daemon of CPU/IO when
+      # GNOME needed bursts; builds were slow and the desktop still stuttered.
       hardware.i2c.enable = true;
       # boot.extraModulePackages = with config.boot.kernelPackages; [ ddcci-driver ];
       boot.kernelModules = [
@@ -129,6 +124,9 @@ in
         enable = true;
         systemd.enable = true;
         recommendedServices.enable = true;
+        # Flake stable (cachix-cached). Module default is pkgs.noctalia
+        # (beta, no binary cache -> 30+ min source rebuild every bump).
+        package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
       };
 
       # programs.waybar.enable = true; # top bar
@@ -163,9 +161,10 @@ in
         wofi-emoji
         pcscliteWithPolkit.out
         glib
-        # inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
+        # Flake stable (cachix-cached). Do NOT use pkgs.noctalia (beta,
+        # no binary cache -> 30+ min source rebuild every bump).
+        inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
 
-        noctalia
         #copyq
         #gpaste
 

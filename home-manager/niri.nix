@@ -294,7 +294,7 @@
           librewolf = lib.getExe pkgs.librewolf-bin;
           niri = lib.getExe pkgs.niri;
           jq = lib.getExe pkgs.jq;
-          noctalia = lib.getExe pkgs.noctalia;
+          noctalia = lib.getExe inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
           notify-send = lib.getExe pkgs.libnotify;
           wl-copy = "${pkgs.wl-clipboard}/bin/wl-copy";
           less = "${pkgs.less}/bin/less";
