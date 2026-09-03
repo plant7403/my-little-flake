@@ -1,6 +1,10 @@
 # Custom packages, that can be defined similarly to ones from nixpkgs
 # You can build them using 'nix build .#example'
-pkgs: {
+pkgs:
+let
+  nymvpn = pkgs.callPackage ./nymvpn { };
+in
+{
   # libfprint-2-tod1-synatudor = pkgs.callPackage ./libfprint-2-tod1-synatudor { };
   synatudor = pkgs.callPackage ./synatudor { };
   oplire = pkgs.callPackage ./oplire { };
@@ -9,6 +13,12 @@ pkgs: {
   beads-dashboard = pkgs.callPackage ./beads-dashboard { };
   passless = pkgs.callPackage ./passless { };
   deskmat = pkgs.callPackage ./deskmat { };
+  inherit (nymvpn)
+    nym-vpn-core
+    nym-vpn-app
+    nym-vpn-desktop
+    nym-vpnd-polkit-policy
+    ;
 
   # -- T0 prebuilt trio (3bw) --
   skillreaper = pkgs.callPackage ./skillreaper.nix { };
