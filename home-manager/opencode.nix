@@ -113,8 +113,8 @@
     skills.nixos = ''
       ---
       name: nixos
-      description: Use when the user asks about NixOS, Nix language, flakes, nixpkgs, configuration.nix, nixos-rebuild, modules, options, overlays, derivations, mkDerivation, callPackage, home-manager, nix-darwin, devenv, packaging, cross-compilation, binary caches, garbage collection, NixOS containers, networking, firewall, systemd services, filesystems, LUKS, Wayland, X11, kernel, profiles, NixOS testing or VM tests, ISO images, Docker images, Raspberry Pi, Terraform, distributed builds, remote machines, pinning nixpkgs, rollback, generations, Nix Pills, or any topic related to configuring, packaging, deploying, or troubleshooting NixOS and the Nix ecosystem.
-      version: 0.2.0
+      description: Use when the user asks about NixOS, Nix language, flakes, nixpkgs, configuration.nix, nixos-rebuild, modules, options, overlays, derivations, mkDerivation, callPackage, home-manager, nix-darwin, devenv, packaging, cross-compilation, binary caches, garbage collection, NixOS containers, networking, firewall, systemd services, filesystems, LUKS, Wayland, X11, kernel, profiles, NixOS testing or VM tests, ISO images, Docker images, Raspberry Pi, Terraform, distributed builds, remote machines, pinning nixpkgs, rollback, generations, Nix Pills, niri, noctalia, stylix, lanzaboote, disko, sops-nix, impermanence, nvf, direnv-instant, chaotic-nyx, oplire, passless, victoriametrics, victorialogs, or any topic related to configuring, packaging, deploying, or troubleshooting NixOS and the Nix ecosystem.
+      version: 0.3.0
       ---
 
       # NixOS Documentation
@@ -226,6 +226,22 @@
       | Topic | File |
       |-------|------|
       | NixOS release process, roles, branch-off, beta, freeze | **`references/release-process.md`** |
+
+      ### This Host Stack (stellar)
+
+      This repo is a NixOS flake for host `stellar` (x86_64-linux, user `inti`).
+      For anything in this stack, read **`references/stellar-stack.md`** first —
+      it routes each flake input, service, program, package, and overlay directly
+      to its canonical docs + exact option path + local file ref:
+
+      | Question about | Go directly to |
+      |-------|------|
+      | Any flake input (stylix, lanzaboote, disko, sops-nix, niri, noctalia, nvf, chaotic-nyx, crane, …) | stellar-stack.md "Flake inputs → docs" |
+      | Any NixOS service on stellar (nginx/authelia, tailscale, grafana/VictoriaMetrics/Logs, oplire, passless, fprintd, …) | stellar-stack.md "NixOS services on stellar" |
+      | Any Home-Manager program/service (ghostty, niri, direnv, firefox, zed, …) | stellar-stack.md "Home-Manager programs/services" |
+      | Any custom package or overlay (`pkgs/*`, `overlays/*`) | stellar-stack.md "Custom packages" |
+      | The opencode setup itself (this skill's delivery, plugins, MCPs) | stellar-stack.md "Opencode wiring" |
+      | Repo rules (rebuild, persist, hashes, xontrib template) | `AGENTS.md` at repo root |
 
       ## Live Fetching
 
