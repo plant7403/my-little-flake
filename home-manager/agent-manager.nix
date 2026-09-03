@@ -10,6 +10,18 @@
 #     to pick up new ones),
 #   - the binary never needs to rewrite this file (store symlink stays valid).
 #
+# FIRST-ADOPTION TRAP (2026-09-03): home.persistence bind-mounts the persist
+# dir OVER $HOME AFTER HM linkGeneration runs, so on the very first rebuild
+# with this entry the fresh config.toml symlink lands in the shadowed real
+# dir and the live (mounted) dir looks empty. Fix once by placing the store
+# symlink into the persist dir (HM writes through the active mount on every
+# later activation, so subsequent rebuilds self-maintain):
+#   ln -s /nix/store/*-home-manager-files/.config/agent-manager/config.toml \
+#     ~/.config/agent-manager/config.toml
+# Side effect of that first rebuild: the pre-existing unmanaged state
+# (stock config, old state.db session rows, hooks/) stays shadowed under the
+# mount, harmless (~2 MB). The `stellar` group was re-created in the new db.
+#
 # What lives where:
 #   - config.toml  -> managed here (this module, read-only store symlink)
 #   - state.db (+shm/wal), hooks/, message-feed.json -> runtime state, WRITABLE,

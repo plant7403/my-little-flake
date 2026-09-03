@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  utils,
   ...
 }:
 with lib;
@@ -29,7 +30,9 @@ in
         default = "127.0.0.1:8080";
         example = "127.0.0.1:8080";
         description = ''
-          Address for the proxy to listen on. Passed as `oplire daemon --listen`.
+          Loopback address for the proxy to listen on. Passed as `oplire daemon --listen`.
+          Shared by local agents (claude via ANTHROPIC_BASE_URL, pi via models.json
+          baseUrl, hermes via auto-detect). Keep loopback; do not expose.
         '';
       };
 
@@ -38,7 +41,8 @@ in
         default = "http://localhost:3000";
         example = "http://localhost:3000";
         description = ''
-          OpenCode Zen API base URL. Passed as `oplire daemon --upstream`.
+          Local opencode serve base URL. Passed as `oplire daemon --upstream`.
+          MUST stay loopback (local-only design, no remote API).
         '';
       };
 
@@ -127,6 +131,11 @@ in
           assertion = !(cfg.daemon.apiKey != null && cfg.daemon.apiKeyFile != null);
           message = "modules.oplire.daemon.apiKey and apiKeyFile are mutually exclusive";
         }
+        {
+          assertion =
+            builtins.match "http://(localhost|127\\.0\\.0\\.1)(:[0-9]+)?(/.*)?" cfg.daemon.upstream != null;
+          message = "modules.oplire.daemon.upstream MUST stay loopback (local-only, no remote API)";
+        }
       ];
 
       # Compat alias: allow `systemctl status warp-svc` to resolve to cloudflare-warp
@@ -172,7 +181,7 @@ in
           # oplire has no native --api-key-file, so we read the file in the wrapper.
           wrappedExec =
             if cfg.daemon.apiKeyFile == null then
-              "${getExe cfg.package} ${escapeShellArgs baseArgs}"
+              "${getExe cfg.package} ${utils.escapeSystemdExecArgs baseArgs}"
             else
               let
                 wrapper = pkgs.writeShellScript "oplire-daemon-wrapper" ''
@@ -212,24 +221,117 @@ in
             ExecStart = wrappedExec;
             Restart = "on-failure";
             RestartSec = "5s";
+            TimeoutStartSec = "30s";
+            TimeoutStopSec = "15s";
 
             # Must run as root: the WARP resolver needs `systemctl stop/start cloudflare-warp`
             # and `rm -rf /var/lib/cloudflare-warp/*`. As root, `sudo -n` in
             # src/warp/resolver.rs succeeds without password.
             # Upstream hardcodes warp-svc.service; we patch pkgs/oplire to use cloudflare-warp.service
             # and also provide a warp-svc alias for compat.
+            # NoNewPrivileges stays false (default) so `sudo -n` keeps working.
             User = "root";
             Group = "root";
+            UMask = "0027";
 
-            # Hardening (keep permissive enough for warp resets; tighten if desired):
-            # PrivateTmp = true;
-            # ProtectSystem = "strict";
-            # ProtectHome = true;
+            # Resource limits for shared multi-agent proxy (claude/pi/hermes on :8080).
+            MemoryMax = "512M";
+            CPUQuota = "100%";
+            TasksMax = 64;
 
-            # Logging: oplire uses `tracing` -> respects RUST_LOG
-            Environment = "RUST_LOG=info";
+            # Hardening compatible with warp reset (root + systemctl + warp-cli).
+            PrivateTmp = true;
+            ProtectHome = true;
+            ProtectSystem = "strict";
+            ReadWritePaths = [ "/var/lib/cloudflare-warp" ];
+            RestrictAddressFamilies = [
+              "AF_UNIX"
+              "AF_INET"
+              "AF_INET6"
+              "AF_NETLINK"
+            ];
+            SystemCallArchitectures = "native";
+
+            # Logging: oplire uses `tracing` -> respects RUST_LOG.
+            # SyslogIdentifier makes `journalctl -u oplire-daemon` / `-t oplire-daemon` reliable
+            # (daemon previously produced zero journal entries, hiding auto-reset failures).
+            StandardOutput = "journal";
+            StandardError = "journal";
+            SyslogIdentifier = "oplire-daemon";
+            Environment = if cfg.daemon.verbose then "RUST_LOG=debug" else "RUST_LOG=info";
           };
         };
+
+      # Root-run full WARP reset without granting inti broad NOPASSWD `sh -c`.
+      # Upstream `oplire reset` shells out to `sudo -S sh -c "systemctl ..."` /
+      # `sudo -S sh -c "rm -rf /var/lib/cloudflare-warp/*"` after a
+      # `sudo -S -n -k -v` preflight, so as inti it fails (only NOPASSWD is
+      # `systemctl start nixos-rebuild-agent`) and -- because every step uses
+      # `let _ =` -- still prints "WARP tunnel reset complete!". `quick-reset`
+      # is intentionally partial (no stop/rm/start) so it cannot rotate a pinned
+      # registration either. Trigger this unit instead:
+      #   sudo -n systemctl start oplire-reset
+      #   journalctl -u oplire-reset --no-pager -e
+      # Verify rotation via `warp-cli status` + `curl ifconfig.me` before/after.
+      systemd.services.oplire-reset =
+        let
+          resetScript = pkgs.writeShellScript "oplire-reset" ''
+            set -euo pipefail
+            echo "[oplire-reset] disconnecting..."
+            ${pkgs.cloudflare-warp}/bin/warp-cli disconnect || true
+            sleep 1
+            echo "[oplire-reset] stopping cloudflare-warp..."
+            /run/current-system/sw/bin/systemctl stop cloudflare-warp
+            sleep 1
+            echo "[oplire-reset] clearing cache..."
+            /run/current-system/sw/bin/rm -rf /var/lib/cloudflare-warp/*
+            sleep 1
+            echo "[oplire-reset] starting cloudflare-warp..."
+            /run/current-system/sw/bin/systemctl start cloudflare-warp
+            sleep 3
+            echo "[oplire-reset] re-registering..."
+            ${pkgs.cloudflare-warp}/bin/warp-cli registration new
+            sleep 1
+            ${pkgs.cloudflare-warp}/bin/warp-cli connect
+            echo "[oplire-reset] done:"
+            ${pkgs.cloudflare-warp}/bin/warp-cli status || true
+          '';
+        in
+        {
+          description = "oplire full WARP reset (root, with sleeps + logging)";
+          documentation = [ "https://github.com/BerkeOruc/oplire" ];
+          after = [ "cloudflare-warp.service" ];
+          path = with pkgs; [
+            cloudflare-warp
+            systemd
+            coreutils
+            bash
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${resetScript}";
+            TimeoutStartSec = "90s";
+            User = "root";
+            Group = "root";
+            StandardOutput = "journal";
+            StandardError = "journal";
+            SyslogIdentifier = "oplire-reset";
+          };
+        };
+
+      # Scoped NOPASSWD: inti may only trigger the reset unit. Merges with the
+      # passless rule (`systemctl start nixos-rebuild-agent`); no `sh -c` wildcard.
+      security.sudo.extraRules = [
+        {
+          users = [ "inti" ];
+          commands = [
+            {
+              command = "/run/current-system/sw/bin/systemctl start oplire-reset";
+              options = [ "NOPASSWD" ];
+            }
+          ];
+        }
+      ];
     })
   ]);
 }

@@ -19,8 +19,28 @@ stdenv.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    mkdir -p "$out/share/pi-mem"
+    mkdir -p "$out/share/pi-mem" "$out/bin"
     cp -r . "$out/share/pi-mem/"
+    cat > "$out/bin/pi-mem" <<'SCRIPT'
+    #!${stdenv.shell}
+    set -eu
+    payload="$(dirname "$(readlink -f "$0")")/../share/pi-mem"
+    case "''${1---help}" in
+      --version |-V)
+        echo "pi-mem unstable-2026-07-21"
+        ;;
+      *)
+        echo "pi-mem unstable-2026-07-21 - Plain-Markdown persistent memory for AI coding agents"
+        echo ""
+        echo "Payload: $payload"
+        echo "Extension entry: $payload/index.ts"
+        echo ""
+        echo "This is a pi-coding-agent extension package (data-only); there is no daemon."
+        echo "Point the pi agent at the payload directory to load the extension."
+        ;;
+    esac
+    SCRIPT
+    chmod +x "$out/bin/pi-mem"
     runHook postInstall
   '';
 
@@ -29,5 +49,6 @@ stdenv.mkDerivation {
     homepage = "https://github.com/jo-inc/pi-mem";
     license = licenses.mit;
     platforms = platforms.all;
+    mainProgram = "pi-mem";
   };
 }
