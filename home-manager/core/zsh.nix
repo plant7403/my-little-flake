@@ -109,6 +109,10 @@ in
       # where it targets ^.0 before per-session override. Keep window at 1,
       # force pane to 0.
       set -g pane-base-index 0
+
+      # AoE tmux status bar: shows waiting/running counts + current session
+      set -g status-right "#[fg=#cba6f7,bg=#1e1e2e] #(aoe tmux status) #[fg=#585b70,bg=#1e1e2e] %H:%M "
+      set -g status-right-length 120
     '';
     plugins = with pkgs; [
       {

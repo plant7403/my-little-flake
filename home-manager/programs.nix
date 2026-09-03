@@ -1,4 +1,30 @@
 { pkgs, ... }:
+let
+  aoe-focus-watcher = pkgs.writeShellScriptBin "aoe-focus-watcher" ''
+    PATH="${pkgs.jq}/bin:${pkgs.coreutils}/bin:$PATH"
+    while true; do
+      status_json=$(aoe status --json 2>/dev/null)
+      waiting=$(echo "$status_json" | jq -r '.waiting // 0')
+      if [ "$waiting" -gt 0 ]; then
+        urgent_id=$(echo "$status_json" | jq -r '
+          .sessions[]? | select((.status == "Waiting" or .status == "Error")
+                   and ((.color == "red") or (.urgent == true) or (.status == "Error")))
+          | .id
+        ' 2>/dev/null | head -n 1)
+        if [ -n "$urgent_id" ]; then
+          aoe session color "$urgent_id" red 2>/dev/null || true
+          if command -v tmux >/dev/null 2>&1; then
+            tmux has-session -t "$urgent_id" 2>/dev/null \
+              && tmux switch-client -t "$urgent_id" 2>/dev/null \
+              || aoe session attach "$urgent_id" 2>/dev/null \
+              || true
+          fi
+        fi
+      fi
+      sleep 15
+    done
+  '';
+in
 {
   home.packages = with pkgs; [
     mcp-nixos
@@ -112,6 +138,12 @@
     shellAliases = {
       ocs = "opencode -c";
       ocss = "opencode session list";
+      # AoE workflow aliases
+      aoe-new = "aoe add . -c opencode -l";
+      aoe-status = "aoe status --json | jq '.sessions[]? | {title, status, color}'";
+      aoe-focus = "aoe status --json | jq -r '.sessions[]? | select(.status == \"Waiting\" or .status == \"Error\") | \"\\(.id) \\(.title) \\(.status)\"'";
+      aoe-web = "aoe serve";
+      aoe-sessions = "aoe list --json | jq '.[] | {id, title, status, worktree}'";
     };
     initExtra = ''
       _ocs_complete() {
@@ -122,6 +154,44 @@
         COMPREPLY=($(compgen -W "$sessions" -- "$word"))
       }
       complete -F _ocs_complete ocs
+
+      # AoE focus watcher: auto-attach urgent/error sessions
+      aoe-watch() {
+        local auto_attach="''${1:-1}"
+        while true; do
+          local status_json
+          status_json=$(aoe status --json 2>/dev/null) || { sleep 15; continue; }
+          local waiting
+          waiting=$(echo "$status_json" | jq -r '.waiting // 0')
+          if [ "$waiting" -gt 0 ]; then
+            local urgent_id
+            urgent_id=$(echo "$status_json" | jq -r '
+              .sessions[]?
+              | select((.status == "Waiting" or .status == "Error")
+                       and ((.color == "red") or (.urgent == true) or (.status == "Error")))
+              | .id
+            ' 2>/dev/null | head -n 1)
+            if [ -n "$urgent_id" ]; then
+              aoe session color "$urgent_id" red 2>/dev/null || true
+              if [ "$auto_attach" = "1" ] && command -v tmux >/dev/null 2>&1; then
+                tmux has-session -t "$urgent_id" 2>/dev/null && tmux switch-client -t "$urgent_id" 2>/dev/null || aoe session attach "$urgent_id" 2>/dev/null || true
+              fi
+            fi
+          fi
+          sleep 15
+        done
+      }
+
+      # AoE consume: capture victim, ask survivor to absorb
+      aoe-consume() {
+        local survivor="''${1:?survivor id/title required}"
+        local victim="''${2:?victim id/title required}"
+        echo "===> capturing victim output"
+        aoe session capture "$victim" -n 200 --strip-ansi > /tmp/victim-capture.txt 2>/dev/null
+        aoe worktree info "$victim" 2>/dev/null | tee /tmp/victim-worktree.txt
+        echo "===> asking survivor to absorb"
+        aoe send "$survivor" "Absorb session $victim. Capture at /tmp/victim-capture.txt. Worktree info at /tmp/victim-worktree.txt. List files and propose next steps."
+      }
     '';
   };
 
@@ -140,9 +210,28 @@
         focus: true
   '';
 
+  # AoE systemd user services
+  systemd.user.services.aoe-focus-watcher = {
+    Unit = {
+      Description = "AoE auto-focus watcher (urgent/error sessions)";
+    };
+    Service = {
+      Type = "simple";
+      ExecStart = "${aoe-focus-watcher}/bin/aoe-focus-watcher";
+      Restart = "on-failure";
+      RestartSec = 15;
+    };
+    Install = {
+      WantedBy = [ "default.target" ];
+    };
+  };
+
   home.persistence."/persist" = {
     directories = [
       ".local/share/Grayjay/"
+      # AoE session state (survives reboots)
+      ".local/share/aoe"
+      ".config/aoe"
     ];
     files = [
     ];
