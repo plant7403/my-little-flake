@@ -16,7 +16,9 @@ NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is 
 - Rebuild: `sudo nixos-rebuild switch --flake /home/inti/my-little-flake` (FIDO/pinpam auth required for sudo).
 - `nh` is also configured (`modules.frameworks.nh = true`): `nh os switch` with `progams.nh.flake` hardcoded to `/home/inti/my-little-flake` and `NH_NO_CHECKS=true`. Hardcoded flake paths (`configuration.nix:70`) break if the repo is moved.
 - Format: `nix fmt` (nixfmt-tree).
+- `snip` (output trimmer): only for single simple commands — never for loops, conditionals, builtins, or piped output. Strip the `snip: no filter…` notice line before parsing JSON or machine-readable output.
 - When delegating to `@fixer`, scope edits to files explicitly listed in the phase task; never touch unrelated files even if they appear broken.
+- File tools (`read`/`write`/`edit`) are workspace-scoped — edits under `~/.config/opencode/` (commands, agents, skills) must use bash heredoc or `python3`, not the file tools.
 
 ## Hash Management
 - For any `fetchFromGitHub`/`fetchurl`/`fetchzip` use `nurl https://github.com/<owner>/<repo> <rev> 2>&1` to obtain `sha256-...`; for `cargoHash`/`vendorHash` run `nix build .#<pkg> 2>&1 | grep got:` - never leave `sha256-AAAA...` placeholder. New `pkgs/`/`modules/` files must be `git add`ed before `nix flake check` will see them.
