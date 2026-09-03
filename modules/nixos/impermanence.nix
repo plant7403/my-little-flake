@@ -43,6 +43,7 @@ in
             "/var/lib/sbctl"
             "/var/lib/sops-nix"
             "/var/lib/usbguard"
+            "/var/lib/NetworkManager"
             "/var/lib/bluetooth"
             "/var/lib/upower"
             "/var/spool"
