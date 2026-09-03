@@ -123,7 +123,11 @@ in
         # /etc/gitconfig so the agent service can evaluate it as root.
         programs.git.enable = true;
         programs.git.config = [
-          { safe = { directory = config.programs.nh.flake; }; }
+          {
+            safe = {
+              directory = config.programs.nh.flake;
+            };
+          }
         ];
 
         # Scoped NOPASSWD sudo: allow inti to trigger rebuild without FIDO.
