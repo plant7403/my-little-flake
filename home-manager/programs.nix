@@ -141,7 +141,6 @@
 
   home.persistence."/persist" = {
     directories = [
-      ".config/deskmat"
       ".local/share/Grayjay/"
     ];
     files = [

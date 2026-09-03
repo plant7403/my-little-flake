@@ -10,6 +10,7 @@
     ./niri.nix
     ./noctalia.nix
     ./bt_lock.nix
+    ./deskmat.nix
   ];
 
   home.packages =

@@ -164,7 +164,15 @@
                 boot.loader.systemd-boot.enable = lib.mkForce false;
                 boot.lanzaboote = {
                   measuredBoot = {
-                    enable = true;
+                    # DISABLED 2026-09-03 (40h): lanzaboote's installer-time
+                    # "Predicting the PCR state" shells to systemd-pcrlock
+                    # make-policy, which cannot complete on this Intel fTPM:
+                    # stale-NV path fails StartAuthSession 0x9a2, fresh-NV
+                    # path fails PIN seal Esys_Create 0x2c2. Either failure
+                    # aborts "install bootloader", so no generation ever
+                    # becomes boot default. LUKS keeps FIDO2+password
+                    # fallback; re-enable + re-enroll once pcrlock works.
+                    enable = false;
                     pcrs = [
                       0
                       4
