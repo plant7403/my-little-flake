@@ -149,6 +149,13 @@ in
           allow id 1050:0407 serial "" name "YubiKey OTP+FIDO+CCID" hash "Q+A8QQReKclmBSaDIYja0w4Bx6ld2IU6wF7HFKdtJ3Q=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" via-port "3-5" with-interface { 03:01:01 03:00:00 0b:00:00 } with-connect-type "hotplug"
           allow id 06cb:00be serial "4e54d91ae366" name "" hash "YBfVJIS4Nrm7E0hLzvNt/agV9ROs+xPDxZu7Zi23p5I=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" with-interface ff:00:00 with-connect-type "hardwired"
           allow id 8087:0aaa serial "" name "" hash "BpLyFNeiMugqZSYbuMBAIxEhNoXynuj0UMg83HPZkdU=" parent-hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" via-port "3-10" with-interface { e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 e0:01:01 } with-connect-type "hardwired"
+          # Realtek RTL8812AU USB wifi stick (0bda:8812, client mode via NetworkManager).
+          # Deliberately NO hash/parent-hash/via-port: journal proved the same
+          # stick re-enumerates with a different hash on the same port
+          # (F3Hke4 allowed once, AfeGY3 blocked seconds later), so pinning
+          # breaks on every replug. Serial "123456" is generic, but id+name+
+          # interface is specific enough for a wifi stick.
+          allow id 0bda:8812 serial "123456" name "802.11n NIC" with-interface ff:ff:ff with-connect-type "hotplug"
           allow id 152d:0586 serial "DD0000000000001E" name "External" hash "KoLTEoqNosbifkeHgu8I3ppnCueWQvk3jzmeaVdMtUM=" parent-hash "E8Zs26CP5+JQoiPVmDSuTb4j11VatW+WHlWxiX8+qJc=" via-port "4-5" with-interface { 08:06:50 08:06:62 } with-connect-type "hotplug"
         '';
         services.usbguard.ruleFile = "/var/lib/usbguard/rules.conf";
@@ -163,7 +170,7 @@ in
         # Disable USB autosuspend for the Realtek RTL8812AU to rule out
         # power-drop flapping on replug.  See my-little-flake-k0m.
         services.udev.extraRules = ''
-          ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", ATTR{idProduct}=="8812", ATTR{power/autosuspend}="-1"
+          ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", ATTR{idProduct}=="8812", ATTR{power/autosuspend}="-1", ATTR{power/control}="on"
         '';
 
         # sops.secrets."usbguard.conf".sopsFile = ../../../secrets/${config.networking.hostName}/secrets.yaml;
