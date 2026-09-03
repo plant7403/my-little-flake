@@ -160,6 +160,12 @@ in
         ];
         services.usbguard.deviceRulesWithPort = false;
 
+        # Disable USB autosuspend for the Realtek RTL8812AU to rule out
+        # power-drop flapping on replug.  See my-little-flake-k0m.
+        services.udev.extraRules = ''
+          ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", ATTR{idProduct}=="8812", ATTR{power/autosuspend}="-1"
+        '';
+
         # sops.secrets."usbguard.conf".sopsFile = ../../../secrets/${config.networking.hostName}/secrets.yaml;
         environment.persistence."/persist".directories = [
           # "/var/lib/usbguard/rules.conf"

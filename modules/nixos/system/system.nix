@@ -211,6 +211,20 @@ in
       networking.networkmanager.enable = true;
       networking.networkmanager.ethernet.macAddress = "random";
       networking.networkmanager.wifi.macAddress = "random";
+      # Disable MAC randomisation on the Realtek RTL8812AU USB wifi stick
+      # (driver: rtw88_8812au) — the rtw88 driver lacks MAC-spoof support, so
+      # wifi.cloned-mac-address=random causes NM to log "device does not support it"
+      # and every activation attempt deauths the working internal radio.
+      # See my-little-flake-k0m.
+      environment.etc."NetworkManager/conf.d/20-rtw88-no-mac-randomize.conf".text = ''
+        [device-rtw88-usb]
+        match-device=driver:rtw88_8812au
+        wifi.scan-rand-mac-address=no
+      '';
+      # NOTE: if the USB wifi profile ("Eventos") is ever recreated imperatively,
+      # it must use 802-11-wireless.cloned-mac-address=preserve and
+      # connection.autoconnect=no (or priority -100) so it never steals the
+      # default route from the internal radio wlp0s20f3.
       /*
         services.dnsmasq = {
           enable = true;
