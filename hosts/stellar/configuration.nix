@@ -380,17 +380,16 @@
     # It's still possible to open the bootloader list by pressing any key
     # It will just not appear on screen unless a key is pressed
     # loader.timeout = 0;
-
-    # Realtek RTL8812AU USB wifi (0bda:8812) — out-of-tree 8812au module.
-    # Matches linuxPackages_cachyos-lto 7.2.2 (verified via nix eval).
-    extraModulePackages = [
-      config.boot.kernelPackages.rtl8812au
-    ];
   };
+  # Realtek RTL8812AU USB wifi (0bda:8812) uses the in-kernel rtw88_8812au
+  # driver (CONFIG_RTW88_8812AU=m in linuxPackages_cachyos-lto). The old
+  # out-of-tree rtl8812au package is broken on kernel >= 6.15 and cannot
+  # build against the clang-built cachyos kernel (no gcc in the module
+  # build env), so it must stay out of extraModulePackages.
   boot.kernelModules = [
     "ideapad_laptop"
     "uinput"
-    "8812au"
+    "rtw88_8812au"
   ];
   services.irqbalance.enable = true;
 
