@@ -1,29 +1,29 @@
-{
-  lib,
-  stdenv,
-  fetchFromGitHub,
-  fetchurl,
-  meson,
-  ninja,
-  pkg-config,
-  innoextract,
-  findutils,
-  openssl,
-  libusb1,
-  libcap,
-  libseccomp,
-  glib,
-  dbus,
-  libfprint-tod,
-  systemdMinimal,
-  gusb,
-  json-glib,
-  pkgs,
-  gcc,
-  libc,
-  glibc,
-  readline,
-  git,
+{ lib
+, stdenv
+, fetchFromGitHub
+, fetchurl
+, meson
+, ninja
+, pkg-config
+, innoextract
+, findutils
+, openssl
+, libusb1
+, libcap
+, libseccomp
+, glib
+, dbus
+, libfprint-tod
+, systemdMinimal
+, gusb
+, json-glib
+, pkgs
+, gcc
+, libc
+, glibc
+, readline
+, git
+,
 }:
 stdenv.mkDerivation {
   pname = "hellish";
@@ -37,53 +37,17 @@ stdenv.mkDerivation {
     fetchSubmodules = true;
   };
   enableParallelBuilding = true;
-  # makeFlags = [
-  #   #"PREFIX=$(out)"
-  #   "OPT=1"
-  # ];
-  # unpackPhase = ''
-  #   cd $src
-  #   ls -la
-  #   pwd
-  # '';
+
   buildTarget = "hellish";
-  # setSourceRoot = "sourceRoot=$(echo */my-sub-directory)";
-  # buildPhase = ''
-  #   runHook preBuild
-  #    make
-  #   runHook postBuild
-  # '';
   doCheck = false;
   checkTarget = "test";
 
   installTargets = "user-install";
-  # install
-  # installPhase = ''
-  #   runHook preInstall
-  #   mkdir -p $out
-  #   cp build/bin $out -r
-  #   runHook postInstall
-  # '';
   nativeBuildInputs = [
-    # pkg-config
-    # gcc
-    # libc
-    # glibc
-    # readline
     git
   ];
 
   buildInputs = [
-    # openssl
-    # libusb1
-    # libcap
-    # libseccomp
-    # glib
-    # dbus
-    # libfprint-tod
-    # systemdMinimal
-    # gusb
-    # json-glib
     readline
   ];
 

@@ -80,6 +80,8 @@
     web.extraArgs = [
       "--port"
       "3000"
+      "--hostname"
+      "127.0.0.1"
     ];
     tui = {
       theme = lib.mkForce "system";

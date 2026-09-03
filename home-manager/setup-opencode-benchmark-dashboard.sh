@@ -7,7 +7,7 @@
 # Usage:
 #   bash ~/.local/share/scripts/setup-opencode-benchmark-dashboard.sh
 #   cd ~/.local/share/opencode-benchmark-dashboard
-#   bun run dashboard          # opens http://localhost:3000
+#   bun run dashboard          # WARNING: default port collides with opencode serve :3000 — run on a different port (e.g. bun run dashboard -- --port 3001) or stop opencode-web first
 #   bun run answer -m "opencode/<model>"
 #   bun run evaluate -m "opencode/<model>"
 
@@ -44,7 +44,7 @@ bun install
 echo ""
 echo "Setup complete! Usage:"
 echo "  cd $INSTALL_DIR"
-echo "  bun run dashboard                # opens http://localhost:3000"
+echo "  bun run dashboard                # WARNING: default port collides with opencode serve :3000 — run on a different port (e.g. bun run dashboard -- --port 3001) or stop opencode-web first"
 echo "  bun run answer -m 'opencode/<model>'  # generate answers"
 echo "  bun run evaluate -m 'opencode/<model>' # evaluate answers"
 echo ""

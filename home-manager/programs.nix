@@ -81,6 +81,29 @@
     beads-dashboard # visual dashboard for beads (custom derivation)
     bun # bun runtime for opencode-benchmark-dashboard
 
+    # Connect Claude Code to the already-running oplire-daemon proxy on :8080
+    # (avoids `oplire connect claude-code` which would spawn a conflicting second proxy)
+    (writeShellScriptBin "claude-zen" ''
+      set -euo pipefail
+      # Proxy endpoint must match modules.oplire.daemon.listen (default 127.0.0.1:8080).
+      PROXY="http://127.0.0.1:8080"
+      if ! "${pkgs.curl}/bin/curl" -sf --max-time 5 "$PROXY/v1/models" >/dev/null; then
+        echo "ERROR: oplire proxy not reachable at $PROXY/v1/models" >&2
+        echo "Check: systemctl status oplire-daemon / systemctl --user status opencode-web" >&2
+        exit 1
+      fi
+      if ! command -v claude >/dev/null; then
+        echo "ERROR: 'claude' not on PATH (user-installed, not flake-managed)" >&2
+        exit 1
+      fi
+      export ANTHROPIC_BASE_URL="$PROXY"
+      export ANTHROPIC_API_KEY="''${ANTHROPIC_API_KEY:-oplire-proxy-key}"
+      # Zen free-model ids are unknown to Claude Code 2.1.x (it would assume a 200k window);
+      # restore API-driven behavior. Default model is the first entry of /v1/models.
+      export CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1
+      exec claude --model "''${CLAUDE_ZEN_MODEL:-glm-4.7-free}" "$@"
+    '')
+
   ];
   programs.readline.enable = true;
 

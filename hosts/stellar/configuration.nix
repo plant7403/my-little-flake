@@ -58,6 +58,10 @@
   modules.oplire = {
     enable = true;
     daemon.enable = true;
+    # DEBUG 2026-09-03 (iqy): trace which upstream call fails decoding; revert after.
+    daemon.verbose = true;
+    # FIX (iqy): :3000 has no OpenAI chat route (serves HTML); zen remote does.
+    daemon.upstream = "https://opencode.ai/zen/v1";
   };
 
   modules.passless = {

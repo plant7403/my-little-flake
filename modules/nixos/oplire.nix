@@ -87,6 +87,7 @@ in
         description = ''
           Whether to open the firewall for the daemon's listen port (extracted from `listen`).
           Only works when the listen address contains a numeric port.
+          Keep false — both :3000 and :8080 are loopback-only by decision, do not expose.
         '';
       };
 
@@ -103,6 +104,14 @@ in
     {
       # oplire binary + its runtime dependencies colocated near the package definition
       # pkgs/oplire/default.nix handles build deps: rustPlatform, pkg-config, openssl
+      #
+      # NOTE (2026-09-02, opencode 1.18.21 / oplire 2.4.0):
+      # `oplire models --upstream http://localhost:3000` fails with
+      # "Failed to parse response: error decoding response body" because opencode serve
+      # answers model-ish paths with the HTML web UI (verified: GET :3000/v1/models returns
+      # 200 text/html).  The proxy path works: `curl 127.0.0.1:8080/v1/models` lists the
+      # 5 free models; raw provider JSON is at `:3000/config/providers`.
+      # Upstream fix belongs to oplire, not this module.
       environment.systemPackages = with pkgs; [
         cfg.package # our custom package pkgs/oplire (2.4.0)
         cloudflare-warp # runtime opt-depends for WARP reset (warp-cli)
@@ -134,6 +143,11 @@ in
         optionals (p != null) [ p ]
       );
 
+      # NOTE: this is a system-level unit so it cannot `After=` the home-manager user unit
+      # `opencode-web.service`. The boot window where :3000 is absent is covered by
+      # `--max-retries`, `Restart=on-failure` / `RestartSec=5s` on this side plus
+      # `Restart=always` on opencode-web, and by user linger (hosts/common/users/inti.nix:
+      # linger=true) which keeps the HM session alive across reboots.
       systemd.services.oplire-daemon =
         let
           baseArgs = [

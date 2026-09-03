@@ -66,105 +66,136 @@ in
     })
 
     # --- Agent mode: root-level system service ---
-    (mkIf cfg.enableAgent {
-      # On-demand NixOS rebuild without interactive FIDO/pinpam.
-      # Usage:  sudo systemctl start nixos-rebuild-agent
-      #         journalctl -u nixos-rebuild-agent -f
-      systemd.services.nixos-rebuild-agent = {
-        description = "NixOS System Rebuild (on-demand, agent-triggered)";
-        documentation = [ "https://github.com/nix-community/nh" ];
-        after = [ "network-online.target" ];
-        wants = [ "network-online.target" ];
-        serviceConfig = {
-          Type = "oneshot";
-          # Use nh which already reads config.programs.nh.flake and
-          # respects NH_NO_CHECKS=true from sessionVariables.
-          ExecStart = "${pkgs.nh}/bin/nh os switch ${config.programs.nh.flake}";
-          # Moderate hardening - rebuild needs nix-daemon socket, activation scripts, etc.
-          PrivateTmp = true;
-          ProtectKernelTunables = true;
-          ProtectControlGroups = true;
-          # Logging
-          StandardOutput = "journal";
-          StandardError = "journal";
-          SyslogIdentifier = "nixos-rebuild-agent";
-        };
-      };
-
-      # Scoped NOPASSWD sudo: allow inti to trigger rebuild without FIDO.
-      # Only this exact systemctl invocation is permitted - all other sudo
-      # commands still require wheelNeedsPassword (PIN/fingerprint).
-      security.sudo.extraRules = [
-        {
-          users = [ config.modules.system.info.user ];
-          commands = [
-            {
-              command = "/run/current-system/sw/bin/systemctl start nixos-rebuild-agent";
-              options = [
-                "NOPASSWD"
-                "SETENV"
-              ];
-            }
-          ];
-        }
-      ];
-
-      systemd.services.passless-agent = {
-        description = "Passless FIDO2 Agent Daemon";
-        documentation = [ "https://github.com/pando85/passless" ];
-        after = [
-          "network-online.target"
-          "systemd-logind.service"
+    (mkIf cfg.enableAgent (
+      let
+        # Must match the provisioned backend (passless tpm provision for tpm).
+        backendArgs = [
+          "--verbose"
+          "-t"
+          cfg.backend
+        ]
+        ++ optionals (cfg.backend == "tpm") [
+          "--tpm-path"
+          "/var/lib/passless-agent"
+          "--tpm-tcti"
+          cfg.tpm.tcti
+          "--tpm-portable"
+          (boolToString cfg.tpm.portable)
         ];
-        wants = [ "network-online.target" ];
-        wantedBy = [ "multi-user.target" ];
-        serviceConfig = {
-          Type = "simple";
-          ExecStart = "${pkgs.passless}/bin/passless --verbose";
-          Restart = "on-failure";
-          RestartSec = 5;
-          # Filesystem isolation
-          ProtectSystem = "strict";
-          ProtectHome = "read-only";
-          ReadWritePaths = [
-            "/var/lib/passless-agent"
-            "/var/run/passless-agent"
-            "/var/run/passless-browser"
+      in
+      {
+        # On-demand NixOS rebuild without interactive FIDO/pinpam.
+        # Usage:  sudo systemctl start nixos-rebuild-agent
+        #         journalctl -u nixos-rebuild-agent -f
+        systemd.services.nixos-rebuild-agent = {
+          description = "NixOS System Rebuild (on-demand, agent-triggered)";
+          documentation = [ "https://github.com/nix-community/nh" ];
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          # nh shells out to nix/git — must be on the unit PATH (fails with util.rs:210 otherwise)
+          path = with pkgs; [
+            nix
+            git
           ];
-          PrivateTmp = true;
-          # NoNewPrivileges=false required: daemon uses setuid for
-          # principal/browser process isolation
-          NoNewPrivileges = false;
-          # Memory locking for credential protection
-          LimitMEMLOCK = "64M";
-          LimitNOFILE = 1024;
-          # Process hardening
-          ProtectKernelTunables = true;
-          ProtectControlGroups = true;
-          ProtectKernelModules = true;
-          RestrictSUIDSGID = true;
-          # Logging
-          Environment = [ "PASSLESS_SYSLOG_IDENTIFIER=passless-agent" ];
-          StandardOutput = "journal";
-          StandardError = "journal";
-          SyslogIdentifier = "passless-agent";
+          serviceConfig = {
+            Type = "oneshot";
+            # Use nixos-rebuild directly (nh 4.x refuses to run as root).
+            # Flake path from config.programs.nh.flake (still the source of truth).
+            ExecStart = "${lib.getExe pkgs.nixos-rebuild} switch --flake ${config.programs.nh.flake}";
+            # Moderate hardening - rebuild needs nix-daemon socket, activation scripts, etc.
+            PrivateTmp = true;
+            ProtectKernelTunables = true;
+            ProtectControlGroups = true;
+            # Logging
+            StandardOutput = "journal";
+            StandardError = "journal";
+            SyslogIdentifier = "nixos-rebuild-agent";
+          };
         };
-      };
 
-      # Create agent state and runtime directories
-      systemd.tmpfiles.rules = [
-        "d /var/lib/passless-agent 0700 root root -"
-        "d /var/lib/passless-agent/audit 0700 root root -"
-        "d /var/run/passless-agent 0755 root root -"
-        "d /var/run/passless-browser 0755 root root -"
-      ];
+        # Root-run nixos-rebuild reads this repo via libgit2, which refuses
+        # repos not owned by the current user (fpe). Trust the flake path in
+        # /etc/gitconfig so the agent service can evaluate it as root.
+        programs.git.enable = true;
+        programs.git.config = [
+          { safe = { directory = config.programs.nh.flake; }; }
+        ];
 
-      # Persist agent state across reboots
-      environment.persistence."/persist".directories = [
-        "/var/lib/passless-agent"
-        "/var/lib/passless-agent/audit"
-      ];
-    })
+        # Scoped NOPASSWD sudo: allow inti to trigger rebuild without FIDO.
+        # Only this exact systemctl invocation is permitted - all other sudo
+        # commands still require wheelNeedsPassword (PIN/fingerprint).
+        security.sudo.extraRules = [
+          {
+            users = [ config.modules.system.info.user ];
+            commands = [
+              {
+                command = "/run/current-system/sw/bin/systemctl start nixos-rebuild-agent";
+                options = [
+                  "NOPASSWD"
+                  "SETENV"
+                ];
+              }
+            ];
+          }
+        ];
+
+        systemd.services.passless-agent = {
+          description = "Passless FIDO2 Agent Daemon";
+          documentation = [ "https://github.com/pando85/passless" ];
+          after = [
+            "network-online.target"
+            "systemd-logind.service"
+          ];
+          wants = [ "network-online.target" ];
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            Type = "simple";
+            ExecStart = "${pkgs.passless}/bin/passless ${toString backendArgs}";
+            Restart = "on-failure";
+            RestartSec = 5;
+            # Filesystem isolation
+            ProtectSystem = "strict";
+            ProtectHome = "read-only";
+            ReadWritePaths = [
+              "/var/lib/passless-agent"
+              "/var/run/passless-agent"
+              "/var/run/passless-browser"
+            ];
+            PrivateTmp = true;
+            # NoNewPrivileges=false required: daemon uses setuid for
+            # principal/browser process isolation
+            NoNewPrivileges = false;
+            # Memory locking for credential protection
+            LimitMEMLOCK = "64M";
+            LimitNOFILE = 1024;
+            # Process hardening
+            ProtectKernelTunables = true;
+            ProtectControlGroups = true;
+            ProtectKernelModules = true;
+            RestrictSUIDSGID = true;
+            # Logging
+            Environment = [ "PASSLESS_SYSLOG_IDENTIFIER=passless-agent" ];
+            StandardOutput = "journal";
+            StandardError = "journal";
+            SyslogIdentifier = "passless-agent";
+          };
+        };
+
+        # Create agent state and runtime directories
+        systemd.tmpfiles.rules = [
+          "d /var/lib/passless-agent 0700 root root -"
+          "d /var/lib/passless-agent/audit 0700 root root -"
+          "d /var/run/passless-agent 0755 root root -"
+          "d /var/run/passless-browser 0755 root root -"
+        ];
+
+        # Persist agent state across reboots
+        environment.persistence."/persist".directories = [
+          "/var/lib/passless-agent"
+          "/var/lib/passless-agent/audit"
+        ];
+      }
+    ))
 
     # --- Human-only mode: user-level service ---
     (mkIf (!cfg.enableAgent) {
