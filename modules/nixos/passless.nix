@@ -103,9 +103,14 @@ in
             # Flake path from config.programs.nh.flake (still the source of truth).
             ExecStart = "${lib.getExe pkgs.nixos-rebuild} switch --flake ${config.programs.nh.flake}";
             # Moderate hardening - rebuild needs nix-daemon socket, activation scripts, etc.
-            PrivateTmp = true;
-            ProtectKernelTunables = true;
-            ProtectControlGroups = true;
+            # NOTE 2026-09-03 (fpe): PrivateTmp/Protect* BREAK nix sandbox
+            # userns creation inside this unit (systemd 261 + cachyos 7.2.2:
+            # "does not support the kernel namespaces"). Rebuild is a
+            # privileged deploy action, not an untrusted workload: run it
+            # unconfined so source builds work when triggered via agent.
+            PrivateTmp = lib.mkForce false;
+            ProtectKernelTunables = lib.mkForce false;
+            ProtectControlGroups = lib.mkForce false;
             # Logging
             StandardOutput = "journal";
             StandardError = "journal";
