@@ -11,8 +11,8 @@
       instructions = [
         "https://raw.githubusercontent.com/JRedeker/opencode-shell-strategy/trunk/shell_strategy.md"
       ];
-      model = "opencode/mimo-v2.5-free";
-      small_model = "opencode/mimo-v2.5-free";
+      model = "opencode/muse-spark-1.3-contributor-free";
+      small_model = "opencode/ling-3.0-flash-fin-free";
       provider = {
         zai = { };
         opencode = { };
@@ -32,7 +32,12 @@
         "opencode-plan-manager@1.1.11"
         "opencode-beads@0.8.0"
         "opentmux@latest" # tmux integration; see eval/13-opentmux.json
-        "oh-my-opencode-slim@2.2.17" # pinned; update available (2.2.18)
+        # Full harness (upgrade from slim; MUST NOT co-install slim — duplicate agents/hooks).
+        # Keep OMO team_mode off (default); Mission Control is the autopilot vehicle.
+        "oh-my-openagent@4.19.4"
+        # Fleet dispatcher: tmux worktrees + DAG plans + autopilot/supervisor + merge-train.
+        # Keep defaultPlacement "session" (MC side) so it doesn't fight opentmux windows.
+        "opencode-mission-control@1.6.0"
         "opencode-agents-sidebar@latest" # TUI sidebar showing all agents grouped by category
         [
           "@devtheops/opencode-plugin-otel"
@@ -72,7 +77,21 @@
           enabled = true;
           environment = {
             GRAFANA_URL = "http://localhost:2345";
-            GRAFANA_SERVICE_ACCOUNT_TOKEN = "REDACTED_GRAFANA_SERVICE_ACCOUNT_TOKEN";
+            # Token intentionally NOT stored here (was plaintext, beads P0 my-little-flake-4d1).
+            # Export GRAFANA_SERVICE_ACCOUNT_TOKEN in your shell; opencode interpolates {env:...} at runtime.
+            GRAFANA_SERVICE_ACCOUNT_TOKEN = "{env:GRAFANA_SERVICE_ACCOUNT_TOKEN}";
+          };
+        };
+        # sops-mcp: agents manage SOPS-encrypted secrets without plaintext crossing the MCP boundary.
+        # v1 single-recipient only (.sops.yaml multi-recipient stays CLI-managed, beads bre).
+        # Public key is git-safe. SOPS_AGE_KEY (private, mutations only) must NEVER go here —
+        # export it in the opencode process env only if rotate/add tools are needed.
+        sops-mcp = {
+          type = "local";
+          command = [ "sops-mcp" ];
+          enabled = true;
+          environment = {
+            SOPS_MCP_AGE_PUBLIC_KEY = "age1e7cxv78jqty3v8rxv7uzerz7eef0fyqj9wafg30thm20xa8lpyaq9sr3us";
           };
         };
       };
@@ -88,14 +107,17 @@
       keybinds = {
         command_list = "ctrl+alt+p";
       };
-      plugin = [ "./herdr-tui-session.js" ];
+      plugin = [
+        "./herdr-tui-session.js"
+        "./session-number-switch.js"
+      ];
     };
 
     skills.nixos = ''
       ---
       name: nixos
-      description: Use when the user asks about NixOS, Nix language, flakes, nixpkgs, configuration.nix, nixos-rebuild, modules, options, overlays, derivations, mkDerivation, callPackage, home-manager, nix-darwin, devenv, packaging, cross-compilation, binary caches, garbage collection, NixOS containers, networking, firewall, systemd services, filesystems, LUKS, Wayland, X11, kernel, profiles, NixOS testing or VM tests, ISO images, Docker images, Raspberry Pi, Terraform, distributed builds, remote machines, pinning nixpkgs, rollback, generations, Nix Pills, or any topic related to configuring, packaging, deploying, or troubleshooting NixOS and the Nix ecosystem.
-      version: 0.2.0
+      description: Use when the user asks about NixOS, Nix language, flakes, nixpkgs, configuration.nix, nixos-rebuild, modules, options, overlays, derivations, mkDerivation, callPackage, home-manager, nix-darwin, devenv, packaging, cross-compilation, binary caches, garbage collection, NixOS containers, networking, firewall, systemd services, filesystems, LUKS, Wayland, X11, kernel, profiles, NixOS testing or VM tests, ISO images, Docker images, Raspberry Pi, Terraform, distributed builds, remote machines, pinning nixpkgs, rollback, generations, Nix Pills, niri, noctalia, stylix, lanzaboote, disko, sops-nix, impermanence, nvf, direnv-instant, chaotic-nyx, oplire, passless, victoriametrics, victorialogs, or any topic related to configuring, packaging, deploying, or troubleshooting NixOS and the Nix ecosystem.
+      version: 0.3.0
       ---
 
       # NixOS Documentation
@@ -208,6 +230,22 @@
       |-------|------|
       | NixOS release process, roles, branch-off, beta, freeze | **`references/release-process.md`** |
 
+      ### This Host Stack (stellar)
+
+      This repo is a NixOS flake for host `stellar` (x86_64-linux, user `inti`).
+      For anything in this stack, read **`references/stellar-stack.md`** first —
+      it routes each flake input, service, program, package, and overlay directly
+      to its canonical docs + exact option path + local file ref:
+
+      | Question about | Go directly to |
+      |-------|------|
+      | Any flake input (stylix, lanzaboote, disko, sops-nix, niri, noctalia, nvf, chaotic-nyx, crane, …) | stellar-stack.md "Flake inputs → docs" |
+      | Any NixOS service on stellar (nginx/authelia, tailscale, grafana/VictoriaMetrics/Logs, oplire, passless, fprintd, …) | stellar-stack.md "NixOS services on stellar" |
+      | Any Home-Manager program/service (ghostty, niri, direnv, firefox, zed, …) | stellar-stack.md "Home-Manager programs/services" |
+      | Any custom package or overlay (`pkgs/*`, `overlays/*`) | stellar-stack.md "Custom packages" |
+      | The opencode setup itself (this skill's delivery, plugins, MCPs) | stellar-stack.md "Opencode wiring" |
+      | Repo rules (rebuild, persist, hashes, xontrib template) | `AGENTS.md` at repo root |
+
       ## Live Fetching
 
       When reference files are insufficient, fetch the latest docs from raw GitHub:
@@ -260,6 +298,9 @@
   };
   xdg.configFile."opencode/herdr-tui-session.js" = {
     source = ./opencode/herdr-tui-session.js;
+  };
+  xdg.configFile."opencode/session-number-switch.js" = {
+    source = ./opencode/session-number-switch.js;
   };
   xdg.configFile."opencode/subtask2.jsonc" = {
     source = ./opencode/subtask2.jsonc;

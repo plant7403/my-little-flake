@@ -28,6 +28,7 @@
 
     ./programs.nix
     ./opencode.nix
+    ./agent-manager.nix
     ./persist.nix
 
     inputs.direnv-instant.homeModules.direnv-instant

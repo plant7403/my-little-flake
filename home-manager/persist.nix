@@ -54,6 +54,11 @@
       ".config/passless"
       ".local/share/passless"
 
+      # agent-manager state (state.db/shm/wal, hooks, message-feed.json).
+      # config.toml itself is declarative (agent-manager.nix); the directory
+      # must persist so runtime state survives btrfs rollback.
+      ".config/agent-manager"
+
       # herdr agent multiplexer (sessions, worktrees, state)
       ".herdr"
       ".config/herdr"

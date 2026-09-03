@@ -97,12 +97,12 @@ in
         "/share/applications"
       ];
 
-      boot.plymouth.enable = true;
+      boot.plymouth.enable = lib.mkForce false; # mkForce: hosts/stellar/configuration.nix sets true; keep splash off for faster boot
       services.fwupd = {
         enable = true;
         daemonSettings.EspLocation = config.boot.loader.efi.efiSysMountPoint;
       };
-      boot.crashDump.enable = true;
+      boot.crashDump.enable = false; # Set to true to re-enable crash dump collection
       services.journald.extraConfig = ''
         SystemMaxUse=100M
         RuntimeMaxUse=50M
@@ -118,10 +118,6 @@ in
 
       users.motd = lib.mkForce "";
       users.motdFile = lib.mkForce null;
-      # ccache: persistent compiler cache to speed up repeated builds
-      programs.ccache.enable = true;
-      programs.ccache.cacheDir = "/var/cache/ccache";
-      nix.settings.extra-sandbox-paths = [ "/var/cache/ccache" ];
 
       programs.rust-motd.enable = true;
       programs.rust-motd.settings = {
@@ -211,6 +207,11 @@ in
       networking.networkmanager.enable = true;
       networking.networkmanager.ethernet.macAddress = "random";
       networking.networkmanager.wifi.macAddress = "random";
+      # Persist wifi credentials across impermanence reboots (internal + USB adapters).
+      environment.persistence."/persist".directories = lib.optionals config.modules.impermanence.enable [
+        "/etc/NetworkManager/system-connections"
+      ];
+
       # Disable MAC randomisation on the Realtek RTL8812AU USB wifi stick
       # (driver: rtw88_8812au) — the rtw88 driver lacks MAC-spoof support, so
       # wifi.cloned-mac-address=random causes NM to log "device does not support it"
@@ -220,6 +221,8 @@ in
         [device-rtw88-usb]
         match-device=driver:rtw88_8812au
         wifi.scan-rand-mac-address=no
+        wifi.cloned-mac-address=preserve
+        wifi.powersave=2
       '';
       # NOTE: if the USB wifi profile ("Eventos") is ever recreated imperatively,
       # it must use 802-11-wireless.cloned-mac-address=preserve and
@@ -381,6 +384,8 @@ in
       };
     })
     (lib.mkIf cfg.cleanup {
+      # Chose nix.gc over services.angrr: gc covers store + profiles with
+      # explicit retention policy; angrr only removes old generations.
       nix = lib.mkIf (!config.programs.nh.clean.enable) {
         gc.automatic = true;
         gc.dates = "daily";
@@ -389,10 +394,6 @@ in
           min-free = ${toString (512 * 1024 * 1024)}
           max-free = ${toString (5120 * 1024 * 1024)}
         '';
-      };
-      services.angrr = {
-        enable = true;
-        period = "7d";
       };
       systemd.services.clear-log = {
         description = "Clear >1 month-old logs every week";
@@ -410,11 +411,10 @@ in
         enable = true;
         flake = "git://git.disroot.org/me/my-little-flake.git";
         flags = [
-          "--update-input"
-          "nixpkgs"
-          "-L"
+          # Pin to local flake lock; to update nixpkgs:
+          #   nix flake update nixpkgs  (or `nix flake update` for all inputs)
         ];
-        dates = "09:00";
+        dates = "weekly";
         randomizedDelaySec = "45min";
         persistent = true;
       };

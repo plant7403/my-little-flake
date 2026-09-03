@@ -42,4 +42,5 @@ pkgs: {
   ntm = pkgs.callPackage ./ntm.nix { };
   openharness = pkgs.callPackage ./openharness.nix { };
   zap = pkgs.callPackage ./zap.nix { };
+  sops-mcp = pkgs.callPackage ./sops-mcp.nix { };
 }

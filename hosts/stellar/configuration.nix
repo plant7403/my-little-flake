@@ -65,6 +65,11 @@
     daemon.upstream = "http://localhost:3000";
   };
 
+  # Animated wallpaper daemon (niri/Wayland). Package from nixpkgs, no vendoring.
+  # See NOTE in modules/nixos/awww.nix: noctalia draws its own wallpaper layer,
+  # so drive wallpapers via `awww img` or turn noctalia wallpaper off if they fight.
+  modules.awww.enable = true;
+
   modules.passless = {
     enable = true;
     backend = "tpm";
@@ -211,6 +216,7 @@
     pkgs.ntm
     pkgs.openharness
     pkgs.zap
+    pkgs.sops-mcp
   ];
   #services.homed.enable = true;
   # LAPTOP STUFF - NEW
@@ -602,7 +608,6 @@
   programs.localsend.enable = true;
   programs.localsend.openFirewall = true;
 
-  networking.wireless.enable = lib.mkForce true;
   # nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
   boot.kernelPackages = pkgs.linuxPackages_cachyos-lto;
 
