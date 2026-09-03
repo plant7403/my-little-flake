@@ -54,6 +54,10 @@
       ".config/passless"
       ".local/share/passless"
 
+      # herdr agent multiplexer (sessions, worktrees, state)
+      ".herdr"
+      ".config/herdr"
+
     ];
     # blocksort
     files = [

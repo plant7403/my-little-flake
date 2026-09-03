@@ -72,6 +72,8 @@
     enableAgent = true;
   };
 
+  services.herdr.enable = true;
+
   modules.tailscale = {
     enable = true;
     exit = false;
@@ -170,30 +172,45 @@
     "segger-jlink-qt4-952"
   ];
   environment.systemPackages = [
-    pkgs.mcp-nixos
     pkgs.xf86_input_wacom
-    # pkgs.gnome.nixos-gsettings-overrides
-    pkgs.ffmpegthumbnailer
-    pkgs.ffmpeg-headless
     pkgs.libnotify
-    pkgs.sirikali
-    # pkgs.encfs # :CCC
-    # pkgs.gccNGPackages_15.libstdcxx
-    # pkgs.llvmPackages.libstdcxxClang
-    pkgs.gcc
-    pkgs.cmake
-    pkgs.clang
-    pkgs.llvm
-
-    pkgs.wifite2
-    pkgs.aircrack-ng
-    pkgs.wireshark
     pkgs.synatudor
-    # pkgs.libfprint-2-tod1-synatudor
     pkgs.nss
     pkgs.tcb
     pkgs.dbus
 
+    # ── T0 prebuilt trio (3bw) ──
+    pkgs.skillreaper
+    pkgs.showagent
+    pkgs.tmuxlet
+
+    # ── T1a fleet (1od) ──
+    pkgs.agentty
+    pkgs.gridbash
+    pkgs.wt
+    pkgs.tu
+    pkgs.contextzip
+    pkgs.schliff
+    pkgs.agentdiff
+
+    # ── T2 heavy UX (buj) ──
+    pkgs.jcode
+    pkgs.codewhale
+    pkgs.hax
+
+    # ── herdr + data pkgs (c0p) ──
+    pkgs.herdr
+    pkgs.pi-mem
+    pkgs.pi-reflect
+
+    # ── additional packages ──
+    pkgs.agent-manager
+    pkgs.dvalincode
+    pkgs.hcom
+    pkgs.nh-eval-profile
+    pkgs.ntm
+    pkgs.openharness
+    pkgs.zap
   ];
   #services.homed.enable = true;
   # LAPTOP STUFF - NEW
@@ -364,14 +381,16 @@
     # It will just not appear on screen unless a key is pressed
     # loader.timeout = 0;
 
-    #extraModulePackages = [
-    #config.boot.kernelPackages.v4l2loopback
-    #config.boot.kernelPackages.rtl88xxau-aircrack
-    #];
+    # Realtek RTL8812AU USB wifi (0bda:8812) — out-of-tree 8812au module.
+    # Matches linuxPackages_cachyos-lto 7.2.2 (verified via nix eval).
+    extraModulePackages = [
+      config.boot.kernelPackages.rtl8812au
+    ];
   };
   boot.kernelModules = [
     "ideapad_laptop"
     "uinput"
+    "8812au"
   ];
   services.irqbalance.enable = true;
 

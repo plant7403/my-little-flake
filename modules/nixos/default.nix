@@ -19,6 +19,7 @@
   xonsh = import ./xonsh.nix;
   oplire = import ./oplire.nix;
   passless = import ./passless.nix;
+  herdr = import ./herdr.nix;
   stylix = import ./stylix.nix;
 
   system = import ./system/system.nix;

@@ -9,4 +9,37 @@ pkgs: {
   beads-dashboard = pkgs.callPackage ./beads-dashboard { };
   passless = pkgs.callPackage ./passless { };
   deskmat = pkgs.callPackage ./deskmat { };
+
+  # -- T0 prebuilt trio (3bw) --
+  skillreaper = pkgs.callPackage ./skillreaper.nix { };
+  showagent = pkgs.callPackage ./showagent.nix { };
+  tmuxlet = pkgs.callPackage ./tmuxlet.nix { };
+
+  # -- T1a fleet (1od) --
+  agentty = pkgs.callPackage ./agentty.nix { };
+  gridbash = pkgs.callPackage ./gridbash.nix { };
+  wt = pkgs.callPackage ./wt.nix { };
+  tu = pkgs.callPackage ./tu.nix { };
+  contextzip = pkgs.callPackage ./contextzip.nix { };
+  schliff = pkgs.callPackage ./schliff.nix { };
+  agentdiff = pkgs.callPackage ./agentdiff.nix { };
+
+  # -- T2 heavy UX (buj) --
+  jcode = pkgs.callPackage ./jcode.nix { };
+  codewhale = pkgs.callPackage ./codewhale.nix { };
+  hax = pkgs.callPackage ./hax.nix { };
+
+  # -- herdr + data pkgs (c0p) --
+  herdr = pkgs.callPackage ./herdr.nix { };
+  pi-mem = pkgs.callPackage ./pi-mem.nix { };
+  pi-reflect = pkgs.callPackage ./pi-reflect.nix { };
+
+  # -- additional packages --
+  agent-manager = pkgs.callPackage ./agent-manager.nix { };
+  dvalincode = pkgs.callPackage ./dvalincode.nix { };
+  hcom = pkgs.callPackage ./hcom.nix { };
+  nh-eval-profile = pkgs.callPackage ./nh-eval-profile.nix { };
+  ntm = pkgs.callPackage ./ntm.nix { };
+  openharness = pkgs.callPackage ./openharness.nix { };
+  zap = pkgs.callPackage ./zap.nix { };
 }
