@@ -80,6 +80,7 @@
     beadstui # bt - TUI for beads issue tracker (custom derivation)
     beads-dashboard # visual dashboard for beads (custom derivation)
     bun # bun runtime for opencode-benchmark-dashboard
+    sops-mcp # MCP server for SOPS/age secrets (custom derivation, stdio)
 
     # Connect Claude Code to the already-running oplire-daemon proxy on :8080
     # (avoids `oplire connect claude-code` which would spawn a conflicting second proxy)

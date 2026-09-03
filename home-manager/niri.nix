@@ -566,7 +566,7 @@
           action.spawn = [
             "sh"
             "-c"
-            "noctalia msg session lock-and-suspend"
+            "noctalia msg session lock"
           ];
         };
       };

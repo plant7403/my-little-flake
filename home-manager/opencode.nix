@@ -11,8 +11,8 @@
       instructions = [
         "https://raw.githubusercontent.com/JRedeker/opencode-shell-strategy/trunk/shell_strategy.md"
       ];
-      model = "opencode/mimo-v2.5-free";
-      small_model = "opencode/mimo-v2.5-free";
+      model = "opencode/muse-spark-1.3-contributor-free";
+      small_model = "opencode/ling-3.0-flash-fin-free";
       provider = {
         zai = { };
         opencode = { };
@@ -32,7 +32,12 @@
         "opencode-plan-manager@1.1.11"
         "opencode-beads@0.8.0"
         "opentmux@latest" # tmux integration; see eval/13-opentmux.json
-        "oh-my-opencode-slim@2.2.17" # pinned; update available (2.2.18)
+        # Full harness (upgrade from slim; MUST NOT co-install slim — duplicate agents/hooks).
+        # Keep OMO team_mode off (default); Mission Control is the autopilot vehicle.
+        "oh-my-openagent@4.19.4"
+        # Fleet dispatcher: tmux worktrees + DAG plans + autopilot/supervisor + merge-train.
+        # Keep defaultPlacement "session" (MC side) so it doesn't fight opentmux windows.
+        "opencode-mission-control@1.6.0"
         "opencode-agents-sidebar@latest" # TUI sidebar showing all agents grouped by category
         [
           "@devtheops/opencode-plugin-otel"
@@ -72,7 +77,21 @@
           enabled = true;
           environment = {
             GRAFANA_URL = "http://localhost:2345";
-            GRAFANA_SERVICE_ACCOUNT_TOKEN = "REDACTED_GRAFANA_SERVICE_ACCOUNT_TOKEN";
+            # Token intentionally NOT stored here (was plaintext, beads P0 my-little-flake-4d1).
+            # Export GRAFANA_SERVICE_ACCOUNT_TOKEN in your shell; opencode interpolates {env:...} at runtime.
+            GRAFANA_SERVICE_ACCOUNT_TOKEN = "{env:GRAFANA_SERVICE_ACCOUNT_TOKEN}";
+          };
+        };
+        # sops-mcp: agents manage SOPS-encrypted secrets without plaintext crossing the MCP boundary.
+        # v1 single-recipient only (.sops.yaml multi-recipient stays CLI-managed, beads bre).
+        # Public key is git-safe. SOPS_AGE_KEY (private, mutations only) must NEVER go here —
+        # export it in the opencode process env only if rotate/add tools are needed.
+        sops-mcp = {
+          type = "local";
+          command = [ "sops-mcp" ];
+          enabled = true;
+          environment = {
+            SOPS_MCP_AGE_PUBLIC_KEY = "age1e7cxv78jqty3v8rxv7uzerz7eef0fyqj9wafg30thm20xa8lpyaq9sr3us";
           };
         };
       };

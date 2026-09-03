@@ -58,6 +58,8 @@
       ".herdr"
       ".config/herdr"
 
+      # opencode dispatcher logs (issue my-little-flake-d6f)
+      ".local/state/opencode-dispatcher"
     ];
     # blocksort
     files = [

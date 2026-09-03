@@ -11,6 +11,7 @@
     ./noctalia.nix
     ./bt_lock.nix
     ./deskmat.nix
+    ./opencode-dispatcher.nix
   ];
 
   home.packages =
