@@ -423,6 +423,16 @@ in
         allowReboot = false;
         upgrade = false;
       };
+
+      sops.secrets."git-sync/root-deploy-key" = {
+        owner = "root";
+        mode = "0600";
+        path = "/root/.ssh/id_ed25519";
+      };
+
+      programs.ssh.knownHosts."git.disroot.org" = {
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBl6QhMLV//e4QkBnkk8eyFbL1B0CTrJ1HiTaqncGSv1";
+      };
     })
     (lib.mkIf cfg.hardening {
       # boot.kernelPackages = pkgs.linuxPackages_hardened;
