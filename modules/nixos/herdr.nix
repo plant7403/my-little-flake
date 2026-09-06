@@ -10,11 +10,14 @@ with lib;
 let
   cfg = config.services.herdr;
 
-  # Catppuccin Mocha hex values (matching dotbar in zsh.nix)
-  # Only keys verified as valid herdr theme.custom values.
+  # Catppuccin Mocha hex values (matching dotbar in zsh.nix + tmux dotbar).
+  # Only keys verified as valid herdr theme.custom values (see `herdr --default-config`):
+  # sidebar_bg, active_row_bg, selection_bg, panel_bg, accent, red, green (+ blue/yellow already passing `herdr config check`).
   catppuccin = {
     base = "#1e1e2e"; # panel_bg
     mantle = "#181825"; # sidebar_bg
+    surface0 = "#313244"; # active_row_bg
+    surface1 = "#45475a"; # selection_bg
     mauve = "#cba6f7"; # accent
     blue = "#89b4fa";
     green = "#a6e3a1";
@@ -23,12 +26,12 @@ let
   };
 
   scrollbackLines = 50000;
-  # 50k lines * ~200 bytes avg = ~10MB
+  # 50k lines * ~200 bytes avg = ~10MB (matches Ghostty default + tmux historyLimit 50000)
   scrollbackBytes = scrollbackLines * 200;
 
   # Build the herdr config.toml declaratively.
   # Keys verified against herdr v0.8.2 docs: https://herdr.dev/docs/configuration/
-  # Only documented theme.custom keys: panel_bg, sidebar_bg, accent, green, blue, red, yellow.
+  # Full option surface visible via `herdr --default-config`.
   herdrConfig = pkgs.writeText "herdr-config.toml" ''
     onboarding = false
 
@@ -38,6 +41,8 @@ let
 
     [theme.custom]
     sidebar_bg = "${catppuccin.mantle}"
+    active_row_bg = "${catppuccin.surface0}"
+    selection_bg = "${catppuccin.surface1}"
     panel_bg = "${catppuccin.base}"
     accent = "${catppuccin.mauve}"
     green = "${catppuccin.green}"
@@ -46,8 +51,11 @@ let
     red = "${catppuccin.red}"
 
     [terminal]
-    default_shell = ""
-    shell_mode = "auto"
+    # Explicit xonsh: the server runs under systemd user env where $SHELL may
+    # not be xonsh, and empty would fall back to /bin/sh. inti's login shell
+    # is xonsh (hosts/common/users/inti.nix).
+    default_shell = "${pkgs.xonsh}/bin/xonsh"
+    shell_mode = "login"
     new_cwd = "follow"
 
     [session]
@@ -56,44 +64,116 @@ let
     [worktrees]
     directory = "~/.herdr/worktrees"
 
-    [ui]
-    status_indicators = "dots"
-    pane_outer_borders = true
-    window_title = "{hostname}: {workspace}"
+    # NixOS declarative install: never self-update the /nix/store binary in
+    # the background. Keep the agent-detection manifest fresh instead.
+    [update]
+    channel = "stable"
+    version_check = false
+    manifest_check = true
 
+    [server]
+    headless_cols = 120
+    headless_rows = 40
+
+    [remote]
+    # Herdr-managed ssh config adds ServerAlive keepalives + control socket
+    # on top of ~/.ssh/config (user values still win). Survives NAT timeouts.
+    manage_ssh_config = true
+
+    [experimental]
+    # Keep recent pane screen history across full server restarts.
+    pane_history = true
+
+    [ui]
+    sidebar_width = 26
+    sidebar_min_width = 18
+    sidebar_max_width = 36
+    sidebar_start_collapsed = false
+    sidebar_collapsed_mode = "compact"
+    mouse_capture = true
+    copy_on_select = true
+    host_cursor = "auto"
+    redraw_on_focus_gained = true
+    mouse_scroll_lines = 3
+    confirm_close = true
+    prompt_new_tab_name = true
+    prompt_new_workspace_name = false
+    pane_borders = true
+    pane_outer_borders = true
+    pane_scrollbars = true
+    pane_gaps = true
+    show_agent_labels_on_pane_borders = true
+    hide_tab_bar_when_single_tab = false
+    tab_bar_position = "top"
+    window_title = "{hostname}: {workspace}"
+    agent_panel_sort = "spaces"
+    status_indicators = "dots"
+
+    [ui.sidebar.agents]
+    row_gap = 0
+    rows = [["state_icon", "workspace", "tab"], ["agent"]]
+
+    # Mako is the desktop notifier (home-manager/stellar.nix services.mako).
+    # "system" pushes background agent done/blocked to mako via dbus so you
+    # see it even when herdr is not focused. "herdr" alone is in-app only.
     [ui.toast]
-    delivery = "herdr"
+    delivery = "system"
+    delay_seconds = 1
+
+    [ui.toast.herdr]
+    position = "bottom-right"
+
+    [ui.toast.clipboard]
+    enabled = true
+    position = "bottom-center"
 
     # Scrollback: 50k lines matching tmux historyLimit
     [advanced]
     scrollback_limit_bytes = ${toString scrollbackBytes}
 
-    # Keybindings: mirror tilish Ctrl+Alt modifier, keep ctrl+alt+p prefix
+    # Keybindings: mirror tilish Ctrl+Alt modifier, keep ctrl+alt+p prefix.
+    # NOTE: rename_tab and reload_config were both ctrl+alt+r (conflict);
+    # reload moved to prefix+shift+r (upstream default), rename to ctrl+alt+t.
+    # NOTE: herdr prefix ctrl+alt+p shadows opencode TUI command_list
+    # (home-manager/opencode.nix). Outer herdr wins when opencode runs inside
+    # herdr; use opencode's sidebar/command palette instead in that case.
     [keys]
     prefix = "ctrl+alt+p"
+    help = "prefix+?"
+    settings = "prefix+s"
+    open_notification_target = "prefix+o"
+    remote_image_paste = "ctrl+v"
 
     # Tab / workspace management (tilish-style)
     new_tab = "ctrl+alt+c"
     close_tab = "ctrl+alt+w"
     next_tab = "ctrl+alt+n"
     previous_tab = "ctrl+alt+space"
-    rename_tab = "ctrl+alt+r"
+    rename_tab = "ctrl+alt+t"
     switch_tab = "prefix+1..9"
+    switch_workspace = "prefix+shift+1..9"
+    move_tab_previous = "alt+shift+left"
+    move_tab_next = "alt+shift+right"
     new_workspace = "ctrl+alt+s"
     close_workspace = "ctrl+alt+shift+w"
     rename_workspace = "ctrl+alt+shift+r"
     workspace_picker = "ctrl+alt+e"
+    new_worktree = "prefix+shift+g"
 
     # Pane focus (tilish h/j/k/l)
     focus_pane_left = "prefix+h"
     focus_pane_down = "prefix+j"
     focus_pane_up = "prefix+k"
     focus_pane_right = "prefix+l"
+    cycle_pane_next = "prefix+tab"
+    cycle_pane_previous = "prefix+shift+tab"
+    focus_agent = "prefix+alt+1..9"
 
     # Pane splits (tilish-style)
     split_vertical = "prefix+\\"
     split_horizontal = "prefix+-"
     close_pane = "prefix+x"
+    rename_pane = "prefix+shift+p"
 
     # Resize mode
     resize_mode = "prefix+z"
@@ -107,9 +187,25 @@ let
     copy_mode = "prefix+["
     edit_scrollback = "prefix+e"
     zoom = "ctrl+alt+f"
-    reload_config = "ctrl+alt+r"
+    reload_config = "prefix+shift+r"
 
-    # Notifications: uses existing dbus/mako path via opencode-simple-notify
+    # Popups: session-modal terminals, layout untouched. btop via
+    # programs.btop; lazygit for git status in any workspace.
+    [[keys.command]]
+    key = "prefix+alt+g"
+    type = "popup"
+    command = "lazygit"
+    width = "80%"
+    height = "80%"
+
+    [[keys.command]]
+    key = "prefix+alt+b"
+    type = "popup"
+    command = "btop"
+    width = "80%"
+    height = "80%"
+
+    # Sounds stay off: mako/system toasts already cover background agents.
     [ui.sound]
     enabled = false
   '';
@@ -134,12 +230,32 @@ in
       description = "Herdr agent multiplexer server";
       after = [ "graphical-session-pre.target" ];
       wants = [ "graphical-session-pre.target" ];
-      wantedBy = [ "graphical-session.target" ];
+      # default.target too so herdr runs on TTY/SSH without a graphical session.
+      wantedBy = [
+        "graphical-session.target"
+        "default.target"
+      ];
+      # Config change reloads (no session loss); binary change restarts.
+      reloadTriggers = [ herdrConfig ];
+      restartTriggers = [ cfg.package ];
+      # curl: manifest_check + version_check shell out to curl; the user
+      # service PATH is otherwise minimal (log showed ENOENT on every check).
+      path = [ pkgs.curl ];
       serviceConfig = {
         Type = "simple";
         ExecStart = "${cfg.package}/bin/herdr server";
-        Restart = "on-failure";
-        RestartSec = 3;
+        ExecReload = "${cfg.package}/bin/herdr server reload-config";
+        Restart = "always";
+        RestartSec = 2;
+        # Hardening that keeps ~/.config/herdr + ~/.herdr writable.
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectSystem = "full";
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectControlGroups = true;
+        RestrictSUIDSGID = true;
+        LockPersonality = true;
       };
       environment = {
         # Point herdr at the declarative config; do NOT override XDG_CONFIG_HOME

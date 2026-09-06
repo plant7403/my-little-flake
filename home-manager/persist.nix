@@ -63,6 +63,9 @@
       ".herdr"
       ".config/herdr"
 
+      # lemma MCP memory server state (lemma.db, sessions, logs)
+      ".lemma"
+
     ];
     # blocksort
     files = [

@@ -4,7 +4,10 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixos-hardware.url = "github:NixOS/nixos-hardware";
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -16,7 +19,10 @@
       url = "github:danth/stylix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    pinpam.url = "github:razelighter777/pinpam";
+    pinpam = {
+      url = "github:razelighter777/pinpam";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     noctalia = {
       # url = "github:noctalia-dev/noctalia";
       url = "github:noctalia-dev/noctalia/cachix";
@@ -66,9 +72,11 @@
 
     musnix = {
       url = "github:musnix/musnix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     crane = {
       url = "github:ipetkov/crane";
+      # NOTE: crane has no `nixpkgs` input to follow (nix warns on override); left unfollowed intentionally
     };
     workmux = {
       url = "github:raine/workmux/f8535fc";
@@ -80,7 +88,7 @@
     };
     # deploy-rs.url = "github:serokell/deploy-rs";
     # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
-    chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT
+    chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT: no nixpkgs follows — their cache (nyx-cache) builds the cachyos kernel against their pinned nixpkgs; following ours would rebuild the kernel locally
     cheatbind = {
       url = "github:Xhelliom/cheatbind";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -130,7 +138,20 @@
       packages = forAllSystems (
         system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
+          pkgs = import nixpkgs {
+            inherit system;
+            # bitwig-6 is a local-only blob (see pkgs/bitwig-6/bitwig.nix):
+            # allow just it, keep everything else strict.
+            # NOTE: lib.getName parses "bitwig-studio-6.1.deb" as pname
+            # "bitwig-studio", so that is what must be listed.
+            config.allowUnfreePredicate =
+              pkg:
+              builtins.elem (lib.getName pkg) [
+                "bitwig-studio6"
+                "bitwig-studio"
+                "bitwig.jar"
+              ];
+          };
           craneLib = inputs.crane.mkLib pkgs;
         in
         import ./pkgs (pkgs // { inherit craneLib; })
@@ -179,7 +200,7 @@
                       7
                     ];
                   };
-                  configurationLimit = 8;
+                  configurationLimit = 3; # fewer signed generations = faster bootloader install
                   enable = true;
                   pkiBundle = "/var/lib/sbctl";
                   autoGenerateKeys.enable = true;

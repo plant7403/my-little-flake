@@ -64,8 +64,6 @@
     gst_all_1.gst-plugins-ugly
     gst_all_1.gst-plugins-base
     gst_all_1.gst-editing-services
-    gst_all_1.gst-plugins-rs
-    gst_all_1.gst-libav
     socat
     # dconf2nix
   ];

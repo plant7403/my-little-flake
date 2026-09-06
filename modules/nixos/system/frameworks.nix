@@ -87,13 +87,14 @@ in
             # "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
 
           ];
-          auto-optimise-store = false;
-          # Desktop balance: cap parallel builds at 2 and leave 2 cores free for
-          # compositor/GNOME so the system stays responsive during heavy rebuilds.
-          # 0 meant "use all cores" which starved the DE; 6 is enough for fast
-          # rebuilds while keeping interactive work smooth.
-          max-jobs = lib.mkDefault 2;
-          cores = lib.mkDefault 6;
+          auto-optimise-store = true;
+          # SMOOTH > FASTER (2026-09-03: desktop froze repeatedly under load —
+          # load ~15 on 8 threads, 9 GB swap used, PSI io avg10=72 while a
+          # `nix build` ran alongside opencode agents). Cap parallel jobs so
+          # the compositor and interactive apps keep headroom. zswap already
+          # covers compression (see hardware.nix); no zramSwap on top of it.
+          max-jobs = lib.mkDefault 3;
+          cores = lib.mkDefault 2;
           connect-timeout = 10;
           commit-lockfile-summary = "Update flake.lock";
           keep-outputs = true;

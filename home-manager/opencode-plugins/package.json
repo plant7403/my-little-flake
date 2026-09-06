@@ -4,8 +4,25 @@
     "zod": "^3.23.0",
     "@opencode-ai/plugin": "1.18.26",
     "@opencode-ai/sdk": "1.18.26",
+    "opencode-simple-notify": "1.0.0",
+    "@simonwjackson/opencode-direnv": "2025.1211.9",
+    "@ramtinj95/opencode-tokenscope": "1.8.1",
+    "opencode-snip": "1.6.1",
+    "opencode-log-sanitizer": "1.0.0",
     "opencode-ignore": "1.1.0",
-    "@lannuttia/opencode-ntfy.sh": "latest",
-    "@simonwjackson/opencode-direnv": "2025.1211.9"
+    "opencode-autotitle": "0.1.3",
+    "opencode-handoff": "0.5.0",
+    "opencode-session-switch": "latest",
+    "@spoons-and-mirrors/subtask2": "0.3.5",
+    "opencode-plan-manager": "1.1.11",
+    "opencode-beads": "0.8.0",
+    "opentmux": "latest",
+    "oh-my-openagent": "4.19.4",
+    "opencode-mission-control": "1.6.0",
+    "opencode-agents-sidebar": "latest",
+    "opencode-froggy": "0.12.0",
+    "opencode-agent-skills": "0.7.0",
+    "envsitter-guard": "0.0.4",
+    "@devtheops/opencode-plugin-otel": "latest"
   }
 }

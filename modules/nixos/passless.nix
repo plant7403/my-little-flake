@@ -123,7 +123,11 @@ in
         # /etc/gitconfig so the agent service can evaluate it as root.
         programs.git.enable = true;
         programs.git.config = [
-          { safe = { directory = config.programs.nh.flake; }; }
+          {
+            safe = {
+              directory = config.programs.nh.flake;
+            };
+          }
         ];
 
         # Scoped NOPASSWD sudo: allow inti to trigger rebuild without FIDO.
@@ -131,14 +135,11 @@ in
         # commands still require wheelNeedsPassword (PIN/fingerprint).
         security.sudo.extraRules = [
           {
-            users = [ config.modules.system.info.user ];
+            users = [ "inti" ];
             commands = [
               {
                 command = "/run/current-system/sw/bin/systemctl start nixos-rebuild-agent";
-                options = [
-                  "NOPASSWD"
-                  "SETENV"
-                ];
+                options = [ "NOPASSWD" ];
               }
             ];
           }

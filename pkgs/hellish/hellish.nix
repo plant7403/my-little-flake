@@ -1,29 +1,29 @@
-{ lib
-, stdenv
-, fetchFromGitHub
-, fetchurl
-, meson
-, ninja
-, pkg-config
-, innoextract
-, findutils
-, openssl
-, libusb1
-, libcap
-, libseccomp
-, glib
-, dbus
-, libfprint-tod
-, systemdMinimal
-, gusb
-, json-glib
-, pkgs
-, gcc
-, libc
-, glibc
-, readline
-, git
-,
+{
+  lib,
+  stdenv,
+  fetchFromGitHub,
+  fetchurl,
+  meson,
+  ninja,
+  pkg-config,
+  innoextract,
+  findutils,
+  openssl,
+  libusb1,
+  libcap,
+  libseccomp,
+  glib,
+  dbus,
+  libfprint-tod,
+  systemdMinimal,
+  gusb,
+  json-glib,
+  pkgs,
+  gcc,
+  libc,
+  glibc,
+  readline,
+  git,
 }:
 stdenv.mkDerivation {
   pname = "hellish";

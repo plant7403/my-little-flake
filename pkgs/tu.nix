@@ -16,6 +16,10 @@ buildNpmPackage {
 
   npmDepsHash = "sha256-9XILpzWu6LUpI7AnFV/hOEYhiWNcbaW/c/vY3aP6hcQ=";
 
+  postPatch = ''
+    patchShebangs scripts/build.sh
+  '';
+
   buildPhase = ''
     runHook preBuild
     npm run build

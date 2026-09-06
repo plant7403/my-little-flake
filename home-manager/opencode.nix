@@ -39,6 +39,9 @@
         # Keep defaultPlacement "session" (MC side) so it doesn't fight opentmux windows.
         "opencode-mission-control@1.6.0"
         "opencode-agents-sidebar@latest" # TUI sidebar showing all agents grouped by category
+        "opencode-froggy@0.12.0" # hooks + specialized agents (architect, doc-writer, rubber-duck, partner, code-reviewer)
+        "opencode-agent-skills@0.7.0" # JDT dynamic skills loader (same author as beads/handoff already in use)
+        "envsitter-guard@0.0.4" # blocks agents from reading/editing .env* (safe inspection via fingerprints only)
         [
           "@devtheops/opencode-plugin-otel"
           {
@@ -93,6 +96,19 @@
           environment = {
             SOPS_MCP_AGE_PUBLIC_KEY = "age1e7cxv78jqty3v8rxv7uzerz7eef0fyqj9wafg30thm20xa8lpyaq9sr3us";
           };
+        };
+        # lemma: persistent cross-session memory (MCP server lemma-mcp, MIT).
+        # Skill text lives at /home/inti/.agents/skills/lemma (outside the repo,
+        # symlinked in by home.activation.lemmaSkill below so its own updater keeps working).
+        # State (~/.lemma/lemma.db) is persisted via home-manager/persist.nix.
+        lemma = {
+          type = "local";
+          command = [
+            "npx"
+            "-y"
+            "lemma-mcp@0.20.0"
+          ];
+          enabled = true;
         };
       };
     };
@@ -283,21 +299,30 @@
     source = ./opencode-plugins/worktree/worktree;
     recursive = true;
   };
+  # NOTE: opencode reads ~/.config/opencode/package.json with strict JSON parsing,
+  # so ./opencode-plugins/package.json must stay comment-free (no // comments).
+  # Keep its dependencies synced with settings.plugin above (same names + versions).
   xdg.configFile."opencode/package.json" = {
     source = ./opencode-plugins/package.json;
   };
   xdg.configFile."opencode/command/tokenscope.md" = {
     source = ./opencode/command/tokenscope.md;
   };
+  # lemma skill: source lives outside the repo (/home/inti/.agents/skills/lemma,
+  # owned by its own updater), so link it at activation time instead of via the
+  # store. Idempotent; writes through the .config/opencode bind mount like the
+  # other managed symlinks.
+  home.activation.lemmaSkill = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ ! -e "$HOME/.config/opencode/skills/lemma" ]; then
+      $DRY_RUN_CMD ln -s "/home/inti/.agents/skills/lemma" "$HOME/.config/opencode/skills/lemma"
+    fi
+  '';
   xdg.configFile."opencode/oh-my-opencode-slim.json" = {
     source = ./opencode/oh-my-opencode-slim.json;
   };
   xdg.configFile."opencode/eval" = {
     source = ./opencode/eval;
     recursive = true;
-  };
-  xdg.configFile."opencode/herdr-tui-session.js" = {
-    source = ./opencode/herdr-tui-session.js;
   };
   xdg.configFile."opencode/session-number-switch.js" = {
     source = ./opencode/session-number-switch.js;

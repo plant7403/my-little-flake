@@ -28,6 +28,7 @@
   makeBinaryWrapper,
   pango,
   pipewire,
+  requireFile,
   stdenv,
   vulkan-loader,
   wrapGAppsHook3,
@@ -38,10 +39,32 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "bitwig-studio6";
-  version = "6.0";
+  version = "6.1";
 
-  src = /home/egor/Downloads/Bitwig-Studio/Linux/bitwig-studio-6.0.deb;
-  crack = /home/egor/Downloads/Bitwig-Studio/Linux/Crack/bitwig.jar;
+  # Local redistribution-restricted bundle (Team Totoro 6.1 deb + cracked
+  # bitwig.jar). Pinned by hash via requireFile, so plain pure
+  # `nix build .#bitwig-6` works. One-time setup per machine (the files
+  # cannot be fetched): register both blobs in the store with
+  #   nix-store --add-fixed sha256 "/home/inti/Downloads/Bitwig Studio 6 v6.1-Team Totoro/Bitwig.Studio.6.v6.1.LiNUX-Team.Totoro/bitwig-studio-6.1.deb"
+  #   nix-store --add-fixed sha256 "/home/inti/Downloads/Bitwig Studio 6 v6.1-Team Totoro/Bitwig.Studio.6.v6.1.LiNUX-Team.Totoro/bitwig.jar"
+  src = requireFile {
+    name = "bitwig-studio-6.1.deb";
+    hash = "sha256-dJbwn8JNHuSZ/lKQV4zoSbbthDdHl4J7hhmOZ5AdA2M=";
+    message = ''
+      Team Totoro bitwig-studio-6.1.deb is missing from the Nix store.
+      Register it with:
+        nix-store --add-fixed sha256 "/home/inti/Downloads/Bitwig Studio 6 v6.1-Team Totoro/Bitwig.Studio.6.v6.1.LiNUX-Team.Totoro/bitwig-studio-6.1.deb"
+    '';
+  };
+  crack = requireFile {
+    name = "bitwig.jar";
+    hash = "sha256-D38TcFXGtTz3RSG0gQCc1H1S0NOhdI2dwrD4aIfdkfY=";
+    message = ''
+      Team Totoro bitwig.jar crack is missing from the Nix store.
+      Register it with:
+        nix-store --add-fixed sha256 "/home/inti/Downloads/Bitwig Studio 6 v6.1-Team Totoro/Bitwig.Studio.6.v6.1.LiNUX-Team.Totoro/bitwig.jar"
+    '';
+  };
 
   strictDeps = true;
 
@@ -141,7 +164,7 @@ stdenv.mkDerivation (finalAttrs: {
       editing tools and a super-fast workflow.
     '';
     homepage = "https://www.bitwig.com/";
-    license = lib.licenses.free;
+    license = lib.licenses.unfree;
     platforms = [ "x86_64-linux" ];
     maintainers = with lib.maintainers; [
       bfortz

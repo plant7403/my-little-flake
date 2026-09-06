@@ -12,6 +12,15 @@ with lib;
 
   config = {
     #users.users."inti".shell = lib.mkForce pkgs.xonsh;
+    # Wrapped xonsh (programs.xonsh.package + programs.xonsh.extraPackages,
+    # same override nixos/modules/programs/xonsh.nix applies for sw/bin/xonsh).
+    # The unwrapped pkgs.xonsh has no xontribs, so a login shell pointed at it
+    # fails every `xontrib load` with "enabled but not installed" (exit 1).
+    users.users."inti".shell = lib.mkForce (
+      config.programs.xonsh.package.override {
+        extraPackages = config.programs.xonsh.extraPackages;
+      }
+    );
     users.defaultUserShell = pkgs.bash;
     home-manager.users."inti".programs.carapace.enable = true;
     environment.systemPackages = with pkgs; [
@@ -25,10 +34,7 @@ with lib;
       prmt
       # spaceship-prompt
       jj-starship
-      python314Packages.jupyter-core
-      python314Packages.jupyter-client
-      python314Packages.notebook
-      python314Packages.jupyterlab
+      # NOTE: jupyterlab/notebook/jupyter-core/jupyter-client removed — use devShell instead
       coreutils-prefixed
       # python314Packages.euporie
       # (lib.meta.lowPrio python314)
@@ -39,7 +45,15 @@ with lib;
 
     programs.xonsh = {
       config = ''
-        xonsh-cat  /var/lib/rust-motd/motd
+        # Best-effort motd: rust-motd may not have written the file yet
+        # (early boot / impermanence) and xonsh-cat may be absent when this
+        # rc is read by an unwrapped xonsh. Never fail startup here.
+        import shutil as _shutil
+        from pathlib import Path as _Path
+        _motd_file = _Path("/var/lib/rust-motd/motd")
+        if _shutil.which("xonsh-cat") and _motd_file.is_file():
+            xonsh-cat /var/lib/rust-motd/motd
+        del _shutil, _Path, _motd_file
 
         xontrib load coreutils
 
@@ -48,7 +62,7 @@ with lib;
         xontrib load bashisms
         xontrib load distributed
         # xontrib load fish_completer
-        xontrib load jupyter
+        # xontrib load jupyter  # needs jupyterlab/ipykernel: run inside devShell instead
         xontrib load pdb
         xontrib load vox
         xontrib load voxapi
@@ -136,6 +150,17 @@ with lib;
         # XONSH_HISTORY_IGNORE_REGEX
         # $XONSH_HISTORY_MATCH_ANYWHERE = True
         $COMPLETION_QUERY_LIMIT = 50000
+
+        # xontrib-history-looseene sets $XONSH_HISTORY_BACKEND to a class.
+        # With $UPDATE_OS_ENVIRON, xonsh exports the DETYPED string
+        # "<class 'xontrib_looseene.backend.SearchEngineHistory'>" into
+        # os.environ, which every child xonsh inherits -> "Unknown history
+        # backend" + JSON fallback before rc runs (self-perpetuating).
+        # Keep the class in-session (it works), but never export it:
+        # children start clean and load the xontrib via rc themselves.
+        import os as _os
+        _os.environ.pop("XONSH_HISTORY_BACKEND", None)
+        del _os
       '';
       enable = true;
       bashCompletion.enable = true;
@@ -144,14 +169,10 @@ with lib;
         ps.prompt-toolkit
         # ps.psutil
         # ps.pip
-        ps.numpy
-        ps.jupyterlab
-        ps.ipykernel
-        ps.ipykernel
+        # NOTE: jupyterlab/numpy/ipykernel/jedi removed — use devShell instead
         ps.xonsh.xontribs.xonsh-direnv
         ps.xonsh.xontribs.xontrib-abbrevs
         ps.xonsh.xontribs.xontrib-vox
-        # ps.euporie
 
         (ps.buildPythonPackage {
           name = "xontrib-cmd-done";
@@ -194,12 +215,11 @@ with lib;
           '';
           doCheck = false;
         })
-        #xontrib-envrc
 
         ps.xonsh.xontribs.xontrib-bashisms
         ps.xonsh.xontribs.xontrib-debug-tools
         ps.xonsh.xontribs.xontrib-distributed
-        ps.jedi
+        ps.xonsh.xontribs.xontrib-jedi
         ps.xonsh.xontribs.xontrib-jupyter
 
         (ps.buildPythonPackage {
@@ -323,15 +343,8 @@ with lib;
           doCheck = false;
         })
 
-        # ps.xonsh.xontribs.xontrib-onepath
-        # ps.xonsh.xontribs.xontrib-fzf-completions
-
-        # ps.xonsh.xontribs.xontrib-voxapi
         ps.xonsh.xontribs.xontrib-whole-word-jumping
-        # ps.xonsh.xontribs.xontrib-fish-completer
-        # ps.xonsh.xontribs.xontrib-prompt-bar
-        # ps.xonsh.xontribs.xontrib-term-integrations
-        #ps.xonsh.xontribs.xontrib-envrc
+        ps.xonsh.xontribs.xontrib-fish-completer
 
         (ps.buildPythonPackage {
           name = "xontrib-fzf-completions";
@@ -381,339 +394,6 @@ with lib;
           doCheck = false;
         })
       ];
-      package = pkgs.xonsh.override {
-        # python3 = pkgs.python314;
-        extraPackages = ps: [
-          (ps.buildPythonPackage rec {
-            name = "xontrib-fish-completer";
-            version = "0.0.1";
-            src = pkgs.fetchFromGitHub {
-              owner = "xonsh";
-              repo = "${name}";
-              rev = "${version}";
-              sha256 = "PhhdZ3iLPDEIG9uDeR5ctJ9zz2+YORHBhbsiLrJckyA=";
-            };
-            meta = {
-              homepage = "https://github.com/xonsh/xontrib-fish-completer";
-              description = "Populate rich completions using fish and remove the default bash based completer";
-              license = pkgs.lib.licenses.mit;
-              maintainers = [ ];
-            };
-            prePatch = ''
-              pkgs.lib.substituteInPlace pyproject.toml --replace '"xonsh>=0.12.5"' ""
-            '';
-            patchPhase = "sed -i -e 's/^dependencies.*$/dependencies = []/' pyproject.toml";
-            doCheck = false;
-          })
-
-          (ps.buildPythonPackage {
-            name = "xonsh-cheatsheet";
-            version = "0.21.2.0";
-            # format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "anki-code";
-              repo = "xonsh-cheatsheet";
-              rev = "cb9f8508f37ade621d8416cd3804d8ce2041e98b";
-              hash = "sha256-W1KwzngUrUuZGR+nLg0NuQAcj46je0r+/+nIOK+/CM4=";
-            };
-            doCheck = false;
-          })
-
-          (ps.buildPythonPackage rec {
-            name = "xontrib-zoxide";
-            version = "v1.0.0";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "dyuri";
-              repo = "${name}";
-              rev = "${version}";
-              sha256 = "9xAR2R7IwGttv84qVb+8TkW6OAK6OGLW3o/tDQnUwII=";
-            };
-            doCheck = false;
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-onepath";
-            version = "75f7a547c3fa3bc0af5955518e9aa467af520e2f";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "anki-code";
-              repo = "xontrib-onepath";
-              rev = "${version}";
-              hash = "sha256-tilVYfRkiSdG3jtN6GAZe0E1/A8kzJ/yZUSGNUyAc5k=";
-            };
-            meta = {
-              homepage = "https://github.com/xonsh/";
-              description = "Python zzzzz..";
-              license = pkgs.lib.licenses.mit;
-              maintainers = [ ];
-            };
-            buildInputs = [
-              pkgs.python314Packages.pdm-pep517
-              pkgs.python314Packages.hatchling
-              pkgs.python314Packages.setuptools
-              pkgs.python314Packages.poetry-core
-            ];
-            doCheck = false;
-          })
-
-          # (ps.buildPythonPackage {
-          #   name = "carapace-bin";
-          #   version = "v1.0.0";
-          #   format = "pyproject";
-          #   src = pkgs.fetchFromGitHub {
-          #     owner = "carapace-sh";
-          #     repo = "carapace-bin";
-          #     rev = "5dd4aceb6b8fea7a977006eaf734cfb5a607e78e";
-          #     hash = "sha256-rnbSuypFK+aMOPJW+iwsJbWRjgJO/8nuqgrihPmux5c=";
-          #   };
-          # })-
-
-          (ps.buildPythonPackage {
-            name = "cmd_done";
-            version = "0.3.2";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "jnoortheen";
-              repo = "xontrib-cmd-durations";
-              rev = "c4101bb94ca54507e0af588963ea46424c10e090";
-              hash = "sha256-qFIjXBLyNqGnrslMvhqKpTvJDT79yWdHkDvS6JebVUk=";
-            };
-            nativeBuildInputs = [
-              pkgs.python314Packages.pip
-              pkgs.python314Packages.poetry-core
-              pkgs.python314Packages.notify-py
-            ];
-            doCheck = false;
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-jedi";
-            version = "0cb4219380e1b891d2d311234b2f318f26190675";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "xonsh";
-              repo = "xontrib-jedi";
-              rev = "0cb4219380e1b891d2d311234b2f318f26190675";
-              hash = "sha256-EvkZJ4ddZuj+c7Oatcu95Bqo6mALSC2EmjswHnBsZOw=";
-            };
-            nativeBuildInputs = [
-              pkgs.python314Packages.pip
-              pkgs.python314Packages.poetry-core
-              # pkgs.python314Packages.jedi
-              pkgs.python314Packages.jedi-language-server
-            ];
-            doCheck = false;
-            meta = {
-              homepage = "https://github.com/xonsh/";
-              description = "Python zzzzz..";
-              license = pkgs.lib.licenses.mit;
-              maintainers = [ ];
-            };
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-mpl";
-            version = "v1.0.0";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "xonsh";
-              repo = "xontrib-mpl";
-              rev = "bfb4a01c649c9d5835c3dc002c017cd6684460db";
-              hash = "sha256-qdALyLbwW0IPJW9U0JbC/SETRv1AkpcLyPkKwI72wTc=";
-            };
-          })
-
-          (ps.buildPythonPackage {
-            name = "xxh";
-            version = "0.8.16";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "xxh";
-              repo = "xxh";
-              rev = "1034852d2f1f5ed11495b2e3d0d551f8dda4ffa4";
-              hash = "sha256-p3K7m6xZ28zrmJCNSME5gxIJsfNSp42LSETCSzZE2Vc=";
-            };
-          })
-
-          (ps.buildPythonPackage {
-            name = "jupyter";
-            version = "v1.0.0";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "xonsh";
-              repo = "xontrib-jupyter";
-              rev = "11cf4640bd9f1751fc8d2887a158e3ee7103fdc4";
-              hash = "sha256-bzEXZldkawhmnNkUgimVaWGm7P01F9EDgKxzbhDJs2c=";
-            };
-            # nativeBuildInputs = [
-            #   pkgs.python3Packages.pip
-            #   pkgs.python3Packages.poetry-core
-            # ];
-          })
-          (ps.buildPythonPackage {
-            name = "prewarm";
-            version = "v1.0.0";
-            src = pkgs.fetchFromGitHub {
-              owner = "anki-code";
-              repo = "xonsh-prewarmed";
-              rev = "f05f37609b240fa3ed28195277fb114996efc077";
-              hash = "sha256-r3sXyGnhfcaevV92Cjd4cP+Sg4AdiwgfoBwyJsqdRNY=";
-            };
-            # nativeBuildInputs = [
-            #   pkgs.python3Packages.pip
-            #   pkgs.python3Packages.poetry-core
-            # ];
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-distr";
-            version = "v1.0.0";
-            format = "pyproject";
-            src = pkgs.fetchFromGitHub {
-              owner = "xonsh";
-              repo = "xontrib-distributed";
-              rev = "91420b6819dda54ee8cc445beb41c1401ce053a9";
-              hash = "sha256-/r9BNUaMMEtMzLNpeYjhlrrsNJJXCVTHsWsIYStDFA8=";
-            };
-            # nativeBuildInputs = [
-            #   pkgs.python3Packages.pip
-            #   pkgs.python3Packages.poetry-core
-            # ];
-          })
-
-          (ps.buildPythonPackage {
-            name = "AstraLuma";
-            version = "0.0.1";
-            src = pkgs.fetchFromGitHub {
-              owner = "AstraLuma";
-              repo = "xontrib-z";
-              rev = "1082b586cbc97f54a754ea2392e0d88b02ad943b";
-              hash = "sha256-p54QbVpE9LeMiP1DZkbyQBGKBZ1kFtFjyuuZYTQovZU=";
-            };
-            meta = {
-              homepage = "https://github.com/xonsh/";
-              description = "Python zzzzz..";
-              license = pkgs.lib.licenses.mit;
-              maintainers = [ ];
-            };
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-whole-word-jumping";
-            version = "0.0.1";
-            src = pkgs.fetchFromGitHub {
-              owner = "xonsh";
-              repo = "xontrib-whole-word-jumping";
-              rev = "05b20dd13a251cc8cadd2b80ff81b05678802e78";
-              hash = "sha256-quwtTIPEVcVAyVIE//nNkW0O8gwUT2Adaxr3esoTjh8=";
-            };
-            meta = {
-              homepage = "https://github.com/xonsh/";
-              description = "Python zzzzz..";
-              license = pkgs.lib.licenses.mit;
-              maintainers = [ ];
-            };
-          })
-
-          (ps.buildPythonPackage {
-            name = "base16-shell";
-            version = "0.0.1";
-            src = pkgs.fetchFromGitHub {
-              owner = "ErickTucto";
-              repo = "xontrib-base16-shell";
-              rev = "685450d2319eeed826cb253522f6ca9a6f9c48dc";
-              hash = "sha256-bqv+8N22/bvJtRuMvHd4N/voVG0tycz18KV+2wF+VAQ=";
-            };
-            meta = {
-              homepage = "https://github.com/xonsh/";
-              description = "Python zzzzz..";
-              license = pkgs.lib.licenses.mit;
-              maintainers = [ ];
-            };
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-envrc";
-            version = "2.0.0";
-            src = pkgs.fetchFromGitHub {
-              owner = "arkhan";
-              repo = "xontrib-envrc";
-              rev = "bcfd4426759f6e070897360bcfa4ff78e2a7146b";
-              hash = "sha256-/Eh526FZUqZf2+yKfisOfteNv77LeOpt6Ho8EGCJrP0=";
-            };
-            #nativeBuildInputs = [
-            #  pkgs.python3Packages.pip
-            #  pkgs.python3Packages.xonsh
-            #];
-
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-powerline3";
-            version = "0.0.1";
-            src = pkgs.fetchFromGitHub {
-              owner = "jnoortheen";
-              repo = "xontrib-powerline3";
-              rev = "6a2bb6175aff9b676adac92a68a3420908027dbe";
-              hash = "sha256-iR1t88QC411cdaYsSe4IPBiZ/H8SU/ZgXCsN369kwCo=";
-            };
-            meta = {
-              homepage = "https://github.com/xonsh";
-              description = "Python xontrib-powerline3.";
-              license = pkgs.lib.licenses.mit;
-              maintainers = [ ];
-            };
-          })
-
-          # (ps.buildPythonPackage rec {
-          #   name = "xontrib-prompt-starship";
-          #   version = "dd9262fdfcd256408b881952339db84c8b29da8d";
-          #   format = "pyproject";
-          #   src = pkgs.fetchFromGitHub {
-          #     owner = "anki-code";
-          #     repo = "${name}";
-          #     rev = "${version}";
-          #     sha256 = "LIqwlbn3XsbdJ1wT7Q+9Ex2heIq6EIDPCWUNLVn3N5k=";
-          #   };
-          #   #nativeBuildInputs = [
-          #   #  pkgs.python3Packages.pip
-          #   #  pkgs.python3Packages.poetry-core
-          #   #];
-          # })
-          (ps.buildPythonPackage {
-            name = "broot";
-            #format = "pyproject";
-            src = fetchFromGitHub {
-              owner = "Canop";
-              repo = "broot";
-              rev = "0cca9c1687a7b2d44d07e8f670d3bca430b67635";
-              hash = "sha256-DmDFFAmqJYmXIllxRKQxVcF2lDC4uOiq9d1fHLZm2g4=";
-            };
-          })
-
-          (ps.buildPythonPackage {
-            name = "xontrib-argcomplete";
-            format = "pyproject";
-            src = fetchFromGitHub {
-              owner = "anki-code";
-              repo = "xontrib-argcomplete";
-              rev = "0cca9c1687a7b2d44d07e8f670d3bca430b67635";
-              hash = "sha256-DmDFFAmqJYmXIllxRKQxVcF2lDC4uOiq9d1fHLZm2g4=";
-            };
-          })
-          (ps.buildPythonPackage {
-            name = "xontrib-readable-traceback";
-            format = "pyproject";
-            src = fetchFromGitHub {
-              owner = "vaaaaanquish";
-              repo = "xontrib-readable-traceback";
-              rev = "d87ddfae258cc928abdff364fac5a108d49f2308";
-              hash = "sha256-ek+GTWGUpm2b6lBw/7n4W46W2R0Gy6JxqWoLuQilCXQ=";
-            };
-          })
-        ];
-      };
     };
     # environment.persistence."/persist".directories = [
     #   ""

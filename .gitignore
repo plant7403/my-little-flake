@@ -16,6 +16,7 @@ home-manager/animations/
 # Logs and opencode workspace
 .logs/
 .opencode/
+.omo/
 
 # BEGIN oh-my-opencode-slim worktrees
 .slim/worktrees/

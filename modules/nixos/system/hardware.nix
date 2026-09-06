@@ -157,6 +157,9 @@ in
           # interface is specific enough for a wifi stick.
           allow id 0bda:8812 serial "123456" name "802.11n NIC" with-interface ff:ff:ff with-connect-type "hotplug"
           allow id 152d:0586 serial "DD0000000000001E" name "External" hash "KoLTEoqNosbifkeHgu8I3ppnCueWQvk3jzmeaVdMtUM=" parent-hash "E8Zs26CP5+JQoiPVmDSuTb4j11VatW+WHlWxiX8+qJc=" via-port "4-5" with-interface { 08:06:50 08:06:62 } with-connect-type "hotplug"
+          # Novation LaunchKey Mini MK3 MIDI controller (1235:0102).
+          # No via-port/parent-hash: hotplug controller moves between ports.
+          allow id 1235:0102 serial "A4X9CUF2126B2C" name "Launchkey Mini MK3" hash "B3MjjRv/wOnXH5EiRqkj1j4reLQUiLgSBS2udR/IsHc=" with-interface { 01:01:00 01:03:00 08:06:50 } with-connect-type "hotplug"
         '';
         services.usbguard.ruleFile = "/var/lib/usbguard/rules.conf";
         services.usbguard.restoreControllerDeviceState = true;

@@ -95,54 +95,10 @@
       #   '';
       # };
     };
-    #Rosé Pine Moon
-    #eris
-    #PaperColor Dark
-    #Oxocarbon Dark
-    #Summerfruit Dark
-    #Vice Dark
-    #eris
-    #
-    #
-    #
-    # base16Scheme = "${pkgs.base16-schemes}/share/themes/vice.yaml";
-    #override.base01 = "#252249";
-
-    # base16Scheme = "${pkgs.base16-schemes}/share/themes/moonlight.yaml";
-
-    base16Scheme = {
-      slug = "metheme";
-      scheme = "Theme by me";
-      author = "me";
-      base00 = "#27292E";
-      base01 = "#32363d";
-      base02 = "#4c4f5c";
-      base03 = "#A89DB8";
-      base04 = "#B0BCCC";
-      base05 = "#EAF2FF";
-      base06 = "#F2F7FF";
-      base07 = "#ffffff";
-      base08 = "#ff29a8";
-      base09 = "#85ffe0";
-      base0A = "#f0ffaa";
-      base0B = "#0badff";
-      base0C = "#8265ff";
-      base0D = "#00eaff";
-      base0E = "#00f6d9";
-      base0F = "#ff3d81";
-      base10 = "#17191E";
-      base11 = "#17191E";
-      base12 = "#ff29a8";
-      base13 = "#f0ffaa";
-      base14 = "#0badff";
-      base15 = "#8265ff";
-      base16 = "#00eaff";
-      base17 = "#00f6d9";
-      description = "metheme";
-      system = "base16";
-      variant = "dark";
-    };
-
+    # Color scheme is owned by the system stylix module
+    # (modules/nixos/stylix.nix, base16Scheme vice.yaml) and followed here via
+    # homeManagerIntegration.followSystem = true. Do NOT define base16Scheme
+    # here — a second definition would be dead code / a second source of truth.
   };
   # gtk.theme = lib.mkForce {
   #   package = pkgs.adw-gtk3;

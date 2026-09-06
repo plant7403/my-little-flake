@@ -13,8 +13,8 @@ NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is 
 - `result` is a stale symlink into `/nix/store`; ignore it.
 
 ## Rebuild & Verification
-- Rebuild: `sudo nixos-rebuild switch --flake /home/inti/my-little-flake` (FIDO/pinpam auth required for sudo).
-- `nh` is also configured (`modules.frameworks.nh = true`): `nh os switch` with `progams.nh.flake` hardcoded to `/home/inti/my-little-flake` and `NH_NO_CHECKS=true`. Hardcoded flake paths (`configuration.nix:70`) break if the repo is moved.
+- Rebuild (agents, default, passless, no FIDO): `sudo /run/current-system/sw/bin/systemctl start nixos-rebuild-agent`, then watch `journalctl -u nixos-rebuild-agent` until done.
+- Rebuild (human-only fallback, FIDO required): `sudo nixos-rebuild switch --flake /home/inti/my-little-flake`.
 - Format: `nix fmt` (nixfmt-tree).
 - `snip` (output trimmer): only for single simple commands — never for loops, conditionals, builtins, or piped output. Strip the `snip: no filter…` notice line before parsing JSON or machine-readable output.
 - When delegating to `@fixer`, scope edits to files explicitly listed in the phase task; never touch unrelated files even if they appear broken.

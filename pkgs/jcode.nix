@@ -32,12 +32,14 @@ stdenv.mkDerivation {
   # The tarball contains a shell wrapper (jcode-linux-x86_64) and the
   # actual binary (jcode-linux-x86_64.bin).  Install the binary and
   # create a clean $out/bin/jcode symlink.
+  dontUnpack = true;
   dontConfigure = true;
   dontBuild = true;
 
   installPhase = ''
     runHook preInstall
 
+    tar xzf $src
     mkdir -p $out/bin
 
     # Install the actual ELF binary

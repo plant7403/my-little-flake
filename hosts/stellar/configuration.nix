@@ -58,6 +58,7 @@
   modules.oplire = {
     enable = true;
     daemon.enable = true;
+    daemon.backend = "native";
     # DEBUG 2026-09-03 (iqy): trace which upstream call fails decoding; revert after.
     daemon.verbose = true;
     # Upstream MUST stay local (never an external website).

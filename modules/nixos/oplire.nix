@@ -85,6 +85,15 @@ in
         description = "Pass `--verbose` to the daemon.";
       };
 
+      backend = mkOption {
+        type = types.enum [
+          "native"
+          "openai"
+        ];
+        default = "native";
+        description = "Passed as oplire daemon --backend.";
+      };
+
       openFirewall = mkOption {
         type = types.bool;
         default = false;
@@ -169,6 +178,8 @@ in
             (toString cfg.daemon.maxRetries)
             "--warp-delay"
             (toString cfg.daemon.warpDelay)
+            "--backend"
+            cfg.daemon.backend
           ]
           ++ optionals cfg.daemon.verbose [ "--verbose" ]
           ++ optionals (cfg.daemon.apiKey != null) [

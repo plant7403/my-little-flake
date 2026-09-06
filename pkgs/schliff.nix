@@ -5,13 +5,18 @@
 python3.pkgs.buildPythonApplication {
   pname = "schliff";
   version = "8.11.1";
-  format = "setuptools";
+  format = "pyproject";
 
   src = python3.pkgs.fetchPypi {
     pname = "schliff";
     version = "8.11.1";
-    hash = "sha256-qV0xF37JWEHVebhvI+FlDNP7Jdey+e830cRHHFA9y08=";
+    hash = "sha256-4wu4LkJy4iLUn6HyLncELY8mLsxcw5oWsLMofz/CX+w=";
   };
+
+  nativeBuildInputs = [
+    python3.pkgs.setuptools
+    python3.pkgs.wheel
+  ];
 
   pythonRelaxDeps = true;
 

@@ -12,6 +12,7 @@ stdenv.mkDerivation rec {
     hash = "sha256-XSjXtCSoPBenl6IFGvD4KgxMfNOP1Wt7GXEjNziN+9I=";
   };
 
+  dontUnpack = true;
   dontBuild = true;
   dontConfigure = true;
 

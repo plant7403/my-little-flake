@@ -1,4 +1,4 @@
-{ pkgs, inputs, ... }:
+{ pkgs, ... }:
 {
 
   programs.firefoxpwa.enable = true;
@@ -26,25 +26,15 @@
     # firefoxpwa
   ];
 
-  programs.firefox = {
-    enable = true;
-    package = pkgs.firefox;
-    nativeMessagingHosts =
-      with pkgs;
-      with inputs.firefox-addons.packages.${pkgs.system};
-      [
-        # firefoxpwa
-      ];
-  };
-  programs.librewolf = {
-    enable = true;
-    nativeMessagingHosts =
-      with pkgs;
-      with inputs.firefox-addons.packages.${pkgs.system};
-      [
-        # firefoxpwa
-      ];
-  };
+  # Single-browser policy: LibreWolf (configured in firefox.nix) is the only
+  # enabled browser. Firefox stays disabled so profiles and policies don't
+  # double up and collide.
+  programs.firefox.enable = false;
+
+  # PWA host wiring for the remaining browser. firefox.nix owns
+  # programs.librewolf.enable and its profiles; only extend nativeMessagingHosts
+  # here (list options merge by concatenation).
+  programs.librewolf.nativeMessagingHosts = [ pkgs.firefoxpwa ];
   home.persistence."/persist" = {
     directories = [
     ];

@@ -384,8 +384,11 @@ in
       };
     })
     (lib.mkIf cfg.cleanup {
-      # Chose nix.gc over services.angrr: gc covers store + profiles with
-      # explicit retention policy; angrr only removes old generations.
+      # Single gc story: nh.clean is the primary cleaner when enabled
+      # (see modules/nixos/system/frameworks.nix); nix.gc is only a
+      # fallback when nh.clean is off. Do NOT re-add a second nix.gc
+      # or system.autoUpgrade elsewhere (hosts/common/global/cleanup.nix
+      # was merged here and is now a deprecated stub).
       nix = lib.mkIf (!config.programs.nh.clean.enable) {
         gc.automatic = true;
         gc.dates = "daily";
@@ -398,13 +401,13 @@ in
       systemd.services.clear-log = {
         description = "Clear >1 month-old logs every week";
         serviceConfig.Type = "oneshot";
-        #serviceConfig.ExecStart = "${pkgs.systemd}/bin/journalctl --vacuum-time=30d";
+        serviceConfig.ExecStart = "${pkgs.systemd}/bin/journalctl --vacuum-time=30d";
       };
-      #systemd.timers.clear-log = {
-      #  wantedBy = [ "timers.target" ];
-      #  partOf = [ "clear-log.service" ];
-      #  timerConfig.OnCalendar = "weekly UTC";
-      #};
+      systemd.timers.clear-log = {
+        wantedBy = [ "timers.target" ];
+        partOf = [ "clear-log.service" ];
+        timerConfig.OnCalendar = "weekly UTC";
+      };
     })
     (lib.mkIf cfg.autoupdate {
       system.autoUpgrade = {

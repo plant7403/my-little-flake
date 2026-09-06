@@ -13,6 +13,16 @@
     ./deskmat.nix
   ];
 
+  # Heavy apps removed from declarative closure — install imperatively:
+  #   nix profile install nixpkgs#krita  (or flatpak install org.kde.krita)
+  #   nix profile install nixpkgs#thunderbird
+  #   nix profile install nixpkgs#thunderbird-cli
+  #   nix profile install nixpkgs#dbeaver-bin
+  #   nix profile install nixpkgs#signal-desktop
+  # Restored 2026-09-04 (no user-level copy found): rnote, mpvpaper.
+  # thunderbird stays via programs.thunderbird (desktop/thunderbird.nix);
+  # ffmpeg stays imperative (already in ~/.nix-profile).
+
   home.packages =
     with pkgs;
     [
@@ -24,7 +34,6 @@
       # clapper
       udiskie
       #inkscape
-      krita
       nixpkgs-fmt
       nixfmt
       #libreoffice
@@ -40,14 +49,8 @@
       #gnome-boxes
       #gnome-decoder
 
-      thunderbird
-      thunderbird-cli
-
       #libresprite
       #pixelorama
-
-      dbeaver-bin
-      signal-desktop
 
       #sptlrx # add ff extention
       #bustle

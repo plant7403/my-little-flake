@@ -12,11 +12,13 @@ stdenv.mkDerivation rec {
     hash = "sha256-DN/dDonesHJ2mAh3spSeIoVswbvzFV3cn+JW/Z2HIYY=";
   };
 
+  dontUnpack = true;
   dontBuild = true;
   dontConfigure = true;
 
   installPhase = ''
     runHook preInstall
+    tar xzf $src
     install -Dm755 skillreaper $out/bin/skillreaper
     runHook postInstall
   '';

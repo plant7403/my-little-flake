@@ -28,6 +28,7 @@
 
     ./programs.nix
     ./opencode.nix
+    ./opencode-agentic.nix
     ./agent-manager.nix
     ./persist.nix
 

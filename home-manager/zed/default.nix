@@ -1,6 +1,12 @@
 { pkgs, ... }:
 
 {
+  # Theme is managed manually below ("theme" + experimental.theme_overrides),
+  # so the stylix zed target stays off — same pattern as ghostty in
+  # home-manager/desktop/ghostty.nix and alacritty in home-manager/stellar.nix.
+  # Otherwise stylix's userSettings.theme ("Base16 ...") conflicts with ours.
+  stylix.targets.zed.enable = false;
+
   home.packages = with pkgs; [
     alejandra
     tree-sitter

@@ -36,6 +36,12 @@ in
         };
       };
 
+      # Single source of truth for the color scheme: this base16Scheme is
+      # followed by home-manager via followSystem (see home-manager/core/theme.nix,
+      # which intentionally defines no scheme of its own). Terminals with
+      # hand-managed colors opt out of their stylix target instead of
+      # duplicating palette values (alacritty in home-manager/stellar.nix,
+      # ghostty in home-manager/desktop/ghostty.nix).
       #base16Scheme = "${pkgs.base16-schemes}/share/themes/moonlight.yaml";
       base16Scheme = "${pkgs.base16-schemes}/share/themes/vice.yaml";
       # Purpledream

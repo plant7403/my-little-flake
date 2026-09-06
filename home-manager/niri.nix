@@ -425,15 +425,15 @@
               "Mod+7".action = focus-workspace 7;
               "Mod+8".action = focus-workspace 8;
               "Mod+9".action = focus-workspace 9;
-              "Mod+Ctrl+1".action = move-column-to-workspace-down;
-              "Mod+Ctrl+2".action = move-column-to-workspace-down;
-              "Mod+Ctrl+3".action = move-column-to-workspace-down;
-              "Mod+Ctrl+4".action = move-column-to-workspace-down;
-              "Mod+Ctrl+5".action = move-column-to-workspace-down;
-              "Mod+Ctrl+6".action = move-column-to-workspace-down;
-              "Mod+Ctrl+7".action = move-column-to-workspace-down;
-              "Mod+Ctrl+8".action = move-column-to-workspace-down;
-              "Mod+Ctrl+9".action = move-column-to-workspace-down;
+              "Mod+Ctrl+1".action = move-column-to-index 1;
+              "Mod+Ctrl+2".action = move-column-to-index 2;
+              "Mod+Ctrl+3".action = move-column-to-index 3;
+              "Mod+Ctrl+4".action = move-column-to-index 4;
+              "Mod+Ctrl+5".action = move-column-to-index 5;
+              "Mod+Ctrl+6".action = move-column-to-index 6;
+              "Mod+Ctrl+7".action = move-column-to-index 7;
+              "Mod+Ctrl+8".action = move-column-to-index 8;
+              "Mod+Ctrl+9".action = move-column-to-index 9;
 
               "Mod+BracketLeft".action = consume-or-expel-window-left;
               "Mod+BracketRight".action = consume-or-expel-window-right;
@@ -446,15 +446,15 @@
               "Mod+Ctrl+Shift+R".action = switch-preset-window-height;
               "Mod+Ctrl+R".action = reset-window-height;
 
-              "Mod+Shift+Ctrl+1".action = move-column-to-workspace-down;
-              "Mod+Shift+Ctrl+2".action = move-column-to-workspace-down;
-              "Mod+Shift+Ctrl+3".action = move-column-to-workspace-down;
-              "Mod+Shift+Ctrl+4".action = move-column-to-workspace-down;
-              "Mod+Shift+Ctrl+5".action = move-column-to-workspace-down;
-              "Mod+Shift+Ctrl+6".action = move-column-to-workspace-down;
-              "Mod+Shift+Ctrl+7".action = move-column-to-workspace-down;
-              "Mod+Shift+Ctrl+8".action = move-column-to-workspace-down;
-              "Mod+Shift+Ctrl+9".action = move-column-to-workspace-down;
+              "Mod+Shift+Ctrl+1".action = move-workspace-to-index 1;
+              "Mod+Shift+Ctrl+2".action = move-workspace-to-index 2;
+              "Mod+Shift+Ctrl+3".action = move-workspace-to-index 3;
+              "Mod+Shift+Ctrl+4".action = move-workspace-to-index 4;
+              "Mod+Shift+Ctrl+5".action = move-workspace-to-index 5;
+              "Mod+Shift+Ctrl+6".action = move-workspace-to-index 6;
+              "Mod+Shift+Ctrl+7".action = move-workspace-to-index 7;
+              "Mod+Shift+Ctrl+8".action = move-workspace-to-index 8;
+              "Mod+Shift+Ctrl+9".action = move-workspace-to-index 9;
 
               "Mod+F".action = maximize-column;
               "Mod+Shift+F".action = fullscreen-window;

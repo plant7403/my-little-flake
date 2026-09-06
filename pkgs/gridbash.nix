@@ -12,7 +12,7 @@ stdenv.mkDerivation {
 
   src = fetchzip {
     url = "https://github.com/jasonsuhari/gridbash/releases/download/v${version}/gridbash-linux-x64-${version}.tgz";
-    hash = "sha256-NjqH+PjjsT6fdPPksutLmtQnxkDsHB3aIwnLsTL4jNA=";
+    hash = "sha256-3cXlu7E56zn9MF/o5ErhjwLHRsdMEL2YOnXHwj2G5Pg=";
   };
 
   dontBuild = true;

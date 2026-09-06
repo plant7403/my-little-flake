@@ -72,7 +72,7 @@
 
     # zathura # pdf
 
-    aoe
+    # aoe
     deskmat
     workmux
 

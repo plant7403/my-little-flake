@@ -12,7 +12,7 @@ let
   version = "0.9.11";
   src = fetchurl {
     url = "https://github.com/Hmbown/CodeWhale/releases/download/v${version}/codewhale-linux-x64.tar.gz";
-    hash = "sha256-eR8dcCib+IgIUVX4p8s3tiUrv7+Ma1MaB/sYbD23PiI=";
+    hash = "sha256-QPY4P5mfvja+XRUtZgz+KmmpszCf8RQb/YA1AFpHEL8=";
   };
 in
 stdenv.mkDerivation {

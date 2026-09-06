@@ -12,7 +12,7 @@ stdenv.mkDerivation {
 
   src = fetchzip {
     url = "https://github.com/sahil87/wt/releases/download/v${version}/wt-linux-amd64.tar.gz";
-    hash = "sha256-iDKzbPmpMNiHOIlaAEPYKEwVkrY5xcKJyCa0bt3mL2Y=";
+    hash = "sha256-98JkqGLRnnfUJc2WuCNxhaUJkyyIbyGC1RaBXTLD8XE=";
   };
 
   dontBuild = true;

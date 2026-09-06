@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  fetchzip,
+  fetchurl,
 }:
 let
   version = "0.1.30";
@@ -10,16 +10,18 @@ stdenv.mkDerivation {
   pname = "agentdiff";
   inherit version;
 
-  src = fetchzip {
+  src = fetchurl {
     url = "https://github.com/codeprakhar25/agentdiff/releases/download/v${version}/agentdiff-v${version}-x86_64-unknown-linux-gnu.tar.gz";
     hash = "sha256-19nMpQQ5kD5lCJ9+ZMBzerS8kNRRUsKKlLe6sDUounM=";
   };
 
   dontBuild = true;
   dontConfigure = true;
+  dontUnpack = true;
 
   installPhase = ''
     runHook preInstall
+    tar xzf "$src"
     install -Dm755 agentdiff "$out/bin/agentdiff"
     runHook postInstall
   '';

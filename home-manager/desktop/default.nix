@@ -4,6 +4,7 @@
     ./easyeffects.nix
     ./extensions.nix
     ./firefox.nix
+    ./ffpwa.nix
     # ./vscode.nix
     ./ghostty.nix
     ./obsidian.nix
