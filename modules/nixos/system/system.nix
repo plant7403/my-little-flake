@@ -409,31 +409,104 @@ in
         timerConfig.OnCalendar = "weekly UTC";
       };
     })
-    (lib.mkIf cfg.autoupdate {
-      system.autoUpgrade = {
-        enable = true;
-        flake = "git+ssh://git@git.disroot.org/me/my-little-flake.git?ref=dev#stellar";
-        flags = [
-          "--print-build-logs"
-        ];
-        dates = "weekly";
-        randomizedDelaySec = "45min";
-        persistent = true;
-        operation = "switch";
-        allowReboot = false;
-        upgrade = false;
-      };
+    (lib.mkIf cfg.autoupdate (
+      let
+        flakeGitSync = pkgs.writeShellApplication {
+          name = "flake-git-sync";
+          runtimeInputs = [
+            pkgs.git
+            pkgs.openssh
+          ];
+          text = ''
+            set -euo pipefail
+            export GIT_SSH_COMMAND="ssh -i /home/inti/.ssh/id_git_sync -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes"
+            cd /home/inti/my-little-flake
+            branch="$(git rev-parse --abbrev-ref HEAD)"
+            if [ "$branch" != "dev" ]; then
+              echo "flake-git-sync: HEAD is on '$branch', not 'dev'; aborting" >&2
+              exit 1
+            fi
+            if ! git diff --cached --quiet; then
+              echo "flake-git-sync: staged changes present; aborting" >&2
+              exit 1
+            fi
+            git checkout -q dev
+            git fetch -q origin
+            git merge -q --ff-only origin/dev
+            if git diff HEAD -- . ':!secrets/**' ':!secretdir/**' ':!*.key' | grep -E -q 'age1|-----BEGIN .*PRIVATE|github_pat_|AKIA'; then
+              echo "flake-git-sync: secret pattern detected in pending diff; aborting" >&2
+              exit 1
+            fi
+            if git diff HEAD --quiet; then
+              exit 0
+            fi
+            git -c user.name="flake-git-sync" -c user.email="flake-git-sync@stellar" add -u
+            git -c user.name="flake-git-sync" -c user.email="flake-git-sync@stellar" commit -q -m "git-sync: auto-commit $(date -u +%FT%TZ)"
+            git push -q origin dev
+          '';
+        };
+      in
+      {
+        system.autoUpgrade = {
+          enable = true;
+          flake = "git+ssh://git@git.disroot.org/me/my-little-flake.git?ref=dev#stellar";
+          flags = [
+            "--print-build-logs"
+          ];
+          dates = "weekly";
+          randomizedDelaySec = "45min";
+          persistent = true;
+          operation = "switch";
+          allowReboot = false;
+          upgrade = false;
+        };
 
-      sops.secrets."git-sync/root-deploy-key" = {
-        owner = "root";
-        mode = "0600";
-        path = "/root/.ssh/id_ed25519";
-      };
+        sops.secrets."git-sync/root-deploy-key" = {
+          owner = "root";
+          mode = "0600";
+          path = "/root/.ssh/id_ed25519";
+        };
 
-      programs.ssh.knownHosts."git.disroot.org" = {
-        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBl6QhMLV//e4QkBnkk8eyFbL1B0CTrJ1HiTaqncGSv1";
-      };
-    })
+        programs.ssh.knownHosts."git.disroot.org" = {
+          publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBl6QhMLV//e4QkBnkk8eyFbL1B0CTrJ1HiTaqncGSv1";
+        };
+
+        sops.secrets."git-sync/inti-push-key" = {
+          owner = "inti";
+          neededForUsers = true;
+          path = "/home/inti/.ssh/id_git_sync";
+        };
+
+        systemd.services.flake-git-sync = {
+          description = "Auto-commit tracked changes on dev and push to origin";
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ];
+          # Best-effort documentation only: clock separation (Sun 22:00 UTC vs
+          # Mon 00:00 Madrid + jitter) is the real ordering mechanism.
+          before = [ "nixos-upgrade.service" ];
+          serviceConfig = {
+            Type = "oneshot";
+            User = "inti";
+            ExecStart = "${flakeGitSync}/bin/flake-git-sync";
+          };
+          environment = {
+            GIT_SSH_COMMAND = "ssh -i /home/inti/.ssh/id_git_sync -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes";
+          };
+        };
+
+        systemd.timers.flake-git-sync = {
+          description = "Auto-commit tracked changes on dev and push to origin (weekly, ahead of nixos-upgrade)";
+          wantedBy = [ "timers.target" ];
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ];
+          # Best-effort documentation only: systemd Before= does not order
+          # timers firing hours apart; clock separation is the real mechanism.
+          before = [ "nixos-upgrade.service" ];
+          timerConfig.OnCalendar = "Sun *-*-* 22:00:00 UTC";
+          timerConfig.Persistent = true;
+        };
+      }
+    ))
     (lib.mkIf cfg.hardening {
       # boot.kernelPackages = pkgs.linuxPackages_hardened;
       boot.kernelModules = [ "tcp_bbr" ];
