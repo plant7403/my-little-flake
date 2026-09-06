@@ -412,14 +412,16 @@ in
     (lib.mkIf cfg.autoupdate {
       system.autoUpgrade = {
         enable = true;
-        flake = "git://git.disroot.org/me/my-little-flake.git";
+        flake = "git+ssh://git@git.disroot.org/me/my-little-flake.git?ref=dev#stellar";
         flags = [
-          # Pin to local flake lock; to update nixpkgs:
-          #   nix flake update nixpkgs  (or `nix flake update` for all inputs)
+          "--print-build-logs"
         ];
         dates = "weekly";
         randomizedDelaySec = "45min";
         persistent = true;
+        operation = "switch";
+        allowReboot = false;
+        upgrade = false;
       };
     })
     (lib.mkIf cfg.hardening {
