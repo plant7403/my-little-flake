@@ -64,6 +64,7 @@
     # Upstream MUST stay local (never an external website).
     # :3000 is the local opencode serve; its /v1/* chat route question is still open (iqy).
     daemon.upstream = "http://localhost:3000";
+    daemon.apiKeyFile = "/run/secrets/oplire-api-key";
   };
 
   # Animated wallpaper daemon (niri/Wayland). Package from nixpkgs, no vendoring.
