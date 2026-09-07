@@ -102,7 +102,16 @@
       # Zen free-model ids are unknown to Claude Code 2.1.x (it would assume a 200k window);
       # restore API-driven behavior. Default model is the first entry of /v1/models.
       export CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1
-      exec claude --model "''${CLAUDE_ZEN_MODEL:-glm-4.7-free}" "$@"
+      if [ -z "''${CLAUDE_ZEN_MODEL:-}" ]; then
+        # Dynamic default: first id of GET $PROXY/v1/models, parsed with
+        # coreutils only (stable {"data":[{"id":...}]} shape, no jq/python).
+        # Guarded with || true so set -euo pipefail never trips; empty
+        # result falls back to the static big-pickle favorite.
+        CLAUDE_ZEN_MODEL="$("${pkgs.curl}/bin/curl" -s --max-time 5 "$PROXY/v1/models" 2>/dev/null | grep -o '"id"[ ]*:[ ]*"[^"]*"' | head -n 1 | cut -d'"' -f4 || true)"
+        CLAUDE_ZEN_MODEL="''${CLAUDE_ZEN_MODEL:-big-pickle}"
+      fi
+      export CLAUDE_ZEN_MODEL
+      exec claude --model "$CLAUDE_ZEN_MODEL" "$@"
     '')
 
   ];
