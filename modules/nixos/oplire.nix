@@ -49,7 +49,6 @@ in
       apiKey = mkOption {
         type = types.nullOr types.str;
         default = null;
-        example = "oplire-proxy-key";
         description = ''
           Optional API key forwarded as `oplire daemon --api-key`.
           For secrets prefer `apiKeyFile` or set `systemd.services.oplire-daemon.serviceConfig.EnvironmentFile` manually.
