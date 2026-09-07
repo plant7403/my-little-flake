@@ -481,8 +481,9 @@ in
           description = "Auto-commit tracked changes on dev and push to origin";
           wants = [ "network-online.target" ];
           after = [ "network-online.target" ];
-          # Best-effort documentation only: clock separation (Sun 22:00 UTC vs
-          # Mon 00:00 Madrid + jitter) is the real ordering mechanism.
+          # Best-effort documentation only: clock separation (Sun 20:00 UTC =
+          # Sun 22:00 CEST vs Mon 00:00 Madrid + jitter) is the real ordering
+          # mechanism.
           before = [ "nixos-upgrade.service" ];
           serviceConfig = {
             Type = "oneshot";
@@ -502,7 +503,7 @@ in
           # Best-effort documentation only: systemd Before= does not order
           # timers firing hours apart; clock separation is the real mechanism.
           before = [ "nixos-upgrade.service" ];
-          timerConfig.OnCalendar = "Sun *-*-* 22:00:00 UTC";
+          timerConfig.OnCalendar = "Sun *-*-* 20:00:00 UTC";
           timerConfig.Persistent = true;
         };
       }
