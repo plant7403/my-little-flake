@@ -35,7 +35,8 @@
 
   # oplire daemon API key (nested oplire/api-key in secrets.yaml) at fixed runtime path.
   sops.secrets."oplire/api-key" = {
-    mode = "0400";
+    mode = "0440";
+    group = "keys";
     path = "/run/secrets/oplire-api-key";
   };
 

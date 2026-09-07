@@ -31,6 +31,7 @@ in
       "wheel"
       "input"
       "storage"
+      "keys"
     ]
     ++ ifTheyExist [
       "deluge"

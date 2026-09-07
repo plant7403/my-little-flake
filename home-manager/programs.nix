@@ -97,7 +97,8 @@
         exit 1
       fi
       export ANTHROPIC_BASE_URL="$PROXY"
-      export ANTHROPIC_API_KEY="''${ANTHROPIC_API_KEY:-oplire-proxy-key}"
+      # API key from sops (/run/secrets/oplire-api-key, group keys readable); explicit env wins.
+      export ANTHROPIC_API_KEY="''${ANTHROPIC_API_KEY:-$(cat /run/secrets/oplire-api-key)}"
       # Zen free-model ids are unknown to Claude Code 2.1.x (it would assume a 200k window);
       # restore API-driven behavior. Default model is the first entry of /v1/models.
       export CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1
