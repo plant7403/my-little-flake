@@ -68,7 +68,7 @@ Net/DNS: `services.stubby.*` (DoT, Quad9) · `services.cloudflare-warp.*` ·
 `virtualisation.podman.*` (`hosts/common/virtualization.nix`, docker compat) ·
 `services.locate`, `services.logrotate`, `services.logind`, `services.libinput`,
 `services.tumbler`, `services.udev`, `services.dbus`.
-Custom daemons: `services.oplire-daemon` (`modules/nixos/oplire.nix`,
+Custom daemons: `systemd.services.oplire-daemon` (`modules/nixos/oplire.nix`,
 Anthropic-proxy bridge; catalog staleness beads `iqy`) ·
 `services.passless-agent` + `services.nixos-rebuild-agent`
 (`modules/nixos/passless.nix`, FIDO2 `backend="tpm"`; crash-loop/safe.directory

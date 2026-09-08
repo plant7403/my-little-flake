@@ -291,13 +291,13 @@ in
             ${pkgs.cloudflare-warp}/bin/warp-cli disconnect || true
             sleep 1
             echo "[oplire-reset] stopping cloudflare-warp..."
-            /run/current-system/sw/bin/systemctl stop cloudflare-warp
+            ${pkgs.systemd}/bin/systemctl stop cloudflare-warp
             sleep 1
             echo "[oplire-reset] clearing cache..."
-            /run/current-system/sw/bin/rm -rf /var/lib/cloudflare-warp/*
+            ${pkgs.coreutils}/bin/rm -rf /var/lib/cloudflare-warp/*
             sleep 1
             echo "[oplire-reset] starting cloudflare-warp..."
-            /run/current-system/sw/bin/systemctl start cloudflare-warp
+            ${pkgs.systemd}/bin/systemctl start cloudflare-warp
             sleep 3
             echo "[oplire-reset] re-registering..."
             ${pkgs.cloudflare-warp}/bin/warp-cli registration new
