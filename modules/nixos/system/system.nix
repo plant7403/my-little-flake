@@ -214,15 +214,19 @@ in
 
       # Disable MAC randomisation on the Realtek RTL8812AU USB wifi stick
       # (driver: rtw88_8812au) — the rtw88 driver lacks MAC-spoof support, so
-      # wifi.cloned-mac-address=random causes NM to log "device does not support it"
-      # and every activation attempt deauths the working internal radio.
+      # scanning with a random MAC breaks it; scan with the real address.
+      # NOTE (my-little-flake-0vo): [device-*] only accepts device keys
+      # (match-device, wifi.scan-rand-mac-address, wifi.backend, ...).
+      # wifi.cloned-mac-address and wifi.powersave are per-CONNECTION keys
+      # (nm-settings: both live under 802-11-wireless; cloned-mac defaults
+      # to "preserve" anyway) and NM 1.58 logs them as "unknown key" here.
+      # Cloned-mac preserve intent lives on the failover "Eventos" profile
+      # (802-11-wireless.cloned-mac-address=preserve), not in this file.
       # See my-little-flake-k0m.
       environment.etc."NetworkManager/conf.d/20-rtw88-no-mac-randomize.conf".text = ''
         [device-rtw88-usb]
         match-device=driver:rtw88_8812au
         wifi.scan-rand-mac-address=no
-        wifi.cloned-mac-address=preserve
-        wifi.powersave=2
       '';
       # NOTE: if the USB wifi profile ("Eventos") is ever recreated imperatively,
       # it must use 802-11-wireless.cloned-mac-address=preserve and
