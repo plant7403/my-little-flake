@@ -27,6 +27,8 @@
     ./sops.nix
 
     ./programs.nix
+    ./pi.nix
+    ./hermes.nix
     ./opencode.nix
     ./opencode-agentic.nix
     ./agent-manager.nix

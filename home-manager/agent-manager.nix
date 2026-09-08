@@ -55,6 +55,14 @@ let
       claude = {
         command = "claude";
       };
+      # Hermes Agent (declarative install via pkgs/hermes-agent.nix, oplire
+      # :8080 wiring in home-manager/hermes.nix). Upstream tested default
+      # launches the classic REPL with `--cli`; remaining fields (status
+      # rules, prompt_mode send, session_store hermes, mcp hermes) backfill
+      # from built-in defaults at launch.
+      hermes = {
+        command = "hermes --cli";
+      };
       # Plain-shell tabs. Never offered by tool pickers; `space`/`C`/`f`
       # refuse them. Inherits tmux default-command (xonsh) from programs.tmux.
       terminal = {

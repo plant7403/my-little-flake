@@ -31,8 +31,10 @@ in
         example = "127.0.0.1:8080";
         description = ''
           Loopback address for the proxy to listen on. Passed as `oplire daemon --listen`.
-          Shared by local agents (claude via ANTHROPIC_BASE_URL, pi via models.json
-          baseUrl, hermes via auto-detect). Keep loopback; do not expose.
+          Shared by local agents over loopback (claude via ANTHROPIC_BASE_URL,
+          pi via the `my-opencode` registerProvider entry in
+          ~/.pi/agent/extensions/extra-providers.ts, hermes via its named
+          provider). Keep loopback; do not expose.
         '';
       };
 

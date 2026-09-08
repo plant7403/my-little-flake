@@ -36,6 +36,7 @@ pkgs: {
 
   # -- additional packages --
   agent-manager = pkgs.callPackage ./agent-manager.nix { };
+  hermes-agent = pkgs.callPackage ./hermes-agent.nix { };
   dvalincode = pkgs.callPackage ./dvalincode.nix { };
   hcom = pkgs.callPackage ./hcom.nix { };
   nh-eval-profile = pkgs.callPackage ./nh-eval-profile.nix { };

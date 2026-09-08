@@ -59,6 +59,11 @@
       # must persist so runtime state survives btrfs rollback.
       ".config/agent-manager"
 
+      # hermes runtime state (sessions, skills, memory, auth.json, .env).
+      # config.yaml itself is declarative (home-manager/hermes.nix); the
+      # directory must persist so sessions survive btrfs rollback.
+      ".hermes"
+
       # herdr agent multiplexer (sessions, worktrees, state)
       ".herdr"
       ".config/herdr"
