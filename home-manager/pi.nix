@@ -28,7 +28,11 @@
       export default function (pi: ExtensionAPI) {
         pi.registerProvider("my-opencode", {
           name: "my-opencode",
-          baseUrl: "http://localhost:8080/v1",
+          // pi's anthropic-messages api appends `/v1/messages` to baseUrl,
+          // so baseUrl must NOT already contain `/v1` (else -> POST
+          // /v1/v1/messages = 404; journal 2026-09-08). Joined route lands
+          // on the served POST /v1/messages.
+          baseUrl: "http://localhost:8080/",
           api: "anthropic-messages",
           apiKey: "$MY_API_KEY",
           models: [
