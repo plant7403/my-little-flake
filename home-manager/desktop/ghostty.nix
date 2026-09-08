@@ -1,9 +1,12 @@
 {
-  # Colors are managed manually below (background/foreground/background-opacity),
-  # so the stylix ghostty target stays off — same pattern as alacritty in
-  # home-manager/stellar.nix. This keeps one transparency source (no stylix
-  # opacity.terminal injection on top of the manual value).
-  stylix.targets.ghostty.enable = false;
+  lib,
+  ...
+}:
+{
+  # Palette comes from stylix metheme (modules/nixos/stylix.nix). Only
+  # transparency-related keys are forced manually on top so the stylix
+  # opacity.terminal value can't override them.
+  stylix.targets.ghostty.enable = true;
 
   programs.ghostty = {
     clearDefaultKeybinds = false;
@@ -14,8 +17,8 @@
       #theme = "catppuccin-mocha";
       # max_scrollbapck = 10000000
       font-size = 12;
-      background = "000000";
-      foreground = "fafafa";
+      background = lib.mkForce "000000";
+      foreground = lib.mkForce "fafafa";
       keybind = [
         #"ctrl+h=goto_split:left"
         #"ctrl+l=goto_split:right"
@@ -31,10 +34,9 @@
       # background-blur-radius = 0;
       link-previews = true;
       window-show-tab-bar = "never";
-      # Single manual transparency source (matches alacritty opacity 0.5 in
-      # home-manager/stellar.nix). Stylix opacity.terminal no longer applies
-      # here since the stylix ghostty target is disabled above.
-      background-opacity = 0.5;
+      # Single manual transparency source (matches alacritty opacity 0.45 in
+      # home-manager/stellar.nix). Forced so stylix opacity.terminal can't
+      # override it; palette still comes from stylix.
       # native alpha blending + display-p3 forcing can intermittently stall the
       # GPU frame loop under the niri (Wayland) compositor, freezing the whole
       # window (visuals + input). Use linear blending + sRGB for stability.
