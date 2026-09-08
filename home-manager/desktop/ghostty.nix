@@ -34,9 +34,9 @@
       # background-blur-radius = 0;
       link-previews = true;
       window-show-tab-bar = "never";
-      # Single manual transparency source (matches alacritty opacity 0.45 in
-      # home-manager/stellar.nix). Forced so stylix opacity.terminal can't
-      # override it; palette still comes from stylix.
+      # Transparency now owned by stylix opacity.terminal (was: manual 0.45
+      # matching alacritty opacity 0.45 in home-manager/stellar.nix);
+      # palette still comes from stylix.
       # native alpha blending + display-p3 forcing can intermittently stall the
       # GPU frame loop under the niri (Wayland) compositor, freezing the whole
       # window (visuals + input). Use linear blending + sRGB for stability.
