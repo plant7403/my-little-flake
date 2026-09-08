@@ -64,6 +64,12 @@ in
         description = ''
           Path to a file containing the API key. If set, the service wraps
           `oplire daemon` to read the key at runtime and pass `--api-key`.
+          The file is also exposed via systemd LoadCredential
+          ($CREDENTIALS_DIRECTORY/oplire-api-key, root-only) and the wrapper
+          prefers the credential path with fallback to this path.
+          NOTE: oplire has no --api-key-file/env support, so the exec'd child
+          still carries --api-key on its cmdline (visible in ps). Full
+          elimination needs upstream env support (follow-up, fork lane).
           Mutually exclusive with `apiKey`.
         '';
       };
@@ -190,7 +196,10 @@ in
           ++ cfg.daemon.extraArgs;
 
           # Wrapper that injects --api-key from a file at runtime (for sops-nix).
-          # oplire has no native --api-key-file, so we read the file in the wrapper.
+          # oplire has no native --api-key-file/env support, so we read the file
+          # in the wrapper. Prefer the systemd credential
+          # ($CREDENTIALS_DIRECTORY/oplire-api-key via LoadCredential below,
+          # root-only tmpfs) with fallback to the apiKeyFile path.
           wrappedExec =
             if cfg.daemon.apiKeyFile == null then
               "${getExe cfg.package} ${utils.escapeSystemdExecArgs baseArgs}"
@@ -198,7 +207,11 @@ in
               let
                 wrapper = pkgs.writeShellScript "oplire-daemon-wrapper" ''
                   set -euo pipefail
-                  key="$(cat ${escapeShellArg cfg.daemon.apiKeyFile})"
+                  if [ -n "''${CREDENTIALS_DIRECTORY:-}" ] && [ -r "$CREDENTIALS_DIRECTORY/oplire-api-key" ]; then
+                    key="$(cat "$CREDENTIALS_DIRECTORY/oplire-api-key")"
+                  else
+                    key="$(cat ${escapeShellArg cfg.daemon.apiKeyFile})"
+                  fi
                   # Trim trailing newline (cat keeps it, extra newline is harmless but strip for cleanliness)
                   key="''${key%%$'\n'}"
                   exec ${getExe cfg.package} ${escapeShellArgs baseArgs} --api-key "$key"
@@ -245,6 +258,14 @@ in
             User = "root";
             Group = "root";
             UMask = "0027";
+
+            # Secret handling: expose apiKeyFile via LoadCredential so the key
+            # lives in a root-only credential dir at runtime instead of relying
+            # solely on the /run/secrets path. The wrapper prefers
+            # $CREDENTIALS_DIRECTORY/oplire-api-key (falls back to apiKeyFile).
+            LoadCredential = optionals (cfg.daemon.apiKeyFile != null) [
+              "oplire-api-key:${cfg.daemon.apiKeyFile}"
+            ];
 
             # Resource limits for shared multi-agent proxy (claude/pi/hermes on :8080).
             MemoryMax = "512M";
