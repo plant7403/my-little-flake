@@ -4,8 +4,13 @@
 # registered in pkgs/default.nix (pattern: home-manager/agent-manager.nix).
 # Single named provider `oplire` (Anthropic-messages transport over the local
 # oplire proxy :8080); no other provider configured, so no Anthropic login
-# surface exists. The key flows at runtime only via key_cmd reading the sops
-# file — never written to the store, the config, or anywhere else on disk.
+# surface exists. The key flows at runtime only via the OPLIRE_API_KEY env var
+# (exported by the hermes-zen wrapper from the sops file) — never written to
+# the store, the config, or anywhere else on disk. key_cmd is deliberately NOT
+# used: it mints a CommandTokenSource object that the default path resolves
+# but the model-switch/aux path crashes on
+# (agent/auxiliary_client.py:4548 `(req.explicit_api_key or "").strip()` ->
+# AttributeError; switch-fix 2026-09-08).
 # Static `models:` allowlist = exactly the 7 proxy ids, big-pickle default
 # (first proxy id). Transport fallback (chat_completions) and discovery
 # checks belong to the live verify lane.
@@ -21,7 +26,8 @@
     force = true;
     text = ''
       # Managed by home-manager/hermes.nix. Secrets live ONLY in
-      # /run/secrets/oplire-api-key (sops); key_cmd reads them at runtime.
+      # /run/secrets/oplire-api-key (sops); the hermes-zen wrapper exports
+      # them as OPLIRE_API_KEY at runtime (key_env reads env, never a file).
       model:
         default: big-pickle
         provider: oplire
@@ -29,7 +35,7 @@
         oplire:
           api: http://127.0.0.1:8080/v1
           transport: anthropic_messages
-          key_cmd: "cat /run/secrets/oplire-api-key"
+          key_env: "OPLIRE_API_KEY"
           default_model: big-pickle
           models:
             big-pickle: {}

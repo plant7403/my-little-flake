@@ -182,9 +182,14 @@
       fi
       export ANTHROPIC_BASE_URL="$PROXY"
       # API key from sops (/run/secrets/oplire-api-key, group keys readable); explicit env wins.
-      # (Provider auth itself resolves via key_cmd in ~/.hermes/config.yaml;
+      # (Provider auth itself resolves via key_env in ~/.hermes/config.yaml;
       # this export covers any env-reading code paths, mirroring claude-zen.)
       export ANTHROPIC_API_KEY="''${ANTHROPIC_API_KEY:-$(cat /run/secrets/oplire-api-key)}"
+      # Provider auth for the oplire entry (home-manager/hermes.nix `key_env:
+      # OPLIRE_API_KEY`). key_cmd is NOT used: it mints a CommandTokenSource
+      # object that crashes the model-switch path (AttributeError on .strip();
+      # switch-fix 2026-09-08) — env carries a plain string instead.
+      export OPLIRE_API_KEY="''${OPLIRE_API_KEY:-$(cat /run/secrets/oplire-api-key)}"
       exec hermes --cli "$@"
     '')
 
