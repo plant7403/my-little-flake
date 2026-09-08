@@ -190,6 +190,20 @@ in
     wantedBy = [ "graphical-session.target" ];
     partOf = [ "graphical-session.target" ];
 
+    # Fix HIGH-1 (2026-09-08): agent ABRTed x2 at login with
+    # "Failed to create wl_display" because the user manager had not yet
+    # imported WAYLAND_DISPLAY when graphical-session.target pulled this unit
+    # (niri only runs dbus-update-activation-environment for WAYLAND_DISPLAY,
+    # never `systemctl --user import-environment`, so the first starts raced
+    # the import; QT_QPA_PLATFORM=wayland was already requested, hence Qt
+    # tried the wayland plugin with no socket). Pin both at unit level so the
+    # agent no longer depends on manager import timing. Socket name matches
+    # the live niri session (wayland-1, see NIRI_SOCKET).
+    environment = {
+      WAYLAND_DISPLAY = "wayland-1";
+      QT_QPA_PLATFORM = "wayland";
+    };
+
     serviceConfig = {
       Type = "simple";
 
