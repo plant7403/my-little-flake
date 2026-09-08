@@ -61,7 +61,6 @@
         "enable_preview_file_from_code_navigation" = true;
         "enable_keep_preview_on_code_navigation" = true;
       };
-      "theme" = "Base16 Theme by me";
       "terminal" = {
         "shell" = "system";
       };
