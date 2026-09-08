@@ -1149,6 +1149,9 @@ scale = 1.1000000000000001
 scroll_repeat = "steps"
 timezone = "Europe/Madrid"
 
+    [widget.clock.actions]
+    left = "panel-toggle control-center home"
+
 [widget.file-search]
 type = "nightwatch75/file-search:file-search"
 

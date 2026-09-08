@@ -235,7 +235,7 @@
           clip-to-geometry = true;
           background-effect = {
             blur = true;
-            xray = true;
+            xray = false;
           };
           # opacity 0.2
           draw-border-with-background = false;
