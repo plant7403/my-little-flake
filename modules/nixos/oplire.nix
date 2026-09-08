@@ -288,7 +288,7 @@ in
           resetScript = pkgs.writeShellScript "oplire-reset" ''
             set -euo pipefail
             echo "[oplire-reset] disconnecting..."
-            ${pkgs.cloudflare-warp}/bin/warp-cli disconnect || true
+            ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos disconnect || true
             sleep 1
             echo "[oplire-reset] stopping cloudflare-warp..."
             ${pkgs.systemd}/bin/systemctl stop cloudflare-warp
@@ -300,9 +300,9 @@ in
             ${pkgs.systemd}/bin/systemctl start cloudflare-warp
             sleep 3
             echo "[oplire-reset] re-registering..."
-            ${pkgs.cloudflare-warp}/bin/warp-cli registration new
+            ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos registration new
             sleep 1
-            ${pkgs.cloudflare-warp}/bin/warp-cli connect
+            ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos connect
             echo "[oplire-reset] done:"
             ${pkgs.cloudflare-warp}/bin/warp-cli status || true
           '';
