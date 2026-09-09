@@ -1269,6 +1269,8 @@ type = "noctalia/wallhaven:wallhaven"
 capsule_border = "surface"
 
     [widget.wallpaper.actions]
+    left = "exec noctalia-wallpaperctl toggle"
+    middle = "exec noctalia-wallpaperctl delete-current"
     right = "settings-toggle"
 
 [widget.widget]

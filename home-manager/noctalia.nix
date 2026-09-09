@@ -1,7 +1,16 @@
-{ inputs, lib, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     inputs.noctalia.homeModules.default
+  ];
+
+  home.packages = [
+    pkgs.noctalia-wallpaperctl
   ];
 
   programs.noctalia = {
