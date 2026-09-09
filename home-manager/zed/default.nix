@@ -1,11 +1,11 @@
 { pkgs, ... }:
 
 {
-  # Theme is managed manually below ("theme" + experimental.theme_overrides),
-  # so the stylix zed target stays off — same pattern as ghostty in
-  # home-manager/desktop/ghostty.nix and alacritty in home-manager/stellar.nix.
-  # Otherwise stylix's userSettings.theme ("Base16 ...") conflicts with ours.
-  stylix.targets.zed.enable = false;
+  # Code theme is owned by stylix (metheme scheme, see modules/nixos/stylix.nix),
+  # which sets userSettings.theme declaratively. Only the transparency layer
+  # stays manual below via experimental.theme_overrides — same pattern as
+  # ghostty in home-manager/desktop/ghostty.nix.
+  stylix.targets.zed.enable = true;
 
   home.packages = with pkgs; [
     alejandra
