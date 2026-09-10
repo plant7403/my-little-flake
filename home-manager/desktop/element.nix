@@ -1,4 +1,4 @@
-{
+{ pkgs, ... }: {
   programs.element-desktop = {
     enable = true;
     profiles = {
@@ -30,6 +30,21 @@
         integrations_rest_url = "https://scalar.vector.im/api";
       }
     '';
+  };
+  systemd.user.services.element-desktop = {
+    Unit = {
+      Description = "Element Desktop";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "simple";
+      ExecStart = "${pkgs.element-desktop}/bin/element-desktop --hidden";
+      Restart = "on-failure";
+    };
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
   };
   home.persistence."/persist" = {
     directories = [

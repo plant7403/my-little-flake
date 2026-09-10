@@ -9,7 +9,31 @@
 
   programs.thunderbird = {
     enable = true;
-    profiles.default.isDefault = true;
+    profiles.default = {
+      isDefault = true;
+      # Start hidden in tray when the platform integration supports it.
+      # Evidence (2026-09-10, Thunderbird 154.0 omni.ja): NO --tray/--minimize
+      # CLI flag exists (full --help is 61 lines, none match); the only
+      # in-app mechanism is the mail.closeToTray + mail.closeToTray.startInTray
+      # pref pair consumed unconditionally by messenger.js _startInTray(), but
+      # the Settings UI + pref registration are Windows-gated and Mozilla KB
+      # "Close to tray starting in 154" documents it as Windows-only
+      # (upstream ask: Bug 899913, still open). On Linux/Niri hideWindow() is
+      # effectively a no-op, so these prefs are set for forward-compat (they
+      # activate automatically if the Linux backend ever implements it) and
+      # cost nothing when inert. Tray presence itself comes from the already
+      # enabled mdj2812/thunderbird-companion Noctalia plugin (unread badge),
+      # NOT from Thunderbird (it exposes no StatusNotifierItem on Linux).
+      # Full "no foreground window steal" needs a niri window-rule
+      # (open-focused=false lane) — deliberately NOT done here (niri.nix is
+      # out of scope for this hunk); see .omo/notepads/oplire-tray-mix/.
+      extraConfig = ''
+        user_pref("mail.closeToTray", true);
+        user_pref("mail.closeToTray.startInTray", true);
+        // Skip the start page on launch: less foreground flash on login.
+        user_pref("mailnews.start_page.enabled", false);
+      '';
+    };
     nativeMessagingHosts = [ ];
   };
 
