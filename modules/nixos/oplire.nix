@@ -35,6 +35,16 @@ in
           pi via the `my-opencode` registerProvider entry in
           ~/.pi/agent/extensions/extra-providers.ts, hermes via its named
           provider). Keep loopback; do not expose.
+
+          NOTE (ccr decision 2026-09-11, option (b) loopback-trust): :8080 performs
+          NO inbound client-key validation, by upstream design. plant7403/oplire
+          never had any (`src/proxy/handlers.rs` ignores inbound headers at both
+          21bc66a and 80f7ea5; no 401/Unauthorized strings in history), so there is
+          no lost enforcement to restore — re-enforcing in the fork would invent a
+          new auth semantic. Threat model is loopback-only (this listen address +
+          firewall closed); any local process can already read the key file, so an
+          inbound check would be theater. `--api-key` gates only the daemon→:3000
+          leg. Evidence: .omo/evidence/opencode-free-limit-after-reboot/task-4-client-auth.md.
         '';
       };
 
@@ -70,6 +80,9 @@ in
           NOTE: oplire has no --api-key-file/env support, so the exec'd child
           still carries --api-key on its cmdline (visible in ps). Full
           elimination needs upstream env support (follow-up, fork lane).
+          NOTE (ccr decision 2026-09-11): this key is the daemon→upstream (:3000)
+          credential, NOT a client gate — :8080 accepts any/no inbound client key
+          by upstream design (loopback-trust, see `daemon.listen` note).
           Mutually exclusive with `apiKey`.
         '';
       };
