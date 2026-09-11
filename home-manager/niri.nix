@@ -280,6 +280,12 @@
             fixed = 520;
           };
         }
+        {
+          matches = [
+            { app-id = "^thunderbird$"; }
+          ];
+          open-focused = false;
+        }
       ];
 
       binds =
