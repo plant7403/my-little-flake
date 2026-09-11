@@ -59,6 +59,10 @@
             rotation = 0;
           };
           backdrop-color = "#001100";
+          position = {
+            x = 0;
+            y = 840;
+          };
         };
         "HDMI-A-1" = {
           variable-refresh-rate = true;
@@ -66,8 +70,8 @@
             rotation = 90;
           };
           position = {
-            x = 0;
-            y = 1920;
+            x = 1920;
+            y = 0;
           };
         };
         "Some Company CoolMonitor 1234" = {
