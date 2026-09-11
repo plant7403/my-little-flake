@@ -1,0 +1,111 @@
+diff --git a/src/proxy/handlers.rs b/src/proxy/handlers.rs
+index 4995865..f374365 100644
+--- a/src/proxy/handlers.rs
++++ b/src/proxy/handlers.rs
+@@ -69,6 +69,18 @@ fn is_quota_body(body: &str) -> bool {
+     QUOTA_MARKERS.iter().any(|m| lower.contains(m))
+ }
+ 
++/// Bounded HTTP client for upstream calls: 60s per-request timeout (healthy
++/// chats answer in 5-20s) + 10s connect timeout. Every bare client below goes
++/// through here so a stalled upstream can neither hang a caller forever nor
++/// silently stretch the native poll loop past its MAX_POLLS cap.
++fn http_client() -> reqwest::Client {
++    reqwest::Client::builder()
++        .timeout(std::time::Duration::from_secs(60))
++        .connect_timeout(std::time::Duration::from_secs(10))
++        .build()
++        .unwrap_or_default()
++}
++
+ /// Attach the observability header proving cache behavior per response.
+ fn with_session_header(response: Response, reused: bool) -> Response {
+     let mut response = response;
+@@ -87,7 +99,7 @@ pub async fn handle_models(State(state): State<Arc<Mutex<ProxyState>>>) -> impl
+ 
+     let models_url = format!("{}/v1/models", base_url.trim_end_matches('/'));
+ 
+-    let mut request = reqwest::Client::new()
++    let mut request = http_client()
+         .get(&models_url)
+         .header("Accept", "application/json");
+ 
+@@ -223,7 +235,7 @@ pub async fn handle_model_detail(
+ 
+     let model_url = format!("{}/v1/models/{}", base_url.trim_end_matches('/'), model_id);
+ 
+-    let mut request = reqwest::Client::new()
++    let mut request = http_client()
+         .get(&model_url)
+         .header("Accept", "application/json");
+ 
+@@ -347,7 +359,7 @@ async fn forward_streaming(
+ ) -> Result<Response, ProxyError> {
+     let url = format!("{}/v1/chat/completions", base_url.trim_end_matches('/'));
+ 
+-    let mut request = reqwest::Client::new()
++    let mut request = http_client()
+         .post(&url)
+         .header("Content-Type", "application/json")
+         .header("Accept", "text/event-stream")
+@@ -479,7 +491,7 @@ async fn create_native_session(
+     api_key: &Option<String>,
+ ) -> Result<String, ProxyError> {
+     let session_url = format!("{}/session", root);
+-    let mut session_req = reqwest::Client::new()
++    let mut session_req = http_client()
+         .post(&session_url)
+         .header("Content-Type", "application/json")
+         .json(&serde_json::json!({}));
+@@ -633,7 +645,7 @@ async fn forward_native_with_session(
+     }
+ 
+     let message_url = format!("{}/session/{}/message", root, session_id);
+-    let mut message_req = reqwest::Client::new()
++    let mut message_req = http_client()
+         .post(&message_url)
+         .header("Content-Type", "application/json")
+         .json(&message);
+@@ -728,7 +740,7 @@ async fn forward_native_stream(
+     }
+ 
+     let root = base_url.trim_end_matches('/').to_string();
+-    let client = reqwest::Client::new();
++    let client = http_client();
+     let cache_key = native.model_id.clone();
+ 
+     let cached: Option<String> = session_cache.lock().await.get(&cache_key).cloned();
+@@ -1028,7 +1040,7 @@ async fn turn_parts_via_history_attempt(
+         None => return Ok(None),
+     };
+     let history_url = format!("{}/session/{}/message", root, session_id);
+-    let mut history_req = reqwest::Client::new()
++    let mut history_req = http_client()
+         .get(&history_url)
+         .header("Accept", "application/json");
+     if let Some(key) = api_key {
+@@ -1105,7 +1117,7 @@ async fn forward_non_streaming(
+ ) -> Result<Response, ProxyError> {
+     let url = format!("{}/v1/chat/completions", base_url.trim_end_matches('/'));
+ 
+-    let mut request = reqwest::Client::new()
++    let mut request = http_client()
+         .post(&url)
+         .header("Content-Type", "application/json")
+         .json(body);
+diff --git a/src/transform/native_stream.rs b/src/transform/native_stream.rs
+index b18a59e..4630b11 100644
+--- a/src/transform/native_stream.rs
++++ b/src/transform/native_stream.rs
+@@ -24,7 +24,10 @@
+ use serde_json::{json, Value};
+ use std::collections::{HashMap, HashSet};
+ 
+-/// How many 300ms polls before giving up (≈102s, under the 120s client cap).
++/// How many 300ms polls before giving up (340 x 300ms = ~102s total,
++/// well under consumer waits; each poll is additionally bounded by the
++/// 60s per-request http_client timeout so a stalled upstream cannot
++/// stretch the loop past its cap).
+ pub const MAX_POLLS: usize = 340;
+ /// Delay between message-list polls.
+ pub const POLL_INTERVAL_MS: u64 = 300;

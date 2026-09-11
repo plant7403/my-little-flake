@@ -11,16 +11,26 @@ rustPlatform.buildRustPackage rec {
   version = "2.4.0";
 
   src = fetchFromGitHub {
-    # 95w: native-backend fork (ko0/ra4/5uj + session cache + stream-turn anchor fix); version unchanged (2.4.0).
+    # 95w: native-backend fork (ko0/ra4/5uj + session cache + stream-turn anchor fix + models-parse WARN); version unchanged (2.4.0).
     owner = "plant7403";
     repo = "oplire";
-    rev = "21bc66aa53e8d0678e55dd6dcb77ceec9b86d600";
-    hash = "sha256-OpR8Me1XGRbEYQXas7Rqmv4vMuKpxGZN5nS76DwDQZc=";
+    rev = "80f7ea5c2083bae68d7254844e6c836c1cf8b2f1";
+    hash = "sha256-WiWgq9jWM0xGa8rCEcafh7a9gdA6x4Xj70dmyxodxQg=";
   };
 
   cargoLock = {
     lockFile = ./Cargo.lock;
   };
+
+  # Fork fixes without an upstream rev bump: CLI `reset` via the blessed
+  # oplire-reset unit (+ quick-reset honesty warnings), quota-body shapes
+  # joining HTTP 429 as auto-reset triggers, 60s per-request timeouts on
+  # every upstream client.
+  patches = [
+    ./reset-cli.patch
+    ./quota-trigger.patch
+    ./client-timeouts.patch
+  ];
 
   strictDeps = true;
 

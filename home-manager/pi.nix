@@ -15,8 +15,39 @@
 # in .omo/evidence/pi-models/pi-fix.txt). settings.json already points here
 # (`defaultProvider: my-opencode`, `defaultModel: kimi-k2.5-free` stays); this
 # module intentionally does NOT manage settings.json or auth.json.
-{ ... }:
+{ pkgs, ... }:
 {
+  # pi-zen: launch pi with the sops oplire key in its runtime env.
+  # Mirrors the hermes-zen/claude-zen pattern (home-manager/programs.nix):
+  # preflight :8080, export the key from /run/secrets/oplire-api-key
+  # (explicit env wins), then exec the imperative `pi` binary. This backs
+  # the `apiKey: "$MY_API_KEY"` provider entry below, which otherwise
+  # resolves empty and falls back to the stale key stored in
+  # ~/.pi/agent/auth.json (pi-managed user state, intentionally NOT
+  # home-managed here). Env takes precedence over auth.json.
+  home.packages = [
+    (pkgs.writeShellScriptBin "pi-zen" ''
+      set -euo pipefail
+      # Proxy endpoint must match modules.oplire.daemon.listen (default 127.0.0.1:8080);
+      # pi's baseUrl uses the localhost form of the same loopback.
+      PROXY="http://127.0.0.1:8080"
+      if ! "${pkgs.curl}/bin/curl" -sf --max-time 5 "$PROXY/v1/models" >/dev/null; then
+        echo "ERROR: oplire proxy not reachable at $PROXY/v1/models" >&2
+        echo "Check: systemctl status oplire-daemon / systemctl --user status opencode-web" >&2
+        exit 1
+      fi
+      if ! command -v pi >/dev/null; then
+        echo "ERROR: 'pi' not on PATH (user-installed, not flake-managed)" >&2
+        exit 1
+      fi
+      # API key from sops (/run/secrets/oplire-api-key, group keys readable); explicit env wins.
+      export ANTHROPIC_API_KEY="''${ANTHROPIC_API_KEY:-$(cat /run/secrets/oplire-api-key)}"
+      export OPLIRE_API_KEY="''${OPLIRE_API_KEY:-$(cat /run/secrets/oplire-api-key)}"
+      export MY_API_KEY="''${MY_API_KEY:-$(cat /run/secrets/oplire-api-key)}"
+      exec pi "$@"
+    '')
+  ];
+
   home.file.".pi/agent/extensions/extra-providers.ts" = {
     # Replace the hand-created live file on first rebuild (established
     # pattern: programs.nix, agent-manager.nix, bt_lock.nix).

@@ -1,0 +1,139 @@
+diff --git a/src/main.rs b/src/main.rs
+index 48fddbd..65de152 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1006,6 +1006,14 @@ fn main() {
+             }
+ 
+             println!("{}", "Quick-resetting WARP tunnel...".bold());
++            println!(
++                "{} quick-reset runs WITHOUT root: it cannot stop the daemon, clear /var/lib/cloudflare-warp, or rotate a pinned registration.",
++                "[WARN]".yellow()
++            );
++            println!(
++                "{} for a full identity rotation run instead: sudo -n systemctl start oplire-reset",
++                "Tip:".cyan().bold()
++            );
+ 
+             if cli.verbose {
+                 eprintln!("{} Disconnecting...", "[DEBUG]".cyan());
+@@ -1028,6 +1036,10 @@ fn main() {
+             let _ = run_command("warp-cli", &["connect"], cli.dry_run, cli.verbose);
+ 
+             println!("{}", "Quick reset complete!".green().bold());
++            println!(
++                "{} this did NOT rotate the registration; verify with `oplire status`",
++                "Note:".cyan()
++            );
+         }
+ 
+         Commands::Config { action } => match action {
+@@ -1198,46 +1210,76 @@ fn main() {
+                 return;
+             }
+ 
+-            println!("{}", "Resetting WARP tunnel...".bold());
+-
+-            if cli.verbose {
+-                eprintln!("{} Step 1: Disconnecting...", "[DEBUG]".cyan());
+-            }
+-            let _ = run_command("warp-cli", &["disconnect"], cli.dry_run, cli.verbose);
++            // NixOS: privileged rotation lives in the `oplire-reset` oneshot
++            // unit (root, with sleeps + journal logging). Direct
++            // `sudo sh -c "systemctl ..."` / `rm -rf ...` is NOT in the
++            // caller's sudoers, so trigger the blessed unit instead and
++            // report its result. `systemctl start` blocks until a
++            // Type=oneshot unit finishes, so its exit status IS the rotation
++            // result — success is printed ONLY on real success.
++            const BLESSED_RESET: &str = "sudo -n systemctl start oplire-reset";
++            const BLESSED_SYSTEMCTL: &str = "/run/current-system/sw/bin/systemctl";
+ 
+-            if cli.verbose {
+-                eprintln!("{} Step 2: Stopping warp-svc...", "[DEBUG]".cyan());
+-            }
+-            let _ = run_sudo_command("systemctl stop warp-svc", cli.dry_run, cli.verbose);
+-
+-            if cli.verbose {
+-                eprintln!("{} Step 3: Clearing cache...", "[DEBUG]".cyan());
+-            }
+-            let _ = run_sudo_command(
+-                "rm -rf /var/lib/cloudflare-warp/*",
+-                cli.dry_run,
+-                cli.verbose,
++            println!(
++                "{}",
++                "Resetting WARP tunnel via oplire-reset unit...".bold()
+             );
+ 
+-            if cli.verbose {
+-                eprintln!("{} Step 4: Starting warp-svc...", "[DEBUG]".cyan());
++            if cli.dry_run {
++                if cli.verbose {
++                    eprintln!("{} Would execute: {}", "[DRY-RUN]".cyan(), BLESSED_RESET);
++                } else {
++                    eprintln!("{} {}", "[DRY-RUN]".cyan(), BLESSED_RESET);
++                }
++                return;
+             }
+-            let _ = run_sudo_command("systemctl start warp-svc", cli.dry_run, cli.verbose);
+ 
+-            if cli.verbose {
+-                eprintln!("{} Step 5: Registering new tunnel...", "[DEBUG]".cyan());
++            let start_failed: Option<String> = match Command::new("sudo")
++                .args(["-n", BLESSED_SYSTEMCTL, "start", "oplire-reset"])
++                .output()
++            {
++                Ok(out) if out.status.success() => None,
++                Ok(out) => Some(
++                    String::from_utf8_lossy(&out.stderr).trim().to_string(),
++                ),
++                Err(e) => Some(format!("failed to execute sudo: {}", e)),
++            };
++
++            if let Some(detail) = start_failed {
++                if cli.verbose || !detail.is_empty() {
++                    eprintln!("{} oplire-reset unit failed: {}", "[ERROR]".red(), detail);
++                }
++                println!(
++                    "{}",
++                    "WARP tunnel reset FAILED (see errors above)".red().bold()
++                );
++                println!("{} Run the blessed reset manually and inspect its journal:", "Tip:".cyan().bold());
++                println!("  sudo -n {} start oplire-reset", BLESSED_SYSTEMCTL);
++                println!("  journalctl -u oplire-reset --no-pager -e");
++                std::process::exit(1);
+             }
+-            let _ = run_command(
+-                "warp-cli",
+-                &["registration", "new"],
+-                cli.dry_run,
+-                cli.verbose,
+-            );
+ 
+-            if cli.verbose {
+-                eprintln!("{} Step 6: Connecting...", "[DEBUG]".cyan());
++            // `systemctl start` waited for the oneshot; confirm its recorded result.
++            let result = Command::new(BLESSED_SYSTEMCTL)
++                .args(["show", "oplire-reset", "-p", "Result", "--value"])
++                .output()
++                .map( |o| String::from_utf8_lossy(&o.stdout).trim().to_string())
++                .unwrap_or_default();
++
++            if result != "success" {
++                println!(
++                    "{} WARP tunnel reset FAILED (unit Result={})",
++                    "[ERROR]".red(),
++                    if result.is_empty() {
++                        "unknown"
++                    } else {
++                        &result
++                    }
++                );
++                println!("{} Inspect the reset journal:", "Tip:".cyan().bold());
++                println!("  journalctl -u oplire-reset --no-pager -e");
++                std::process::exit(1);
+             }
+-            let _ = run_command("warp-cli", &["connect"], cli.dry_run, cli.verbose);
+ 
+             println!("{}", "WARP tunnel reset complete!".green().bold());
+             println!("{} Run `oplire status` to verify", "Tip:".cyan());
