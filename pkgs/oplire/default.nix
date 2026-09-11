@@ -30,6 +30,7 @@ rustPlatform.buildRustPackage rec {
     ./reset-cli.patch
     ./quota-trigger.patch
     ./client-timeouts.patch
+    ./native-tool-alias.patch
   ];
 
   strictDeps = true;
