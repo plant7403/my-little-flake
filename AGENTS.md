@@ -219,6 +219,36 @@ For more details, see README.md and docs/QUICKSTART.md.
 
 <!-- END BEADS INTEGRATION -->
 
+## Session Start
+
+**When starting a work session**, you MUST restore context before asking the user anything. A fresh session following this block restores bd issues + lemma memory + active .omo plan summary + inbox with zero interview.
+
+**MANDATORY WORKFLOW:**
+
+1. **Beads issues** - Restore issue context:
+   ```bash
+   bd prime
+   bd ready --json
+   ```
+   (`bd prime` is also auto-injected by the opencode-beads plugin on the first user message; run it manually if the injection is missing.)
+2. **Lemma memory** - Recall persistent knowledge via `memory_read` (never re-derive saved facts; lemma recall is opt-in, so this step is on you).
+3. **Continuity layer** - Read the active work state:
+   ```bash
+   cat .omo/boulder.json
+   ```
+   Then read the active plan `.omo/plans/*.md` (path from boulder.json), the ledger tail (`tail .omo/start-work/ledger.jsonl`), and the active notepads under `.omo/notepads/`.
+4. **Agent inbox** - If `~/Documents/Notes/Agent-Inbox.md` exists, parse unchecked items into `bd create` (archive with bd IDs so re-runs never duplicate); if absent, skip without error (the inbox file is created by a follow-up task — this wording is forward-compatible).
+5. **Summarize** - State back the ready work + active plan + any inbox items in one short brief, then start. Zero interview questions about anything covered above.
+
+**AUTO-LOAD MECHANISM (explicit):**
+- Opencode has NO SessionStart hook config surface (unlike Claude Code, where `.claude/settings.json` fires `bd prime` on SessionStart — Claude-Code-only, never fires in the opencode TUI). Neither the repo `opencode.json` nor the global `~/.config/opencode/opencode.json` supports a `hooks` key, so no hook config was added.
+- Best-available auto-load is therefore: (a) the opencode-beads plugin auto-injects `bd prime` via its `chat.message` event (plus re-injection on `session.compacted`), and (b) this AGENTS.md block — auto-loaded via `instructions` in `opencode.json` — covers lemma recall, the .omo continuity layer, and the inbox. The convention block IS the mechanism.
+
+**CRITICAL RULES:**
+- Restore FIRST, ask later — never interview the user for context this block recovers.
+- If a step's source is missing (no boulder.json, empty notepads, no inbox file), note it and move on — never block on absent state.
+- NEVER skip the lemma recall — unsaved-looking "new" questions are usually already-answered memories.
+
 ## Delegation & Commit Hygiene (learned 2026-09-08)
 - Beads hook trap: the repo's pre-commit hook auto-stages `.beads/issues.jsonl` into worker commits. After EVERY commit, verify with `git show --stat HEAD`; if issues.jsonl was swept in, contain with `git reset --soft HEAD~1` + `git restore --staged .beads/issues.jsonl` + re-commit with `--no-verify` (never amend a pushed/shared commit to fix this).
 - `[~]` blocked-todo convention: when a plan todo is blocked (needs fork changes, an owner decision, or a dead external dependency), mark it `- [~]` (never `[x]`, never leave `[ ]` silently), write a 4-section degraded note (proven-working / blocked-why / no-in-scope-fix / follow-up-ref) under `.omo/evidence/<plan>/`, file a bd follow-up issue with acceptance criteria, and record in ledger + notepad for reviewer adjudication.

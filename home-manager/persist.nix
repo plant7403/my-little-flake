@@ -69,6 +69,9 @@
       ".herdr"
       ".config/herdr"
 
+      # user notes (rollback wipes unpersisted $HOME subdirs)
+      "Documents/Notes"
+
       # lemma MCP memory server state (lemma.db, sessions, logs)
       ".lemma"
 
