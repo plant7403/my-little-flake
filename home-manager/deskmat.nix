@@ -56,8 +56,8 @@
               - name: "Terminals & Browsers"
                 commands:
                   - cmd: "Super+T"
-                    desc: "ghostty — terminal"
-                    example: "opens Ghostty"
+                    desc: "alacritty — terminal (Ghostty fallback)"
+                    example: "opens Alacritty"
                   - cmd: "Super+G"
                     desc: "librewolf — browser"
                     example: "opens LibreWolf"

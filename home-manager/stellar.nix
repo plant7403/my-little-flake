@@ -76,11 +76,14 @@
 
   services.kdeconnect.enable = true;
 
-  stylix.targets.alacritty.enable = false;
-  programs.alacritty.enable = true; # Super+T in the default setting (terminal)
+  # Palette comes from stylix metheme (modules/nixos/stylix.nix). Only
+  # background/foreground/opacity are forced manually on top for the
+  # transparent look.
+  stylix.targets.alacritty.enable = true;
+  programs.alacritty.enable = true; # Mod+T launches Alacritty (Ghostty kept as fallback)
   programs.alacritty = {
     settings = {
-      # Match ghostty.nix: background #000000, foreground #fafafa, opacity 0.5, padding 15
+      # Match ghostty.nix: background #000000, foreground #fafafa, opacity 0.45, padding 15
       font.size = 12;
       colors.primary = {
         background = lib.mkForce "#000000";
@@ -96,7 +99,7 @@
         ];
       };
       window = {
-        opacity = 0.5;
+        opacity = lib.mkForce 0.45;
         padding = {
           x = 15;
           y = 15;

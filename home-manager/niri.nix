@@ -298,6 +298,7 @@
           wpctl = lib.getExe' pkgs.wireplumber "wpctl";
           brightnessctl = lib.getExe pkgs.brightnessctl;
           ghostty = lib.getExe pkgs.ghostty;
+          alacritty = lib.getExe pkgs.alacritty;
           fuzzel = lib.getExe pkgs.fuzzel;
           # swaylock = lib.getExe pkgs.swaylock;
           # orca = lib.getExe pkgs.orca;
@@ -340,7 +341,7 @@
               "Mod+Shift+Slash".action = show-hotkey-overlay;
               "Mod+Slash".action = spawn "${lib.getExe inputs.cheatbind.packages.x86_64-linux.default}";
 
-              "Mod+T".action = spawn "${ghostty}";
+              "Mod+T".action = spawn "${alacritty}";
               "Mod+G".action = spawn "${librewolf}";
               "Mod+D".action = spawn "${fuzzel}";
               "Mod+F5".action = spawn "${lib.getExe pkgs.deskmat}";
