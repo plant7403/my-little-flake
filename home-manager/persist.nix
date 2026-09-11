@@ -10,6 +10,7 @@
       ".config/Signal"
       ".local/share/DBeaverData"
       ".local/share/Steam"
+      ".steam"
 
       "Bitwig Studio"
       ".BitwigStudio"

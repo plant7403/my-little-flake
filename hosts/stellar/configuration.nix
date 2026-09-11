@@ -49,7 +49,7 @@
     disk = "nvme";
   };
 
-  # modules.steam.enable = false;
+  modules.steam.enable = true;
 
   modules.xonsh.enable = true;
 
