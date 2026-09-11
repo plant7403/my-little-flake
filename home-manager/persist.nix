@@ -72,6 +72,10 @@
       # user notes (rollback wipes unpersisted $HOME subdirs)
       "Documents/Notes"
 
+      # lock-agent on-lock sweep state (reports, events.log, pid flags).
+      # Task 8 ORACLE-HARDENING (c): btrfs rollback must not wipe failure memory.
+      ".local/state/lock-agent"
+
       # lemma MCP memory server state (lemma.db, sessions, logs)
       ".lemma"
 
