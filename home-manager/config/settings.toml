@@ -866,6 +866,11 @@ browser_open_near_click = true
 browser_placement = "floating"
 download_dir = "/home/inti/Pictures/Wallpapers"
 
+[plugin_settings."noctalia/wallpaper_depth"]
+auto_generate = true
+feather = 8
+threshold = 30
+
 [plugin_settings."nomadcxx/gslapper"]
 video_directory = "/home/inti/Downloads"
 
