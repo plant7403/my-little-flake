@@ -92,17 +92,27 @@ in
       xdg.portal = {
         enable = true;
         xdgOpenUsePortal = true;
-        extraPortals = with pkgs; [
-          xdg-desktop-portal
-          # xdg-desktop-portal-gnome
-          xdg-desktop-portal-gtk
+        # NOTE: the xdg.portal module always includes base xdg-desktop-portal
+        # itself, and programs.niri pulls gnome (screencast) + gtk
+        # (via wayland-session) into extraPortals — listing any of them here
+        # re-registers the identical store path (-> duplicate-name spam).
+        # Host-specific backends (wlr/termfilechooser/kde) live in
+        # hosts/stellar/configuration.nix extraPortals.
+        extraPortals = [
+          # (intentionally empty — see NOTE above)
         ];
         config = {
           common.default = "*";
         };
       };
       # services.gvfs.enable = true;
-      programs.kdeconnect.enable = true;
+      # kdeconnect is single-sourced from home-manager
+      # (home-manager/stellar.nix services.kdeconnect, which ships the daemon,
+      # the user-profile package and the session-bus registration). The NixOS
+      # programs.kdeconnect option only adds a second system-profile copy of
+      # the same org.kde.kdeconnect service file (-> duplicate-name spam) plus
+      # firewall ports that are already opened manually below (1714-1764).
+      # programs.kdeconnect.enable = true;
       # services.greetd = {
       #   enable = true;
       #   settings = {
@@ -172,12 +182,12 @@ in
         eog
         #gnome-calculator
 
-        xdg-desktop-portal
-        xdg-desktop-portal-gnome
-        xdg-desktop-portal-gtk
-        # xdg-desktop-portal-kde
-        xdg-desktop-portal-wlr
-        xdg-desktop-portal-termfilechooser
+        # NOTE: no xdg-desktop-portal* packages here. They are registered
+        # for D-Bus activation via xdg.portal.extraPortals (above + host
+        # config); listing them in systemPackages as well exposes the same
+        # .service files through system-path a second time (-> dbus
+        # duplicate-name spam: Documents/Desktop/PermissionStore/gtk/gnome,
+        # plus wlr/termfilechooser impl names).
       ];
       #++ builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
 
@@ -255,12 +265,15 @@ in
         # xserver.enable = true;
         dbus.enable = true;
         dbus.implementation = "broker";
+        # NOTE: only packages NOT auto-registered by their own NixOS modules
+        # belong here. dconf (programs.dconf), udisks (services.udisks2) and
+        # gnome-keyring (services.gnome.gnome-keyring, which also covers gcr)
+        # each add themselves to services.dbus.packages already; listing them
+        # again produced identical-store-path duplicate-name spam
+        # (dconf x2, udisks x2, gnome-keyring x3 incl. its extraPortals copy).
         dbus.packages = builtins.attrValues {
           inherit (pkgs)
-            dconf
             gcr_4
-            udisks
-            gnome-keyring
             ;
         };
         accounts-daemon.enable = true;

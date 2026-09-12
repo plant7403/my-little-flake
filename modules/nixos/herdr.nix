@@ -228,6 +228,14 @@ in
 
     systemd.user.services.herdr = {
       description = "Herdr agent multiplexer server";
+      # Global user units start in EVERY user manager, including the greetd
+      # greeter (UID 996): without this condition herdr ran as greeter,
+      # could not reach inti's state dirs, and crash-looped with EPERM
+      # ("Operation not permitted", restart counter 10+ every boot) until
+      # greeter teardown after login. inti's own instance was always healthy.
+      unitConfig = {
+        ConditionUser = "inti";
+      };
       after = [ "graphical-session-pre.target" ];
       wants = [ "graphical-session-pre.target" ];
       # default.target too so herdr runs on TTY/SSH without a graphical session.

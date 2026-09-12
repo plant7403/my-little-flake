@@ -1,5 +1,5 @@
 on-unmatched = "info"
-excludes = ["pkgs/hellish/*", "pkgs/hanabi/*", "result/*", ".opencode/*", ".logs/*"]
+excludes = ["pkgs/hellish/*", "pkgs/hanabi/*", "result", ".opencode/*", ".logs/*"]
 
 [formatter.nixfmt]
 command = "nixfmt"

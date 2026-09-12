@@ -380,7 +380,7 @@ in
             sleep 1
             ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos connect
             echo "[oplire-reset] done:"
-            ${pkgs.cloudflare-warp}/bin/warp-cli status || true
+            ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos status || true
           '';
         in
         {

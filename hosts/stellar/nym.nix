@@ -188,6 +188,14 @@ in
     description = "KDE Polkit authentication agent";
 
     wantedBy = [ "graphical-session.target" ];
+    # Order AFTER the target and the niri compositor so the Wayland socket
+    # exists before Qt picks a platform plugin (2026-09-09: first start
+    # ABRTed with "Failed to create wl_display" + "no Qt platform plugin
+    # could be initialized"; the on-failure restart 1s later succeeded).
+    after = [
+      "graphical-session.target"
+      "niri.service"
+    ];
     partOf = [ "graphical-session.target" ];
 
     # Fix HIGH-1 (2026-09-08): agent ABRTed x2 at login with
@@ -198,10 +206,12 @@ in
     # the import; QT_QPA_PLATFORM=wayland was already requested, hence Qt
     # tried the wayland plugin with no socket). Pin both at unit level so the
     # agent no longer depends on manager import timing. Socket name matches
-    # the live niri session (wayland-1, see NIRI_SOCKET).
+    # the live niri session (wayland-1, see NIRI_SOCKET). "wayland;xcb"
+    # fallback (2026-09-09) lets Qt fall back to XWayland instead of ABRTing
+    # if the Wayland socket is still missing at first start.
     environment = {
       WAYLAND_DISPLAY = "wayland-1";
-      QT_QPA_PLATFORM = "wayland";
+      QT_QPA_PLATFORM = "wayland;xcb";
     };
 
     serviceConfig = {

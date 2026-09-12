@@ -36,22 +36,45 @@ in
         };
       };
 
-      # Single source of truth for the color scheme: this base16Scheme is
+      # Single source of truth for the color scheme: this metheme is
       # followed by home-manager via followSystem (see home-manager/core/theme.nix,
-      # which intentionally defines no scheme of its own). Terminals with
-      # hand-managed colors opt out of their stylix target instead of
-      # duplicating palette values (alacritty in home-manager/stellar.nix,
-      # ghostty in home-manager/desktop/ghostty.nix).
-      #base16Scheme = "${pkgs.base16-schemes}/share/themes/moonlight.yaml";
-      base16Scheme = "${pkgs.base16-schemes}/share/themes/vice.yaml";
-      # Purpledream
-      # Pasque
-      # Outrun Dark
-      # moonlight
-      # Gigavolt
-      # eris
-      # vice
-      # Unikitty Dark
+      # which intentionally defines no scheme of its own). Terminals keep
+      # manual transparency overrides on top of the stylix palette instead of
+      # disabling their stylix target (alacritty in home-manager/stellar.nix,
+      # ghostty in home-manager/desktop/ghostty.nix, zed in
+      # home-manager/zed/default.nix).
+      base16Scheme = {
+        slug = "metheme";
+        scheme = "Theme by me";
+        author = "me";
+        base00 = "27292E";
+        base01 = "32363d";
+        base02 = "4c4f5c";
+        base03 = "A89DB8";
+        base04 = "B0BCCC";
+        base05 = "EAF2FF";
+        base06 = "F2F7FF";
+        base07 = "ffffff";
+        base08 = "ff29a8";
+        base09 = "85ffe0";
+        base0A = "f0ffaa";
+        base0B = "0badff";
+        base0C = "8265ff";
+        base0D = "00eaff";
+        base0E = "00f6d9";
+        base0F = "ff3d81";
+        base10 = "17191E";
+        base11 = "17191E";
+        base12 = "ff29a8";
+        base13 = "f0ffaa";
+        base14 = "0badff";
+        base15 = "8265ff";
+        base16 = "00eaff";
+        base17 = "00f6d9";
+        description = "metheme";
+        system = "base16";
+        variant = "dark";
+      };
 
       fonts = {
         sansSerif = {

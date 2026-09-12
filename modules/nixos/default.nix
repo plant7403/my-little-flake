@@ -17,6 +17,7 @@
   yggdrasil = import ./yggdrasil.nix;
   ollama = import ./ollama.nix;
   awww = import ./awww.nix;
+  adb = import ./adb.nix;
   xonsh = import ./xonsh.nix;
   oplire = import ./oplire.nix;
   passless = import ./passless.nix;

@@ -937,6 +937,17 @@ enabled = [
     location = "https://github.com/noctalia-dev/community-plugins"
     name = "community"
 
+    # my-little-flake-1h0: local path source shadowing upstream plugins with
+    # data-shape fixes (later sources override earlier ones; a Path source is
+    # treated read-only by noctalia). Currently shadows icefish/phone-operate
+    # (vendored patched copy under home-manager/config/plugins/phone-operate)
+    # to stop its "ui tree node is not a table" warning flood. Remove this
+    # block once upstream fixes the nil/false holes in panel.luau children.
+    [[plugins.source]]
+    kind = "path"
+    location = "/home/inti/my-little-flake/home-manager/config/plugins"
+    name = "local"
+
 [shell]
 button_borders = true
 card_borders = true

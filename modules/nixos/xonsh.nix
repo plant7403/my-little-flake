@@ -161,6 +161,36 @@ with lib;
         import os as _os
         _os.environ.pop("XONSH_HISTORY_BACKEND", None)
         del _os
+
+        # Fast session shutdown (2026-09-09): xonsh installs a SIGTERM handler
+        # at startup that only flushes history and raises SystemExit, which
+        # prompt_toolkit swallows while idle at the prompt — verified live:
+        # idle interactive xonsh survives SIGTERM (probe STILL-ALIVE), so
+        # ghostty transient scopes and the zed app service hang until systemd
+        # SIGKILLs them after the 90s TimeoutStopSec (Sep 8: xonsh PIDs
+        # 868881/448709/448736 delayed Exit-the-Session 05:02:41->05:04:11).
+        # Restore kernel-default termination after an explicit history flush
+        # (re-signalling with SIG_DFL set cannot be swallowed). Verified with
+        # XONSHRC probe: PROBE2-EXITED. Nobody sends SIGTERM to interactive
+        # shells during normal use; systemd sends it to the whole cgroup at
+        # session stop anyway (KillMode=control-group), so foreground
+        # children still get their own SIGTERM directly.
+        import os as _sig_os
+        import signal as _sig_signal
+        def _sigterm_fast_exit(signum, frame):
+            try:
+                hist = getattr(__xonsh__, "history", None)
+                if hist is not None:
+                    hist.flush(at_exit=True)
+            except Exception:
+                pass
+            _sig_signal.signal(_sig_signal.SIGTERM, _sig_signal.SIG_DFL)
+            _sig_os.kill(_sig_os.getpid(), _sig_signal.SIGTERM)
+        _sig_signal.signal(_sig_signal.SIGTERM, _sigterm_fast_exit)
+        # NOTE: do NOT `del` the _sig_* names (unlike the _os import above):
+        # the handler resolves them as function globals at signal time, and
+        # deleting them makes it die with NameError instead of exiting
+        # (observed live: NameError kept the shell alive past SIGTERM).
       '';
       enable = true;
       bashCompletion.enable = true;

@@ -48,10 +48,7 @@
       url = "github:notashelf/nvf";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # nixos-facter-modules = {
-    #   url = "github:numtide/nixos-facter-modules"; # !! RPI WEIRD FLAKE
-    #   inputs.nixpkgs.follows = "nixpkgs";
-    # };
+    # NOTE: nixos-facter-modules removed (RPI-only, breaks x86_64 stellar eval)
     impermanence = {
       url = "github:nix-community/impermanence";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -86,8 +83,7 @@
       url = "github:Mic92/nix-ld";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # deploy-rs.url = "github:serokell/deploy-rs";
-    # nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+    # NOTE: deploy-rs / nix-cachyos-kernel inputs removed (unused)
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT: no nixpkgs follows — their cache (nyx-cache) builds the cachyos kernel against their pinned nixpkgs; following ours would rebuild the kernel locally
     cheatbind = {
       url = "github:Xhelliom/cheatbind";

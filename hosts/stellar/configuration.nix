@@ -54,6 +54,7 @@
   modules.xonsh.enable = true;
 
   modules.sound.enable = true;
+
   # Single-location power policy lives in modules/nixos/power.nix (todo 2).
   modules.power.enable = true;
 
@@ -61,8 +62,8 @@
     enable = true;
     daemon.enable = true;
     daemon.backend = "native";
-    # DEBUG 2026-09-03 (iqy): trace which upstream call fails decoding; revert after.
-    daemon.verbose = true;
+    # Reverted 2026-09-12: verbose upstream tracing done, back to false.
+    daemon.verbose = false;
     # Upstream MUST stay local (never an external website).
     # :3000 is the local opencode serve; its /v1/* chat route question is still open (iqy).
     daemon.upstream = "http://localhost:3000";
@@ -130,6 +131,7 @@
   };
 
   modules.yubikey.enable = true;
+  modules.adb.enable = true;
   # Pinpam-specific configurations can go here
   security.pinpam = {
     auth = {
@@ -303,7 +305,7 @@
   # Configure audit log rotation
   services.logrotate = {
     enable = true;
-    checkConfig = true; # TODO check logrotate
+    checkConfig = true; # TODO(iqy): confirm checkConfig validates audit logrotate settings on rebuild
     extraArgs = [ "--state=/persist/var/lib/logrotate.status" ];
     settings.audit = {
       files = "/var/log/audit/*.log";
@@ -395,49 +397,17 @@
     # It's still possible to open the bootloader list by pressing any key
     # It will just not appear on screen unless a key is pressed
     # loader.timeout = 0;
-  };
-  # Realtek RTL8812AU USB wifi (0bda:8812) uses the in-kernel rtw88_8812au
-  # driver (CONFIG_RTW88_8812AU=m in linuxPackages_cachyos-lto). The old
-  # out-of-tree rtl8812au package is broken on kernel >= 6.15 and cannot
-  # build against the clang-built cachyos kernel (no gcc in the module
-  # build env), so it must stay out of extraModulePackages.
-  boot.kernelModules = [
-    "ideapad_laptop"
-    "uinput"
-    "rtw88_8812au"
-  ];
-  services.irqbalance.enable = true;
 
-  #nixpkgs.config.packageOverrides = pkgs: {
-  #  intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
-  #};
-  # TODO
-
-  networking.extraHosts = ''
-    127.0.0.2 twitter.com
-    127.0.0.2 mobile.twitter.com
-    wiki.nixos.org nixos.wiki
-    127.0.0.2 picknsave.com
-    127.0.0.2 quora.com
-  '';
-
-  services.scx = {
-    enable = true;
-    scheduler = "scx_lavd";
-    extraArgs = [ "--autopower" ];
-  };
-  # services.systemd-lock-handler.enable = true; # TODO maybe run some housekeeping tasks
-  environment.sessionVariables = {
-    XDG_SESSION_TYPE = "wayland"; # absolutly force wayland
-    QT_QPA_PLATFORM = "wayland";
-    NIXOS_OZONE_WL = 1;
-    ELECTRON_OZONE_PLATFORM_HINT = "auto";
-    # desynchronize mouse mouvement from desktop composition
-    MUTTER_DEBUG_FORCE_KMS_MODE = "simple";
-    # sacrifice a few milliseconds latency in order to gain a smoother frame rate
-    CLUTTER_PAINT = "disable-dynamic-max-render-time";
-  };
-  boot = {
+    # Realtek RTL8812AU USB wifi (0bda:8812) uses the in-kernel rtw88_8812au
+    # driver (CONFIG_RTW88_8812AU=m in linuxPackages_cachyos-lto). The old
+    # out-of-tree rtl8812au package is broken on kernel >= 6.15 and cannot
+    # build against the clang-built cachyos kernel (no gcc in the module
+    # build env), so it must stay out of extraModulePackages.
+    kernelModules = [
+      "ideapad_laptop"
+      "uinput"
+      "rtw88_8812au"
+    ];
 
     kernelParams = [
       "quiet"
@@ -465,7 +435,37 @@
 
     kernel.sysctl."vm.swappiness" = 20;
   };
+  services.irqbalance.enable = true;
 
+  #nixpkgs.config.packageOverrides = pkgs: {
+  #  intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
+  #};
+  # TODO(iqy): re-evaluate intel-vaapi-driver enableHybridCodec override if video accel regresses
+
+  networking.extraHosts = ''
+    127.0.0.2 twitter.com
+    127.0.0.2 mobile.twitter.com
+    wiki.nixos.org nixos.wiki
+    127.0.0.2 picknsave.com
+    127.0.0.2 quora.com
+  '';
+
+  services.scx = {
+    enable = true;
+    scheduler = "scx_lavd";
+    extraArgs = [ "--autopower" ];
+  };
+  # services.systemd-lock-handler.enable = true; # TODO(iqy): evaluate for suspend/resume housekeeping tasks
+  environment.sessionVariables = {
+    XDG_SESSION_TYPE = "wayland"; # absolutly force wayland
+    QT_QPA_PLATFORM = "wayland";
+    NIXOS_OZONE_WL = 1;
+    ELECTRON_OZONE_PLATFORM_HINT = "auto";
+    # desynchronize mouse mouvement from desktop composition
+    MUTTER_DEBUG_FORCE_KMS_MODE = "simple";
+    # sacrifice a few milliseconds latency in order to gain a smoother frame rate
+    CLUTTER_PAINT = "disable-dynamic-max-render-time";
+  };
   environment.variables = {
     # Workaround: GPU HANG: ecode 12:1:85dffdfb, in CanvasRenderer [4408]
     #             See https://gitlab.freedesktop.org/mesa/mesa/-/issues/7755
@@ -498,7 +498,10 @@
   };
   # May help services that have trouble accessing /dev/dri (e.g., jellyfin/plex):
   # environment.systemPackages = [  ];
-  services.dbus.packages = [ pkgs.synatudor ];
+  # NOTE: synatudor is already in environment.systemPackages (above) and
+  # systemd.packages (below); the system broker scans system-path, so a
+  # separate services.dbus.packages entry only re-registers the identical
+  # net.reactivated.TudorHostLauncher service file (-> duplicate-name spam).
   systemd.packages = [
     pkgs.synatudor
     (pkgs.runCommand "toplevel-overrides.conf"
@@ -583,10 +586,13 @@
       hyprland."org.freedesktop.portal.FileChooser" = [ "termfilechooser" ];
     };
 
+    # NOTE: gnome + gtk backends are already pulled into extraPortals by
+    # programs.niri (gnome: screencast support; gtk: via wayland-session) —
+    # re-listing them here re-registers the identical store path
+    # (-> dbus duplicate-name spam). Only backends with no other provider
+    # belong here.
     extraPortals = [
       pkgs.xdg-desktop-portal-wlr
-      pkgs.xdg-desktop-portal-gtk
-      pkgs.xdg-desktop-portal-gnome
       pkgs.xdg-desktop-portal-termfilechooser
       pkgs.kdePackages.xdg-desktop-portal-kde
       # pkgs.hyprlandPackages.xdg-desktop-portal-hyprland
