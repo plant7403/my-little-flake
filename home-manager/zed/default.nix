@@ -20,6 +20,9 @@
       "C"
       "toml"
       # "rust"
+      # 05f: provides "Colored Zed Icons Theme Dark/Light" (icon_theme below);
+      # missing extension caused 140 "icon theme not found" errors in Zed.log
+      "colored-zed-icons-theme"
     ];
     userSettings = {
 
@@ -145,6 +148,7 @@
         "nix" = true;
         "python" = true;
         "toml" = true;
+        "colored-zed-icons-theme" = true;
       };
       "buffer_font_family" = "SauceCodePro Nerd Font Mono";
       "buffer_font_size" = 16.0;
