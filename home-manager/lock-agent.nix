@@ -1,11 +1,12 @@
-# Lock-agent: on-screen-lock headless opencode sweep (DISABLED until Task 9).
+# Lock-agent: on-screen-lock headless opencode sweep (ENABLED Task 9 drill).
 #
 # Trigger: D-Bus org.freedesktop.login1.Session::{Lock,Unlock} monitor
+# with LockedHint poll fallback (Task 9: BecomeMonitor is Access-denied
+# for uid 1000, so the user unit edge-polls like lock.sh:116).
 # (Task 7 choice: catches all lock origins at the logind convergence point;
 # no lock.target wiring exists in tree). Skeleton copied from bt_lock.nix
 # (After/PartOf graphical-session.target, explicit PATH + hardcoded
-# DBUS_SESSION_BUS_ADDRESS for uid 1000) MINUS WantedBy — Task 9 owns
-# enablement + drill, so this unit must NOT autostart.
+# DBUS_SESSION_BUS_ADDRESS for uid 1000) plus WantedBy (Task 9 enablement).
 #
 # ORACLE-HARDENING (blocking):
 #   (a) ALL rebuild invocations go through the flock wrapper:
@@ -139,14 +140,39 @@ let
       rm -f "$STATE_DIR/audit.pid"
     }
 
-    ${pkgs.systemd}/bin/busctl --system monitor org.freedesktop.login1 2>/dev/null \
-      | ${pkgs.gnugrep}/bin/grep --line-buffered -E "Lock|Unlock" \
-      | while read -r line; do
-          case "$line" in
-            *Unlock*) on_unlock ;;
-            *Lock*) on_lock ;;
-          esac
-        done
+    dbus_loop() {
+      ${pkgs.systemd}/bin/busctl --system monitor org.freedesktop.login1 2>/dev/null \
+        | ${pkgs.gnugrep}/bin/grep --line-buffered -E "Lock|Unlock" \
+        | while read -r line; do
+            case "$line" in
+              *Unlock*) on_unlock ;;
+              *Lock*) on_lock ;;
+            esac
+          done
+    }
+    # Unprivileged fallback (Task 9 drill finding: BecomeMonitor on the
+    # system bus is Access-denied for uid 1000, so the D-Bus monitor can
+    # never fire from this user unit). Edge-poll LockedHint every 2s —
+    # same signal home-manager/lock.sh:116 already polls.
+    poll_loop() {
+      SID="$(${pkgs.systemd}/bin/loginctl --no-legend list-sessions 2>/dev/null | awk '$3=="inti" && $4=="seat0" {print $1; exit}')"
+      [ -z "''${SID:-}" ] && SID="$(${pkgs.systemd}/bin/loginctl --no-legend list-sessions 2>/dev/null | awk '$3=="inti" {print $1; exit}')"
+      echo "poll_loop: watching session $SID via LockedHint" >> "$STATE_DIR/events.log"
+      PREV="no"
+      while true; do
+        CUR="$(${pkgs.systemd}/bin/loginctl show-session "$SID" -p LockedHint --value 2>/dev/null || echo unknown)"
+        if [ "$CUR" = "yes" ] && [ "$PREV" != "yes" ]; then on_lock; fi
+        if [ "$CUR" = "no" ] && [ "$PREV" != "no" ]; then on_unlock; fi
+        if [ "$CUR" = "yes" ] || [ "$CUR" = "no" ]; then PREV="$CUR"; fi
+        sleep 2
+      done
+    }
+
+    if ${pkgs.systemd}/bin/busctl --system monitor org.freedesktop.login1 2>&1 | head -n 1 | ${pkgs.gnugrep}/bin/grep -q "Access denied"; then
+      poll_loop
+    else
+      dbus_loop
+    fi
   '';
 in
 {
@@ -161,7 +187,7 @@ in
 
   systemd.user.services.lock-agent = {
     Unit = {
-      Description = "On-lock headless opencode sweep (disabled until Task 9 drill)";
+      Description = "On-lock headless opencode sweep";
       After = [ "graphical-session.target" ];
       PartOf = [ "graphical-session.target" ];
     };
@@ -169,8 +195,7 @@ in
       Type = "simple";
       ExecStart = "${lockWatcher}/bin/lock-agent-watcher.sh";
       Restart = "on-failure";
-      RestartSec = "10";
-      # Resource caps: 30% max (Task 7 suggested 20%; 30% chosen so the
+      RestartSec = "10"; # Resource caps: 30% max (Task 7 suggested 20%; 30% chosen so the
       # bounded 300s sweep finishes inside one lock window on slow disks).
       CPUQuota = "30%";
       Nice = 19;
@@ -196,6 +221,8 @@ in
         "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
       ];
     };
-    # NOTE: NO Install.WantedBy — Task 9 owns enablement + drill.
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
   };
 }
