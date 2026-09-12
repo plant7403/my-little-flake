@@ -100,6 +100,28 @@ in
       };
       description = "Per-tier display/compositor savings spec for battery-profile specialisations.";
     };
+
+    # ── Per-tier TTY perf spec (todo 10; consumed by ultra-tty/adv-tty) ──
+    # Machine-readable copy of the todo-3 tier table for the two console
+    # tiers. Specialisations read config.modules.power.ttyPerfTiers.<tier>
+    # so the 30/40 caps live in exactly one place (never global — a 30%
+    # global cap would make GUI tiers unusable, see CPU section below).
+    ttyPerfTiers = mkOption {
+      type = types.attrsOf (types.attrsOf types.anything);
+      default = {
+        ultra-tty = {
+          cpuMaxPerfOnBat = 30;
+          hwpDynBoostOnBat = 0;
+          soundPowerSaveOnAc = 1;
+        };
+        adv-tty = {
+          cpuMaxPerfOnBat = 40;
+          hwpDynBoostOnBat = 1;
+          soundPowerSaveOnAc = 0;
+        };
+      };
+      description = "Per-tier CPU/audio caps for the tty specialisations.";
+    };
   };
 
   config = mkIf cfg.enable {
@@ -162,6 +184,8 @@ in
       # Base default 60 = top of the basic-gui range: the desktop stays
       # usable on BAT. A global 30% cap would make GUI tiers unusable,
       # so tighter caps live in the tty specialisations only (todo 10).
+      # Machine-readable copy: options.modules.power.ttyPerfTiers above —
+      # specs consume it, never duplicate the numbers.
       CPU_MIN_PERF_ON_AC = 0;
       CPU_MAX_PERF_ON_AC = 100;
       CPU_MIN_PERF_ON_BAT = 0;
@@ -376,5 +400,112 @@ in
       };
     };
     # ── TODO 7 BLOCK END ──
+
+    # ── TODO 10 BLOCK START: ultra-tty + adv-tty specialisations ──
+    # TTY tiers ignore displayTiers (no GUI to arrange): no niri outputs, no
+    # wallpaper daemons, no wluma/style deltas. TTY = lowest clocks + radios
+    # off + no graphical.target pull (verified via build closures + boot
+    # entries, NOT live switch — rebooted-boot QA deferred to todo 12).
+    # systemd.defaultUnit is a verified nixpkgs option (default
+    # "multi-user.target"; live default.target = graphical.target, checked
+    # 2026-09-12) — mkForce pins the console boot explicitly.
+    # Perf numbers are NOT hardcoded here: both specs consume
+    # config.modules.power.ttyPerfTiers (single source, todo-3 table).
+    # Lid ownership: base logind ignores the lid (hosts/stellar/
+    # configuration.nix:236-237) because niri owns lock-and-suspend
+    # (home-manager/niri.nix:587-595). With no compositor in these specs,
+    # the lid falls back to logind suspend (lid + docked alike — no GUI
+    # means no docked external-display workflow to protect).
+    #
+    # TAILSCALE VERDICT (remote-access safety, checked 2026-09-12): KEEP ON
+    # in BOTH tiers + document, never disable. Rationale: services.tailscale
+    # carries --login-server https://head.pak.academy (tailscale.nix:42) and
+    # openssh listens on port 3370 (system.nix:380) — off-LAN access exists
+    # ONLY via the tailnet. LAN SSH would need NM up plus a known LAN IP and
+    # offers no proven fallback, so killing tailscale in ultra-tty would
+    # strand off-LAN remote access. No `services.tailscale.enable = false`
+    # anywhere below — deliberate, not forgotten.
+    # Wifi is NOT disabled either: the RTL8812AU USB stick (0bda:8812) on
+    # rtw88_8812au is the wifi uplink (todos 5/6) — DEVICES_TO_DISABLE_ON_
+    # STARTUP stays "bluetooth wwan" exactly as todo 6 set it. NetworkManager
+    # + openssh stay at base values (NM on, sshd :3370) in both tiers so LAN
+    # and tailnet fallbacks remain. sops-nix + impermanence persists are
+    # untouched (login must work); modules.power.enable chain intact.
+    specialisation."ultra-tty".configuration = {
+      # Boot to console even if a display-manager unit lingers in the base.
+      systemd.defaultUnit = mkForce "multi-user.target";
+      # No compositor, no shell widgets, no greeter.
+      programs.niri.enable = mkForce false;
+      programs.noctalia.enable = mkForce false;
+      programs.noctalia-greeter.enable = mkForce false;
+      # Radios: full BT module off (stronger than todo 6 powerOnBoot=false,
+      # which only powers BT down at boot but leaves the stack loaded).
+      hardware.bluetooth.enable = mkForce false;
+      services.tlp.settings = {
+        # Ultra caps from options.modules.power.ttyPerfTiers (todo-3 table:
+        # 30 + no HWP dynamic boost, ultra-tty-only, never global).
+        CPU_MAX_PERF_ON_BAT = mkForce cfg.ttyPerfTiers."ultra-tty".cpuMaxPerfOnBat;
+        CPU_HWP_DYN_BOOST_ON_BAT = mkForce cfg.ttyPerfTiers."ultra-tty".hwpDynBoostOnBat;
+        # Aggressive audio powersave: BAT already 1 at base, so ultra also
+        # forces AC to 1 (no compositor audio session to protect; the
+        # sound.nix suspend-timeout=0 crackling guard stays untouched).
+        SOUND_POWER_SAVE_ON_AC = mkForce cfg.ttyPerfTiers."ultra-tty".soundPowerSaveOnAc;
+        SOUND_POWER_SAVE_ON_BAT = mkForce 1;
+      };
+      # No niri in this tier → logind owns the lid again (suspend on close).
+      services.logind.settings.Login = {
+        HandleLidSwitch = mkForce "suspend";
+        HandleLidSwitchExternalPower = mkForce "suspend";
+      };
+    };
+    specialisation."adv-tty".configuration = {
+      systemd.defaultUnit = mkForce "multi-user.target";
+      programs.niri.enable = mkForce false;
+      programs.noctalia.enable = mkForce false;
+      programs.noctalia-greeter.enable = mkForce false;
+      hardware.bluetooth.enable = mkForce false;
+      # Remote-access safe by construction: NetworkManager + openssh (:3370)
+      # + tailscale (head.pak.academy) all stay at base values.
+      services.tlp.settings = {
+        # Adv cap from options.modules.power.ttyPerfTiers (40); HWP dynamic
+        # boost stays at base 1 (todo 3: no latency cliff outside ultra-tty).
+        CPU_MAX_PERF_ON_BAT = mkForce cfg.ttyPerfTiers."adv-tty".cpuMaxPerfOnBat;
+      };
+      # No niri in this tier → logind owns the lid again (suspend on close).
+      services.logind.settings.Login = {
+        HandleLidSwitch = mkForce "suspend";
+        HandleLidSwitchExternalPower = mkForce "suspend";
+      };
+      # SSH explicitly retained (base: modules.system.ssh = true, :3370).
+      # Restated plain-true so the guarantee is grep-able; same value as
+      # base, no conflict.
+      services.openssh.enable = true;
+      # Console admin CLI layer (NM daemon + nmcli/nmtui come from base
+      # networking.networkmanager.enable in system.nix).
+      environment.systemPackages = with pkgs; [
+        networkmanager
+        wirelesstools
+      ];
+    };
+    # ── TODO 10 BLOCK END ──
+
+    # ── Tier-helper passwordless tlp (todo 8 flag) ──
+    # power-tier-switch (pkgs/power-tier-switch.nix) shells out to
+    # `tlp bat|ac|start`, which needs root. This rule lets wheel run the tlp
+    # binary passwordless for interactive keybind use. Path form is
+    # /run/current-system/sw/bin/tlp (NOT /nix/store/…-tlp-…/bin/tlp) so the
+    # rule survives rebuilds. Base `execWheelOnly = true` + passless TPM
+    # backend are untouched (agent-side constraints live there, not here).
+    security.sudo.extraRules = [
+      {
+        groups = [ "wheel" ];
+        commands = [
+          {
+            command = "/run/current-system/sw/bin/tlp";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+    ];
   };
 }
