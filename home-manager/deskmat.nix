@@ -496,8 +496,8 @@
                     desc: "close surface (ghostty)"
                     example: "close tab/split"
                   - cmd: "Shift+Super+T"
-                    desc: "ghostty (dconf)"
-                    example: "open ghostty (legacy)"
+                    desc: "ghostty — legacy GNOME/dconf path (inactive under niri)"
+                    example: "legacy GNOME keybind; niri uses Super+T → Alacritty"
 
               - name: "Ulauncher / dconf"
                 commands:
