@@ -162,7 +162,9 @@ in
           logs for rate-limit errors, and fires the blessed oplire-reset with
           cooldown + rotation verification + notification. Covers what the
           daemon cannot see (direct Console traffic) without churning healthy
-          identities. Drill: DRY_RUN=1 systemctl start --user oplire-quota-watch
+          identities. Drill: systemctl --user set-environment DRY_RUN=1, then
+          systemctl start --user oplire-quota-watch, read its journal, then
+          set-environment DRY_RUN= (plain env prefix does NOT reach the unit).
         '';
       };
 
