@@ -46,4 +46,5 @@ pkgs: {
   sops-mcp = pkgs.callPackage ./sops-mcp.nix { };
   bitwig-6 = pkgs.callPackage ./bitwig-6 { };
   noctalia-wallpaperctl = pkgs.callPackage ./noctalia-wallpaperctl.nix { };
+  power-tier-switch = pkgs.callPackage ./power-tier-switch.nix { };
 }

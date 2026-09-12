@@ -306,6 +306,7 @@
           niri = lib.getExe pkgs.niri;
           jq = lib.getExe pkgs.jq;
           noctalia = lib.getExe inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          power-tier-switch = lib.getExe pkgs.power-tier-switch;
           notify-send = lib.getExe pkgs.libnotify;
           wl-copy = "${pkgs.wl-clipboard}/bin/wl-copy";
           less = "${pkgs.less}/bin/less";
@@ -514,7 +515,18 @@
 
               "Mod+Shift+V".action = spawn-sh "noctalia msg panel-toggle clipboard";
               "Mod+Shift+N".action = spawn-sh "noctalia msg panel-toggle noctalia/notes:panel";
-              "Mod+Shift+B".action = spawn-sh "noctalia msg panel-toggle dunarand/bookmarks:panel";
+              # battery-profiles todo 8: manual tier switching via tlp bat|ac only.
+              # BINDING CORRECTION (orchestrator verdict, supersedes plan text
+              # "Mod+1..4 direct"): Mod+1..7 stay focus-workspace (sacred core
+              # UX); tier jumps live on Mod+Shift+1..4; Mod+Shift+B cycles
+              # ultra->adv->basic->full; bookmarks panel stays on Mod+Shift+O
+              # (no conflict — Mod+Shift+O was free, verified via grep).
+              "Mod+Shift+1".action = spawn "${power-tier-switch}" "ultra-tty";
+              "Mod+Shift+2".action = spawn "${power-tier-switch}" "adv-tty";
+              "Mod+Shift+3".action = spawn "${power-tier-switch}" "basic-gui";
+              "Mod+Shift+4".action = spawn "${power-tier-switch}" "full-beautiful";
+              "Mod+Shift+B".action = spawn "${power-tier-switch}" "cycle";
+              "Mod+Shift+O".action = spawn-sh "noctalia msg panel-toggle dunarand/bookmarks:panel";
 
               # Window info
               "Mod+Alt+I".action =
