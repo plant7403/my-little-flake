@@ -53,7 +53,7 @@ order = [ "main" ]
         enabled = true
         fill = "on_primary"
         id = "g2"
-        members = [ "wallpaper", "mpvpaper", "wallhaven" ]
+        members = [ "wallpaper", "wallpaper-manager", "mpvpaper", "wallhaven" ]
         opacity = 0.10000000149011612
         padding = 4.0
         radius = 8.0
@@ -1274,8 +1274,21 @@ type = "noctalia/wallhaven:wallhaven"
 capsule_border = "surface"
 
     [widget.wallpaper.actions]
-    left = "exec noctalia-wallpaperctl toggle"
     middle = "exec noctalia-wallpaperctl delete-current"
+    right = "settings-toggle"
+
+# wallpaper-manager: dedicated freeze/reveal widget. Second instance of the
+# built-in wallpaper type (factory resolves [widget.<name>] -> type + per-instance
+# actions; settingContext = "widget.<name>"), so the main wallpaper widget keeps
+# its original bindings. Distinct photo-cog glyph tells them apart.
+# Gestures: left=toggle rotation, middle=reveal in file manager, right=settings.
+[widget.wallpaper-manager]
+type = "wallpaper"
+glyph = "photo-cog"
+
+    [widget.wallpaper-manager.actions]
+    left = "exec noctalia-wallpaperctl toggle"
+    middle = "exec noctalia-wallpaperctl reveal"
     right = "settings-toggle"
 
 [widget.widget]

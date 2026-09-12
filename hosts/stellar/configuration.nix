@@ -70,7 +70,10 @@
   # Animated wallpaper daemon (niri/Wayland). Package from nixpkgs, no vendoring.
   # See NOTE in modules/nixos/awww.nix: noctalia draws its own wallpaper layer,
   # so drive wallpapers via `awww img` or turn noctalia wallpaper off if they fight.
-  modules.awww.enable = true;
+  # stellar-5-track task 6: Noctalia is the single wallpaper owner (depth masks
+  # compose inside its wallpaper layer); awww-daemon stays off so it cannot
+  # paint over it.
+  modules.awww.enable = false;
 
   modules.passless = {
     enable = true;
