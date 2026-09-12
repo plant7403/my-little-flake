@@ -22,6 +22,7 @@
   passless = import ./passless.nix;
   herdr = import ./herdr.nix;
   stylix = import ./stylix.nix;
+  power = import ./power.nix;
 
   system = import ./system/system.nix;
   hardware = import ./system/hardware.nix;

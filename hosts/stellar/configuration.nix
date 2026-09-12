@@ -54,6 +54,8 @@
   modules.xonsh.enable = true;
 
   modules.sound.enable = true;
+  # Single-location power policy lives in modules/nixos/power.nix (todo 2).
+  modules.power.enable = true;
 
   modules.oplire = {
     enable = true;
@@ -230,11 +232,9 @@
   # services.logind.lidSwitchDocked = "ignore";
   # one of "ignore", "poweroff", "reboot", "halt", "kexec", "suspend", "hibernate", "hybrid-sleep", "suspend-then-hibernate", "lock"
 
-  powerManagement.enable = true;
-  powerManagement.powertop.enable = true;
-  powerManagement.cpuFreqGovernor = lib.mkDefault "powersave";
-
-  services.thermald.enable = true;
+  # Power policy migrated to modules/nixos/power.nix (single location,
+  # battery-profiles todo 2): powerManagement.enable, powertop.enable=false
+  # (meter only), cpuFreqGovernor powersave base, thermald — all there.
 
   services.libinput.enable = true;
   services.tumbler.enable = true;
