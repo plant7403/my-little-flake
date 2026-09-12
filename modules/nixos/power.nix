@@ -103,9 +103,37 @@ in
       # (NVMe-only host per disk-config.nix, may be no-ops). Nothing set
       # here yet so todo 4 appends without touching the CPU block above.
 
-      # ── USB autosuspend (todo 5 owns the values) ──
-      # USB_AUTOSUSPEND, USB_DENYLIST (0bda:8812, YubiKey, 06cb:00be,
-      # input VID:PIDs), USB_EXCLUDE_AUDIO, USB_EXCLUDE_BTUSB.
+      # ── USB autosuspend (todo 5) ──
+      # Autosuspend ON for power saving; denylist protects devices that
+      # must never suspend. The RTL8812AU udev rule in
+      # modules/nixos/system/hardware.nix:174-178 stays as the second
+      # layer (belt + suspenders) — do NOT remove it.
+      # Denylist contents (verified 2026-09-12):
+      #   0bda:8812 — Realtek RTL8812AU wifi uplink (rtw88_8812au loaded;
+      #     device unplugged at discovery time, kept: known -71 reset
+      #     issues per bhy — must never autosuspend).
+      #   1050:0407 — YubiKey OTP+FIDO+CCID (exact ID from repo ground
+      #     truth: hardware.nix:148-149 usbguard rules + yubikey.nix:78
+      #     PRODUCT=="1050/407/543"; unplugged at discovery, kept).
+      #   06cb:00be — Synaptics fingerprint reader (live on lsusb Bus 003).
+      # Input devices: NONE on USB (internal kbd = i8042 AT Set 2,
+      # touchpad = I2C SYNA2BA6 06CB:CE2D, buttons = platform) — nothing
+      # to add; usbhid inputs are excluded by TLP default anyway.
+      # Audio + BT excluded globally (camera uvcvideo 174f:243f keeps
+      # autosuspend; BT 8087:0aaa covered by the btusb exclude).
+      # Verified against linrunner.de/tlp/settings/usb.html (TLP 1.10.2).
+      USB_AUTOSUSPEND = 1;
+      # Nix list form: the tlp module only quotes lists (mkTlpConfig in
+      # nixpkgs tlp.nix), rendering USB_DENYLIST="0bda:8812 ..." exactly
+      # as linrunner docs show. A plain space-separated string would
+      # render UNQUOTED and TLP would misparse it.
+      USB_DENYLIST = [
+        "0bda:8812"
+        "1050:0407"
+        "06cb:00be"
+      ];
+      USB_EXCLUDE_AUDIO = 1;
+      USB_EXCLUDE_BTUSB = 1;
 
       # ── Radios + wifi powersave (todo 6 owns the values) ──
       # WIFI_PWR_ON_BAT, WOL_DISABLE, DEVICES_TO_DISABLE_ON_STARTUP.
