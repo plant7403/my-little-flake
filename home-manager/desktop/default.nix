@@ -7,6 +7,7 @@
     ./ffpwa.nix
     # ./vscode.nix
     ./ghostty.nix
+    ./icon-backfills.nix
     ./obsidian.nix
     ./chromium.nix
     ./thunderbird.nix

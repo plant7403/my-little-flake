@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   ...
 }:
 {
@@ -27,6 +28,18 @@
       ];
       quit-after-last-window-closed = true;
       quit-after-last-window-closed-delay = "15m";
+
+      # jfo (ghostty-close-deadlock, 1.3.1, Niri/Wayland): upstream
+      # ghostty-org/ghostty discussion #13091 — with gtk-single-instance=true
+      # all windows share one process, and closing one surface can wedge the
+      # io/io-reader threads (main->pthread_join(io)->pthread_join(io-reader)
+      # ->futex park, 0% CPU, kill -9 required). Separate process per window
+      # makes close-one-freeze-others structurally impossible. This pins the
+      # already-effective default so rebuilds/upgrades cannot regress it.
+      # NOTE: the nixpkgs .desktop/dbus files ship
+      # Exec=ghostty --gtk-single-instance=true (CLI beats config file), so
+      # the launcher path is covered by the user desktop override below.
+      gtk-single-instance = "false";
 
       mouse-shift-capture = "true";
 
@@ -57,6 +70,37 @@
 
     systemd.enable = true;
   };
+
+  # jfo: shadow the nixpkgs desktop entry (Exec=ghostty
+  # --gtk-single-instance=true, DBusActivatable=true) so fuzzel/launcher and
+  # xdg-terminal-exec spawns also get one-process-per-window. User-local entry
+  # wins over /etc/profiles for launchers. Declarative via home.file, so no
+  # home.persistence entry is needed (regenerated each rebuild).
+  home.file.".local/share/applications/com.mitchellh.ghostty.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Ghostty
+    Comment=A fast, feature-rich, and cross-platform terminal emulator
+    TryExec=ghostty
+    Exec=ghostty
+    # Task 11 (stellar-5-track): absolute store-shipped icon path. The
+    # `com.mitchellh.ghostty` name never resolved (Task 10 audit: absent from
+    # system hicolor, per-user profile, and ~/.local/share/icons — HM links the
+    # package binary but not its share/icons into any profile icon dir).
+    Icon=/home/inti/.local/share/icons/hicolor/256x256/apps/com.mitchellh.ghostty.png
+    Categories=System;TerminalEmulator;
+    Terminal=false
+    StartupWMClass=com.mitchellh.ghostty
+    DBusActivatable=false
+    X-TerminalArgExec=-e
+  '';
+
+  # Task 11 (stellar-5-track): ship the real Ghostty icon into the user icon
+  # dir. Source is the nixpkgs package's own hicolor icon (proven to exist in
+  # the live store); the absolute Icon= path above points here. Tracked via
+  # pkgs.ghostty so icon follows package updates.
+  home.file.".local/share/icons/hicolor/256x256/apps/com.mitchellh.ghostty.png".source =
+    "${pkgs.ghostty}/share/icons/hicolor/256x256/apps/com.mitchellh.ghostty.png";
   home.persistence."/persist" = {
     directories = [
     ];
