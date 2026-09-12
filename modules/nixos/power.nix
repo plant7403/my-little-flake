@@ -107,11 +107,38 @@ in
       STOP_CHARGE_THRESH_BAT0 = 80;
       RESTORE_THRESHOLDS_ON_BAT = 1;
 
-      # ── PCIe/ASPM + runtime PM + SATA + audio (todo 4 owns the values) ──
-      # RUNTIME_PM_ON_BAT, PCIE_ASPM_ON_BAT, SATA_LINKPWR_ON_BAT,
-      # DISK_APM_LEVEL_ON_BAT, AHCI_RUNTIME_PM_ON_BAT — verify-first
-      # (NVMe-only host per disk-config.nix, may be no-ops). Nothing set
-      # here yet so todo 4 appends without touching the CPU block above.
+      # ── PCIe/ASPM + runtime PM + SATA + audio (todo 4) ──
+      # Runtime PM: devices autosuspend on BAT, stay on on AC.
+      RUNTIME_PM_ON_AC = "on";
+      RUNTIME_PM_ON_BAT = "auto";
+      # ASPM test-then-revert: powersupersave tried first; after unplug +
+      # BAT soak check `dmesg | grep -i aer` — must stay clean (empty).
+      # Any AER error line → fall back to "powersave" and record in
+      # .omo/evidence/battery-profiles/task-4-aspm.md. Pre-change AER: clean.
+      # (/sys/module/pcie_aspm/parameters/policy offers
+      # performance/powersave/powersupersave, so the value is supported.)
+      PCIE_ASPM_ON_AC = "performance";
+      PCIE_ASPM_ON_BAT = "powersupersave";
+      # SATA: NO-OP on this host — NVMe-only (disk-config.nix: /dev/nvme0n1,
+      # no /dev/sd*, no /sys/class/ata_port, /sys/block = dm/nvme/zram only).
+      # Keys kept explicit so the setting is deliberate, not forgotten; with
+      # no SATA disks TLP skips them. Do NOT force DISK_IOSCHED, and leave
+      # powerManagement.scsiLinkPolicy = null (TLP owns SATA — assertion).
+      # AHCI_RUNTIME_PM_* intentionally unset (no AHCI ports in use).
+      SATA_LINKPWR_ON_AC = "med_power_with_dipm";
+      SATA_LINKPWR_ON_BAT = "med_power_with_dipm";
+      DISK_APM_LEVEL_ON_AC = "254";
+      DISK_APM_LEVEL_ON_BAT = "128";
+      # DISK_IOSCHED deliberately unset: no rotational media present (bfq
+      # only helps spinning rust; NVMe uses none/mq-deadline). Revisit only
+      # if a rotational /dev/sd* ever appears.
+      # Audio codec powersave on BAT. sound.nix suspend-timeout=0 stays
+      # untouched (crackling-fix quantum-1024 history): if crackle appears,
+      # override per-tier (audio tier sets SOUND_POWER_SAVE_ON_BAT=0) instead
+      # of touching sound.nix — preventive exclude beats revert-after-crackle.
+      SOUND_POWER_SAVE_ON_AC = 0;
+      SOUND_POWER_SAVE_ON_BAT = 1;
+      SOUND_POWER_SAVE_CONTROLLER = "Y";
 
       # ── USB autosuspend (todo 5) ──
       # Autosuspend ON for power saving; denylist protects devices that
@@ -165,5 +192,16 @@ in
       DEVICES_TO_DISABLE_ON_STARTUP = "bluetooth wwan";
       WOL_DISABLE = "Y";
     };
+    # ── Kernel module powersave (todo 4; `options` prefix is mandatory) ──
+    # snd_hda_intel codec power_save is safe alongside sound.nix (which only
+    # pins the PipeWire suspend-timeout, a different layer; module is loaded
+    # with power_save=1 kernel default already). iwlwifi line staged
+    # COMMENTED: todo 6 owns the single wifi-powersave source of truth
+    # (NM vs TLP WIFI_PWR vs modprobe) — do not stack all three here.
+    boot.extraModprobeConfig = ''
+      options snd_hda_intel power_save=1
+      # options iwlwifi power_save=1  # todo 6 decides; NM/TLP/modprobe pick one
+    '';
+
   };
 }
