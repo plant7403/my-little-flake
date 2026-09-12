@@ -14,6 +14,92 @@ in
   # hosts/stellar/configuration.nix again.
   options.modules.power = {
     enable = mkEnableOption "TLP single-backend laptop power policy (most-advanced baseline)";
+
+    # ── Per-tier display/compositor spec (todo 9; consumed by todos 10-11) ──
+    # Pure data, no system side effects: specialisations read
+    # config.modules.power.displayTiers.<tier> and apply the matching niri /
+    # wallpaper / wluma / stylix deltas. Base system keeps today's full
+    # layout; low-tier values apply only inside basic-gui/tty specs.
+    displayTiers = mkOption {
+      type = types.attrsOf (types.attrsOf types.anything);
+      default = {
+        # Low tiers (basic-gui and below): single internal panel, still
+        # wallpaper via swaybg only. NEVER enable mpvpaper+awww together
+        # here — video daemons are full-beautiful-only.
+        basic-gui = {
+          outputs = {
+            "eDP-1" = {
+              enable = true;
+              # EXACT live mode string (niri msg outputs 2026-09-12):
+              # "1920x1080 @ 59.977 Hz (preferred)". NixOS niri module
+              # takes mode as { width, height, refresh } — use 1920/1080/
+              # 59.977 verbatim, never a rounded 60.
+              mode = {
+                width = 1920;
+                height = 1080;
+                refresh = 59.977;
+              };
+              variable-refresh-rate = false;
+              backdrop-color = "#000000";
+              position = {
+                x = 0;
+                y = 0;
+              };
+            };
+            "HDMI-A-1" = {
+              enable = false;
+            };
+          };
+          animations = false;
+          blurPasses = 0;
+          wallpaper = "swaybg-still";
+          videoWallpaper = false;
+          wluma = "conservative";
+          stylixTransparency = "reduced";
+        };
+        # Top tier: today's live-verified layout (working-tree ground truth
+        # 2026-09-12: eDP-1 at 0,840 + HDMI-A-1 portrait at 1920,0 with
+        # shared cursor edge). VRR stays on eDP-1 here.
+        full-beautiful = {
+          outputs = {
+            "eDP-1" = {
+              enable = true;
+              mode = {
+                width = 1920;
+                height = 1080;
+                refresh = 59.977;
+              };
+              variable-refresh-rate = true;
+              position = {
+                x = 0;
+                y = 840;
+              };
+            };
+            "HDMI-A-1" = {
+              enable = true;
+              mode = {
+                width = 1920;
+                height = 1080;
+                refresh = 60.0;
+              };
+              variable-refresh-rate = true;
+              rotation = 90;
+              position = {
+                x = 1920;
+                y = 0;
+              };
+            };
+          };
+          animations = true;
+          blurPasses = 3;
+          wallpaper = "mpvpaper-or-awww-video";
+          videoWallpaper = true;
+          wluma = "full";
+          stylixTransparency = "full";
+        };
+      };
+      description = "Per-tier display/compositor savings spec for battery-profile specialisations.";
+    };
   };
 
   config = mkIf cfg.enable {
@@ -192,6 +278,30 @@ in
       DEVICES_TO_DISABLE_ON_STARTUP = "bluetooth wwan";
       WOL_DISABLE = "Y";
     };
+
+    # ── Display + compositor cost deltas per tier (todo 9) ──
+    # Savings hierarchy (honest framing, Intel i7-1065G7 iGPU):
+    #   HDMI-off > 60Hz cap > video-wallpaper-off > blur/animations-off.
+    # VRR-off saves ~0W on this Intel iGPU — do NOT claim VRR as a major
+    # saver. PSR is already dead (i915 enable_psr=0 in hardware), so no
+    # panel-self-refresh savings exist to claim either.
+    # Base (full-beautiful) behaviour is UNCHANGED here — today's niri
+    # outputs in home-manager/niri.nix stay as-is. Low-tier deltas apply
+    # only inside the todos 10-11 specialisations, which read
+    # config.modules.power.displayTiers above:
+    #   basic-gui and below → single eDP-1 1920x1080@59.977 (exact live
+    #     string), VRR off, HDMI-A-1 off, backdrop #000000, animations off,
+    #     blur passes 0, swaybg still image only (mpvpaper + awww daemons
+    #     both OFF — never run them together on low tiers), wluma
+    #     conservative, stylix transparency reduced.
+    #   full-beautiful → current dual layout (eDP-1 0,840 + HDMI-A-1
+    #     portrait 1920,0, VRR on), blur passes 3, animations on, video
+    #     wallpaper (mpvpaper xor awww — one video source, never both with
+    #     swaybg fighting underneath; see modules/nixos/awww.nix NOTE),
+    #     wluma full, stylix transparency full.
+    # (Todo 7 owns the AUTO-SWITCH section — do not add resume/udev hooks
+    # in this block; concurrent edit.)
+
     # ── Kernel module powersave (todo 4; `options` prefix is mandatory) ──
     # snd_hda_intel codec power_save is safe alongside sound.nix (which only
     # pins the PipeWire suspend-timeout, a different layer; module is loaded
