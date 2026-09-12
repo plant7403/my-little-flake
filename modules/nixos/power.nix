@@ -313,5 +313,68 @@ in
       # options iwlwifi power_save=1  # todo 6 decides; NM/TLP/modprobe pick one
     '';
 
+    # ── TODO 7 BLOCK START: auto AC/BAT switching + resume hooks ──
+    # (todo 9 display lane: do not edit inside these markers)
+    # TLP_AUTO_SWITCH=1 + TLP_DEFAULT_MODE=AC live in services.tlp.settings
+    # above (Operation section). Rationale recap: AC default avoids a
+    # hot-on-AC misclassification at boot; TLP's udev rule flips to BAT
+    # within ~10s of unplug. If live QA ever observes hot-on-AC, flip
+    # DEFAULT_MODE to BAT and record in
+    # .omo/evidence/battery-profiles/task-7-auto.md.
+    #
+    # Resume-hook wiring mirrors the nixpkgs-canonical replacement for the
+    # removed powerManagement.resumeCommands (see
+    # nixos/modules/config/power-management.nix `sleep-actions`: WantedBy
+    # sleep.target, Before sleep.target, StopWhenUnneeded,
+    # RemainAfterExit, real work in preStop which runs when sleep.target
+    # stops post-resume). The pre-sleep script below only saves backlight.
+    # suspend-then-hibernate target is wired although this host configures
+    # no HibernateDelay (no systemd.sleep.settings today) so the hook also
+    # fires if that mode is ever enabled.
+    #
+    # `tlp start` (NOT `tlp bat|ac`): bat|ac forces MANUAL mode and ignores
+    # later power-source changes until reboot/`tlp start` (tlp(8), todo 2
+    # learning) — calling it on every resume would silently kill
+    # auto-switch. `tlp start` re-applies the profile for the CURRENT power
+    # source and leaves auto-switch armed.
+    #
+    # Brightness: pre-sleep `brightnessctl --save`, post-resume
+    # `brightnessctl --restore` (root; covers intel_backlight +
+    # kbd_backlight devices owned by the niri brightness keys in
+    # home-manager/niri.nix:329-335). Adaptive dimming stays owned by the
+    # user-session wluma service (home-manager/stellar.nix); the kernel
+    # normally preserves backlight across suspend, so this is
+    # belt-and-suspenders. Both calls are guarded (`|| true`) — restore
+    # must never fail the unit (e.g. no save file exists after a reboot).
+    #
+    # post-resume.target: CHECKED 2026-09-12 —
+    # `systemctl cat post-resume.target` → "No files found for
+    # post-resume.target" (exit 1). Only sleep.target/suspend.target/
+    # hibernate.target/suspend-then-hibernate.target exist. NOT referenced.
+    systemd.services.tlp-auto-resume = {
+      description = "Re-apply TLP power-source mode + backlight after resume (battery-profiles todo 7)";
+      wantedBy = [
+        "suspend.target"
+        "hibernate.target"
+        "suspend-then-hibernate.target"
+        "sleep.target"
+      ];
+      before = [ "sleep.target" ];
+      unitConfig.StopWhenUnneeded = true;
+      script = ''
+        ${pkgs.brightnessctl}/bin/brightnessctl --save || true
+      '';
+      preStop = ''
+        # Post-resume (sleep.target stopping): re-arm auto-switch for the
+        # current power source, then restore pre-sleep backlight.
+        ${pkgs.tlp}/bin/tlp start || true
+        ${pkgs.brightnessctl}/bin/brightnessctl --restore || true
+      '';
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+    };
+    # ── TODO 7 BLOCK END ──
   };
 }
