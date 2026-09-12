@@ -207,6 +207,12 @@ in
       networking.networkmanager.enable = true;
       networking.networkmanager.ethernet.macAddress = "random";
       networking.networkmanager.wifi.macAddress = "random";
+      # Single wifi-powersave source of truth (battery-profiles todo 6):
+      # NM owns it (per-connection default wifi.powersave=3/enable via the
+      # NixOS option — NOT the [device-*] key that NM 1.58 rejects, see the
+      # rtw88 note below). TLP WIFI_PWR_* is off in power.nix and the
+      # iwlwifi modprobe line stays commented — never stack more than one.
+      networking.networkmanager.wifi.powersave = true;
       # Persist wifi credentials across impermanence reboots (internal + USB adapters).
       environment.persistence."/persist".directories = lib.optionals config.modules.impermanence.enable [
         "/etc/NetworkManager/system-connections"

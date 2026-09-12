@@ -47,6 +47,12 @@ in
     # per the single-location rule.
     services.thermald.enable = true;
 
+    # ── Bluetooth off at boot (todo 6 owns the radio default) ──
+    # system.nix enables BT with powerOnBoot=true; the power policy owns
+    # the boot default here, so mkForce wins without touching system.nix.
+    # Manual `bluetoothctl power on` still works anytime after boot.
+    hardware.bluetooth.powerOnBoot = mkForce false;
+
     services.tlp.settings = {
       # ── Operation ──
       TLP_ENABLE = 1;
@@ -88,11 +94,15 @@ in
       PLATFORM_PROFILE_ON_AC = "performance";
       PLATFORM_PROFILE_ON_BAT = "low-power";
 
-      # ── Charge thresholds 40-80 (todo 6 verify-first) ──
-      # Lenovo IdeaPad 81X1 exposes no charge_control_* nodes (task 1), so
-      # until `tlp-stat -b` proves support these are a harmless no-op.
-      # Do NOT claim thresholds active; todo 6 downgrades to document-only
-      # if hardware reports unsupported.
+      # ── Charge thresholds 40-80 (todo 6 verify-first: UNSUPPORTED) ──
+      # Verified 2026-09-12: `ls /sys/class/power_supply/BAT0/charge_control_*`
+      # → "No existe el fichero o el directorio"; BAT0 (Celxpert L19C3PD6,
+      # 619 cycles) exposes no charge-control nodes, and `sudo -n tlp-stat -b`
+      # is password-gated (privileged readout deferred to todos 7/12).
+      # Verdict: UNSUPPORTED — these keys are a harmless no-op kept so a
+      # future battery/EC picks them up with no config change. Do NOT claim
+      # thresholds active. Manual one-shots (need root, documented here):
+      # `tlp setcharge 40 80 BAT0`, `tlp fullcharge [BAT0]`, `tlp chargeonce [BAT0]`.
       START_CHARGE_THRESH_BAT0 = 40;
       STOP_CHARGE_THRESH_BAT0 = 80;
       RESTORE_THRESHOLDS_ON_BAT = 1;
@@ -135,10 +145,25 @@ in
       USB_EXCLUDE_AUDIO = 1;
       USB_EXCLUDE_BTUSB = 1;
 
-      # ── Radios + wifi powersave (todo 6 owns the values) ──
-      # WIFI_PWR_ON_BAT, WOL_DISABLE, DEVICES_TO_DISABLE_ON_STARTUP.
-      # Single wifi-powersave source of truth decided in todo 6 — do not
-      # stack NetworkManager powersave + WIFI_PWR + iwlwifi power_save.
+      # ── Radios + wifi powersave (todo 6) ──
+      # Single wifi-powersave source of truth = NetworkManager
+      # (networking.networkmanager.wifi.powersave=true in
+      # modules/nixos/system/system.nix, next to wifi.macAddress — the NixOS
+      # option writes a per-connection default, NOT the broken [device-*]
+      # key). TLP wifi control is explicitly OFF below so the two never
+      # stack, and the iwlwifi modprobe power_save line stays commented:
+      # NM xor TLP xor modprobe, never more than one. rtw88-only fallback
+      # rejected as unimplementable — TLP has no per-driver wifi toggle,
+      # only global on/off (installed tlp 1.10.2 defaults.conf confirms
+      # WIFI_PWR_ON_AC=off / WIFI_PWR_ON_BAT=on, so "off" here is a real
+      # override, not a restatement of defaults).
+      WIFI_PWR_ON_AC = "off";
+      WIFI_PWR_ON_BAT = "off";
+      # Radios off at boot EXCEPT wifi: the RTL8812AU USB stick on
+      # rtw88_8812au is the wifi uplink — never disable wifi, never
+      # autosuspend it (todo 5 denylists 0bda:8812 on USB). WOL off.
+      DEVICES_TO_DISABLE_ON_STARTUP = "bluetooth wwan";
+      WOL_DISABLE = "Y";
     };
   };
 }
