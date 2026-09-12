@@ -489,6 +489,166 @@ in
     };
     # ── TODO 10 BLOCK END ──
 
+    # ── TODO 11 BLOCK START: basic-gui + full-beautiful specialisations ──
+    # GUI tiers share ONE data source: config.modules.power.displayTiers
+    # (todo 9, options block above). Every display/compositor value below is
+    # read off cfg.displayTiers.<tier> — no duplicated mode strings, no
+    # second display-logic location. Balanced merged into full per user
+    # decision (plan TL;DR + todo 11): there is NO separate balanced spec.
+    # PPD is NOT reintroduced anywhere: both specs restate
+    # services.power-profiles-daemon.enable = false (same value as base, a
+    # grep-able proof the TLP-single-backend rule holds per tier).
+    # HM targeting: niri outputs/blur/animations live in the home-manager
+    # niri module (inputs.niri.homeModules.niri, sharedModules in
+    # modules/nixos/system/frameworks.nix:186-189; ground truth
+    # home-manager/niri.nix, NEVER edited here). Specialisation configuration
+    # merges as a NixOS module, so it reaches them via
+    # home-manager.users.inti.programs.niri.settings — only keys already
+    # present in the working tree are overridden below (enable,
+    # variable-refresh-rate, backdrop-color, position, transform.rotation,
+    # blur.passes, animations.slowdown). The tier `mode = { width, height,
+    # refresh }` sub-attrset is deliberately NOT passed through: the working
+    # tree sets no mode key (auto = panel preferred = the exact live string
+    # 1920x1080 @ 59.977 Hz), so auto already yields the tier mode.
+    # Video wallpaper: awww-daemon is switched via its verified NixOS toggle
+    # modules.awww.enable (modules/nixos/awww.nix) — false on basic-gui
+    # (swaybg still image only, NEVER mpvpaper+awww together), true on full
+    # (mpvpaper xor awww: one video source, never both; mpvpaper itself is
+    # noctalia-plugin-driven per settings.toml mpvpaper plugin, so the
+    # protocol requires the plugin's current video be stopped on basic-gui —
+    # see measurement steps, no invented option path forces it).
+    # wluma stays ENABLED in both tiers (ambient dimming is a saver, not a
+    # cost): tier wluma labels (conservative/full) mark intent; settings stay
+    # at upstream defaults ({}, as base) until measured — no invented TOML.
+    # Lid ownership: base logind ignores the lid (hosts/stellar/
+    # configuration.nix:236-237) because niri owns lock-and-suspend
+    # (home-manager/niri.nix:587-595). Both GUI tiers keep niri, so NO
+    # logind override here (contrast tty tiers, which hand the lid back).
+    # Tailscale + cloudflare-warp are UNTOUCHED in both tiers (todo 10
+    # verdict: tailnet is the only off-LAN path; measurement holds them
+    # constant across tiers).
+    #
+    # MEASURABLE IDLE DEFINITION (comparison protocol, same for both tiers):
+    #   brightness 50% (`brightnessctl set 50%`), wallpaper state per tier
+    #   (basic: swaybg still, awww off, noctalia mpvpaper plugin stopped;
+    #   full: mpvpaper xor awww video running), tailscale connected + warp
+    #   state HELD CONSTANT across both runs, 5min idle (no input, lid open),
+    #   then `cat /sys/class/power_supply/BAT0/uevent` POWER_NOW.
+    #   PASS bar: basic-gui POWER_NOW >= 15% lower than full-beautiful.
+    #   LIVE PER-TIER IDLE RUNS ARE DEFERRED: they need rebooted boots into
+    #   each spec (never `switch-to-configuration test` under running Niri —
+    #   it kills the compositor). Exact user/F3 steps: boot spec entry from
+    #   the bootloader → log in → apply conditions above → idle 5min →
+    #   record POWER_NOW → reboot into the other spec → repeat. Do NOT
+    #   invent idle-watt numbers; record real ones in
+    #   .omo/evidence/battery-profiles/task-11-gui-specs.md (todo 12/F3).
+    # Boot entries: after the todo-12 switch each spec gains a bootloader
+    # entry backed by /nix/var/nix/profiles/system-specialisation-<name>.
+    specialisation."basic-gui".configuration = {
+      # Single-display saver tier: Niri stays, everything costly goes.
+      services.power-profiles-daemon.enable = false;
+      services.tlp.settings = {
+        # Basic-gui band is 50-60 (todo 3 table); 50 chosen = most saving
+        # inside the usable band. Base default 60 stays for non-spec boots.
+        # HWP dynamic boost stays at base 1 (no ultra-style latency cliff).
+        CPU_MAX_PERF_ON_BAT = mkForce 50;
+      };
+      # Radios conservative: full BT stack off (stronger than base
+      # powerOnBoot=false). Safe: inputs are internal (i8042 kbd, I2C
+      # touchpad per todo 5 — no BT input to strand). Wifi uplink (RTL8812AU)
+      # + NetworkManager + tailscale stay exactly at base values.
+      hardware.bluetooth.enable = mkForce false;
+      # Video wallpaper daemon off: swaybg-still-only tier.
+      modules.awww.enable = mkForce false;
+      # Stylix reduced: opaque (1.0) kills transparency compositing cost.
+      # Restates the four base keys from modules/nixos/stylix.nix:108-111.
+      stylix.opacity.applications = mkForce 1.0;
+      stylix.opacity.desktop = mkForce 1.0;
+      stylix.opacity.popups = mkForce 1.0;
+      stylix.opacity.terminal = mkForce 1.0;
+      home-manager.users.inti.programs.niri.settings = {
+        outputs = {
+          "eDP-1" = {
+            enable = mkForce cfg.displayTiers."basic-gui".outputs."eDP-1".enable;
+            variable-refresh-rate = mkForce cfg.displayTiers."basic-gui".outputs."eDP-1".variable-refresh-rate;
+            backdrop-color = mkForce cfg.displayTiers."basic-gui".outputs."eDP-1".backdrop-color;
+            position = {
+              x = mkForce cfg.displayTiers."basic-gui".outputs."eDP-1".position.x;
+              y = mkForce cfg.displayTiers."basic-gui".outputs."eDP-1".position.y;
+            };
+          };
+          "HDMI-A-1" = {
+            enable = mkForce cfg.displayTiers."basic-gui".outputs."HDMI-A-1".enable;
+          };
+        };
+        # Tier blurPasses = 0 (global blur off; per-window background-effect
+        # in window-rules stays — tiered = passes only, noted, not silent).
+        blur.passes = mkForce cfg.displayTiers."basic-gui".blurPasses;
+        # Tier animations = false. The settings DSL has no verified `off`
+        # switch (working tree only shows slowdown = 1.0), so the DSL-safe
+        # equivalent is slowdown 0.0 = zero-duration = no animation frames.
+        animations.slowdown = mkForce 0.0;
+      };
+    };
+    specialisation."full-beautiful".configuration = {
+      # Top tier = TODAY'S LIVE CONFIG restated explicitly (diff-checked
+      # against the home-manager/niri.nix working tree, not HEAD: eDP-1 at
+      # 0,840 VRR-on backdrop #001100 + HDMI-A-1 portrait at 1920,0 VRR-on
+      # rotation-90, blur passes 3, animations slowdown 1.0, video wallpaper
+      # mpvpaper xor awww, full perf, all radios available).
+      services.power-profiles-daemon.enable = false;
+      services.tlp.settings = {
+        # Full perf 100 on BAT (base default is 60, so this is a real
+        # per-tier delta, not a restatement).
+        CPU_MAX_PERF_ON_BAT = mkForce 100;
+      };
+      # All radios available: BT stack ON (same value as
+      # modules/nixos/system/system.nix:111). powerOnBoot stays false via
+      # base power.nix (= today's boot state); wwan stays in
+      # DEVICES_TO_DISABLE_ON_STARTUP (base). Nothing hard-disabled.
+      hardware.bluetooth.enable = true;
+      # Video wallpaper source available (xor mpvpaper — never both).
+      modules.awww.enable = true;
+      # Stylix full: restates the four base opacities
+      # (modules/nixos/stylix.nix:108-111) so the tier is grep-able.
+      stylix.opacity.applications = 0.90;
+      stylix.opacity.desktop = 0.4;
+      stylix.opacity.popups = 0.92;
+      stylix.opacity.terminal = 0.4;
+      home-manager.users.inti.programs.niri.settings = {
+        outputs = {
+          "eDP-1" = {
+            enable = mkForce cfg.displayTiers."full-beautiful".outputs."eDP-1".enable;
+            variable-refresh-rate =
+              mkForce
+                cfg.displayTiers."full-beautiful".outputs."eDP-1".variable-refresh-rate;
+            position = {
+              x = mkForce cfg.displayTiers."full-beautiful".outputs."eDP-1".position.x;
+              y = mkForce cfg.displayTiers."full-beautiful".outputs."eDP-1".position.y;
+            };
+          };
+          "HDMI-A-1" = {
+            enable = mkForce cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".enable;
+            variable-refresh-rate =
+              mkForce
+                cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".variable-refresh-rate;
+            # Shape translation: tier data carries top-level `rotation`
+            # (todo 9); the HM module nests it under transform (working
+            # tree niri.nix:69-71). Value consumed, not duplicated.
+            transform.rotation = mkForce cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".rotation;
+            position = {
+              x = mkForce cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".position.x;
+              y = mkForce cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".position.y;
+            };
+          };
+        };
+        blur.passes = mkForce cfg.displayTiers."full-beautiful".blurPasses;
+        # Restates today's slowdown 1.0 (niri.nix:203) against basic's 0.0.
+        animations.slowdown = mkForce 1.0;
+      };
+    };
+    # ── TODO 11 BLOCK END ──
+
     # ── Tier-helper passwordless tlp (todo 8 flag) ──
     # power-tier-switch (pkgs/power-tier-switch.nix) shells out to
     # `tlp bat|ac|start`, which needs root. This rule lets wheel run the tlp
