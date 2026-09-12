@@ -27,7 +27,7 @@
           npm = "@ai-sdk/anthropic";
           name = "oplire (WARP-rotated, text-only fallback)";
           options = {
-            baseURL = "http://127.0.0.1:8080";
+            baseURL = "http://127.0.0.1:8080/v1";
             apiKey = "oplire-local-dummy";
           };
           models = {
