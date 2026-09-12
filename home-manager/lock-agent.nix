@@ -9,9 +9,16 @@
 # DBUS_SESSION_BUS_ADDRESS for uid 1000) plus WantedBy (Task 9 enablement).
 #
 # ORACLE-HARDENING (blocking):
-#   (a) ALL rebuild invocations go through the flock wrapper:
-#       flock /run/lock/nixos-rebuild.lock sudo -n systemctl start nixos-rebuild-agent
+#   (a) ALL rebuild invocations go through the flock wrapper on a
+#       user-writable lock file ($XDG_RUNTIME_DIR/lock-agent-rebuild.lock,
+#       fallback ~/.local/state/lock-agent/rebuild.lock):
+#       flock "$LOCK_FILE" sudo -n systemctl start nixos-rebuild-agent
 #       (sole allowed argv per modules/nixos/passless.nix — no new NOPASSWD).
+#       NOTE: /run/lock/nixos-rebuild.lock was tried and REJECTED (Task 9
+#       drill, live-proven twice): /run/lock is 755 root, flock fails for
+#       uid 1000. A tmpfiles.d system rule (d /run/lock/nixos-rebuild.lock
+#       owned by inti) was considered as an alternative but needs owner
+#       approval — left out of scope.
 #   (b) Unlock kills ONLY the opencode sweep phase (pkill -P on the sweep
 #       PID). NEVER kills a started rebuild-agent activation: once triggered,
 #       the rebuild runs to completion and is noted in the next-unlock report.
@@ -24,7 +31,9 @@
 { pkgs, lib, ... }:
 let
   stateDirRel = ".local/state/lock-agent";
-  rebuildLock = "/run/lock/nixos-rebuild.lock";
+  # User-writable lock basename; full path resolved at runtime in
+  # lock-rebuild.sh ($XDG_RUNTIME_DIR preferred, persisted state-dir fallback).
+  rebuildLockName = "lock-agent-rebuild.lock";
   # Exact passless argv — the ONLY permitted rebuild trigger.
   rebuildArgv = "/run/current-system/sw/bin/systemctl start nixos-rebuild-agent";
 
@@ -96,10 +105,19 @@ let
         exit 0
       fi
     fi
+    # User-writable lock: $XDG_RUNTIME_DIR preferred (/run/user/1000,
+    # uid-owned), fallback to the persisted state dir (home.persistence
+    # covers .local/state/lock-agent). /run/lock is 755 root — unusable.
+    if [ -n "''${XDG_RUNTIME_DIR:-}" ]; then
+      LOCK_FILE="$XDG_RUNTIME_DIR/${rebuildLockName}"
+    else
+      LOCK_FILE="''${XDG_STATE_HOME:-$HOME/.local/state}/lock-agent/rebuild.lock"
+    fi
+    mkdir -p "$(dirname "$LOCK_FILE")"
     # shellcheck disable=SC2086
-    ${pkgs.util-linux}/bin/flock ${rebuildLock} \
+    ${pkgs.util-linux}/bin/flock "$LOCK_FILE" \
       sudo -n ${rebuildArgv} \
-      && echo "rebuild: triggered via flock ${rebuildLock}" >> "$REPORT" \
+      && echo "rebuild: triggered via flock $LOCK_FILE" >> "$REPORT" \
       && touch "''${XDG_STATE_HOME:-$HOME/.local/state}/lock-agent/rebuild-triggered"
   '';
 
