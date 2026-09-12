@@ -608,7 +608,11 @@ in
       # DEVICES_TO_DISABLE_ON_STARTUP (base). Nothing hard-disabled.
       hardware.bluetooth.enable = true;
       # Video wallpaper source available (xor mpvpaper — never both).
-      modules.awww.enable = true;
+      # mkForce: base disables awww (hosts/stellar/configuration.nix) and
+      # specialisations inherit the parent config, so a plain true would
+      # conflict (toplevel eval error 2026-09-12); mirrors basic-gui's
+      # mkForce false above.
+      modules.awww.enable = mkForce true;
       # Stylix full: restates the four base opacities
       # (modules/nixos/stylix.nix:108-111) so the tier is grep-able.
       stylix.opacity.applications = 0.90;
