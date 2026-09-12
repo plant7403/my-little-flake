@@ -16,6 +16,41 @@
       provider = {
         zai = { };
         opencode = { };
+        # oplire: second quota pool (WARP-rotated Zen) as picker fallback.
+        # Text-only: proxy response path aliases tool names to Claude case,
+        # so agentic tool use through here breaks in the TUI — use for Q&A
+        # while Console quota recovers, then switch back. apiKey is a dummy
+        # (proxy auth is ungated on localhost). nemotron-3.5 excluded: 500s
+        # via proxy (see r6g). Validate after rebuild:
+        #   opencode run -m oplire/big-pickle "Reply PONG"
+        oplire = {
+          npm = "@ai-sdk/anthropic";
+          name = "oplire (WARP-rotated, text-only fallback)";
+          options = {
+            baseURL = "http://127.0.0.1:8080";
+            apiKey = "oplire-local-dummy";
+          };
+          models = {
+            "big-pickle" = {
+              name = "big-pickle via oplire";
+            };
+            "ling-3.0-flash-fin-free" = {
+              name = "ling-3.0-flash-fin-free via oplire";
+            };
+            "mimo-v2.5-free" = {
+              name = "mimo-v2.5-free via oplire";
+            };
+            "muse-spark-1.2-contributor-free" = {
+              name = "muse-spark-1.2 via oplire";
+            };
+            "muse-spark-1.3-contributor-free" = {
+              name = "muse-spark-1.3 via oplire";
+            };
+            "nemotron-3-ultra-free" = {
+              name = "nemotron-3-ultra via oplire";
+            };
+          };
+        };
       };
       plugin = [
         "opencode-simple-notify@1.0.0" # native dbus notifications (freedesktop); replaces ntfy.sh
