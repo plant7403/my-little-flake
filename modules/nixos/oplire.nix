@@ -152,6 +152,39 @@ in
         description = "Extra arguments appended verbatim to ExecStart.";
       };
     };
+
+    watch = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = ''
+          Clockwork watchdog (user timer): probes the proxy pool, scans TUI
+          logs for rate-limit errors, and fires the blessed oplire-reset with
+          cooldown + rotation verification + notification. Covers what the
+          daemon cannot see (direct Console traffic) without churning healthy
+          identities. Drill: DRY_RUN=1 systemctl start --user oplire-quota-watch
+        '';
+      };
+
+      interval = mkOption {
+        type = types.str;
+        default = "5min";
+        example = "5min";
+        description = "systemd OnUnitActiveSec interval for the watchdog timer.";
+      };
+
+      cooldownSec = mkOption {
+        type = types.ints.unsigned;
+        default = 1800;
+        description = "Minimum seconds between automatic blessed resets.";
+      };
+
+      probeModel = mkOption {
+        type = types.str;
+        default = "big-pickle";
+        description = "Proxy model used for the health probe (tiny max_tokens).";
+      };
+    };
   };
 
   config = mkIf cfg.enable (mkMerge [
@@ -418,6 +451,147 @@ in
           ];
         }
       ];
+    })
+
+    # Clockwork watchdog: the daemon auto-resets what IT sees (429/quota
+    # bodies on :8080, quota-trigger.patch, live). This timer covers what it
+    # cannot see — direct Console traffic in the TUI — by watching the
+    # opencode error log for rate-limit markers and probing the proxy pool:
+    #  - proxy probe fails (or daemon logged give-up) -> shared fate ->
+    #    fire ONE blessed reset per cooldown, verify rotation (Device ID
+    #    change) + probe 200, notify outcome.
+    #  - TUI errors but proxy healthy -> separate Console pool; NO reset
+    #    (would churn a healthy identity), notify picker-switch instead.
+    #    Each such event is logged pool-separation evidence (r6g).
+    # Runs as inti so the scoped NOPASSWD reset rule applies. State lives in
+    # $XDG_RUNTIME_DIR (fresh cooldown each boot). DRY_RUN=1 logs decisions
+    # without firing (drill mode).
+    (mkIf (cfg.daemon.enable && cfg.watch.enable) {
+      systemd.user.services.oplire-quota-watch =
+        let
+          watchScript = pkgs.writeShellScript "oplire-quota-watch" ''
+            set -uo pipefail
+            PROBE_URL="http://${cfg.daemon.listen}/v1/messages"
+            MODEL="${cfg.watch.probeModel}"
+            COOLDOWN=${toString cfg.watch.cooldownSec}
+            STATE_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/oplire-quota-watch"
+            mkdir -p "$STATE_DIR"
+            OFFSET_F="$STATE_DIR/opencode-log.offset"
+            COOLDOWN_F="$STATE_DIR/last-reset-epoch"
+            DRY_RUN="''${DRY_RUN:-0}"
+            now=$(date +%s)
+
+            log() { echo "[oplire-quota-watch] $*"; }
+            notify() {
+              log "$1: $2";
+              if command -v notify-send >/dev/null 2>&1; then
+                notify-send -a "oplire-quota-watch" "$1" "$2" || true
+              fi
+            }
+
+            # --- 1. new TUI rate-limit errors since last run (offset-based) ---
+            LOGF="$HOME/.local/share/opencode/log/opencode.log"
+            tui_new=0
+            if [ -f "$LOGF" ]; then
+              size=$(stat -c%s "$LOGF")
+              off=0
+              [ -f "$OFFSET_F" ] && off=$(cat "$OFFSET_F")
+              case "$off" in ""|*[!0-9]*) off=0 ;; esac
+              [ "$size" -lt "$off" ] && off=0
+              # bound the scan window so a huge backlog can't stall the timer
+              if [ $((size - off)) -gt 4194304 ]; then off=$((size - 4194304)); fi
+              if [ "$size" -gt "$off" ]; then
+                tui_new=$(tail -c +$((off + 1)) "$LOGF" | grep -a -i -c -F -e "Rate limit exceeded" -e "Free usage exceeded" || true)
+              fi
+              echo "$size" > "$OFFSET_F"
+            fi
+
+            # --- 2. proxy pool probe (tiny, own pool) ---
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -X POST "$PROBE_URL" \
+              -H 'Content-Type: application/json' \
+              -d "{\"model\":\"$MODEL\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"PONG\"}]}" || echo "000")
+            proxy_ok=0
+            [ "$code" = "200" ] && proxy_ok=1
+
+            # --- 3. daemon give-up markers (best effort; needs journal access) ---
+            giveup=0
+            if journalctl -u oplire-daemon --since "10 min ago" 2>/dev/null | grep -q -E "Rate limit exceeded after WARP resets|WARP reset failed"; then
+              giveup=1
+            fi
+
+            log "tui_errors=$tui_new proxy_http=$code giveup=$giveup"
+
+            last=0
+            [ -f "$COOLDOWN_F" ] && last=$(cat "$COOLDOWN_F")
+            case "$last" in ""|*[!0-9]*) last=0 ;; esac
+            cooling=0
+            [ $((now - last)) -lt "$COOLDOWN" ] && cooling=1
+
+            need_reset=0
+            reason=""
+            if [ "$proxy_ok" = "0" ]; then need_reset=1; reason="proxy probe HTTP $code"; fi
+            if [ "$giveup" = "1" ]; then need_reset=1; reason="daemon exhausted retries"; fi
+
+            if [ "$need_reset" = "1" ]; then
+              if [ "$cooling" = "1" ]; then
+                notify "oplire quota watch" "still failing ($reason); cooldown active, no reset fired"
+                exit 0
+              fi
+              if [ "$DRY_RUN" = "1" ]; then
+                log "DRY_RUN: would fire oplire-reset ($reason)"
+                exit 0
+              fi
+              pre_id=$(warp-cli registration show 2>/dev/null | grep -i "device" | head -n 1 || echo "unknown-pre")
+              echo "$now" > "$COOLDOWN_F"
+              if sudo -n /run/current-system/sw/bin/systemctl start oplire-reset; then
+                sleep 5
+                post_id=$(warp-cli registration show 2>/dev/null | grep -i "device" | head -n 1 || echo "unknown-post")
+                code2=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -X POST "$PROBE_URL" \
+                  -H 'Content-Type: application/json' \
+                  -d "{\"model\":\"$MODEL\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"PONG\"}]}" || echo "000")
+                if [ "$pre_id" != "$post_id" ] && [ "$code2" = "200" ]; then
+                  notify "oplire quota watch" "WARP rotated, proxy 200 ($reason). Pool healthy."
+                else
+                  notify "oplire quota watch" "reset fired but weak verify (rotated=$([ "$pre_id" != "$post_id" ] && echo yes || echo no) probe=$code2). See journal."
+                fi
+              else
+                notify "oplire quota watch" "FAILED to start oplire-reset ($reason). Manual: sudo -n systemctl start oplire-reset"
+              fi
+              exit 0
+            fi
+
+            if [ "$tui_new" -gt "0" ] && [ "$proxy_ok" = "1" ]; then
+              notify "oplire quota watch" "$tui_new Console rate-limit error(s), proxy pool healthy: switch TUI to oplire/* picker until quota recovers (r6g). No reset fired (separate pool)."
+            fi
+            log "cycle done"
+          '';
+        in
+        {
+          description = "oplire quota watchdog (probe + TUI error scan + cooldown-gated reset)";
+          path = with pkgs; [
+            curl
+            cloudflare-warp
+            sudo
+            bash
+            coreutils
+            gnugrep
+            libnotify
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${watchScript}";
+            TimeoutStartSec = "6min";
+          };
+        };
+
+      systemd.user.timers.oplire-quota-watch = {
+        description = "oplire quota watchdog timer";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "5min";
+          OnUnitActiveSec = cfg.watch.interval;
+        };
+      };
     })
   ]);
 }
