@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 {
   #  imports = [inputs.sops-nix.nixosModules.sops];
   # This will add secrets.yml to the nix store
@@ -38,6 +43,17 @@
     mode = "0440";
     group = "keys";
     path = "/run/secrets/oplire-api-key";
+  };
+
+  # oplire daemon env file (90u): KEY=value form for systemd EnvironmentFile,
+  # rendered by sops-nix (root-only). The raw secret above stays for the
+  # LoadCredential fallback + the user-space wrappers (claude-zen/hermes-zen/pi-zen).
+  sops.templates."oplire-daemon-env" = {
+    mode = "0400";
+    path = "/run/secrets/oplire-daemon-env";
+    content = ''
+      OPLIRE_API_KEY=${config.sops.placeholder."oplire/api-key"}
+    '';
   };
 
 }

@@ -25,12 +25,14 @@ rustPlatform.buildRustPackage rec {
   # Fork fixes without an upstream rev bump: CLI `reset` via the blessed
   # oplire-reset unit (+ quick-reset honesty warnings), quota-body shapes
   # joining HTTP 429 as auto-reset triggers, 60s per-request timeouts on
-  # every upstream client.
+  # every upstream client, OPLIRE_API_KEY env support on Daemon/Proxy/Connect
+  # api_key (ps-clean daemon: no --api-key on the cmdline).
   patches = [
     ./reset-cli.patch
     ./quota-trigger.patch
     ./client-timeouts.patch
     ./native-tool-alias.patch
+    ./api-key-env.patch
   ];
 
   strictDeps = true;

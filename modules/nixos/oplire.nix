@@ -77,13 +77,34 @@ in
           The file is also exposed via systemd LoadCredential
           ($CREDENTIALS_DIRECTORY/oplire-api-key, root-only) and the wrapper
           prefers the credential path with fallback to this path.
-          NOTE: oplire has no --api-key-file/env support, so the exec'd child
-          still carries --api-key on its cmdline (visible in ps). Full
-          elimination needs upstream env support (follow-up, fork lane).
+          NOTE (90u): the binary now ALSO accepts OPLIRE_API_KEY from the
+          environment (fork api-key-env.patch: clap `env` attr on
+          Daemon/Proxy/Connect api_key). Prefer `apiKeyEnvFile` (sops
+          template -> systemd EnvironmentFile) for a ps-clean daemon with
+          no --api-key on any cmdline; apiKeyFile stays as the
+          LoadCredential fallback source. When `apiKeyEnvFile` is set the
+          wrapper is skipped and ExecStart runs the binary directly.
           NOTE (ccr decision 2026-09-11): this key is the daemon→upstream (:3000)
           credential, NOT a client gate — :8080 accepts any/no inbound client key
           by upstream design (loopback-trust, see `daemon.listen` note).
           Mutually exclusive with `apiKey`.
+        '';
+      };
+
+      apiKeyEnvFile = mkOption {
+        type = types.nullOr types.path;
+        default = null;
+        example = "/run/secrets/oplire-daemon-env";
+        description = ''
+          Path to a KEY=value env file (e.g. a sops-nix template rendering
+          `OPLIRE_API_KEY=...`) consumed via systemd EnvironmentFile.
+          Requires the oplire binary built with the api-key-env fork patch
+          (clap `env = "OPLIRE_API_KEY"` on Daemon/Proxy/Connect api_key).
+          When set, ExecStart runs the binary directly with NO --api-key on
+          the cmdline (ps-clean); the LoadCredential from `apiKeyFile` is
+          kept as fallback availability. Mutually exclusive with `apiKey`
+          (which would still place the key on the cmdline); combine with
+          `apiKeyFile` to keep the credential fallback.
         '';
       };
 
@@ -161,6 +182,10 @@ in
           message = "modules.oplire.daemon.apiKey and apiKeyFile are mutually exclusive";
         }
         {
+          assertion = !(cfg.daemon.apiKey != null && cfg.daemon.apiKeyEnvFile != null);
+          message = "modules.oplire.daemon.apiKey and apiKeyEnvFile are mutually exclusive (apiKey would put the key back on the cmdline)";
+        }
+        {
           assertion =
             builtins.match "http://(localhost|127\\.0\\.0\\.1)(:[0-9]+)?(/.*)?" cfg.daemon.upstream != null;
           message = "modules.oplire.daemon.upstream MUST stay loopback (local-only, no remote API)";
@@ -209,12 +234,17 @@ in
           ++ cfg.daemon.extraArgs;
 
           # Wrapper that injects --api-key from a file at runtime (for sops-nix).
-          # oplire has no native --api-key-file/env support, so we read the file
-          # in the wrapper. Prefer the systemd credential
+          # Legacy path: used only when apiKeyEnvFile is null. oplire without
+          # the api-key-env fork patch has no --api-key-file/env support, so
+          # the exec'd child carries --api-key on its cmdline (visible in ps).
+          # Prefer apiKeyEnvFile (EnvironmentFile, ps-clean). Either way,
+          # prefer the systemd credential
           # ($CREDENTIALS_DIRECTORY/oplire-api-key via LoadCredential below,
           # root-only tmpfs) with fallback to the apiKeyFile path.
           wrappedExec =
-            if cfg.daemon.apiKeyFile == null then
+            if cfg.daemon.apiKeyEnvFile != null then
+              "${getExe cfg.package} ${utils.escapeSystemdExecArgs baseArgs}"
+            else if cfg.daemon.apiKeyFile == null then
               "${getExe cfg.package} ${utils.escapeSystemdExecArgs baseArgs}"
             else
               let
@@ -274,10 +304,20 @@ in
 
             # Secret handling: expose apiKeyFile via LoadCredential so the key
             # lives in a root-only credential dir at runtime instead of relying
-            # solely on the /run/secrets path. The wrapper prefers
+            # solely on the /run/secrets path. The legacy wrapper prefers
             # $CREDENTIALS_DIRECTORY/oplire-api-key (falls back to apiKeyFile).
+            # The ps-clean path (apiKeyEnvFile) feeds OPLIRE_API_KEY via
+            # EnvironmentFile below; LoadCredential stays as fallback
+            # availability either way.
             LoadCredential = optionals (cfg.daemon.apiKeyFile != null) [
               "oplire-api-key:${cfg.daemon.apiKeyFile}"
+            ];
+
+            # 90u ps-clean path: OPLIRE_API_KEY from the sops-template env
+            # file (strict: unit fails to start if the file is absent, so a
+            # missing key is loud, never a silent unauthenticated daemon).
+            EnvironmentFile = optionals (cfg.daemon.apiKeyEnvFile != null) [
+              cfg.daemon.apiKeyEnvFile
             ];
 
             # Resource limits for shared multi-agent proxy (claude/pi/hermes on :8080).

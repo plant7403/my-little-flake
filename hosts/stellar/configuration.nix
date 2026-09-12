@@ -67,6 +67,10 @@
     # :3000 is the local opencode serve; its /v1/* chat route question is still open (iqy).
     daemon.upstream = "http://localhost:3000";
     daemon.apiKeyFile = "/run/secrets/oplire-api-key";
+    # 90u: ps-clean daemon — key via sops-template EnvironmentFile
+    # (OPLIRE_API_KEY env, binary built with api-key-env.patch);
+    # LoadCredential from apiKeyFile stays as fallback availability.
+    daemon.apiKeyEnvFile = config.sops.templates."oplire-daemon-env".path;
   };
 
   # Animated wallpaper daemon (niri/Wayland). Package from nixpkgs, no vendoring.
