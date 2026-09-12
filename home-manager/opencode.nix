@@ -281,11 +281,20 @@
       https://raw.githubusercontent.com/NixOS/nix-pills/master/pills/<NN>-<slug>.md
       ```
     '';
+
+    # workflow-audit: recurring read-only health audit skill (weekly / on-demand).
+    # Body lives in a file (not inline) so SKILL.md + CHECKLIST.md stay in sync;
+    # mirrors the skills.nixos pattern, ships to skills/workflow-audit/SKILL.md.
+    # Explicitly NOT a systemd timer (owner choice: skill, not timer).
+    skills.workflow-audit = builtins.readFile ./opencode/workflow-audit/SKILL.md;
   };
 
   xdg.configFile."opencode/skills/nixos/references" = {
     source = ./opencode/nixos-skill/references;
     recursive = true;
+  };
+  xdg.configFile."opencode/skills/workflow-audit/CHECKLIST.md" = {
+    source = ./opencode/workflow-audit/CHECKLIST.md;
   };
 
   xdg.configFile."opencode/plugins/worktree/worktree.ts" = {
