@@ -146,6 +146,12 @@ sidebar_section = "full"
     [[control_center.shortcuts]]
     type = "power_profile"
 
+    # my-little-flake-n25: TLP tier-cycle tile via yocraft/custom-shortcut
+    # (built-in power_profile/caffeine types have no command hook; noctalia
+    # msg offers only UPower power-cycle/power-set, not TLP tiers).
+    [[control_center.shortcuts]]
+    type = "yocraft/custom-shortcut:shortcut"
+
     [[control_center.shortcuts]]
     type = "icefish/phone-operate:tile"
 
@@ -878,6 +884,14 @@ video_directory = "/home/inti/Downloads"
 panel_mode = "compact"
 ui_mode = "compact"
 
+# my-little-flake-n25: control-center tile that cycles TLP tiers.
+# onclick runs power-tier-switch cycle (sudo -n fail-fast inside the helper;
+# keybind-grade passwordless tlp rule from todos 10-11 covers click use too).
+[plugin_settings."yocraft/custom-shortcut"]
+icon = "bolt"
+label = "Power Tier"
+onclick_cmd = "power-tier-switch cycle"
+
 [plugins]
 enabled = [
     "noctalia/bongocat",
@@ -908,6 +922,7 @@ enabled = [
     "icefish/phone-operate",
     "weinguyen/opencode-companion",
     "alexander/screen-toolkit",
+    "yocraft/custom-shortcut",
     "arrifat346afs/systempulse",
     "mdj2812/thunderbird-companion"
 ]
