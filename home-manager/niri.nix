@@ -340,7 +340,8 @@
             # Bindings
             {
               "Mod+Shift+Slash".action = show-hotkey-overlay;
-              "Mod+Slash".action = spawn "${lib.getExe inputs.cheatbind.packages.x86_64-linux.default}";
+              "Mod+Slash".action =
+                spawn "${lib.getExe' inputs.cheatbind.packages.x86_64-linux.default "cheatbind"}";
 
               "Mod+T".action = spawn "${alacritty}";
               "Mod+G".action = spawn "${librewolf}";
