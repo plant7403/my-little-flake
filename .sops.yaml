@@ -1,8 +1,7 @@
-# This example uses YAML anchors which allows reuse of multiple keys
-# without having to repeat yourself.
-# Also see https://github.com/Mic92/dotfiles/blob/master/nixos/.sops.yaml
-# for a more complex example.
-# TODO - Improve
+# sops creation rules — least-privilege, exact-path scoped (beads my-little-flake-bre).
+# Every rule pins concrete file(s); there are intentionally NO catch-all
+# path_regexes: a new secrets file matches NO rule and `sops encrypt` fails
+# closed, forcing an explicit rule addition here.
 keys:
   - &admin_yubikey CD427CA6CAD8AF84C6CE716DECCA6AE34DAC8326                         # Yubikey
   - &admin_root age1jtfyv4340hzagagzvhll500szev2rkpp5y90snsp76rthdwv0v6qy98gn8      # same as server
@@ -10,39 +9,79 @@ keys:
 
   - &server_stellar age13slyu4jdhdqs9x9wjnlx8nmmagn9mufrepdppskvvlf9y5gj9e2q88f3u8  # same as admin
 
+  # Orphan-host keys below are preserved VERBATIM from the sops metadata of
+  # secrets/luna/secrets.yaml + secrets/saturn/secrets.yaml. They match no
+  # managed admin/host identity in this single-host flake (only
+  # nixosConfigurations.stellar; hosts/ = {common, stellar}; zero live
+  # `luna|saturn` refs — only comments in modules/nixos/transmission.nix:100-101
+  # and modules/nixos/system/frameworks.nix:183). Do NOT grant these keys new paths.
+  - &orphan_key_rr5 age1rr5h53z589gq8jmed008anrgday3unhkxz6w99nl2nu7jls0jfzqt0ex3d   # luna+saturn metadata
+  - &orphan_key_16m2 age16m2p23ma7y2ecpaq04c79kwcc2h9knw6qs9nj0duywsy67ecjf3spvfa4v  # luna+saturn metadata
+  - &orphan_key_lzx7 age1lzx7cm46kxflweytq43ruca5xmxl48qfr34yk3ctcywhp57ueqvsgjelzu  # luna metadata only
+
 creation_rules:
-  - path_regex: ^secrets/[^/]+\.(yaml|json|env|ini)$
+  # Shared NixOS secrets, consumed at stellar runtime by
+  # modules/nixos/system/frameworks.nix:167-170 (system/nix-token). Needs the
+  # stellar host key + both admins; nothing else.
+  - path_regex: ^secrets/common\.yaml$
     key_groups:
     - pgp:
       - *admin_yubikey
       age:
-      - *admin_home_m
       - *admin_root
+      - *admin_home_m
       - *server_stellar
 
-  - path_regex: ^secrets/stellar/[^/]+\.(yaml|json|env|ini)$
+  # Stellar host secrets (sops.defaultSopsFile in hosts/stellar/sops.nix:12,
+  # incl. oplire/api-key -> /run/secrets/oplire-api-key, lane ccr dependency).
+  - path_regex: ^secrets/stellar/secrets\.yaml$
     key_groups:
     - pgp:
       - *admin_yubikey
       age:
       - *admin_root
       - *admin_home_m
-
       - *server_stellar
 
-  - path_regex: ^home-manager/secrets/(.*?)/[^/]+\.(yaml|json|env|ini)$
+  # Dormant luna host file. No nixosConfiguration, no hosts/luna, no live refs;
+  # recipients pinned to the file's current set so `sops updatekeys` resolves
+  # instead of failing. Do not extend.
+  - path_regex: ^secrets/luna/secrets\.yaml$
     key_groups:
     - pgp:
       - *admin_yubikey
       age:
-      - *admin_home_m
-      - *admin_root
+      - *orphan_key_16m2
+      - *orphan_key_lzx7
+      - *orphan_key_rr5
 
-
-  - path_regex: ^home-manager/secrets/[^/]+\.(yaml|json|env|ini)$
+  # Dormant saturn host file. Same orphan status as luna; this set reuses
+  # *admin_root (also present in the file's own metadata).
+  - path_regex: ^secrets/saturn/secrets\.yaml$
     key_groups:
     - pgp:
       - *admin_yubikey
       age:
-      - *admin_home_m
+      - *orphan_key_16m2
       - *admin_root
+      - *orphan_key_rr5
+
+  # Home-manager shared secrets (modules/home-manager/syncthing.nix:121-124).
+  # Admin-only: never the host key.
+  - path_regex: ^home-manager/secrets/common\.yaml$
+    key_groups:
+    - pgp:
+      - *admin_yubikey
+      age:
+      - *admin_root
+      - *admin_home_m
+
+  # Per-host home-manager files (home-manager/sops.nix:27 selects by hostname).
+  # stellar = live; horizon = dormant build-machine file, kept rule-covered.
+  - path_regex: ^home-manager/secrets/(stellar|horizon)/secrets\.yaml$
+    key_groups:
+    - pgp:
+      - *admin_yubikey
+      age:
+      - *admin_root
+      - *admin_home_m
