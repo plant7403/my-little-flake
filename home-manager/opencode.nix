@@ -361,8 +361,11 @@
       $DRY_RUN_CMD ln -s "/home/inti/.agents/skills/lemma" "$HOME/.config/opencode/skills/lemma"
     fi
   '';
-  xdg.configFile."opencode/oh-my-opencode-slim.json" = {
-    source = ./opencode/oh-my-opencode-slim.json;
+  # oh-my-openagent role-model map (my-little-flake-xxe port of the orphaned
+  # slim file below: oh-my-openagent@4.19.4 discovery never loads
+  # oh-my-opencode-slim.json, so slim role models silently never applied).
+  xdg.configFile."opencode/oh-my-openagent.jsonc" = {
+    source = ./opencode/oh-my-openagent.jsonc;
   };
   xdg.configFile."opencode/eval" = {
     source = ./opencode/eval;

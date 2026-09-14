@@ -1,0 +1,62 @@
+// oh-my-openagent role-model map for stellar (my-little-flake-xxe).
+//
+// Ported from home-manager/opencode/oh-my-opencode-slim.json, which is ORPHANED:
+// oh-my-openagent@4.19.4 discovery (CONFIG_FILE_NAMES in dist/config-migration/
+// discovery-paths.d.ts) only reads oh-my-openagent.jsonc/json and
+// oh-my-opencode.jsonc/json — the slim filename is never loaded, so slim role
+// models silently never applied (my-little-flake-5z4 DEGRADED: explore spawned
+// with model=undefined instead of slim-mandated nemotron-3.5).
+//
+// Slim role -> openagent agent mapping (model IDs kept verbatim):
+//   orchestrator (spark-1.3, high) -> sisyphus   (the orchestrator)
+//   oracle       (spark-1.3, high) -> oracle      (direct match)
+//   librarian    (nemotron-3.5, low) -> librarian (direct match)
+//   explorer     (nemotron-3.5, low) -> explore   (direct match)
+//   designer     (spark-1.3, medium) -> prometheus (strategic planner ~= design)
+//   fixer        (spark-1.3, high) -> hephaestus  (autonomous coding ~= fixer)
+//
+// Slim `variant` high/medium/low maps to openagent `reasoning` (same enum).
+// Slim per-role `mcps` has NO openagent equivalent (AgentOverrideConfigSchema
+// carries skills but no per-agent mcps key) — MCP scoping stays global via
+// opencode.json; the slim librarian `gh_grep` entry referred to an MCP that
+// was never wired here anyway. Slim orchestrator `skills: ["*"]` is kept as-is
+// (schema: string array).
+// Deployed via xdg.configFile."opencode/oh-my-openagent.jsonc" in
+// home-manager/opencode.nix. After next opencode (re)start, verify with:
+//   grep -o 'agent=explore[^ ]* model=[^ ]*' ~/.local/share/opencode/log/opencode.log
+// expect explore/model lines resolving to nemotron-3.5-lightning-free, and
+// sisyphus/oracle/prometheus/hephaestus lines to muse-spark-1.3-contributor-free.
+{
+  "agents": {
+    "sisyphus": {
+      "model": "opencode/muse-spark-1.3-contributor-free",
+      "reasoning": "high",
+      "skills": ["*"]
+    },
+    "oracle": {
+      "model": "opencode/muse-spark-1.3-contributor-free",
+      "reasoning": "high",
+      "skills": ["simplify"]
+    },
+    "librarian": {
+      "model": "opencode/nemotron-3.5-lightning-free",
+      "reasoning": "low",
+      "skills": []
+    },
+    "explore": {
+      "model": "opencode/nemotron-3.5-lightning-free",
+      "reasoning": "low",
+      "skills": []
+    },
+    "prometheus": {
+      "model": "opencode/muse-spark-1.3-contributor-free",
+      "reasoning": "medium",
+      "skills": []
+    },
+    "hephaestus": {
+      "model": "opencode/muse-spark-1.3-contributor-free",
+      "reasoning": "high",
+      "skills": []
+    }
+  }
+}

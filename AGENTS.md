@@ -3,13 +3,13 @@
 ## Repository Layout
 NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is the primary shell.
 
-- `flake.nix` — entry point; flake uses `nixos-unstable`. `formatter.x86_64-linux = nixfmt-tree` is the formatter (`nix fmt` / `nixfmt-tree .`).
+- `flake.nix` — entry point; flake uses `nixos-unstable`. `formatter` covers all systems via `forAllSystems` (`nix fmt` / `nixfmt-tree .`).
 - `hosts/stellar/` — host config + `common/` shared host config. `stellar` is the only active host.
 - `modules/nixos/` & `modules/home-manager/` — reusable modules, each registered in its `default.nix`; auto-imported via `outputs.nixosModules` / `outputs.homeManagerModules`.
 - `home-manager/` — user config. Which file is used is selected by `modules.frameworks.homeManager.variant` (currently `"stellar.nix"`, which imports `home.nix`) in `modules/nixos/system/frameworks.nix`.
 - `pkgs/` — custom packages, wired via `pkgs/default.nix` + `overlays/additions` (`import ../pkgs final.pkgs`). Build any with `nix build .#<name>`.
 - `overlays/` — `additions`, `modifications`, `unstable-packages` (exposes `pkgs.unstablePkgs`).
-- `secrets/` and `home-manager/secrets/<host>/` — sops-encrypted (see `.sops.yaml`). `secretdir/**` and `*.key` are git-crypt protected; `secrets/**` is gitignored.
+- `secrets/` and `home-manager/secrets/<host>/` — sops-encrypted YAML, tracked in git (NOT gitignored; key names are visible metadata, values stay encrypted — see `.sops.yaml`). `secretdir/**` and `*.key` are git-crypt protected instead. Dual scheme: sops for YAML secrets, git-crypt for opaque files.
 - `result` is a stale symlink into `/nix/store`; ignore it.
 
 ## Rebuild & Verification

@@ -129,8 +129,11 @@ Skill body is inline at `home-manager/opencode.nix:92-227`
 `xdg.configFile."opencode/skills/nixos/references"` (`opencode.nix:230-233` ←
 `home-manager/opencode/nixos-skill/references/`). Never edit `~/.config`
 directly — it is a nix-store symlink; edit the repo sources and rebuild.
-`oh-my-opencode-slim.json` ships from `home-manager/opencode/oh-my-opencode-slim.json`
-(all agents `mimo-v2.5-free`; orchestrator `skills:["*"], mcps:["*"]`).
+`oh-my-openagent.jsonc` ships from `home-manager/opencode/oh-my-openagent.jsonc`
+(sisyphus/oracle/prometheus/hephaestus `muse-spark-1.3-contributor-free`;
+librarian/explore `nemotron-3.5-lightning-free`). It replaces the orphaned
+`oh-my-opencode-slim.json` (kept in repo as port source only, no longer
+deployed — oh-my-openagent@4.19.4 discovery never loads the slim filename).
 Plugins (15): simple-notify, direnv, tokenscope, snip, log-sanitizer, ignore,
 autotitle, handoff, session-switch, subtask2 (`replace_generic=true`),
 plan-manager, beads, opentmux, oh-my-opencode-slim@2.2.17, agents-sidebar,

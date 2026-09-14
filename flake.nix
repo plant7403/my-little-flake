@@ -26,7 +26,9 @@
     noctalia = {
       # url = "github:noctalia-dev/noctalia";
       url = "github:noctalia-dev/noctalia/cachix";
-      # inputs.nixpkgs.follows = "nixpkgs"; # this line is optional, prevents downloading two versions of nixpkgs but disables cache
+      # IMPORTANT: no nixpkgs follows — the cachix branch's binary cache is built
+      # against its pinned nixpkgs; following ours would rebuild noctalia locally.
+      # Same intentional exception as chaotic below (extra nixpkgs in lock is expected).
     };
     noctalia-greeter = {
       url = "github:noctalia-dev/noctalia-greeter";
@@ -152,7 +154,7 @@
         in
         import ./pkgs (pkgs // { inherit craneLib; })
       );
-      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-tree;
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
       overlays = import ./overlays { inherit inputs; };
       nixosModules = import ./modules/nixos;
       homeManagerModules = import ./modules/home-manager;

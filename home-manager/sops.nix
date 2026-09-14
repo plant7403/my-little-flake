@@ -40,7 +40,10 @@ in
       gnupg.home = "${config.home.homeDirectory}/.gnupg";
     })
   ];
-  systemd.user.services.sops-nix.Service.Environment = lib.mkForce [
+  # Only force-disable GPG when there is no age key (age path is then the
+  # sole backend). When the age key exists, environment.SOPS_GPG_EXEC=true
+  # above must survive so GPG fallback keeps working (my-little-flake-e3e).
+  systemd.user.services.sops-nix.Service.Environment = lib.mkIf (!key_exists) [
     "SOPS_GPG_EXEC=${pkgs.coreutils}/bin/false"
   ];
   home.packages = with pkgs; [
