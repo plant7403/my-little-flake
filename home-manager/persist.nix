@@ -69,6 +69,12 @@
       ".herdr"
       ".config/herdr"
 
+      # agent-of-empires session manager (issue my-little-flake-py8):
+      # sessions.json + profiles + scratch dirs + config.toml + debug.log
+      # all live here (post-xdg_linux migration); worktrees are relative
+      # (next to repos, covered by "Projects"), tmux socket is runtime.
+      ".config/agent-of-empires"
+
       # user notes (rollback wipes unpersisted $HOME subdirs)
       "Documents/Notes"
 
