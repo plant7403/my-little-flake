@@ -1,4 +1,10 @@
 { inputs, ... }: {
+  # p7y laziness note: every overlay below is a function returning a lazy
+  # attrset — `import ../pkgs` / `import inputs.nixpkgs-unstable` evaluate
+  # nothing until an attribute is actually demanded, so keeping `additions`
+  # global costs no extra eval. `unstable-packages` likewise only imports
+  # nixpkgs-unstable when `unstablePkgs` is accessed. Do NOT "eagerly"
+  # pre-evaluate these (e.g. builtins.attrValues) for "warmth".
   # This one brings our custom packages from the 'pkgs' directory
   # Inject craneLib for packages that need it (aoe) so NixOS eval doesn't break
   additions =
