@@ -15,17 +15,17 @@ in
   options.modules.power = {
     enable = mkEnableOption "TLP single-backend laptop power policy (most-advanced baseline)";
 
-    # ── Per-tier display/compositor spec (todo 9; consumed by todos 10-11) ──
+    # ── Per-tier display/compositor spec (todo 9; consumed by todo 11) ──
     # Pure data, no system side effects: specialisations read
     # config.modules.power.displayTiers.<tier> and apply the matching niri /
     # wallpaper / wluma / stylix deltas. Base system keeps today's full
-    # layout; low-tier values apply only inside basic-gui/tty specs.
+    # layout; low-tier values apply only inside the basic-gui spec.
     displayTiers = mkOption {
       type = types.attrsOf (types.attrsOf types.anything);
       default = {
-        # Low tiers (basic-gui and below): single internal panel, still
+        # basic-gui: single internal panel, still
         # wallpaper via swaybg only. NEVER enable mpvpaper+awww together
-        # here — video daemons are full-beautiful-only.
+        # here — video daemons are base-only.
         basic-gui = {
           outputs = {
             "eDP-1" = {
@@ -57,70 +57,25 @@ in
           wluma = "conservative";
           stylixTransparency = "reduced";
         };
-        # Top tier: today's live-verified layout (working-tree ground truth
-        # 2026-09-12: eDP-1 at 0,840 + HDMI-A-1 portrait at 1920,0 with
-        # shared cursor edge). VRR stays on eDP-1 here.
-        full-beautiful = {
-          outputs = {
-            "eDP-1" = {
-              enable = true;
-              mode = {
-                width = 1920;
-                height = 1080;
-                refresh = 59.977;
-              };
-              variable-refresh-rate = true;
-              position = {
-                x = 0;
-                y = 840;
-              };
-            };
-            "HDMI-A-1" = {
-              enable = true;
-              mode = {
-                width = 1920;
-                height = 1080;
-                refresh = 60.0;
-              };
-              variable-refresh-rate = true;
-              rotation = 90;
-              position = {
-                x = 1920;
-                y = 0;
-              };
-            };
-          };
-          animations = true;
-          blurPasses = 3;
-          wallpaper = "mpvpaper-or-awww-video";
-          videoWallpaper = true;
-          wluma = "full";
-          stylixTransparency = "full";
-        };
       };
-      description = "Per-tier display/compositor savings spec for battery-profile specialisations.";
+      description = "Display/compositor savings spec for the basic-gui battery-profile specialisation.";
     };
 
-    # ── Per-tier TTY perf spec (todo 10; consumed by ultra-tty/adv-tty) ──
-    # Machine-readable copy of the todo-3 tier table for the two console
-    # tiers. Specialisations read config.modules.power.ttyPerfTiers.<tier>
-    # so the 30/40 caps live in exactly one place (never global — a 30%
+    # ── Per-tier TTY perf spec (todo 10; consumed by the tty spec) ──
+    # Machine-readable copy of the todo-3 tier table for the console
+    # tier. The specialisation reads config.modules.power.ttyPerfTiers.<tier>
+    # so the 30 cap lives in exactly one place (never global — a 30%
     # global cap would make GUI tiers unusable, see CPU section below).
     ttyPerfTiers = mkOption {
       type = types.attrsOf (types.attrsOf types.anything);
       default = {
-        ultra-tty = {
+        tty = {
           cpuMaxPerfOnBat = 30;
           hwpDynBoostOnBat = 0;
           soundPowerSaveOnAc = 1;
         };
-        adv-tty = {
-          cpuMaxPerfOnBat = 40;
-          hwpDynBoostOnBat = 1;
-          soundPowerSaveOnAc = 0;
-        };
       };
-      description = "Per-tier CPU/audio caps for the tty specialisations.";
+      description = "CPU/audio caps for the tty specialisation.";
     };
   };
 
@@ -180,21 +135,20 @@ in
 
       # ── Per-tier BAT perf-cap hooks (values consumed by todos 10-11) ──
       # Tier table — specialisations override CPU_MAX_PERF_ON_BAT:
-      #   ultra-tty = 30, adv-tty = 40, basic-gui = 50-60, full = 100
-      # Base default 60 = top of the basic-gui range: the desktop stays
-      # usable on BAT. A global 30% cap would make GUI tiers unusable,
-      # so tighter caps live in the tty specialisations only (todo 10).
+      #   base=full=100, basic-gui=50, tty=30
+      # Base default 100 = full perf: the desktop stays fully usable on
+      # BAT. Tighter caps live in the tty specialisation only (todo 10).
       # Machine-readable copy: options.modules.power.ttyPerfTiers above —
       # specs consume it, never duplicate the numbers.
       CPU_MIN_PERF_ON_AC = 0;
       CPU_MAX_PERF_ON_AC = 100;
       CPU_MIN_PERF_ON_BAT = 0;
-      CPU_MAX_PERF_ON_BAT = 60;
+      CPU_MAX_PERF_ON_BAT = 100;
 
       # ── Boost ──
       CPU_BOOST_ON_AC = 1;
       CPU_BOOST_ON_BAT = 0;
-      # HWP dynamic boost stays ON for BAT here; ultra-tty forces it to 0
+      # HWP dynamic boost stays ON for BAT here; the tty spec forces it to 0
       # (todo 10). Turning it off on GUI tiers triple-stacks
       # powersave+EPP-power+no-boost into a latency cliff on this chip.
       CPU_HWP_DYN_BOOST_ON_AC = 1;
@@ -309,20 +263,21 @@ in
     # VRR-off saves ~0W on this Intel iGPU — do NOT claim VRR as a major
     # saver. PSR is already dead (i915 enable_psr=0 in hardware), so no
     # panel-self-refresh savings exist to claim either.
-    # Base (full-beautiful) behaviour is UNCHANGED here — today's niri
-    # outputs in home-manager/niri.nix stay as-is. Low-tier deltas apply
-    # only inside the todos 10-11 specialisations, which read
+    # Base behaviour is UNCHANGED here — today's niri
+    # outputs in home-manager/niri.nix stay as-is. The low-tier delta applies
+    # only inside the todo-11 basic-gui specialisation, which reads
     # config.modules.power.displayTiers above:
-    #   basic-gui and below → single eDP-1 1920x1080@59.977 (exact live
+    #   basic-gui → single eDP-1 1920x1080@59.977 (exact live
     #     string), VRR off, HDMI-A-1 off, backdrop #000000, animations off,
     #     blur passes 0, swaybg still image only (mpvpaper + awww daemons
     #     both OFF — never run them together on low tiers), wluma
     #     conservative, stylix transparency reduced.
-    #   full-beautiful → current dual layout (eDP-1 0,840 + HDMI-A-1
+    #   base = full: current dual layout (eDP-1 0,840 + HDMI-A-1
     #     portrait 1920,0, VRR on), blur passes 3, animations on, video
     #     wallpaper (mpvpaper xor awww — one video source, never both with
     #     swaybg fighting underneath; see modules/nixos/awww.nix NOTE),
-    #     wluma full, stylix transparency full.
+    #     wluma full, stylix transparency full (lives in base config +
+    #     home-manager/niri.nix, no spec needed).
     # (Todo 7 owns the AUTO-SWITCH section — do not add resume/udev hooks
     # in this block; concurrent edit.)
 
@@ -401,15 +356,15 @@ in
     };
     # ── TODO 7 BLOCK END ──
 
-    # ── TODO 10 BLOCK START: ultra-tty + adv-tty specialisations ──
-    # TTY tiers ignore displayTiers (no GUI to arrange): no niri outputs, no
+    # ── TODO 10 BLOCK START: tty specialisation ──
+    # TTY tier ignores displayTiers (no GUI to arrange): no niri outputs, no
     # wallpaper daemons, no wluma/style deltas. TTY = lowest clocks + radios
     # off + no graphical.target pull (verified via build closures + boot
     # entries, NOT live switch — rebooted-boot QA deferred to todo 12).
     # systemd.defaultUnit is a verified nixpkgs option (default
     # "multi-user.target"; live default.target = graphical.target, checked
     # 2026-09-12) — mkForce pins the console boot explicitly.
-    # Perf numbers are NOT hardcoded here: both specs consume
+    # Perf numbers are NOT hardcoded here: the spec consumes
     # config.modules.power.ttyPerfTiers (single source, todo-3 table).
     # Lid ownership: base logind ignores the lid in ALL power states
     # (hosts/stellar/configuration.nix logind block: HandleLidSwitch,
@@ -420,20 +375,20 @@ in
     # 2026-09-14) — tty keeps no suspend, documented, not silent.
     #
     # TAILSCALE VERDICT (remote-access safety, checked 2026-09-12): KEEP ON
-    # in BOTH tiers + document, never disable. Rationale: services.tailscale
+    # + document, never disable. Rationale: services.tailscale
     # carries --login-server https://head.pak.academy (tailscale.nix:42) and
     # openssh listens on port 3370 (system.nix:380) — off-LAN access exists
     # ONLY via the tailnet. LAN SSH would need NM up plus a known LAN IP and
-    # offers no proven fallback, so killing tailscale in ultra-tty would
+    # offers no proven fallback, so killing tailscale in tty would
     # strand off-LAN remote access. No `services.tailscale.enable = false`
-    # anywhere below — deliberate, not forgotten.
+    # below — deliberate, not forgotten.
     # Wifi is NOT disabled either: the RTL8812AU USB stick (0bda:8812) on
     # rtw88_8812au is the wifi uplink (todos 5/6) — DEVICES_TO_DISABLE_ON_
     # STARTUP stays "bluetooth wwan" exactly as todo 6 set it. NetworkManager
-    # + openssh stay at base values (NM on, sshd :3370) in both tiers so LAN
+    # + openssh stay at base values (NM on, sshd :3370) so LAN
     # and tailnet fallbacks remain. sops-nix + impermanence persists are
     # untouched (login must work); modules.power.enable chain intact.
-    specialisation."ultra-tty".configuration = {
+    specialisation."tty".configuration = {
       # Boot to console even if a display-manager unit lingers in the base.
       systemd.defaultUnit = mkForce "multi-user.target";
       # No compositor, no shell widgets, no greeter.
@@ -444,14 +399,14 @@ in
       # which only powers BT down at boot but leaves the stack loaded).
       hardware.bluetooth.enable = mkForce false;
       services.tlp.settings = {
-        # Ultra caps from options.modules.power.ttyPerfTiers (todo-3 table:
-        # 30 + no HWP dynamic boost, ultra-tty-only, never global).
-        CPU_MAX_PERF_ON_BAT = mkForce cfg.ttyPerfTiers."ultra-tty".cpuMaxPerfOnBat;
-        CPU_HWP_DYN_BOOST_ON_BAT = mkForce cfg.ttyPerfTiers."ultra-tty".hwpDynBoostOnBat;
-        # Aggressive audio powersave: BAT already 1 at base, so ultra also
+        # Aggressive caps from options.modules.power.ttyPerfTiers (todo-3
+        # table: 30 + no HWP dynamic boost, tty-only, never global).
+        CPU_MAX_PERF_ON_BAT = mkForce cfg.ttyPerfTiers."tty".cpuMaxPerfOnBat;
+        CPU_HWP_DYN_BOOST_ON_BAT = mkForce cfg.ttyPerfTiers."tty".hwpDynBoostOnBat;
+        # Aggressive audio powersave: BAT already 1 at base, so tty also
         # forces AC to 1 (no compositor audio session to protect; the
         # sound.nix suspend-timeout=0 crackling guard stays untouched).
-        SOUND_POWER_SAVE_ON_AC = mkForce cfg.ttyPerfTiers."ultra-tty".soundPowerSaveOnAc;
+        SOUND_POWER_SAVE_ON_AC = mkForce cfg.ttyPerfTiers."tty".soundPowerSaveOnAc;
         SOUND_POWER_SAVE_ON_BAT = mkForce 1;
       };
       # No niri in this tier → logind owns the lid: ignore on close in all
@@ -461,25 +416,6 @@ in
       services.logind.settings.Login = {
         HandleLidSwitch = mkForce "ignore";
         HandleLidSwitchExternalPower = mkForce "ignore";
-      };
-    };
-    specialisation."adv-tty".configuration = {
-      systemd.defaultUnit = mkForce "multi-user.target";
-      programs.niri.enable = mkForce false;
-      programs.noctalia.enable = mkForce false;
-      programs.noctalia-greeter.enable = mkForce false;
-      hardware.bluetooth.enable = mkForce false;
-      # Remote-access safe by construction: NetworkManager + openssh (:3370)
-      # + tailscale (head.pak.academy) all stay at base values.
-      services.tlp.settings = {
-        # Adv cap from options.modules.power.ttyPerfTiers (40); HWP dynamic
-        # boost stays at base 1 (todo 3: no latency cliff outside ultra-tty).
-        CPU_MAX_PERF_ON_BAT = mkForce cfg.ttyPerfTiers."adv-tty".cpuMaxPerfOnBat;
-      };
-      # No niri in this tier → logind owns the lid again (suspend on close).
-      services.logind.settings.Login = {
-        HandleLidSwitch = mkForce "suspend";
-        HandleLidSwitchExternalPower = mkForce "suspend";
       };
       # SSH explicitly retained (base: modules.system.ssh = true, :3370).
       # Restated plain-true so the guarantee is grep-able; same value as
@@ -494,13 +430,16 @@ in
     };
     # ── TODO 10 BLOCK END ──
 
-    # ── TODO 11 BLOCK START: basic-gui + full-beautiful specialisations ──
-    # GUI tiers share ONE data source: config.modules.power.displayTiers
-    # (todo 9, options block above). Every display/compositor value below is
-    # read off cfg.displayTiers.<tier> — no duplicated mode strings, no
-    # second display-logic location. Balanced merged into full per user
+    # ── TODO 11 BLOCK START: basic-gui specialisation ──
+    # full-beautiful is now the BASE (no spec needed): today's live layout
+    # lives in base config + home-manager/niri.nix. basic-gui is the only
+    # GUI spec. GUI tier shares ONE data source:
+    # config.modules.power.displayTiers (todo 9, options block above).
+    # Every display/compositor value below is
+    # read off cfg.displayTiers.basic-gui — no duplicated mode strings, no
+    # second display-logic location. Balanced merged into base per user
     # decision (plan TL;DR + todo 11): there is NO separate balanced spec.
-    # PPD is NOT reintroduced anywhere: both specs restate
+    # PPD is NOT reintroduced: the spec restates
     # services.power-profiles-daemon.enable = false (same value as base, a
     # grep-able proof the TLP-single-backend rule holds per tier).
     # HM targeting: niri outputs/blur/animations live in the home-manager
@@ -517,35 +456,36 @@ in
     # 1920x1080 @ 59.977 Hz), so auto already yields the tier mode.
     # Video wallpaper: awww-daemon is switched via its verified NixOS toggle
     # modules.awww.enable (modules/nixos/awww.nix) — false on basic-gui
-    # (swaybg still image only, NEVER mpvpaper+awww together), true on full
-    # (mpvpaper xor awww: one video source, never both; mpvpaper itself is
+    # (swaybg still image only, NEVER mpvpaper+awww together; base keeps the
+    # video source: mpvpaper xor awww — one video source, never both;
+    # mpvpaper itself is
     # noctalia-plugin-driven per settings.toml mpvpaper plugin, so the
     # protocol requires the plugin's current video be stopped on basic-gui —
     # see measurement steps, no invented option path forces it).
-    # wluma stays ENABLED in both tiers (ambient dimming is a saver, not a
-    # cost): tier wluma labels (conservative/full) mark intent; settings stay
+    # wluma stays ENABLED (ambient dimming is a saver, not a
+    # cost): tier wluma label (conservative) marks intent; settings stay
     # at upstream defaults ({}, as base) until measured — no invented TOML.
     # Lid ownership: base logind ignores the lid in ALL power states
     # (hosts/stellar/configuration.nix logind block) because niri owns
     # lock-only on lid-close (home-manager/niri.nix switch-events).
-    # Both GUI tiers keep niri, so NO
-    # logind override here (tty tiers restate ignore explicitly).
-    # Tailscale + cloudflare-warp are UNTOUCHED in both tiers (todo 10
+    # The GUI spec keeps niri, so NO
+    # logind override here (the tty spec restates ignore explicitly).
+    # Tailscale + cloudflare-warp are UNTOUCHED (todo 10
     # verdict: tailnet is the only off-LAN path; measurement holds them
     # constant across tiers).
     #
-    # MEASURABLE IDLE DEFINITION (comparison protocol, same for both tiers):
+    # MEASURABLE IDLE DEFINITION (comparison protocol, base vs basic-gui):
     #   brightness 50% (`brightnessctl set 50%`), wallpaper state per tier
     #   (basic: swaybg still, awww off, noctalia mpvpaper plugin stopped;
-    #   full: mpvpaper xor awww video running), tailscale connected + warp
+    #   base: mpvpaper xor awww video running), tailscale connected + warp
     #   state HELD CONSTANT across both runs, 5min idle (no input, lid open),
     #   then `cat /sys/class/power_supply/BAT0/uevent` POWER_NOW.
-    #   PASS bar: basic-gui POWER_NOW >= 15% lower than full-beautiful.
-    #   LIVE PER-TIER IDLE RUNS ARE DEFERRED: they need rebooted boots into
-    #   each spec (never `switch-to-configuration test` under running Niri —
+    #   PASS bar: basic-gui POWER_NOW >= 15% lower than base.
+    #   LIVE IDLE RUNS ARE DEFERRED: they need a rebooted boot into
+    #   the spec (never `switch-to-configuration test` under running Niri —
     #   it kills the compositor). Exact user/F3 steps: boot spec entry from
     #   the bootloader → log in → apply conditions above → idle 5min →
-    #   record POWER_NOW → reboot into the other spec → repeat. Do NOT
+    #   record POWER_NOW → reboot into base → repeat. Do NOT
     #   invent idle-watt numbers; record real ones in
     #   .omo/evidence/battery-profiles/task-11-gui-specs.md (todo 12/F3).
     # Boot entries: after the todo-12 switch each spec gains a bootloader
@@ -554,9 +494,9 @@ in
       # Single-display saver tier: Niri stays, everything costly goes.
       services.power-profiles-daemon.enable = false;
       services.tlp.settings = {
-        # Basic-gui band is 50-60 (todo 3 table); 50 chosen = most saving
-        # inside the usable band. Base default 60 stays for non-spec boots.
-        # HWP dynamic boost stays at base 1 (no ultra-style latency cliff).
+        # Basic-gui cap is 50 (todo 3 table). Base default 100 stays for
+        # non-spec boots.
+        # HWP dynamic boost stays at base 1 (no tty-style latency cliff).
         CPU_MAX_PERF_ON_BAT = mkForce 50;
       };
       # Radios conservative: full BT stack off (stronger than base
@@ -594,67 +534,6 @@ in
         # switch (working tree only shows slowdown = 1.0), so the DSL-safe
         # equivalent is slowdown 0.0 = zero-duration = no animation frames.
         animations.slowdown = mkForce 0.0;
-      };
-    };
-    specialisation."full-beautiful".configuration = {
-      # Top tier = TODAY'S LIVE CONFIG restated explicitly (diff-checked
-      # against the home-manager/niri.nix working tree, not HEAD: eDP-1 at
-      # 0,840 VRR-on backdrop #001100 + HDMI-A-1 portrait at 1920,0 VRR-on
-      # rotation-90, blur passes 3, animations slowdown 1.0, video wallpaper
-      # mpvpaper xor awww, full perf, all radios available).
-      services.power-profiles-daemon.enable = false;
-      services.tlp.settings = {
-        # Full perf 100 on BAT (base default is 60, so this is a real
-        # per-tier delta, not a restatement).
-        CPU_MAX_PERF_ON_BAT = mkForce 100;
-      };
-      # All radios available: BT stack ON (same value as
-      # modules/nixos/system/system.nix:111). powerOnBoot stays false via
-      # base power.nix (= today's boot state); wwan stays in
-      # DEVICES_TO_DISABLE_ON_STARTUP (base). Nothing hard-disabled.
-      hardware.bluetooth.enable = true;
-      # Video wallpaper source available (xor mpvpaper — never both).
-      # mkForce: base disables awww (hosts/stellar/configuration.nix) and
-      # specialisations inherit the parent config, so a plain true would
-      # conflict (toplevel eval error 2026-09-12); mirrors basic-gui's
-      # mkForce false above.
-      modules.awww.enable = mkForce true;
-      # Stylix full: restates the four base opacities
-      # (modules/nixos/stylix.nix:108-111) so the tier is grep-able.
-      stylix.opacity.applications = 0.90;
-      stylix.opacity.desktop = 0.4;
-      stylix.opacity.popups = 0.92;
-      stylix.opacity.terminal = 0.4;
-      home-manager.users.inti.programs.niri.settings = {
-        outputs = {
-          "eDP-1" = {
-            enable = mkForce cfg.displayTiers."full-beautiful".outputs."eDP-1".enable;
-            variable-refresh-rate =
-              mkForce
-                cfg.displayTiers."full-beautiful".outputs."eDP-1".variable-refresh-rate;
-            position = {
-              x = mkForce cfg.displayTiers."full-beautiful".outputs."eDP-1".position.x;
-              y = mkForce cfg.displayTiers."full-beautiful".outputs."eDP-1".position.y;
-            };
-          };
-          "HDMI-A-1" = {
-            enable = mkForce cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".enable;
-            variable-refresh-rate =
-              mkForce
-                cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".variable-refresh-rate;
-            # Shape translation: tier data carries top-level `rotation`
-            # (todo 9); the HM module nests it under transform (working
-            # tree niri.nix:69-71). Value consumed, not duplicated.
-            transform.rotation = mkForce cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".rotation;
-            position = {
-              x = mkForce cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".position.x;
-              y = mkForce cfg.displayTiers."full-beautiful".outputs."HDMI-A-1".position.y;
-            };
-          };
-        };
-        blur.passes = mkForce cfg.displayTiers."full-beautiful".blurPasses;
-        # Restates today's slowdown 1.0 (niri.nix:203) against basic's 0.0.
-        animations.slowdown = mkForce 1.0;
       };
     };
     # ── TODO 11 BLOCK END ──

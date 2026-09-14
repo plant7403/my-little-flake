@@ -77,10 +77,9 @@
   # Animated wallpaper daemon (niri/Wayland). Package from nixpkgs, no vendoring.
   # See NOTE in modules/nixos/awww.nix: noctalia draws its own wallpaper layer,
   # so drive wallpapers via `awww img` or turn noctalia wallpaper off if they fight.
-  # stellar-5-track task 6: Noctalia is the single wallpaper owner (depth masks
-  # compose inside its wallpaper layer); awww-daemon stays off so it cannot
-  # paint over it.
-  modules.awww.enable = false;
+  # Base is now full-beautiful (video wallpaper available, mpvpaper xor awww);
+  # basic-gui spec still forces false.
+  modules.awww.enable = true;
 
   modules.passless = {
     enable = true;
@@ -185,7 +184,7 @@
   # this value at the release version of the first install of this system.
   # Before changing this value read the documentation for this option
   # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
-  system.stateVersion = "26.11";
+  system.stateVersion = "25.11";
   nixpkgs.config.permittedInsecurePackages = [
     "segger-jlink-qt4-952"
   ];
