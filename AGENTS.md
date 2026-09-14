@@ -210,6 +210,7 @@ For more details, see README.md and docs/QUICKSTART.md.
 5. **Clean up** - Clear stashes, prune remote branches
 6. **Verify** - All changes committed AND pushed
 7. **Hand off** - Provide context for next session
+8. **Agent notes write-back** - Append ONE dated summary entry per finished task to `~/Documents/Notes/Agent-Knowledge.md` (`## YYYY-MM-DD HH:MM — <title>` + what was delivered and how to use it, 3-6 lines, newest at end). Long research/reference writeups go in their OWN note file + a 3-line pointer here.
 
 **CRITICAL RULES:**
 - Work is NOT complete until `git push` succeeds
@@ -237,7 +238,7 @@ For more details, see README.md and docs/QUICKSTART.md.
    cat .omo/boulder.json
    ```
    Then read the active plan `.omo/plans/*.md` (path from boulder.json), the ledger tail (`tail .omo/start-work/ledger.jsonl`), and the active notepads under `.omo/notepads/`.
-4. **Agent inbox** - If `~/Documents/Notes/Agent-Inbox.md` exists, parse unchecked items into `bd create` (archive with bd IDs so re-runs never duplicate); if absent, skip without error (the inbox file is created by a follow-up task — this wording is forward-compatible).
+4. **Agent inbox** - If `~/Documents/Notes/Agent-Inbox.md` exists, parse unchecked items into `bd create` (archive with bd IDs so re-runs never duplicate); if absent, skip without error (the inbox file is created by a follow-up task — this wording is forward-compatible). `Agent-Inbox.md` is the ONLY agent inbox — never create another inbox file. Privacy: the only two agent-readable notes are `Agent-Inbox.md` and `Agent-Knowledge.md` — never `ls`, glob, or read any other file under `~/Documents/Notes/` (other notes are the user's, not the agent's).
 5. **Summarize** - State back the ready work + active plan + any inbox items in one short brief, then start. Zero interview questions about anything covered above.
 
 **AUTO-LOAD MECHANISM (explicit):**

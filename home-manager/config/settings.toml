@@ -867,6 +867,14 @@ picker_position = "center"
 run_as_systemd = true
 video_directory = "/home/inti/Videos"
 
+# my-little-flake-a3w: pin the notes panel to the same dir the agent uses.
+# Values mirror the plugin defaults (plugin.toml: notes_dir ~/Documents/Notes,
+# extension md); pinning keeps the single agent inbox + knowledge log visible
+# in-panel even if upstream defaults ever change.
+[plugin_settings."noctalia/notes"]
+extension = "md"
+notes_dir = "~/Documents/Notes"
+
 [plugin_settings."noctalia/wallhaven"]
 browser_open_near_click = true
 browser_placement = "floating"
