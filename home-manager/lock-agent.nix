@@ -186,7 +186,16 @@ let
       done
     }
 
-    if ${pkgs.systemd}/bin/busctl --system monitor org.freedesktop.login1 2>&1 | head -n 1 | ${pkgs.gnugrep}/bin/grep -q "Access denied"; then
+    # Probe-then-grep (my-little-flake-396): the BecomeMonitor detection
+    # must NOT pipe busctl|head|grep under `set -euo pipefail` — head -n 1
+    # exits after line 1 so busctl dies of SIGPIPE (141) and pipefail
+    # promotes the pipeline to 141 even when grep matches, sending the
+    # watcher down the wrong branch and out via `set -e` (10s restart
+    # loop). Capture the probe to a variable first (capture-pipeline
+    # status neutralized by `|| true`), then grep the variable via a
+    # herestring — a single command, no pipefail interaction.
+    probe="$(${pkgs.systemd}/bin/busctl --system monitor org.freedesktop.login1 2>&1 | ${pkgs.coreutils}/bin/head -n 5 || true)"
+    if ${pkgs.gnugrep}/bin/grep -q "Access denied" <<<"$probe"; then
       poll_loop
     else
       dbus_loop
