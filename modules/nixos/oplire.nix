@@ -491,9 +491,13 @@ in
               fi
             }
 
-            # --- 1. new TUI rate-limit errors since last run (offset-based) ---
+            # --- 1. new TUI errors since last run (offset-based) ---
+            # tui_new: quota markers. tui_poison: poisoned-session markers
+            # (my-little-flake-57n F3b: encrypted_content / invalid-JSON classes
+            # produced NO watchdog signal on 2026-09-14).
             LOGF="$HOME/.local/share/opencode/log/opencode.log"
             tui_new=0
+            tui_poison=0
             if [ -f "$LOGF" ]; then
               size=$(stat -c%s "$LOGF")
               off=0
@@ -504,6 +508,7 @@ in
               if [ $((size - off)) -gt 4194304 ]; then off=$((size - 4194304)); fi
               if [ "$size" -gt "$off" ]; then
                 tui_new=$(tail -c +$((off + 1)) "$LOGF" | grep -a -i -c -F -e "Rate limit exceeded" -e "Free usage exceeded" || true)
+                tui_poison=$(tail -c +$((off + 1)) "$LOGF" | grep -a -i -c -F -e "encrypted_content" -e "not issued to this caller" -e "not valid JSON" || true)
               fi
               echo "$size" > "$OFFSET_F"
             fi
@@ -521,7 +526,7 @@ in
               giveup=1
             fi
 
-            log "tui_errors=$tui_new proxy_http=$code giveup=$giveup"
+            log "tui_errors=$tui_new tui_poison=$tui_poison proxy_http=$code giveup=$giveup"
 
             last=0
             [ -f "$COOLDOWN_F" ] && last=$(cat "$COOLDOWN_F")
@@ -545,7 +550,9 @@ in
               fi
               pre_id=$(warp-cli registration show 2>/dev/null | grep -i "device" | head -n 1 || echo "unknown-pre")
               echo "$now" > "$COOLDOWN_F"
-              if sudo -n /run/current-system/sw/bin/systemctl start oplire-reset; then
+              # F3a: capture sudo stderr into the notify (ends the 6k3-class
+              # mystery where the failure cause was unanswerable from logs).
+              if sudo_err=$(sudo -n /run/current-system/sw/bin/systemctl start oplire-reset 2>&1); then
                 sleep 5
                 post_id=$(warp-cli registration show 2>/dev/null | grep -i "device" | head -n 1 || echo "unknown-post")
                 code2=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -X POST "$PROBE_URL" \
@@ -557,11 +564,17 @@ in
                   notify "oplire quota watch" "reset fired but weak verify (rotated=$([ "$pre_id" != "$post_id" ] && echo yes || echo no) probe=$code2). See journal."
                 fi
               else
-                notify "oplire quota watch" "FAILED to start oplire-reset ($reason). Manual: sudo -n systemctl start oplire-reset"
+                notify "oplire quota watch" "FAILED to start oplire-reset ($reason): $sudo_err. Manual: sudo -n systemctl start oplire-reset"
               fi
               exit 0
             fi
 
+            # F3b: poisoned-session signal. A reset can't help here (session
+            # state, not pool identity): tell the owner to start fresh and
+            # salvage via sqlite instead of retrying/switching in-session.
+            if [ "$tui_poison" -gt "0" ]; then
+              notify "oplire quota watch" "$tui_poison poisoned-session error(s) (encrypted_content / not valid JSON): session likely poisoned — do NOT retry or switch models in-session; start a fresh session and salvage via sqlite (my-little-flake-57n F4). No reset fired."
+            fi
             if [ "$tui_new" -gt "0" ] && [ "$proxy_ok" = "1" ]; then
               notify "oplire quota watch" "$tui_new Console rate-limit error(s), proxy pool healthy: switch TUI to oplire/* picker until quota recovers (r6g). No reset fired (separate pool)."
             fi
