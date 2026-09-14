@@ -80,7 +80,7 @@
 
     # zathura # pdf
 
-    # aoe
+    aoe
     deskmat
     # battery-profiles todo 8: manual tier switching CLI (tlp bat|ac only)
     power-tier-switch
