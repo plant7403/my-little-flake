@@ -5,6 +5,9 @@
   # which sets userSettings.theme declaratively. Only the transparency layer
   # stays manual below via experimental.theme_overrides — same pattern as
   # ghostty in home-manager/desktop/ghostty.nix.
+  # gw0: text-bearing surfaces (editor, gutter) are intentionally OPAQUE
+  # metheme base00 — translucent editor bg bled blurred wallpaper behind
+  # glyphs and read as desaturated text. Chrome keeps its translucency.
   stylix.targets.zed.enable = true;
 
   home.packages = with pkgs; [
@@ -354,11 +357,17 @@
         "panel.indent_guide_hover" = "#aaaaaaf0";
         "element.background" = "#00000000";
         "element.hover" = "#00000020";
-        "element.selection_background" = "#00000000";
+        # gw0: explicit stylix element.selected #4c4f5cff. (Was transparent
+        # #00000000 = invisible selection. Must stay EXPLICIT: HM merges
+        # userSettings into settings.json and never deletes keys, so merely
+        # dropping a key leaves the stale live value behind.)
+        "element.selection_background" = "#4c4f5cff";
         "editor.active_line.background" = "#3f3f4660";
         "editor.active_line_number" = "#ffffffcc";
-        "editor.background" = "#0000001f";
-        "editor.gutter.background" = "#0000003f";
+        # gw0: opaque metheme base00 (= stylix editor.background/gutter) so
+        # code renders on a solid surface instead of blurred wallpaper.
+        "editor.background" = "#27292eff";
+        "editor.gutter.background" = "#27292eff";
         "editor.indent_guide" = "#9999ff65";
         "editor.indent_guide_active" = "#bbbbffc5";
         "editor.line_number" = "#ffffff40";
@@ -369,12 +378,19 @@
         "scrollbar.thumb.background" = "#52525bc0";
         "scrollbar.track.background" = "#52525ba0";
         "status_bar.background" = "#00000070";
-        "surface.background" = "#ffffffff";
+        # gw0: explicit stylix surface #32363dff. (Was opaque white #ffffffff:
+        # near-white metheme text on white surfaces = invisible
+        # completion/menu text. Kept explicit — see merge note above.)
+        "surface.background" = "#32363dff";
         "tab.active_background" = "#44559950";
         "tab.inactive_background" = "#00000011";
         "tab_bar.background" = "#00000030";
         "terminal.background" = "#00000040";
-        "terminal.foreground" = "#22269cff";
+        # gw0: explicit stylix terminal.foreground #eaf2ffff. (Was dark navy
+        # #22269cff on near-black = unreadable. Kept explicit — see merge
+        # note above.) Terminal bg stays translucent deliberately
+        # (ghostty-pattern aesthetic).
+        "terminal.foreground" = "#eaf2ffff";
         "title_bar.background" = "#00090b60";
         "toolbar.background" = "#00000030";
         "background.appearance" = "opaque";
