@@ -77,19 +77,15 @@
 
   services.kdeconnect.enable = true;
 
-  # Palette comes from stylix metheme (modules/nixos/stylix.nix). Only
-  # background/foreground/opacity are forced manually on top for the
-  # transparent look.
+  # my-little-flake-y33: palette AND opacity come from the stylix metheme
+  # (modules/nixos/stylix.nix, dark-first) via the alacritty target — no
+  # hardcoded theme values here, so contrast follows the system like every
+  # other app. Only font/padding/dimensions/keyboard are set manually.
   stylix.targets.alacritty.enable = true;
   programs.alacritty.enable = true; # Mod+T launches Alacritty (Ghostty kept as fallback)
   programs.alacritty = {
     settings = {
-      # Match ghostty.nix: background #000000, foreground #fafafa, opacity 0.45, padding 15
       font.size = 12;
-      colors.primary = {
-        background = lib.mkForce "#000000";
-        foreground = lib.mkForce "#fafafa";
-      };
       keyboard = {
         bindings = [
           {
@@ -100,7 +96,6 @@
         ];
       };
       window = {
-        opacity = lib.mkForce 0.45;
         padding = {
           x = 15;
           y = 15;
