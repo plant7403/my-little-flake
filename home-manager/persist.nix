@@ -15,8 +15,8 @@
       "Bitwig Studio"
       ".BitwigStudio"
 
-      ".config/paperwm"
-      ".local/share/gnome-shell/extensions/pingbot@gudlenieks.lv"
+      # paperwm/pingbot persist dropped 2026-09-14 (ydr): extensions
+      # uninstalled, no GNOME Shell under niri.
 
       "VirtualBox VMs"
       ".config/VirtualBox/"

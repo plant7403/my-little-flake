@@ -309,81 +309,8 @@ with lib.hm.gvariant;
     #   paired = true;
     # };
 
-    "org/gnome/shell/extensions/paperwm" = {
-      animation-time = 0.20;
-      disable-topbar-styling = false;
-      drag-drift-speed = 3;
-      drift-speed = 3;
-      edge-preview-scale = 5.0e-2;
-      edge-preview-timeout-continual = true;
-      edge-preview-timeout-enable = true;
-      gesture-horizontal-fingers = 3;
-      gesture-workspace-fingers = 4;
-      horizontal-margin = 5;
-      last-used-display-server = "Wayland";
-      maximize-width-percent = 1.0;
-      maximize-within-tiling = true;
-      minimap-scale = 0.15;
-      minimap-shade-opacity = 100;
-      overview-ensure-viewport-animation = 2;
-      overview-max-window-scale = 0.30;
-      overview-min-windows-per-row = 15;
-      restore-attach-modal-dialogs = "true";
-      restore-edge-tiling = "true";
-      restore-keybinds = ''
-        {}
-      '';
-      restore-workspaces-only-on-primary = "true";
-      selection-border-radius-bottom = 15;
-      selection-border-radius-top = 15;
-      selection-border-size = 3;
-      show-focus-mode-icon = true;
-      show-open-position-icon = true;
-      show-workspace-indicator = false;
-      vertical-margin = 5;
-      vertical-margin-bottom = 5;
-      window-gap = 5;
-      window-switcher-preview-scale = 0.15;
-    };
-
-    "org/gnome/shell/extensions/paperwm/workspaces" = {
-      list = [
-        "8ee7a3f5-9c8f-41c6-9fbb-9460e90b3d5e"
-        "fb33d93a-7612-4232-a046-746b35b41117"
-        "2d7ba989-0bd9-4803-8622-443bed51ef7d"
-        "789674cc-6a27-4fad-9e11-db39432da315"
-      ];
-    };
-
-    "org/gnome/shell/extensions/paperwm/workspaces/2d7ba989-0bd9-4803-8622-443bed51ef7d" = {
-      index = 2;
-    };
-
-    "org/gnome/shell/extensions/paperwm/workspaces/789674cc-6a27-4fad-9e11-db39432da315" = {
-      index = 3;
-    };
-
-    "org/gnome/shell/extensions/paperwm/workspaces/8ee7a3f5-9c8f-41c6-9fbb-9460e90b3d5e" = {
-      index = 0;
-    };
-
-    "org/gnome/shell/extensions/paperwm/workspaces/fb33d93a-7612-4232-a046-746b35b41117" = {
-      index = 1;
-    };
-
-    "org/gnome/shell/extensions/pingbot" = {
-      ping-urls = [
-        "https://pak.academy"
-        "https://passwords.pak.academy"
-        "https://dash.pak.academy"
-        "https://git.pak.academy"
-        "https://expat.food"
-        "https://dev.expat.food"
-      ];
-      url-statuses = ''
-        {"https://passwords.pak.academy":"green","https://pak.academy":"green","https://dash.pak.academy":"green","https://dev.expat.food":"green","https://expat.food":"red","https://git.pak.academy":"green"}
-      '';
-    };
+    # paperwm/pingbot removed 2026-09-14 (ydr): no GNOME Shell under
+    # niri — keys inert, extensions uninstalled. See evidence sweep/2026-09-14.
 
     "org/gnome/shell/extensions/vitals" = {
       fixed-widths = true;

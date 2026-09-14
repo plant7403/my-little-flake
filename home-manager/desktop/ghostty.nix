@@ -50,11 +50,21 @@
       # Transparency now owned by stylix opacity.terminal (was: manual 0.45
       # matching alacritty opacity 0.45 in home-manager/stellar.nix);
       # palette still comes from stylix.
-      # native alpha blending + display-p3 forcing can intermittently stall the
-      # GPU frame loop under the niri (Wayland) compositor, freezing the whole
-      # window (visuals + input). Use linear blending + sRGB for stability.
+      # 7vu (ghostty GPU stall, Niri/Wayland): the intermittent whole-window
+      # freeze (visuals + input) tracks the GPU compositing path. The real
+      # Linux mitigation is alpha-blending=linear below (native blends in the
+      # OS native space and can stall the niri frame loop). NOTE:
+      # window-colorspace is macOS-only upstream (ignored on GTK/Linux —
+      # absent from `ghostty +show-config` on 1.3.1), so it is NOT set here;
+      # a previous revision pinned it thinking it helped on Linux. Evidence:
+      # sweep/2026-09-14.
       alpha-blending = "linear";
-      window-colorspace = "srgb";
+      # Niri hardening (upstream ghostty-org/ghostty#10720): GTK background
+      # blur without an explicit blur region makes Niri blur the entire
+      # window including the CSD shadow region. We run opacity without blur,
+      # so pin it off explicitly (canonical key; background-blur-radius is
+      # a compat alias) rather than relying on the default.
+      background-blur = 0;
       window-padding-x = 15;
       window-padding-y = 15;
       window-padding-balance = true;
