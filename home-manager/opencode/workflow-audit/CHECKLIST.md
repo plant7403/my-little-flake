@@ -55,13 +55,41 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
 - `bd stale 2>&1 | head -5; bd orphans 2>&1 | head -5`
   PASS: no stale, no orphans. FAIL: list them.
 
-## 7. Rebuild-agent health
+## 7. Rebuild-agent health (live-deploy recipe)
 
 - `systemctl is-active nixos-rebuild-agent`
   PASS: `inactive` (idle, last run clean — confirm with
   `journalctl -u nixos-rebuild-agent --since '7 days ago' -p err` empty).
   FAIL: `failed`/`activating` stuck, or error lines in the journal
   (cite timestamps, no fixes).
+- `journalctl -u nixos-rebuild-agent --since '7 days ago' | rg -n 'Done\. The new configuration is'`
+  PASS: latest `Done` line cites the new `/nix/store/<hash>-nixos-system-stellar-*`
+  path (that store path is the deployed generation). FAIL: no `Done` line
+  since the last trigger, or the run ended without one (cite last lines).
+- `readlink /run/booted-system; readlink /run/current-system`
+  PASS: `/run/current-system` matches the `Done` store path (booted may lag
+  until reboot — mismatch is normal, not a finding). FAIL: current does not
+  match the `Done` path (switch did not land — cite both readlinks).
+- `which sops-mcp oh awww pi-mem pi-reflect; ls -la /run/current-system/sw/bin/sops-mcp`
+  PASS: each expected binary resolves under `/run/current-system/sw/bin`
+  (awww under `~/.nix-profile/bin` is fine); `ls -la` shows the symlink
+  pointing into the new store closure. FAIL: binary missing from the new
+  closure or symlink dangling (cite which output).
+- `journalctl -u nixos-rebuild-agent --since '7 days ago' -p err`
+  PASS: empty, or each error line triaged to a bd follow-up with acceptance
+  criteria. FAIL: untriaged error lines (cite timestamps).
+- jsonc rule: inspect `home-manager/opencode/oh-my-openagent.jsonc` with
+  `rg` only, never `python json.load` (jsonc has comments — the stdlib
+  parser chokes on them).
+  PASS: `rg` used. FAIL: `python json.load` attempted on a jsonc file.
+- Stale-unit truth: `systemctl --user cat <unit>` (or `systemctl cat`) can
+  show a stale loaded unit right after a switch — the nix-store `ExecStart`
+  path (per `modules/nixos/passless.nix`) is the source of truth.
+  PASS: verdicts cite the store `ExecStart` path, not the cached unit text.
+  FAIL: stale unit text presented as live config.
+  (Port-source note: `home-manager/opencode/oh-my-opencode-slim.json` is an
+  orphaned port source only — never present it as live; the loader reads
+  `oh-my-openagent.jsonc/json`.)
 
 ## Findings format (bd-ready rows)
 

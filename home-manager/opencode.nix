@@ -297,6 +297,21 @@
       | The opencode setup itself (this skill's delivery, plugins, MCPs) | stellar-stack.md "Opencode wiring" |
       | Repo rules (rebuild, persist, hashes, xontrib template) | `AGENTS.md` at repo root |
 
+      ### Live-deploy verify (stellar)
+
+      After any rebuild, prove the switch landed (full recipe in
+      `home-manager/opencode/workflow-audit/CHECKLIST.md` item 7):
+      journal `Done. The new configuration is /nix/store/...` names the
+      deployed generation; `readlink /run/current-system` must match it
+      (booted may lag until reboot); `which` + `ls -la` spot-check binaries
+      under `/run/current-system/sw/bin`. Triage
+      `journalctl -u nixos-rebuild-agent --since '7 days ago' -p err`.
+      jsonc rule: inspect `*.jsonc` with `rg`, never `python json.load`
+      (comments break the stdlib parser). Stale-unit truth:
+      `systemctl cat` can show a stale loaded unit right after a switch —
+      the nix-store `ExecStart` path (see `modules/nixos/passless.nix`)
+      is the source of truth.
+
       ## Live Fetching
 
       When reference files are insufficient, fetch the latest docs from raw GitHub:
@@ -328,6 +343,9 @@
     source = ./opencode/nixos-skill/references;
     recursive = true;
   };
+  # Live-deploy recipe lives in CHECKLIST.md item 7 (Done/store-path,
+  # readlink booted-vs-current, which/symlinks, 7-day err, jsonc rg rule,
+  # stale-unit vs store ExecStart truth) — mirrored in skills.nixos above.
   xdg.configFile."opencode/skills/workflow-audit/CHECKLIST.md" = {
     source = ./opencode/workflow-audit/CHECKLIST.md;
   };
