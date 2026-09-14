@@ -170,10 +170,19 @@ in
         ];
         services.usbguard.deviceRulesWithPort = false;
 
-        # Disable USB autosuspend for the Realtek RTL8812AU to rule out
-        # power-drop flapping on replug.  See my-little-flake-k0m.
+        # Disable USB autosuspend for devices that must never suspend
+        # (second layer behind the TLP USB_DENYLIST in power.nix — belt +
+        # suspenders, do NOT remove either side):
+        #   0bda:8812 — Realtek RTL8812AU wifi (power-drop flapping on
+        #     replug, see my-little-flake-k0m).
+        #   06cb:00be — Synaptics fingerprint reader (tudor capture
+        #     0x800703e3 + libusb TIMEOUT, see my-little-flake-5ux).
+        #   1050:0407 — YubiKey OTP+FIDO+CCID (must stay awake for
+        #     auth-touch, see my-little-flake-bhy).
         services.udev.extraRules = ''
           ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", ATTR{idProduct}=="8812", ATTR{power/autosuspend}="-1", ATTR{power/control}="on"
+          ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="06cb", ATTR{idProduct}=="00be", ATTR{power/autosuspend}="-1", ATTR{power/control}="on"
+          ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1050", ATTR{idProduct}=="0407", ATTR{power/autosuspend}="-1", ATTR{power/control}="on"
         '';
 
         # sops.secrets."usbguard.conf".sopsFile = ../../../secrets/${config.networking.hostName}/secrets.yaml;
