@@ -21,4 +21,19 @@
 
     customPalettes.stylix = lib.mkForce (builtins.fromJSON (builtins.readFile ./config/stylix.json));
   };
+
+  # k6f: wallpaper_depth venv (pip numpy/onnxruntime wheels) dlopens
+  # libstdc++/libz via the stock glibc loader, which ignores NIX_LD_LIBRARY_PATH
+  # (nix-ld shim only engages for /lib64/ld-linux binaries, not store-python).
+  # Give the service a real LD_LIBRARY_PATH; pipewire.jack preserves the
+  # manager-provided entry this override replaces.
+  systemd.user.services.noctalia.Service.Environment = [
+    "LD_LIBRARY_PATH=${
+      lib.makeLibraryPath [
+        pkgs.stdenv.cc.cc
+        pkgs.zlib
+        pkgs.pipewire.jack
+      ]
+    }"
+  ];
 }
