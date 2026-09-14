@@ -154,27 +154,6 @@ in
         "users"
         "groups"
       ];
-      # ONE-SHOT 2026-09-14 (my-little-flake-py8): seed /persist copy of
-      # .config/agent-of-empires from the owner tree shadowed underneath the
-      # fresh bind mount. First persist activation (gen 12ncfay) mounted an
-      # empty persist dir over the live Sep-02 aoe state, hiding sessions +
-      # config.toml. Guarded + idempotent: only copies while the persist side
-      # still lacks config.toml; ensures the mount unit active at the end.
-      # REMOVE after verified (follow-up commit), it is a no-op afterwards.
-      system.activationScripts.aoePersistRescue.text = ''
-        HOME_DIR=/home/inti/.config/agent-of-empires
-        PERSIST_DIR=/persist/home/inti/.config/agent-of-empires
-        if [ ! -e "$PERSIST_DIR/config.toml" ]; then
-          umount "$HOME_DIR" 2>/dev/null || umount -l "$HOME_DIR" 2>/dev/null || true
-          if [ -e "$HOME_DIR/config.toml" ]; then
-            echo "aoePersistRescue: seeding $PERSIST_DIR from shadowed $HOME_DIR"
-            mkdir -p "$PERSIST_DIR"
-            cp -a "$HOME_DIR/." "$PERSIST_DIR/"
-            chown -R inti:users "$PERSIST_DIR"
-          fi
-        fi
-        systemctl start 'home-inti-.config-agent\x2dof\x2dempires.mount' 2>/dev/null || mount --bind "$PERSIST_DIR" "$HOME_DIR" 2>/dev/null || true
-      '';
       system.activationScripts = {
         "var-lib-private-permissions" = {
           deps = [ "specialfs" ];
