@@ -58,13 +58,13 @@ let
 in
 stdenv.mkDerivation {
   pname = "synatudor";
-  version = "unstable-2026-03-13";
+  version = "unstable-2026-03-15";
 
   src = fetchFromGitHub {
     owner = "MichaelNeilM";
     repo = "synaTudor-00fd";
-    rev = "ba37b52546cfe888132f749b7903d27b10beb81a";
-    hash = "sha256-x8AfbID3MvWw880v7IzjuBc5eO42N5RGLSC15SUE1Wg=";
+    rev = "0156ba002f94fa6619de79bf656f220270dae4a4";
+    hash = "sha256-Xo8SdR1Ec9D00FYAUHnUjxbkYC6QhTjdf9vQKD7r7XM=";
   };
 
   nativeBuildInputs = [
