@@ -19,7 +19,12 @@
     #
     playerctl
 
-    krita
+    # 4sl: krita REMOVED from declarative closure (2.7G) — stellar.nix
+    # already documents the imperative route:
+    #   nix profile install nixpkgs#krita  (or flatpak install org.kde.krita)
+    # Persist check: removal deletes no user data (~/.config/krita* stays);
+    # no persist entry exists, same as before (state already ephemeral).
+    #krita
     gst
     # deploy-rs
 
@@ -28,7 +33,10 @@
 
     usbguard-notifier
 
-    nmap
+    # 4sl: nmap REMOVED from declarative closure (stateless pentest tool,
+    # same precedent as pentesting.nix which is fully commented out).
+    # Imperative route: nix profile install nixpkgs#nmap
+    #nmap
     # amberol
     vlc
 
