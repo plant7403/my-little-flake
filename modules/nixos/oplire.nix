@@ -181,6 +181,12 @@ in
         description = "Minimum seconds between automatic blessed resets.";
       };
 
+      reconnectCooldownSec = mkOption {
+        type = types.ints.unsigned;
+        default = 600;
+        description = "Separate Tier-1 cooldown, own state file.";
+      };
+
       probeModel = mkOption {
         type = types.str;
         default = "big-pickle";
@@ -440,6 +446,45 @@ in
           };
         };
 
+      systemd.services.oplire-reconnect =
+        let
+          reconnectScript = pkgs.writeShellScript "oplire-reconnect" ''
+            set -euo pipefail
+            echo "[oplire-reconnect] restarting cloudflare-warp..."
+            ${pkgs.systemd}/bin/systemctl restart cloudflare-warp
+            sleep 3
+            echo "[oplire-reconnect] connecting..."
+            ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos connect
+            sleep 2
+            echo "[oplire-reconnect] restarting oplire-daemon..."
+            ${pkgs.systemd}/bin/systemctl restart oplire-daemon
+            sleep 2
+            echo "[oplire-reconnect] done:"
+            ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos status || true
+          '';
+        in
+        {
+          description = "oplire WARP reconnect (root, no identity rotation)";
+          documentation = [ "https://github.com/BerkeOruc/oplire" ];
+          after = [ "cloudflare-warp.service" ];
+          path = with pkgs; [
+            cloudflare-warp
+            systemd
+            coreutils
+            bash
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${reconnectScript}";
+            TimeoutStartSec = "90s";
+            User = "root";
+            Group = "root";
+            StandardOutput = "journal";
+            StandardError = "journal";
+            SyslogIdentifier = "oplire-reconnect";
+          };
+        };
+
       # Scoped NOPASSWD: inti may only trigger the reset unit. Merges with the
       # passless rule (`systemctl start nixos-rebuild-agent`); no `sh -c` wildcard.
       security.sudo.extraRules = [
@@ -450,6 +495,10 @@ in
               command = "/run/current-system/sw/bin/systemctl start oplire-reset";
               options = [ "NOPASSWD" ];
             }
+            {
+              command = "/run/current-system/sw/bin/systemctl start oplire-reconnect";
+              options = [ "NOPASSWD" ];
+            }
           ];
         }
       ];
@@ -458,13 +507,16 @@ in
     # Clockwork watchdog: the daemon auto-resets what IT sees (429/quota
     # bodies on :8080, quota-trigger.patch, live). This timer covers what it
     # cannot see — direct Console traffic in the TUI — by watching the
-    # opencode error log for rate-limit markers and probing the proxy pool:
-    #  - proxy probe fails (or daemon logged give-up) -> shared fate ->
-    #    fire ONE blessed reset per cooldown, verify rotation (Device ID
-    #    change) + probe 200, notify outcome.
-    #  - TUI errors but proxy healthy -> separate Console pool; NO reset
-    #    (would churn a healthy identity), notify picker-switch instead.
-    #    Each such event is logged pool-separation evidence (r6g).
+    # opencode error log for rate-limit markers and probing the proxy pool.
+    # Three tiers (decision table: .omo/evidence/1ku/decision-table.md):
+    #  - Tier-0: proxy probe 200 + no daemon give-up -> notify only, NEVER
+    #    fire (r6g pool separation: TUI 429s + poison lines alone mean nothing).
+    #  - Tier-1: proxy probe failing + no give-up + reconnect cooldown (600s,
+    #    own last-reconnect-epoch) expired -> fire ONE safe oplire-reconnect
+    #    (no identity rotation), verify Device ID SAME + probe 200, notify.
+    #  - Tier-2: give-up logged OR proxy still failing after a recent Tier-1
+    #    reconnect -> existing destructive oplire-reset path with its own
+    #    1800s last-reset-epoch (never written by the reconnect path).
     # Runs as inti so the scoped NOPASSWD reset rule applies. State lives in
     # $XDG_RUNTIME_DIR (fresh cooldown each boot). DRY_RUN=1 logs decisions
     # without firing (drill mode).
@@ -476,10 +528,12 @@ in
             PROBE_URL="http://${cfg.daemon.listen}/v1/messages"
             MODEL="${cfg.watch.probeModel}"
             COOLDOWN=${toString cfg.watch.cooldownSec}
+            RECONNECT_COOLDOWN=${toString cfg.watch.reconnectCooldownSec}
             STATE_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/oplire-quota-watch"
             mkdir -p "$STATE_DIR"
             OFFSET_F="$STATE_DIR/opencode-log.offset"
             COOLDOWN_F="$STATE_DIR/last-reset-epoch"
+            RECONNECT_F="$STATE_DIR/last-reconnect-epoch"
             DRY_RUN="''${DRY_RUN:-0}"
             now=$(date +%s)
 
@@ -534,10 +588,48 @@ in
             cooling=0
             [ $((now - last)) -lt "$COOLDOWN" ] && cooling=1
 
+            last_r=0
+            [ -f "$RECONNECT_F" ] && last_r=$(cat "$RECONNECT_F")
+            case "$last_r" in ""|*[!0-9]*) last_r=0 ;; esac
+            cooling_r=0
+            [ $((now - last_r)) -lt "$RECONNECT_COOLDOWN" ] && cooling_r=1
+
+            # --- 4. Tier-1: safe reconnect (proxy down, no give-up, cooldown expired) ---
+            # A first proxy failure always lands here; this path never touches
+            # last-reset-epoch. Tier-0 (proxy_ok=1 + giveup=0) skips this and
+            # Tier-2 entirely and falls through to the notify-only tail.
+            if [ "$proxy_ok" = "0" ] && [ "$giveup" = "0" ] && [ "$cooling_r" = "0" ]; then
+              if [ "$DRY_RUN" = "1" ]; then
+                log "DRY_RUN: would fire oplire-reconnect (proxy probe HTTP $code)"
+                exit 0
+              fi
+              pre_id=$(warp-cli registration show 2>/dev/null | grep -i "device" | head -n 1 || echo "unknown-pre")
+              echo "$now" > "$RECONNECT_F"
+              # Same sudo-stderr capture pattern as the reset path (F3a).
+              if sudo_err=$(sudo -n /run/current-system/sw/bin/systemctl start oplire-reconnect 2>&1); then
+                sleep 5
+                post_id=$(warp-cli registration show 2>/dev/null | grep -i "device" | head -n 1 || echo "unknown-post")
+                code2=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -X POST "$PROBE_URL" \
+                  -H 'Content-Type: application/json' \
+                  -d "{\"model\":\"$MODEL\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"PONG\"}]}" || echo "000")
+                if [ "$pre_id" = "$post_id" ] && [ "$code2" = "200" ]; then
+                  notify "oplire quota watch" "reconnect ok, proxy 200, identity unchanged (proxy probe HTTP $code). Pool healthy."
+                else
+                  notify "oplire quota watch" "reconnect fired but weak verify (same_identity=$([ "$pre_id" = "$post_id" ] && echo yes || echo no) probe=$code2). Escalates to reset path next tick if still failing."
+                fi
+              else
+                notify "oplire quota watch" "FAILED to start oplire-reconnect (proxy probe HTTP $code): $sudo_err. Manual: sudo -n systemctl start oplire-reconnect"
+              fi
+              exit 0
+            fi
+
+            # --- 5. Tier-2: destructive reset escalation ---
+            # giveup=1 directly, OR proxy still failing after a recent Tier-1
+            # reconnect (reconnect cooldown active). Own 1800s last-reset-epoch.
             need_reset=0
             reason=""
-            if [ "$proxy_ok" = "0" ]; then need_reset=1; reason="proxy probe HTTP $code"; fi
             if [ "$giveup" = "1" ]; then need_reset=1; reason="daemon exhausted retries"; fi
+            if [ "$proxy_ok" = "0" ] && [ "$cooling_r" = "1" ]; then need_reset=1; reason="proxy still failing after recent reconnect (probe HTTP $code)"; fi
 
             if [ "$need_reset" = "1" ]; then
               if [ "$cooling" = "1" ]; then
@@ -582,7 +674,7 @@ in
           '';
         in
         {
-          description = "oplire quota watchdog (probe + TUI error scan + cooldown-gated reset)";
+          description = "oplire quota watchdog (probe + TUI error scan + tiered reconnect/reset)";
           path = with pkgs; [
             curl
             cloudflare-warp
