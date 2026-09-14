@@ -180,6 +180,17 @@ with lib.hm.gvariant;
     "org/gnome/settings-daemon/plugins/housekeeping" = {
       donation-reminder-last-shown = mkInt64 1766926461863495;
     };
+
+    # NEVER suspend on idle (owner 2026-09-14): both AC and battery idle
+    # sleep are off. Screen blank/lock may still engage (lock is wanted);
+    # only the suspend action is disabled. idle-delay / lock settings
+    # untouched on purpose.
+    "org/gnome/settings-daemon/plugins/power" = {
+      sleep-inactive-ac-type = "nothing";
+      sleep-inactive-battery-type = "nothing";
+      sleep-inactive-ac-timeout = 0;
+      sleep-inactive-battery-timeout = 0;
+    };
     "org/gnome/desktop/peripherals/touchpad" = {
       speed = 0.5;
     };

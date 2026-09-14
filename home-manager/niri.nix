@@ -586,11 +586,12 @@
       };
 
       switch-events = {
+        # Lid close locks the screen ONLY — never suspend (owner 2026-09-14).
         lid-close = {
           action.spawn = [
             "sh"
             "-c"
-            "noctalia msg session lock-and-suspend"
+            "noctalia msg session lock"
           ];
         };
       };

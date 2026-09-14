@@ -411,11 +411,13 @@ in
     # 2026-09-12) — mkForce pins the console boot explicitly.
     # Perf numbers are NOT hardcoded here: both specs consume
     # config.modules.power.ttyPerfTiers (single source, todo-3 table).
-    # Lid ownership: base logind ignores the lid (hosts/stellar/
-    # configuration.nix:236-237) because niri owns lock-and-suspend
-    # (home-manager/niri.nix:587-595). With no compositor in these specs,
-    # the lid falls back to logind suspend (lid + docked alike — no GUI
-    # means no docked external-display workflow to protect).
+    # Lid ownership: base logind ignores the lid in ALL power states
+    # (hosts/stellar/configuration.nix logind block: HandleLidSwitch,
+    # ExternalPower, Docked = ignore + IdleAction = ignore) because niri
+    # owns lock-only on lid-close (home-manager/niri.nix switch-events).
+    # With no compositor in this spec there is no screen locker, so lid-close
+    # here is plain ignore (no suspend anywhere per owner NEVER rule
+    # 2026-09-14) — tty keeps no suspend, documented, not silent.
     #
     # TAILSCALE VERDICT (remote-access safety, checked 2026-09-12): KEEP ON
     # in BOTH tiers + document, never disable. Rationale: services.tailscale
@@ -452,10 +454,13 @@ in
         SOUND_POWER_SAVE_ON_AC = mkForce cfg.ttyPerfTiers."ultra-tty".soundPowerSaveOnAc;
         SOUND_POWER_SAVE_ON_BAT = mkForce 1;
       };
-      # No niri in this tier → logind owns the lid again (suspend on close).
+      # No niri in this tier → logind owns the lid: ignore on close in all
+      # power states (owner NEVER-suspend rule 2026-09-14; no locker exists
+      # on a console, so lock-only degrades to ignore here). Docked inherits
+      # the base ignore (no override needed — same value merges clean).
       services.logind.settings.Login = {
-        HandleLidSwitch = mkForce "suspend";
-        HandleLidSwitchExternalPower = mkForce "suspend";
+        HandleLidSwitch = mkForce "ignore";
+        HandleLidSwitchExternalPower = mkForce "ignore";
       };
     };
     specialisation."adv-tty".configuration = {
@@ -520,10 +525,11 @@ in
     # wluma stays ENABLED in both tiers (ambient dimming is a saver, not a
     # cost): tier wluma labels (conservative/full) mark intent; settings stay
     # at upstream defaults ({}, as base) until measured — no invented TOML.
-    # Lid ownership: base logind ignores the lid (hosts/stellar/
-    # configuration.nix:236-237) because niri owns lock-and-suspend
-    # (home-manager/niri.nix:587-595). Both GUI tiers keep niri, so NO
-    # logind override here (contrast tty tiers, which hand the lid back).
+    # Lid ownership: base logind ignores the lid in ALL power states
+    # (hosts/stellar/configuration.nix logind block) because niri owns
+    # lock-only on lid-close (home-manager/niri.nix switch-events).
+    # Both GUI tiers keep niri, so NO
+    # logind override here (tty tiers restate ignore explicitly).
     # Tailscale + cloudflare-warp are UNTOUCHED in both tiers (todo 10
     # verdict: tailnet is the only off-LAN path; measurement holds them
     # constant across tiers).

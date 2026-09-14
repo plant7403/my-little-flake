@@ -233,10 +233,17 @@
   ];
   #services.homed.enable = true;
   # LAPTOP STUFF - NEW
+  # NEVER suspend/hibernate on lid, idle, or lock (owner 2026-09-14): lid-close
+  # and idle/lock may at most lock the screen, never sleep. AC and BAT alike.
   services.logind.settings.Login.HandleLidSwitch = "ignore";
   services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
+  services.logind.settings.Login.HandleLidSwitchDocked = "ignore";
+  services.logind.settings.Login.IdleAction = "ignore";
   # services.logind.lidSwitchDocked = "ignore";
   # one of "ignore", "poweroff", "reboot", "halt", "kexec", "suspend", "hibernate", "hybrid-sleep", "suspend-then-hibernate", "lock"
+  # HandleSuspendKey/HandleHibernateKey intentionally unset: upstream logind
+  # defaults (suspend/hibernate) fire on explicit keypress only — manual
+  # `systemctl suspend` and the suspend key keep working.
 
   # Power policy migrated to modules/nixos/power.nix (single location,
   # battery-profiles todo 2): powerManagement.enable, powertop.enable=false
