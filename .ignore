@@ -1,3 +1,9 @@
+# Search-exclusion convention (reorg todo 4):
+# - `pkgs/**` + `pkgs` hide pkgs/ from DEFAULT rg/find walks (side-effect: counts
+#   via find/snip show 51 files, not the full 138 tracked *.nix).
+# - An explicit path does NOT override .ignore: use `rg --no-ignore <pat> pkgs/`
+#   to search inside pkgs/. Same for tools/** and secrets/**.
+# - .slim worktree copies are excluded by design; filter noise with `grep -v .slim`.
 .git/**
 .git-crypt/**
 .jj/**
