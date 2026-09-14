@@ -215,7 +215,7 @@ with lib;
             hash = "sha256-qFIjXBLyNqGnrslMvhqKpTvJDT79yWdHkDvS6JebVUk=";
           };
           buildInputs = [
-            pkgs.python314Packages.setuptools
+            ps.setuptools
           ];
           postPatch = ''
             cat > pyproject.toml <<TOML
@@ -247,10 +247,12 @@ with lib;
         })
 
         ps.xonsh.xontribs.xontrib-bashisms
-        ps.xonsh.xontribs.xontrib-debug-tools
+        # ogz: xontrib-debug-tools REMOVED — never loaded in `config` above,
+        # dead weight in the wrapper closure.
         ps.xonsh.xontribs.xontrib-distributed
         ps.xonsh.xontribs.xontrib-jedi
-        ps.xonsh.xontribs.xontrib-jupyter
+        # ogz: xontrib-jupyter REMOVED — rc says jupyter needs devShell
+        # (jupyterlab/ipykernel live there, not in the login-shell closure).
 
         (ps.buildPythonPackage {
           name = "xontrib-prompt-bar";
@@ -263,7 +265,7 @@ with lib;
             hash = "sha256-25Lc7FCIaNdFpffxxplIVZXMgqWkW8dW7ZRvMrvqfZ8=";
           };
           buildInputs = [
-            pkgs.python314Packages.setuptools
+            ps.setuptools
           ];
           postPatch = ''
             cat > pyproject.toml <<TOML
@@ -303,7 +305,7 @@ with lib;
             hash = "sha256-WIbY+uWHeGlM6tdzztSfTLrNOu0T2nYf/szYvdsXbzg=";
           };
           buildInputs = [
-            pkgs.python314Packages.setuptools
+            ps.setuptools
           ];
           postPatch = ''
             cat > pyproject.toml <<TOML
@@ -344,7 +346,7 @@ with lib;
             hash = "sha256-of8TkPFL+9fy+Lpv43MPMKYaEAd0NkXAaN0OmBadexg=";
           };
           buildInputs = [
-            pkgs.python314Packages.setuptools
+            ps.setuptools
           ];
           postPatch = ''
             cat > pyproject.toml <<TOML
@@ -374,7 +376,8 @@ with lib;
         })
 
         ps.xonsh.xontribs.xontrib-whole-word-jumping
-        ps.xonsh.xontribs.xontrib-fish-completer
+        # ogz: xontrib-fish-completer REMOVED — `xontrib load fish_completer`
+        # is commented out in `config` above, dead weight in the closure.
 
         (ps.buildPythonPackage {
           name = "xontrib-fzf-completions";
@@ -387,7 +390,7 @@ with lib;
             hash = "sha256-qPDX4VsNX9h0wIuXoIdWOljXWP9ZO2y06lDu/flU8Eo=";
           };
           buildInputs = [
-            pkgs.python314Packages.setuptools
+            ps.setuptools
           ];
           postPatch = ''
             cat > pyproject.toml <<TOML
