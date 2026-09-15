@@ -15,7 +15,7 @@
     ./services
     ./sops.nix
     ./disk-config.nix
-    # ./clevis.nix
+    ./clevis.nix
     ./nym.nix
 
     ./../common/users/inti.nix
