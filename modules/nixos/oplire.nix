@@ -536,6 +536,9 @@ in
             RECONNECT_F="$STATE_DIR/last-reconnect-epoch"
             DRY_RUN="''${DRY_RUN:-0}"
             now=$(date +%s)
+            # Setuid sudo: the service PATH resolves bare `sudo` to the neutered
+            # nix-store copy (never setuid-root); the wrapper is the real binary.
+            SUDO=/run/wrappers/bin/sudo
 
             log() { echo "[oplire-quota-watch] $*"; }
             notify() {
@@ -606,7 +609,7 @@ in
               pre_id=$(warp-cli registration show 2>/dev/null | grep -i "device" | head -n 1 || echo "unknown-pre")
               echo "$now" > "$RECONNECT_F"
               # Same sudo-stderr capture pattern as the reset path (F3a).
-              if sudo_err=$(sudo -n /run/current-system/sw/bin/systemctl start oplire-reconnect 2>&1); then
+              if sudo_err=$($SUDO -n /run/current-system/sw/bin/systemctl start oplire-reconnect 2>&1); then
                 sleep 5
                 post_id=$(warp-cli registration show 2>/dev/null | grep -i "device" | head -n 1 || echo "unknown-post")
                 code2=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -X POST "$PROBE_URL" \
@@ -644,7 +647,7 @@ in
               echo "$now" > "$COOLDOWN_F"
               # F3a: capture sudo stderr into the notify (ends the 6k3-class
               # mystery where the failure cause was unanswerable from logs).
-              if sudo_err=$(sudo -n /run/current-system/sw/bin/systemctl start oplire-reset 2>&1); then
+              if sudo_err=$($SUDO -n /run/current-system/sw/bin/systemctl start oplire-reset 2>&1); then
                 sleep 5
                 post_id=$(warp-cli registration show 2>/dev/null | grep -i "device" | head -n 1 || echo "unknown-post")
                 code2=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -X POST "$PROBE_URL" \
