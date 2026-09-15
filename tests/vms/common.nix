@@ -21,8 +21,10 @@
 #   override (per R1-oracle).
 # - qemu-guest profile is imported via `modulesPath` (flake-safe; no
 #   <nixpkgs> angle import). The host hardware profile is NEVER imported.
-# - sops-nix test wiring: `sops.age.keyFile` and `sops.defaultSopsFile` are
-#   mkForce-redirected to the repo-local TEST material above, so the bare
+# - sops-nix test wiring: `sops.defaultSopsFile` is mkForce-redirected to the
+#   repo-local TEST material above, and `sops.age.keyFile` points at the
+#   /etc-provisioned copy of the TEST key (sops-nix forbids store paths, so
+#   environment.etc materializes it at activation, mode 0600). The bare
 #   declaration `sops.secrets."encryption/stellar"` (as in
 #   hosts/stellar/disk-config.nix:137) resolves inside VMs without touching
 #   real secrets. Downstream (Todo 3) enables the commented-out
@@ -62,6 +64,15 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # --- Placeholder root fs (assertion-only for `flake check` on toplevel) ---
+  # `build-vm` overrides this via vmVariant (tmpfs `/` when diskImage==null,
+  # qemu-vm.nix mkVMOverride), and Todo 3's disko declares the real layout
+  # for vm-boot — so this mkDefault never reaches a booted guest.
+  fileSystems."/" = lib.mkDefault {
+    device = "/dev/disk/by-label/nixos";
+    fsType = "ext4";
+  };
+
   # --- Login user (mirrors hosts/common/users/inti.nix identity) ---
   users.mutableUsers = lib.mkDefault true;
   users.users."inti" = {
@@ -82,7 +93,14 @@
   # --- sops-nix TEST wiring (redirects bare secret declarations here) ---
   # Requires the sops-nix NixOS module (already a flake input); the per-VM
   # flake entry (Todo 2) adds `sops-nix.nixosModules.sops` to `modules`.
-  sops.age.keyFile = lib.mkForce ./test-age-key.txt;
+  # `sops.age.keyFile` rejects store paths (type `path not in the Nix store`,
+  # same reason stellar uses /persist/...), so the TEST key is provisioned
+  # via environment.etc (mode 0600) and referenced by its /etc runtime path.
+  environment.etc."vm-test-age-key.txt" = {
+    source = ./test-age-key.txt;
+    mode = "0600";
+  };
+  sops.age.keyFile = lib.mkForce "/etc/vm-test-age-key.txt";
   sops.defaultSopsFile = lib.mkForce ./test-secrets.enc.yaml;
   # Bare declaration, same shape as hosts/stellar/disk-config.nix:137.
   # Resolves via defaultSopsFile above; secret lands at

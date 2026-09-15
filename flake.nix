@@ -223,6 +223,28 @@
             #  }
           ];
         };
+        vm-boot = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs outputs; };
+          modules = [
+            ./tests/vms/boot.nix
+            sops-nix.nixosModules.sops
+            disko.nixosModules.disko
+          ];
+        };
+        vm-desktop = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs outputs; };
+          modules = [
+            ./tests/vms/desktop.nix
+            sops-nix.nixosModules.sops
+          ];
+        };
+        vm-full = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs outputs; };
+          modules = [
+            ./tests/vms/full.nix
+            sops-nix.nixosModules.sops
+          ];
+        };
       };
 
       # deploy.nodes = {
