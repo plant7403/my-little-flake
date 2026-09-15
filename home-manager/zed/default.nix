@@ -393,7 +393,11 @@
         "terminal.foreground" = "#eaf2ffff";
         "title_bar.background" = "#00090b60";
         "toolbar.background" = "#00000030";
-        "background.appearance" = "opaque";
+        # lum: window-level compositing must stay transparent so panes/chrome
+        # go translucent again. Text surfaces stay solid via their own opaque
+        # alpha (editor/gutter #27292eff etc.) — "opaque" here forced the
+        # whole window solid and voided the gw0 translucent-chrome intent.
+        "background.appearance" = "transparent";
       };
     };
   };
