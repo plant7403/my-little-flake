@@ -14,7 +14,6 @@
       model = "opencode/muse-spark-1.3-contributor-free";
       small_model = "opencode/ling-3.0-flash-fin-free";
       provider = {
-        zai = { };
         opencode = { };
         # oplire: second quota pool (WARP-rotated Zen) as picker fallback.
         # Text-only: proxy response path aliases tool names to Claude case,
