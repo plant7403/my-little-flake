@@ -67,12 +67,22 @@ with lib;
         xontrib load vox
         xontrib load voxapi
         xontrib load whole_word_jumping
-        xontrib load xog
+        # Hardened (task 1): one missing xontrib must never abort
+        # /etc/xonsh/xonshrc — warn and continue instead of raising.
+        try:
+            xontrib load xog
+        except Exception as _xog_e:
+            print(f"warning: xontrib xog unavailable: {_xog_e}")
         xontrib load direnv
         xontrib load fzf_completions
         xontrib load prompt_bar
         xontrib load term_integration
-        xontrib load history_looseene
+        # Hardened (task 1): same guard as xog above — this xontrib is a
+        # custom GitHub-pin build, so never let it abort startup either.
+        try:
+            xontrib load history_looseene
+        except Exception as _hist_e:
+            print(f"warning: xontrib history_looseene unavailable: {_hist_e}")
 
         $fzf_history_binding = "c-r"
         $fzf_ssh_binding = "c-s"
@@ -247,8 +257,11 @@ with lib;
         })
 
         ps.xonsh.xontribs.xontrib-bashisms
-        # ogz: xontrib-debug-tools REMOVED — never loaded in `config` above,
-        # dead weight in the wrapper closure.
+        # xontrib-debug-tools provides BOTH `pdb` and `xog`
+        # (`xontrib load pdb` / `xontrib load xog` in `config` above).
+        # Do NOT remove: dropping it re-breaks login with
+        # "enabled but not installed: ['xog']" + xonshrc CalledProcessError.
+        ps.xonsh.xontribs.xontrib-debug-tools
         ps.xonsh.xontribs.xontrib-distributed
         ps.xonsh.xontribs.xontrib-jedi
         # ogz: xontrib-jupyter REMOVED — rc says jupyter needs devShell
