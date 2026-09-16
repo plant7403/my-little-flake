@@ -462,7 +462,7 @@ delay_ms = 400
 enabled = true
 
 [idle]
-behavior_order = [ "Idle", "lock", "screen-off", "lock-and-suspend" ]
+behavior_order = [ "Idle", "lock", "screen-off" ]
 
     [idle.behavior.Idle]
     action = "command"

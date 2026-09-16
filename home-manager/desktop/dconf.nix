@@ -185,7 +185,10 @@ with lib.hm.gvariant;
     # sleep are off. Screen blank/lock may still engage (lock is wanted);
     # only the suspend action is disabled. idle-delay / lock settings
     # untouched on purpose.
+    # lid-close pins close the gnome-settings-daemon path independent of logind ignore.
     "org/gnome/settings-daemon/plugins/power" = {
+      lid-close-ac-action = "nothing";
+      lid-close-battery-action = "nothing";
       sleep-inactive-ac-type = "nothing";
       sleep-inactive-battery-type = "nothing";
       sleep-inactive-ac-timeout = 0;
