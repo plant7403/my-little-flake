@@ -54,7 +54,10 @@ in
         allowedUDPPorts = [ config.services.tailscale.port ];
       };
 
+      # Both families: advertising ::/0 (or a future exit=true) needs v6
+      # forwarding too, otherwise tailscale health reports disabled forwarding.
       boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
+      boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = 1;
 
       systemd.services.NetworkManager-wait-online = {
         serviceConfig = {
