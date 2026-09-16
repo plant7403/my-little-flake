@@ -1,0 +1,144 @@
+#!/bin/sh
+# =============================================================================
+# failure-notify.sh — systemd OnFailure handler for failed units
+#
+# Called by failure-notification@%n.service with %i = failed unit name.
+# Actions:
+#   1. Always: notify-send with unit name
+#   2. Always: file a beads issue (unless one already exists for this unit)
+#   3. If screen is locked: trigger opencode-background.service for autofix
+#
+# Flap protection:
+#   - Skip filing if an open beads issue already exists for the same unit
+#   - Rate-limit: no more than 1 issue per unit per 30 minutes
+# =============================================================================
+
+set -eu
+
+UNIT="${1:?Usage: failure-notify.sh <unit-name>}"
+RATE_LIMIT_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/failure-notify"
+RATE_LIMIT_FILE="${RATE_LIMIT_DIR}/${UNIT//\//-}.rate"
+RATE_LIMIT_SECONDS=1800  # 30 minutes
+
+SYSTEM_USER="${SYSTEM_USER:-inti}"
+LOG_TAG="failure-notify"
+
+log() {
+  logger -t "$LOG_TAG" "$*"
+}
+
+notify() {
+  notify-send -a "systemd-failure" -i dialog-error "$1" "$2" 2>/dev/null || true
+}
+
+# --- Setup rate-limit directory ------------------------------------------------
+mkdir -p "$RATE_LIMIT_DIR"
+
+# --- Flap protection: check if issue already exists for this unit -------------
+check_existing_issue() {
+  # Search for open issues with the unit name in title
+  local result
+  result=$(bd search "service failure: ${UNIT}" --status open --json 2>/dev/null) || true
+  if echo "$result" | jq -e 'length > 0' >/dev/null 2>&1; then
+    log "Open beads issue already exists for ${UNIT} — skipping creation"
+    return 0
+  fi
+  return 1
+}
+
+# --- Rate-limit check ---------------------------------------------------------
+check_rate_limit() {
+  if [[ -f "$RATE_LIMIT_FILE" ]]; then
+    local last_time
+    last_time=$(cat "$RATE_LIMIT_FILE" 2>/dev/null || echo "0")
+    local now
+    now=$(date +%s)
+    local elapsed=$(( now - last_time ))
+    if [[ $elapsed -lt $RATE_LIMIT_SECONDS ]]; then
+      log "Rate-limited for ${UNIT} (${elapsed}s < ${RATE_LIMIT_SECONDS}s) — skipping"
+      return 0
+    fi
+  fi
+  return 1
+}
+
+# --- Get journal excerpt ------------------------------------------------------
+get_journal_excerpt() {
+  # Failed units are system-level — use system journal (inti has systemd-journal group)
+  local excerpt
+  excerpt=$(journalctl -u "$UNIT" -n 50 --no-pager 2>/dev/null) || \
+    excerpt="(journal not available for ${UNIT})"
+  echo "$excerpt"
+}
+
+# --- Check if screen is locked (reuses lock.sh pattern) -----------------------
+is_screen_locked() {
+  loginctl show-session "$(loginctl | awk "/${SYSTEM_USER}/ {print \$1; exit}")" \
+    --property=LockedHint --value 2>/dev/null | grep -q "yes"
+}
+
+# =============================================================================
+# MAIN
+# =============================================================================
+
+log "Unit ${UNIT} failed"
+
+# --- 1. Always notify ---------------------------------------------------------
+notify "⚠️ Service failed" "Unit: ${UNIT}"
+
+# --- 2. Flap protection: skip if issue exists or rate-limited -----------------
+if check_existing_issue; then
+  exit 0
+fi
+
+if check_rate_limit; then
+  exit 0
+fi
+
+# --- 3. Get journal excerpt for issue description -----------------------------
+JOURNAL_EXCERPT=$(get_journal_excerpt)
+
+# --- 4. File beads issue ------------------------------------------------------
+ISSUE_TITLE="service failure: ${UNIT}"
+ISSUE_DESC="Unit ${UNIT} failed at $(date -Iseconds).
+
+Journal excerpt (last 50 lines):
+\`\`\`
+${JOURNAL_EXCERPT}
+\`\`\`
+
+This issue was auto-filed by failure-notify.sh.
+
+To investigate:
+\`\`\`bash
+journalctl -u ${UNIT} -n 100 --no-pager
+systemctl status ${UNIT}
+\`\`\`"
+
+# Create issue and capture ID for rate-limit
+ISSUE_ID=$(bd create "$ISSUE_TITLE" \
+  --type bug \
+  --priority 3 \
+  --description "$ISSUE_DESC" \
+  --silent 2>/dev/null) || true
+
+if [[ -n "$ISSUE_ID" ]]; then
+  log "Filed beads issue ${ISSUE_ID} for ${UNIT}"
+  # Record timestamp for rate-limit
+  date +%s > "$RATE_LIMIT_FILE"
+else
+  log "Failed to file beads issue for ${UNIT}"
+fi
+
+# --- 5. Conditional autofix: only when screen is locked -----------------------
+if is_screen_locked; then
+  log "Screen locked — triggering opencode-background for autofix"
+  # Write guard file for dispatcher (contains "failure:<unit-name>")
+  GUARD_FILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/opencode-dispatcher-guard"
+  echo "failure:${UNIT}" > "$GUARD_FILE"
+  # Start dispatcher (reads failure: prefix from guard file, sets FAILURE_UNIT internally)
+  systemctl --user start opencode-background.service 2>/dev/null || true
+  log "Triggered opencode-background for ${UNIT}"
+else
+  log "Screen unlocked — skipping autofix"
+fi

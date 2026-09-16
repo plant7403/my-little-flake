@@ -17,6 +17,7 @@
     ))
     // {
       workmux = inputs.workmux.packages.${final.stdenv.hostPlatform.system}.default;
+      sops-mcp = final.callPackage ../pkgs/sops-mcp { };
     };
 
   # This one contains whatever you want to overlay

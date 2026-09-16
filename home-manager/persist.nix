@@ -91,6 +91,8 @@
       # the entries listed here survive btrfs rollback).
       ".local/state/power-tier-switch"
 
+      # opencode dispatcher logs (issue my-little-flake-d6f)
+      ".local/state/opencode-dispatcher"
     ];
     # blocksort
     files = [

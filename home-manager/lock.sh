@@ -19,27 +19,30 @@
 # =============================================================================
 
 # --- Configuration -----------------------------------------------------------
+# All personal values are read from environment (set in bt_lock.nix).
+# Defaults below are safe placeholders; the Nix module overrides them.
 
 # MAC address of your phone (get it with: bluetoothctl devices)
-BT_DEVICE_MAC="94:45:60:42:A7:99"
+BT_DEVICE_MAC="${BT_DEVICE_MAC:-00:00:00:00:00:00}"
 
 # Network interface names (find yours with: ip link show)
-WLAN_INTERFACE="wlp0s20f3"
-# LAN_INTERFACE="enp0s31f6"
+WLAN_INTERFACE="${WLAN_INTERFACE:-wlp0s20f3}"
 
 # Your Linux username
-SYSTEM_USER="inti"
+SYSTEM_USER="${SYSTEM_USER:-$(whoami)}"
 
 # Trusted WiFi networks: "SSID|BSSID" pairs (get BSSID with: iw dev wlan0 link)
 # Both SSID and BSSID must match to prevent Evil Twin attacks
-TRUSTED_NETWORKS=(
-    "Eventos|5c:5a:c7:29:7a:6f"   # 2.4 GHz band
-    "Eventos|5c:5a:c7:29:7a:6f"   # 5 GHz band
-)
+# Format: space-separated "SSID|BSSID" entries
+TRUSTED_NETWORKS_TRIPLE="${TRUSTED_NETWORKS:-}"
+TRUSTED_NETWORKS=()
+if [[ -n "$TRUSTED_NETWORKS_TRIPLE" ]]; then
+    IFS=' ' read -ra TRUSTED_NETWORKS <<< "$TRUSTED_NETWORKS_TRIPLE"
+fi
 
 # Trusted LAN: Router IP + MAC (get MAC with: arp -n <router-ip>)
-TRUSTED_ROUTER_IP="192.168.1.1"
-TRUSTED_ROUTER_MAC="AA:BB:CC:DD:EE:FF"
+TRUSTED_ROUTER_IP="${TRUSTED_ROUTER_IP:-192.168.1.1}"
+TRUSTED_ROUTER_MAC="${TRUSTED_ROUTER_MAC:-AA:BB:CC:DD:EE:FF}"
 
 # Timing
 CHECK_INTERVAL=20        # Seconds between each BT check
@@ -47,9 +50,10 @@ BT_MISS_HOME=4           # Misses before lock on trusted network (2 × 5s = 10s)
 BT_MISS_HOME_DIALOG=4    # Misses if pause dialog is open (4 × 5s = 20s total)
 BT_MISS_AWAY=2           # Misses before lock on unknown network (immediate)
 
-# Temp files
-PAUSE_FLAG="/tmp/bt-lock-pause"
-DIALOG_PID_FILE="/tmp/bt-lock-dialog.pid"
+# Temp files — use XDG_RUNTIME_DIR (per-user, cleaned on logout) instead of /tmp
+XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+PAUSE_FLAG="$XDG_RUNTIME_DIR/bt-lock-pause"
+DIALOG_PID_FILE="$XDG_RUNTIME_DIR/bt-lock-dialog.pid"
 
 # --- Helper functions --------------------------------------------------------
 

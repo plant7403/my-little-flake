@@ -272,28 +272,38 @@
   # ACTION=="add", SUBSYSTEM=="usb", DRIVERS=="usb", ATTRS{idVendor}=="06cb", ATTRS{idProduct}=="00be", ATTR{power/persist}="1", RUN="/usr/bin/chmod 444 %S%p/../power/persist"
   # '';
   # udevadm
+  # Deploy the failure-notify script to /etc
+  environment.etc."failure-notify.sh" = {
+    source = ./failure-notify.sh;
+    mode = "0755";
+  };
+
   systemd.services."failure-notification@" = {
-    description = "Send a notification about a failed systemd unit";
-    # runs as a temporary user/group and enables several other security precautions
+    description = "Notify, file beads issue, and optionally autofix a failed systemd unit";
     environment = {
       PATH = lib.mkForce "${lib.makeBinPath (
         with pkgs;
         [
           bash
-          dbus
+          coreutils
+          gnugrep
+          gawk
+          jq
           libnotify # notify-send
+          systemd # journalctl, systemctl, loginctl
+          beads # bd
         ]
       )}";
       DISPLAY = ":0";
-      # Update 1000 to your actual user ID (run: id -u)
       DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/1000/bus";
+      XDG_RUNTIME_DIR = "/run/user/1000";
+      SYSTEM_USER = "inti";
     };
 
     serviceConfig = {
       Type = "oneshot";
-      # DynamicUser = true;
       User = "inti";
-      ExecStart = "${pkgs.libnotify}/bin/notify-send %i";
+      ExecStart = "/etc/failure-notify.sh %i";
     };
   };
 
@@ -366,6 +376,7 @@
     "fan_ctl"
     "video"
     "render"
+    "systemd-journal" # failure-notify.sh reads user journal
   ];
   # Workaround: Out of the box, resuming from hibernation will break sounds.
   #             See https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/issues/766

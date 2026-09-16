@@ -12,6 +12,7 @@
     ./bt_lock.nix
     ./lock-agent.nix
     ./deskmat.nix
+    ./opencode-dispatcher.nix
   ];
 
   # Heavy apps removed from declarative closure — install imperatively:
