@@ -99,12 +99,12 @@
         };
 
         focus-ring = {
-          enable = false;
-          width = 3;
+          enable = true;
+          width = 4;
           active = {
             gradient = {
-              from = "#7fc8ff";
-              to = "#f788ff";
+              from = "#00eaff";
+              to = "#ff29a8";
               angle = 180;
               relative-to = "workspace-view";
             };
@@ -119,11 +119,11 @@
           };
         };
         border = {
-          enable = true;
+          enable = false;
           active = {
             gradient = {
-              from = "#7fc8ff";
-              to = "#f788ff";
+              from = "#00eaff";
+              to = "#ff29a8";
               angle = 45;
               relative-to = "workspace-view";
             };

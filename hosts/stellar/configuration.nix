@@ -371,9 +371,15 @@
       ];
       };
   */
-  users.groups.fan_ctl = { };
+  # NOTE (my-little-flake-8wsp, 2026-09-16): host is Lenovo IdeaPad Flex 5
+  # 14IIL05 (DMI product_name 81X1), NOT a ThinkPad. thinkpad_acpi does not
+  # load (lsmod empty), /proc/acpi/ibm/fan absent, no hwmon fan*_input/pwm*
+  # nodes, `tlp-stat -t` reports "Fan speed = (not available)". Fans are EC
+  # auto-controlled; platform_profile + thermald (adaptive) are the only
+  # cooling levers. The old `options thinkpad_acpi fan_control=1` +
+  # /proc/acpi/ibm/fan udev rule + fan_ctl group were dead config — removed.
+  # Do NOT re-add thinkfan/fancontrol (ThinkPad-only / no pwm nodes exist).
   users.users.inti.extraGroups = [
-    "fan_ctl"
     "video"
     "render"
     "systemd-journal" # failure-notify.sh reads user journal
@@ -382,15 +388,13 @@
   #             See https://gitlab.freedesktop.org/pulseaudio/pulseaudio/-/issues/766
 
   boot.extraModprobeConfig = ''
-    options thinkpad_acpi fan_control=1
     options snd-hda-intel model=generic
     options snd-hda-intel snd-intel-dspcfg.dsp_driver=1
     blacklist snd_soc_skl
   '';
 
-  services.udev.extraRules = ''
-    ACTION=="add|bind", SUBSYSTEM=="platform", DRIVER=="thinkpad_acpi", RUN+="${pkgs.coreutils}/bin/chgrp fan_ctl /proc/acpi/ibm/fan", RUN+="${pkgs.coreutils}/bin/chmod 0664 /proc/acpi/ibm/fan"
-  '';
+  # Dead thinkpad_acpi fan udev rule removed (8wsp): no /proc/acpi/ibm/fan
+  # on IdeaPad 81X1, so the chgrp/chmod RUN lines never fired.
   security = {
     sudo = {
       enable = true;
