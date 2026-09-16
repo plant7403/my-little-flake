@@ -1,5 +1,16 @@
 { lib, ... }:
+let
+  # Single source for the sops-mcp age public key (git-safe public key only).
+  # Mirrored into both the MCP server env below and home.sessionVariables for
+  # shell/CLI parity. SOPS_AGE_KEY (private, mutations only) must NEVER go here.
+  sopsMcpAgePublicKey = "age1e7cxv78jqty3v8rxv7uzerz7eef0fyqj9wafg30thm20xa8lpyaq9sr3us";
+in
 {
+  # Shell parity for the sops-mcp public key; secrets/stellar/secrets.yaml stays
+  # CLI-managed (multi-recipient in .sops.yaml + no _meta_unencrypted, so sops-mcp
+  # mutations are unusable — see MCP block comment below).
+  home.sessionVariables.SOPS_MCP_AGE_PUBLIC_KEY = sopsMcpAgePublicKey;
+
   programs.opencode = {
     enable = true;
     web.enable = true;
@@ -14,7 +25,20 @@
       model = "opencode/muse-spark-1.3-contributor-free";
       small_model = "opencode/ling-3.0-flash-fin-free";
       provider = {
-        opencode = { };
+        opencode = {
+          # Hardening (2026-09-15): drop encrypted-reasoning passthrough so a
+          # continued/forked session can never fail with
+          # "reasoning encrypted_content was not issued to this caller".
+          # Cost: the model re-thinks each turn instead of resuming encrypted
+          # blocks; reasoning summaries still display. Scoped per reasoning
+          # model, not provider-wide, so non-reasoning models are untouched.
+          models = {
+            "muse-spark-1.3-contributor-free".options = {
+              reasoningSummary = null;
+              include = [ ];
+            };
+          };
+        };
         # oplire: second quota pool (WARP-rotated Zen) as picker fallback.
         # Text-only: proxy response path aliases tool names to Claude case,
         # so agentic tool use through here breaks in the TUI — use for Q&A
@@ -121,6 +145,9 @@
         };
         # sops-mcp: agents manage SOPS-encrypted secrets without plaintext crossing the MCP boundary.
         # v1 single-recipient only (.sops.yaml multi-recipient stays CLI-managed, beads bre).
+        # secrets/stellar/secrets.yaml is multi-recipient with no _meta_unencrypted:
+        # list (key names + metadata) via MCP is fine, all mutations via sops CLI
+        # with shell-memory-only plaintext (never in tool params/logs).
         # Public key is git-safe. SOPS_AGE_KEY (private, mutations only) must NEVER go here —
         # export it in the opencode process env only if rotate/add tools are needed.
         sops-mcp = {
@@ -128,7 +155,7 @@
           command = [ "sops-mcp" ];
           enabled = true;
           environment = {
-            SOPS_MCP_AGE_PUBLIC_KEY = "age1e7cxv78jqty3v8rxv7uzerz7eef0fyqj9wafg30thm20xa8lpyaq9sr3us";
+            SOPS_MCP_AGE_PUBLIC_KEY = sopsMcpAgePublicKey;
           };
         };
         # lemma: persistent cross-session memory (MCP server lemma-mcp, MIT).
