@@ -45,6 +45,27 @@ with lib;
 
     programs.xonsh = {
       config = ''
+        # Task 2 (top guard): scrub inherited history state FIRST, before
+        # any xontrib load. UPDATE_OS_ENVIRON detypes the backend class to
+        # "<class '...SearchEngineHistory'>" into os.environ (poisoning every
+        # child -> "Unknown history backend"), and the exported
+        # XONTRIB_LOOSEENE_LOADED="True" string makes each child's
+        # `xontrib load` a no-op so it can never self-heal. `del $VAR`
+        # drops both $ and its export; history then inits AFTER rc from the
+        # real class (or the "json" default). UPDATE_OS_ENVIRON stays True.
+        import os as _os_top
+        _os_top.environ.pop("XONSH_HISTORY_BACKEND", None)
+        _os_top.environ.pop("XONTRIB_LOOSEENE_LOADED", None)
+        del _os_top
+        try:
+            del $XONSH_HISTORY_BACKEND
+        except Exception:
+            pass
+        try:
+            del $XONTRIB_LOOSEENE_LOADED
+        except Exception:
+            pass
+
         # Best-effort motd: rust-motd may not have written the file yet
         # (early boot / impermanence) and xonsh-cat may be absent when this
         # rc is read by an unwrapped xonsh. Never fail startup here.
@@ -83,6 +104,12 @@ with lib;
             xontrib load history_looseene
         except Exception as _hist_e:
             print(f"warning: xontrib history_looseene unavailable: {_hist_e}")
+        # Task 2 (mid guard): the load re-exports the detyped class via
+        # UPDATE_OS_ENVIRON — pop it at once so later $(...) lines and any
+        # child never inherit it. $ keeps the class: history works in-session.
+        import os as _os_mid
+        _os_mid.environ.pop("XONSH_HISTORY_BACKEND", None)
+        del _os_mid
 
         $fzf_history_binding = "c-r"
         $fzf_ssh_binding = "c-s"
@@ -161,15 +188,14 @@ with lib;
         # $XONSH_HISTORY_MATCH_ANYWHERE = True
         $COMPLETION_QUERY_LIMIT = 50000
 
-        # xontrib-history-looseene sets $XONSH_HISTORY_BACKEND to a class.
-        # With $UPDATE_OS_ENVIRON, xonsh exports the DETYPED string
-        # "<class 'xontrib_looseene.backend.SearchEngineHistory'>" into
-        # os.environ, which every child xonsh inherits -> "Unknown history
-        # backend" + JSON fallback before rc runs (self-perpetuating).
-        # Keep the class in-session (it works), but never export it:
-        # children start clean and load the xontrib via rc themselves.
+        # Task 2 (end net): keep $XONSH_HISTORY_BACKEND class in-session,
+        # never in os.environ — children start clean and load the xontrib
+        # via the top/mid guards + their own rc (UPDATE_OS_ENVIRON kept True
+        # so LS_COLORS/carapace/direnv exports still work; its flip to True
+        # full-syncs once, so re-pop here too, incl. the LOADED flag).
         import os as _os
         _os.environ.pop("XONSH_HISTORY_BACKEND", None)
+        _os.environ.pop("XONTRIB_LOOSEENE_LOADED", None)
         del _os
 
         # Fast session shutdown (2026-09-09): xonsh installs a SIGTERM handler
