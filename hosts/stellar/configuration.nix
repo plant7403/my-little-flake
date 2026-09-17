@@ -150,8 +150,9 @@
         # in the parent stack. List exactly the methods you use; add network /
         # identity methods (e.g. "systemd_home", "ldap", "sss") here too.
         successRules = [
-          "pinpam"
           "fprintd"
+          "u2f"
+          "pinpam"
           "unix"
         ];
         # Keyring rules moved to run after master-key so they capture the
@@ -163,6 +164,17 @@
         ];
       };
     };
+  };
+
+  # Second-factor priority: finger > YubiKey-if-inserted > TPM PIN > password.
+  # The pinpam master-key decision substack is sorted by parent rule order, so
+  # fprintd must lead the parent stack. u2f must be in successRules above,
+  # otherwise a YubiKey login short-circuits past the master-key/keyring stages
+  # and the Login keyring stays locked. Offsets are relative per pam.nix docs.
+  security.pam.services = {
+    login.rules.auth.fprintd.order = config.security.pam.services.login.rules.auth.u2f.order - 50;
+    sudo.rules.auth.fprintd.order = config.security.pam.services.sudo.rules.auth.u2f.order - 50;
+    polkit-1.rules.auth.fprintd.order = config.security.pam.services.polkit-1.rules.auth.u2f.order - 50;
   };
 
   networking.firewall = {
