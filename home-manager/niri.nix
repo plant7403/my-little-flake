@@ -53,7 +53,7 @@
         "eDP-1" = {
           enable = true;
           scale = 1;
-          variable-refresh-rate = true;
+          variable-refresh-rate = false;
           focus-at-startup = true;
           transform = {
             rotation = 0;
@@ -65,7 +65,7 @@
           };
         };
         "HDMI-A-1" = {
-          variable-refresh-rate = true;
+          variable-refresh-rate = false;
           transform = {
             rotation = 90;
           };
@@ -75,7 +75,7 @@
           };
         };
         "Some Company CoolMonitor 1234" = {
-          variable-refresh-rate = true;
+          variable-refresh-rate = false;
         };
       };
 
@@ -153,8 +153,8 @@
       };
 
       blur = {
-        passes = 3;
-        offset = 2.0;
+        passes = 2;
+        offset = 4.0;
         noise = 0.02;
         saturation = 1.5;
       };
@@ -239,7 +239,7 @@
           clip-to-geometry = true;
           background-effect = {
             blur = true;
-            xray = false;
+            xray = true;
           };
           # opacity 0.2
           draw-border-with-background = false;
