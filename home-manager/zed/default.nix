@@ -5,11 +5,15 @@
   # which sets userSettings.theme declaratively. Only the transparency layer
   # stays manual below via experimental.theme_overrides — same pattern as
   # ghostty in home-manager/desktop/ghostty.nix.
-  # gw4: styled regions on an alpha ladder 1a<26<33<40<4d<59 (all metheme).
-  # Window #17191e26 darkest depth; editor #27292e40 anchor; terminal #17191e40
-  # darker-than-editor; panel #32363d33 base01 vs editor base00; popovers 4d/59
-  # float above; active tab brightest 59; status bar base02 tint; focused border
-  # subtle cyan accent. Stack stays near ghostty 0.40 effective. Explicit keys (HM merge).
+  # gw5: more transparent + more styled (follow-up to gw4 ladder).
+  # Backgrounds drop one step (1a<26<33<40<4d) while accents/borders
+  # stay or boost (40-66) so regions read apart. Window #17191e1a
+  # deepest; editor #27292e33 anchor; terminal #17191e33 single-layer;
+  # panel/element #32363d26 base01 vs editor base00; popovers 40/4d
+  # float above; active tab #4c4f5c4d brightest vs inactive #27292e1a;
+  # status bar base02 tint; focused border cyan #00eaff66 pops; active
+  # line base02 tint #4c4f5c26. Stack lands well below ghostty 0.40
+  # effective. Explicit keys (HM merge).
   # userSettings into settings.json and never deletes keys, so dropping a
   # key leaves the stale live value behind.
   stylix.targets.zed.enable = true;
@@ -327,61 +331,59 @@
         ];
       };
       "experimental.theme_overrides" = {
-        "background" = "#17191e26";
+        "background" = "#17191e1a";
         "border" = "#4c4f5c40";
         "border.variant" = "#4c4f5c40";
         "panel.indent_guide" = "#4c4f5c40";
-        "panel.indent_guide_active" = "#b0bccc40";
+        "panel.indent_guide_active" = "#b0bccc59";
         "panel.indent_guide_hover" = "#b0bccc40";
-        "element.background" = "#32363d33";
+        "element.background" = "#32363d26";
         "element.hover" = "#4c4f5c40";
         # gw0: explicit stylix element.selected #4c4f5cff. (Was a transparent
         # pure-black wash = invisible selection. Must stay EXPLICIT: HM merges
         # userSettings into settings.json and never deletes keys, so merely
         # dropping a key leaves the stale live value behind.)
         "element.selection_background" = "#4c4f5cff";
-        "editor.active_line.background" = "#32363d26";
+        "editor.active_line.background" = "#4c4f5c26";
         "editor.active_line_number" = "#eaf2ffff";
-        # gw3: almost-transparent — chrome at 26 (~15%), text surfaces at 40
-        # (25% stacking-aware readability floor). HM never deletes
-        # keys so every value stays explicit (merge rule).
-        "editor.background" = "#27292e40";
-        "editor.gutter.background" = "#27292e40";
+        # gw5: balanced transparent+styled — backgrounds one step below gw4
+        # (chrome 1a/26, text 33), accents boosted (59/66) so regions read
+        # apart. HM never deletes keys so every value stays explicit.
+        "editor.background" = "#27292e33";
+        "editor.gutter.background" = "#27292e33";
         "editor.indent_guide" = "#4c4f5c40";
-        "editor.indent_guide_active" = "#b0bccc40";
+        "editor.indent_guide_active" = "#b0bccc59";
         "editor.line_number" = "#a89db8ff";
-        # gw3: elevated popovers metheme base01 #32363d40 — almost
-        # transparent; text stays solid so menus stay readable.
-        "elevated_surface.background" = "#32363d4d";
-        # gw3: panel metheme base00 #27292e26 (stack lands near ghostty
-        # 0.40 effective); overlay base01 #32363d40.
-        "panel.background" = "#32363d33";
-        "panel.overlay_background" = "#32363d59";
-        "panel.focused_border" = "#00eaff40";
+        # gw5: elevated popovers base01 #32363d40 — float above content;
+        # text stays solid so menus stay readable.
+        "elevated_surface.background" = "#32363d40";
+        # gw5: panel base01 #32363d26 vs editor base00 #27292e33 (hue split);
+        # overlay #32363d4d floats above.
+        "panel.background" = "#32363d26";
+        "panel.overlay_background" = "#32363d4d";
+        "panel.focused_border" = "#00eaff66";
         "scrollbar.thumb.background" = "#b0bccc40";
-        "scrollbar.track.background" = "#27292e1a";
-        "status_bar.background" = "#4c4f5c33";
-        # gw3: surface metheme base01 #32363d40 (stack-aware).
-        # Kept explicit — see merge note above.
-        "surface.background" = "#32363d4d";
-        # gw3: active tab metheme base02 #4c4f5c40 (NOT the old off-palette blue);
-        # inactive tabs base00 #27292e26.
-        "tab.active_background" = "#4c4f5c59";
-        "tab.inactive_background" = "#27292e26";
-        "tab_bar.background" = "#17191e33";
-        # gw3: terminal metheme base00 #27292e26 — single layer so it runs
-        # more transparent than ghostty 0.40 to land the same visually;
-        # EAF2FF foreground pops solid (ghostty-pattern translucency kept).
-        "terminal.background" = "#17191e40";
+        "scrollbar.track.background" = "#27292e14";
+        "status_bar.background" = "#4c4f5c26";
+        # gw5: surface base01 #32363d40. Kept explicit — see merge note above.
+        "surface.background" = "#32363d40";
+        # gw5: active tab base02 #4c4f5c4d brightest vs inactive base00
+        # #27292e1a — wide gap = styled; both metheme, no off-palette blue.
+        "tab.active_background" = "#4c4f5c4d";
+        "tab.inactive_background" = "#27292e1a";
+        "tab_bar.background" = "#17191e26";
+        # gw5: terminal base10 #17191e33 — single layer so it stays airier
+        # than the stacked editor; EAF2FF foreground pops solid.
+        "terminal.background" = "#17191e33";
         # gw0: explicit stylix terminal.foreground #eaf2ffff. Kept explicit
         # — see merge note above. Terminal bg stays translucent deliberately
         # (ghostty-pattern aesthetic).
         "terminal.foreground" = "#eaf2ffff";
-        "title_bar.background" = "#32363d26";
-        "toolbar.background" = "#27292e33";
+        "title_bar.background" = "#32363d1a";
+        "toolbar.background" = "#27292e26";
         # lum: window-level compositing must stay transparent so panes/chrome
         # go translucent again. Text surfaces stay readable via their own
-        # higher alpha (editor/gutter #27292e40 etc.) — "opaque" here forced
+        # higher alpha (editor/gutter #27292e33 etc.) — "opaque" here forced
         # the whole window solid and voided the translucent-chrome intent.
         "background.appearance" = "transparent";
       };

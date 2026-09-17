@@ -27,7 +27,8 @@
       border_dim: "#32363d"
 
     font_family: "SauceCodePro Nerd Font Mono"
-    opacity: 0.40
+    # gw5+10: ~10% darker with the system (was 0.40).
+    opacity: 0.50
 
     # ── Layout ──────────────────────────────────────────────────────────────────
     default_expanded: "Launchers & System"

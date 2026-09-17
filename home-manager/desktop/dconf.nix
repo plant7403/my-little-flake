@@ -6,7 +6,8 @@ with lib.hm.gvariant;
 {
   dconf.settings = {
     "com/github/amezin/ddterm" = {
-      background-opacity = 0.40;
+      # gw5+10: ~10% darker with the system (was 0.40).
+      background-opacity = 0.50;
       bold-is-bright = true;
       hide-animation-duration = 0.15;
       hide-when-focus-lost = true;

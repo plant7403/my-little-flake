@@ -105,10 +105,12 @@ in
         package = pkgs.rose-pine-cursor;
         size = 24;
       };
-      opacity.applications = 0.40;
-      opacity.desktop = 0.40;
-      opacity.popups = 0.40;
-      opacity.terminal = 0.40;
+      # gw5+10: everything ~10% darker (was 0.40 unified) — terminals
+      # (alacritty/ghostty via targets), apps, desktop, popups.
+      opacity.applications = 0.50;
+      opacity.desktop = 0.50;
+      opacity.popups = 0.50;
+      opacity.terminal = 0.50;
     };
     console.enable = false;
     services.kmscon = {
