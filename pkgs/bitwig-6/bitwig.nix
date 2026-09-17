@@ -41,20 +41,16 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "bitwig-studio6";
   version = "6.1";
 
-  # Local redistribution-restricted bundle (Team Totoro 6.1 deb + cracked
-  # bitwig.jar). Pinned by hash via requireFile, so plain pure
-  # `nix build .#bitwig-6` works. One-time setup per machine (the files
-  # cannot be fetched): register both blobs in the store with
-  #   nix-store --add-fixed sha256 "/home/inti/Downloads/Bitwig Studio 6 v6.1-Team Totoro/Bitwig.Studio.6.v6.1.LiNUX-Team.Totoro/bitwig-studio-6.1.deb"
+  # The .deb is the official upstream 6.1 installer (hash-identical to
+  # nixpkgs bitwig-studio6), fetched normally. Only the cracked bitwig.jar
+  # (Team Totoro) is a local redistribution-restricted blob, pinned by hash
+  # via requireFile. One-time setup per machine (the jar cannot be fetched):
+  # register it in the store with
   #   nix-store --add-fixed sha256 "/home/inti/Downloads/Bitwig Studio 6 v6.1-Team Totoro/Bitwig.Studio.6.v6.1.LiNUX-Team.Totoro/bitwig.jar"
-  src = requireFile {
-    name = "bitwig-studio-6.1.deb";
+  src = fetchurl {
+    name = "bitwig-studio-${finalAttrs.version}.deb";
+    url = "https://www.bitwig.com/dl/Bitwig%20Studio/${finalAttrs.version}/installer_linux";
     hash = "sha256-dJbwn8JNHuSZ/lKQV4zoSbbthDdHl4J7hhmOZ5AdA2M=";
-    message = ''
-      Team Totoro bitwig-studio-6.1.deb is missing from the Nix store.
-      Register it with:
-        nix-store --add-fixed sha256 "/home/inti/Downloads/Bitwig Studio 6 v6.1-Team Totoro/Bitwig.Studio.6.v6.1.LiNUX-Team.Totoro/bitwig-studio-6.1.deb"
-    '';
   };
   crack = requireFile {
     name = "bitwig.jar";
