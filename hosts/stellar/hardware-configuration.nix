@@ -34,9 +34,8 @@
     luks.fido2Support = false; # because systemd
     luks.devices.nvme-crypt = {
       crypttabExtraOpts = [
-        "fido2-device=auto"
         "tpm2-device=auto"
-      ]; # cryptenroll
+      ]; # cryptenroll (TPM2 silent + password fallback; FIDO2 decommissioned 2026-09-17)
     };
   };
   #sops.secrets."encryption/stellar" = { };
