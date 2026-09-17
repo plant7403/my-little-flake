@@ -558,9 +558,15 @@
       "multi-user.target"
     ];
   };
-  # systemd.targets."post-resume.target" = {
-  #   wants = [ "fprintd.service" ];
-  # };
+  # NOTE: post-resume.target does not exist on this system (verified live),
+  # so the resume restart goes through the resume hook instead.
+  # Tudor teardown wedge (evidence .omo/evidence/10h-run/tudor-diagnosis-2026-09-15.md):
+  # two same-second proofs show sleep entry drives fprintd/tudor_host into the
+  # close->lock->ABRT path. Restart the stack on resume; harmless when idle
+  # (D-Bus activation idles them again). Lockscreen fingerprint stays enabled.
+  powerManagement.resumeCommands = ''
+    ${pkgs.systemd}/bin/systemctl restart fprintd.service tudor-host-launcher.service
+  '';
   # security.pam.services.login.fprintAuth = true;
   # security.pam.services.noctalia-greeter = lib.mkIf (config.services.fprintd.enable) {
   #   text = ''
