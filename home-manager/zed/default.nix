@@ -5,10 +5,10 @@
   # which sets userSettings.theme declaratively. Only the transparency layer
   # stays manual below via experimental.theme_overrides — same pattern as
   # ghostty in home-manager/desktop/ghostty.nix.
-  # gw2: text-bearing surfaces (editor, gutter, surface) use metheme
-  # base00/base01 at b3 (0.70 readability exception) — solid enough that
-  # blurred wallpaper never bleeds glyphs. All other chrome sits at strong
-  # 66 (0.40, ghostty-terminal level). Every color stays explicit: HM merges
+  # gw3: almost-transparent with slight darkening — chrome at 26 (~15%),
+  # text surfaces at 40 (25%, stacking-aware floor so glyphs survive the
+  # multiply-down-the-stack). Stack of ~3 layers lands near ghostty 0.40
+  # effective. Every color stays explicit: HM merges
   # userSettings into settings.json and never deletes keys, so dropping a
   # key leaves the stale live value behind.
   stylix.targets.zed.enable = true;
@@ -326,60 +326,61 @@
         ];
       };
       "experimental.theme_overrides" = {
-        "background" = "#27292e66";
-        "border" = "#4c4f5c66";
-        "border.variant" = "#4c4f5c66";
-        "panel.indent_guide" = "#4c4f5c66";
-        "panel.indent_guide_active" = "#b0bccc66";
-        "panel.indent_guide_hover" = "#b0bccc66";
-        "element.background" = "#32363d66";
-        "element.hover" = "#4c4f5c66";
+        "background" = "#27292e26";
+        "border" = "#4c4f5c26";
+        "border.variant" = "#4c4f5c26";
+        "panel.indent_guide" = "#4c4f5c40";
+        "panel.indent_guide_active" = "#b0bccc40";
+        "panel.indent_guide_hover" = "#b0bccc40";
+        "element.background" = "#32363d26";
+        "element.hover" = "#4c4f5c26";
         # gw0: explicit stylix element.selected #4c4f5cff. (Was a transparent
         # pure-black wash = invisible selection. Must stay EXPLICIT: HM merges
         # userSettings into settings.json and never deletes keys, so merely
         # dropping a key leaves the stale live value behind.)
         "element.selection_background" = "#4c4f5cff";
-        "editor.active_line.background" = "#32363d66";
+        "editor.active_line.background" = "#32363d26";
         "editor.active_line_number" = "#eaf2ffff";
-        # gw2: strong transparency — chrome at 66 (0.40, ghostty level),
-        # text surfaces at b3 (0.70 readability exception). HM never deletes
+        # gw3: almost-transparent — chrome at 26 (~15%), text surfaces at 40
+        # (25% stacking-aware readability floor). HM never deletes
         # keys so every value stays explicit (merge rule).
-        "editor.background" = "#27292eb3";
-        "editor.gutter.background" = "#27292eb3";
-        "editor.indent_guide" = "#4c4f5c66";
-        "editor.indent_guide_active" = "#b0bccc66";
+        "editor.background" = "#27292e40";
+        "editor.gutter.background" = "#27292e40";
+        "editor.indent_guide" = "#4c4f5c40";
+        "editor.indent_guide_active" = "#b0bccc40";
         "editor.line_number" = "#a89db8ff";
-        # gw2: elevated popovers metheme base01 #32363db3 (readability
-        # exception for menu/completion text).
-        "elevated_surface.background" = "#32363db3";
-        # gw2: panel metheme base00 #27292e80; overlay base01 #32363db3 so
-        # modals stay readable.
-        "panel.background" = "#27292e80";
-        "panel.overlay_background" = "#32363db3";
-        "panel.focused_border" = "#4c4f5c66";
-        "scrollbar.thumb.background" = "#b0bccc66";
-        "scrollbar.track.background" = "#27292e66";
-        "status_bar.background" = "#32363d66";
-        # gw2: surface metheme base01 #32363db3 (readability exception).
+        # gw3: elevated popovers metheme base01 #32363d40 — almost
+        # transparent; text stays solid so menus stay readable.
+        "elevated_surface.background" = "#32363d40";
+        # gw3: panel metheme base00 #27292e26 (stack lands near ghostty
+        # 0.40 effective); overlay base01 #32363d40.
+        "panel.background" = "#27292e26";
+        "panel.overlay_background" = "#32363d40";
+        "panel.focused_border" = "#4c4f5c40";
+        "scrollbar.thumb.background" = "#b0bccc40";
+        "scrollbar.track.background" = "#27292e1a";
+        "status_bar.background" = "#27292e26";
+        # gw3: surface metheme base01 #32363d40 (stack-aware).
         # Kept explicit — see merge note above.
-        "surface.background" = "#32363db3";
-        # gw2: active tab metheme base02 #4c4f5c66 (NOT the old off-palette blue);
-        # inactive tabs base00 #27292e66.
-        "tab.active_background" = "#4c4f5c66";
-        "tab.inactive_background" = "#27292e66";
-        "tab_bar.background" = "#32363d66";
-        # gw2: terminal metheme base00 #27292e66 to match ghostty 0.40;
+        "surface.background" = "#32363d40";
+        # gw3: active tab metheme base02 #4c4f5c40 (NOT the old off-palette blue);
+        # inactive tabs base00 #27292e26.
+        "tab.active_background" = "#4c4f5c40";
+        "tab.inactive_background" = "#27292e26";
+        "tab_bar.background" = "#27292e26";
+        # gw3: terminal metheme base00 #27292e26 — single layer so it runs
+        # more transparent than ghostty 0.40 to land the same visually;
         # EAF2FF foreground pops solid (ghostty-pattern translucency kept).
-        "terminal.background" = "#27292e66";
+        "terminal.background" = "#27292e26";
         # gw0: explicit stylix terminal.foreground #eaf2ffff. Kept explicit
         # — see merge note above. Terminal bg stays translucent deliberately
         # (ghostty-pattern aesthetic).
         "terminal.foreground" = "#eaf2ffff";
-        "title_bar.background" = "#32363d66";
-        "toolbar.background" = "#27292e66";
+        "title_bar.background" = "#27292e26";
+        "toolbar.background" = "#27292e26";
         # lum: window-level compositing must stay transparent so panes/chrome
         # go translucent again. Text surfaces stay readable via their own
-        # higher alpha (editor/gutter #27292eb3 etc.) — "opaque" here forced
+        # higher alpha (editor/gutter #27292e40 etc.) — "opaque" here forced
         # the whole window solid and voided the translucent-chrome intent.
         "background.appearance" = "transparent";
       };
