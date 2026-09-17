@@ -27,7 +27,7 @@
       border_dim: "#32363d"
 
     font_family: "SauceCodePro Nerd Font Mono"
-    opacity: 0.92
+    opacity: 0.40
 
     # ── Layout ──────────────────────────────────────────────────────────────────
     default_expanded: "Launchers & System"

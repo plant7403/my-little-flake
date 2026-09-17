@@ -5,10 +5,12 @@
   # which sets userSettings.theme declaratively. Only the transparency layer
   # stays manual below via experimental.theme_overrides — same pattern as
   # ghostty in home-manager/desktop/ghostty.nix.
-  # gw1: text-bearing surfaces (editor, gutter, surface) are translucent
-  # metheme base00/base01 at high alpha (e6 ~= 90%) — solid enough that
-  # blurred wallpaper never bleeds glyphs, sheer enough for a coherent
-  # transparent layout. Chrome keeps its translucency.
+  # gw2: text-bearing surfaces (editor, gutter, surface) use metheme
+  # base00/base01 at b3 (0.70 readability exception) — solid enough that
+  # blurred wallpaper never bleeds glyphs. All other chrome sits at strong
+  # 66 (0.40, ghostty-terminal level). Every color stays explicit: HM merges
+  # userSettings into settings.json and never deletes keys, so dropping a
+  # key leaves the stale live value behind.
   stylix.targets.zed.enable = true;
 
   home.packages = with pkgs; [
@@ -29,36 +31,9 @@
       "colored-zed-icons-theme"
     ];
     userSettings = {
-
-      "profiles" = {
-        "Blue" = {
-          "base" = "user";
-          "settings" = {
-            "experimental.theme_overrides" = {
-              "background" = "#0000ff0f";
-              "title_bar.background" = "#0000ff30";
-            };
-          };
-        };
-        "Green" = {
-          "base" = "user";
-          "settings" = {
-            "experimental.theme_overrides" = {
-              "background" = "#00ff000f";
-              "title_bar.background" = "#00ff0030";
-            };
-          };
-        };
-        "Red" = {
-          "base" = "user";
-          "settings" = {
-            "experimental.theme_overrides" = {
-              "background" = "#ff00000f";
-              "title_bar.background" = "#ff000030";
-            };
-          };
-        };
-      };
+      # NOTE: the "profiles" Blue/Green/Red test block was deleted here.
+      # HM merge never deletes keys, so the owner must manually clear stale
+      # profiles from ~/.config/zed/settings.json post-rebuild.
       "preview_tabs" = {
         "enabled" = true;
         "enable_preview_from_project_panel" = true;
@@ -306,110 +281,105 @@
       "bottom_dock_layout" = "contained";
       "semantic_tokens" = "combined";
       "global_lsp_settings" = {
+        # gw2: 8 metheme accents in order (bg = same hue + 50 alpha).
         "semantic_token_rules" = [
           {
-            "background_color" = "#F5B04150";
-            "foreground_color" = "#F5B041";
+            "background_color" = "#ff29a850";
+            "foreground_color" = "#ff29a8";
             "token_type" = "zed-highlight-0";
           }
           {
-            "background_color" = "#85C1E950";
-            "foreground_color" = "#85C1E9";
+            "background_color" = "#85ffe050";
+            "foreground_color" = "#85ffe0";
             "token_type" = "zed-highlight-1";
           }
           {
-            "background_color" = "#CD615550";
-            "foreground_color" = "#CD6155";
+            "background_color" = "#f0ffaa50";
+            "foreground_color" = "#f0ffaa";
             "token_type" = "zed-highlight-2";
           }
           {
-            "background_color" = "#AF7AC550";
-            "foreground_color" = "#AF7AC5";
+            "background_color" = "#0badff50";
+            "foreground_color" = "#0badff";
             "token_type" = "zed-highlight-3";
           }
           {
-            "background_color" = "#48C9B050";
-            "foreground_color" = "#48C9B0";
+            "background_color" = "#8265ff50";
+            "foreground_color" = "#8265ff";
             "token_type" = "zed-highlight-4";
           }
           {
-            "background_color" = "#F4D03F50";
-            "foreground_color" = "#F4D03F";
+            "background_color" = "#00eaff50";
+            "foreground_color" = "#00eaff";
             "token_type" = "zed-highlight-5";
           }
           {
-            "background_color" = "#52BE8050";
-            "foreground_color" = "#52BE80";
+            "background_color" = "#00f6d950";
+            "foreground_color" = "#00f6d9";
             "token_type" = "zed-highlight-6";
           }
           {
-            "background_color" = "#FF993350";
-            "foreground_color" = "#FF9933";
+            "background_color" = "#ff3d8150";
+            "foreground_color" = "#ff3d81";
             "token_type" = "zed-highlight-7";
           }
         ];
       };
       "experimental.theme_overrides" = {
-        "background" = "#00000000";
-        "border" = "#00000010";
-        "border.variant" = "#00000010";
-        "panel.indent_guide" = "#99999940";
-        "panel.indent_guide_active" = "#999999e0";
-        "panel.indent_guide_hover" = "#aaaaaaf0";
-        "element.background" = "#00000000";
-        "element.hover" = "#00000020";
-        # gw0: explicit stylix element.selected #4c4f5cff. (Was transparent
-        # #00000000 = invisible selection. Must stay EXPLICIT: HM merges
+        "background" = "#27292e66";
+        "border" = "#4c4f5c66";
+        "border.variant" = "#4c4f5c66";
+        "panel.indent_guide" = "#4c4f5c66";
+        "panel.indent_guide_active" = "#b0bccc66";
+        "panel.indent_guide_hover" = "#b0bccc66";
+        "element.background" = "#32363d66";
+        "element.hover" = "#4c4f5c66";
+        # gw0: explicit stylix element.selected #4c4f5cff. (Was a transparent
+        # pure-black wash = invisible selection. Must stay EXPLICIT: HM merges
         # userSettings into settings.json and never deletes keys, so merely
         # dropping a key leaves the stale live value behind.)
         "element.selection_background" = "#4c4f5cff";
-        "editor.active_line.background" = "#3f3f4660";
-        "editor.active_line_number" = "#ffffffcc";
-        # gw1: translucent metheme base00 #27292ee6 (was opaque #27292eff).
-        # e6 (90%) keeps EAF2FF glyphs on a near-solid surface so blurred
-        # wallpaper never bleeds through dense code; gutter matches editor
-        # for a uniform code surface.
-        "editor.background" = "#27292ee6";
-        "editor.gutter.background" = "#27292ee6";
-        "editor.indent_guide" = "#9999ff65";
-        "editor.indent_guide_active" = "#bbbbffc5";
-        "editor.line_number" = "#ffffff40";
-        # gw1: elevated popovers aligned off-palette #222222ee -> metheme
-        # base01 #32363de6 so menus/completions share the surface hue.
-        "elevated_surface.background" = "#32363de6";
-        # gw1: panel tuned to metheme base00 #27292ed9 (was pure-black wash
-        # #00000030 that lost the hue); overlay takes base01 #32363de6 so
-        # modals stay solid.
-        "panel.background" = "#27292ed9";
-        "panel.overlay_background" = "#32363de6";
-        "panel.focused_border" = "#00000005";
-        "scrollbar.thumb.background" = "#52525bc0";
-        "scrollbar.track.background" = "#52525ba0";
-        "status_bar.background" = "#00000070";
-        # gw1: translucent metheme base01 #32363de6 (was opaque #32363dff).
-        # e6 keeps near-white EAF2FF completion/menu text readable. Kept
-        # explicit — see merge note above.
-        "surface.background" = "#32363de6";
-        # gw1: active tab keeps its blue hue at readable alpha (was #44559950);
-        # inactive tabs take base00 at the 0x99 readability floor so filenames
-        # stay legible while clearly dimmer than the active tab.
-        "tab.active_background" = "#445599d9";
-        "tab.inactive_background" = "#27292e99";
-        "tab_bar.background" = "#00000030";
-        # gw1: terminal tuned to metheme base00 #27292ed9 (was pure-black
-        # #00000040 wash); EAF2FF foreground pops at 85% with the
-        # ghostty-pattern translucency kept.
-        "terminal.background" = "#27292ed9";
-        # gw0: explicit stylix terminal.foreground #eaf2ffff. (Was dark navy
-        # #22269cff on near-black = unreadable. Kept explicit — see merge
-        # note above.) Terminal bg stays translucent deliberately
+        "editor.active_line.background" = "#32363d66";
+        "editor.active_line_number" = "#eaf2ffff";
+        # gw2: strong transparency — chrome at 66 (0.40, ghostty level),
+        # text surfaces at b3 (0.70 readability exception). HM never deletes
+        # keys so every value stays explicit (merge rule).
+        "editor.background" = "#27292eb3";
+        "editor.gutter.background" = "#27292eb3";
+        "editor.indent_guide" = "#4c4f5c66";
+        "editor.indent_guide_active" = "#b0bccc66";
+        "editor.line_number" = "#a89db8ff";
+        # gw2: elevated popovers metheme base01 #32363db3 (readability
+        # exception for menu/completion text).
+        "elevated_surface.background" = "#32363db3";
+        # gw2: panel metheme base00 #27292e80; overlay base01 #32363db3 so
+        # modals stay readable.
+        "panel.background" = "#27292e80";
+        "panel.overlay_background" = "#32363db3";
+        "panel.focused_border" = "#4c4f5c66";
+        "scrollbar.thumb.background" = "#b0bccc66";
+        "scrollbar.track.background" = "#27292e66";
+        "status_bar.background" = "#32363d66";
+        # gw2: surface metheme base01 #32363db3 (readability exception).
+        # Kept explicit — see merge note above.
+        "surface.background" = "#32363db3";
+        # gw2: active tab metheme base02 #4c4f5c66 (NOT the old off-palette blue);
+        # inactive tabs base00 #27292e66.
+        "tab.active_background" = "#4c4f5c66";
+        "tab.inactive_background" = "#27292e66";
+        "tab_bar.background" = "#32363d66";
+        # gw2: terminal metheme base00 #27292e66 to match ghostty 0.40;
+        # EAF2FF foreground pops solid (ghostty-pattern translucency kept).
+        "terminal.background" = "#27292e66";
+        # gw0: explicit stylix terminal.foreground #eaf2ffff. Kept explicit
+        # — see merge note above. Terminal bg stays translucent deliberately
         # (ghostty-pattern aesthetic).
         "terminal.foreground" = "#eaf2ffff";
-        "title_bar.background" = "#00090b60";
-        "toolbar.background" = "#00000030";
+        "title_bar.background" = "#32363d66";
+        "toolbar.background" = "#27292e66";
         # lum: window-level compositing must stay transparent so panes/chrome
         # go translucent again. Text surfaces stay readable via their own
-        # high alpha (editor/gutter #27292ee6 etc.) — "opaque" here forced
+        # higher alpha (editor/gutter #27292eb3 etc.) — "opaque" here forced
         # the whole window solid and voided the translucent-chrome intent.
         "background.appearance" = "transparent";
       };

@@ -6,7 +6,7 @@ with lib.hm.gvariant;
 {
   dconf.settings = {
     "com/github/amezin/ddterm" = {
-      background-opacity = 0.5;
+      background-opacity = 0.40;
       bold-is-bright = true;
       hide-animation-duration = 0.15;
       hide-when-focus-lost = true;
