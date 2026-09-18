@@ -198,6 +198,38 @@ in
       exec claude-zen pick "$@"
     '')
 
+    # Headless `opencode run` that never dies on a direct-Console limit error
+    # (bd my-little-flake-48ta: tasks stalled while the proxy pool sat healthy).
+    # First attempt runs the caller args as-is (direct pool default). If it
+    # exits non-zero AND combined output matches a limit signature, retry ONCE
+    # on the oplire pool and exit with the retry status. Callers that already
+    # pass -m/--model get a single attempt (no model-arg surgery). Limit
+    # signatures mirror the oplire-quota-watch TUI scan in
+    # modules/nixos/oplire.nix (bare "429" excluded: token counts
+    # false-positive).
+    (writeShellScriptBin "opencode-failover-run" ''
+      set -uo pipefail
+      if ! command -v opencode >/dev/null 2>&1; then
+        echo "ERROR: 'opencode' not on PATH (programs.opencode not active)" >&2
+        exit 127
+      fi
+      LIMIT_RE='Rate limit exceeded|Free usage exceeded|free tier can only be used from within OpenCode|free tier|usage exceeded|Too Many Requests'
+      has_model=0
+      for a in "$@"; do
+        case "$a" in -m|--model|--model=*) has_model=1 ;; esac
+      done
+      out="$(mktemp)"
+      trap 'rm -f "$out"' EXIT
+      opencode run "$@" 2>&1 | tee "$out"
+      code="''${PIPESTATUS[0]}"
+      if [ "$code" -ne "0" ] && [ "$has_model" = "0" ] && grep -a -E -q "$LIMIT_RE" "$out"; then
+        echo "opencode-failover-run: direct pool limit hit, retrying once on oplire/big-pickle..." >&2
+        opencode run -m oplire/big-pickle "$@"
+        code="$?"
+      fi
+      exit "$code"
+    '')
+
     # Connect Hermes Agent to the already-running oplire-daemon proxy on :8080
     # (same shape as claude-zen above; model selection is config-driven via
     # home-manager/hermes.nix `default_model: big-pickle`, since hermes has

@@ -549,9 +549,16 @@ in
             }
 
             # --- 1. new TUI errors since last run (offset-based) ---
-            # tui_new: quota markers. tui_poison: poisoned-session markers
-            # (my-little-flake-57n F3b: encrypted_content / invalid-JSON classes
-            # produced NO watchdog signal on 2026-09-14).
+            # tui_new: direct-Console limit markers — classic 429 shapes
+            # ("Rate limit exceeded", "Free usage exceeded") PLUS the 2026-09-18
+            # TUI-only gate ("free tier can only be used from within OpenCode",
+            # bd my-little-flake-tvem) and generic variants ("free tier",
+            # "usage exceeded", "Too Many Requests"). Bare "429" is deliberately
+            # NOT matched (token counts like input_tokens=2429 false-positive).
+            # tui_poison: poisoned-session markers (my-little-flake-57n F3b).
+            # Both scans drop `evaluated permission=` lines first: the TUI logs
+            # its own permission evaluations, so our diagnostic greps echoing a
+            # pattern would otherwise self-count (false signal 2026-09-18).
             LOGF="$HOME/.local/share/opencode/log/opencode.log"
             tui_new=0
             tui_poison=0
@@ -564,8 +571,8 @@ in
               # bound the scan window so a huge backlog can't stall the timer
               if [ $((size - off)) -gt 4194304 ]; then off=$((size - 4194304)); fi
               if [ "$size" -gt "$off" ]; then
-                tui_new=$(tail -c +$((off + 1)) "$LOGF" | grep -a -i -c -F -e "Rate limit exceeded" -e "Free usage exceeded" || true)
-                tui_poison=$(tail -c +$((off + 1)) "$LOGF" | grep -a -i -c -F -e "encrypted_content" -e "not issued to this caller" -e "not valid JSON" || true)
+                tui_new=$(tail -c +$((off + 1)) "$LOGF" | grep -a -v -F "evaluated permission=" | grep -a -i -c -F -e "Rate limit exceeded" -e "Free usage exceeded" -e "free tier can only be used from within OpenCode" -e "free tier" -e "usage exceeded" -e "Too Many Requests" || true)
+                tui_poison=$(tail -c +$((off + 1)) "$LOGF" | grep -a -v -F "evaluated permission=" | grep -a -i -c -F -e "encrypted_content" -e "not issued to this caller" -e "not valid JSON" || true)
               fi
               echo "$size" > "$OFFSET_F"
             fi
@@ -673,7 +680,7 @@ in
               notify "oplire quota watch" "$tui_poison poisoned-session error(s) (encrypted_content / not valid JSON): session likely poisoned — do NOT retry or switch models in-session; start a fresh session and salvage via sqlite (my-little-flake-57n F4). No reset fired."
             fi
             if [ "$tui_new" -gt "0" ] && [ "$proxy_ok" = "1" ]; then
-              notify "oplire quota watch" "$tui_new Console rate-limit error(s), proxy pool healthy: switch TUI to oplire/* picker until quota recovers (r6g). No reset fired (separate pool)."
+              notify "oplire quota watch" "$tui_new Console limit error(s) (rate-limit or free-tier gate), proxy pool healthy: switch TUI to oplire/* picker, or run headless tasks via opencode-failover-run (auto-retries once on the oplire pool), until direct recovers (r6g). No reset fired: rotation cannot fix the direct leg."
             fi
             log "cycle done"
           '';
