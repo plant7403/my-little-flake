@@ -88,7 +88,7 @@ order = [ "main" ]
         enabled = true
         fill = "on_primary"
         id = "g5"
-        members = [ "status_2", "status", "privacy" ]
+        members = [ "status_2", "status", "privacy", "indicator" ]
         opacity = 0.20000000298023224
         padding = 20.0
 
@@ -824,6 +824,19 @@ manager_position = "center"
 clean_command = "nh clean all"
 panel_card_opacity = 10
 
+# my-little-flake-mkiw: tuned for the user stack (opencode + oplire/foplire
+# fork + claude/codex/gemini; drops aider/goose noise). Thresholds mirror the
+# plugin defaults (plugin.toml) except the agents allowlist. The glow desktop
+# widget placement stays UI-side (no declarative ID yet).
+[plugin_settings."fel/agent-glow"]
+activity_threshold = 15
+agents = "opencode,oplire,foplire,claude,codex,gemini"
+heartbeat_timeout = 45
+notify = false
+poll_interval = 2
+pulse = "normal"
+session_timeout = 120
+
 [plugin_settings."h465855hgg/lyrics"]
 double_line = false
 lyrics_offset_ms = 300
@@ -924,15 +937,20 @@ enabled = [
     "raycursive/niri-displays",
     "noctalia/wallpaper_depth",
     "davemhammer/gocryptfs",
-    "piero-93/thinkpad-fan",
     "weinguyen/shell-command",
     "tmelik/system-monitor",
     "icefish/phone-operate",
     "weinguyen/opencode-companion",
     "alexander/screen-toolkit",
     "yocraft/custom-shortcut",
+    # my-little-flake-581x: desktop-launcher widget has no live instance yet;
+    # place via Settings>Desktop Widgets, then persist routine captures it.
+    # Suggested apps mirror shell.launcher.pinned
+    # (librewolf, org.gnome.Nautilus, tauonmb, org.keepassxc.KeePassXC, Grayjay).
+    "yocraft/desktop-launcher",
     "arrifat346afs/systempulse",
-    "mdj2812/thunderbird-companion"
+    "mdj2812/thunderbird-companion",
+    "fel/agent-glow"
 ]
 
     [[plugins.source]]
@@ -1112,6 +1130,20 @@ type = "sysmon"
 stat = "swap_pct"
 type = "sysmon"
 
+# g1 capsule members cpu/temp/ram had no sections: bare names match no v5
+# widget type, so nothing rendered. Wire as sysmon instances (docs pattern).
+[widget.cpu]
+stat = "cpu_usage"
+type = "sysmon"
+
+[widget.ram]
+stat = "ram_pct"
+type = "sysmon"
+
+[widget.temp]
+stat = "cpu_temp"
+type = "sysmon"
+
 [widget.active_window]
 capsule_border = "secondary"
 capsule_fill = "primary"
@@ -1193,6 +1225,10 @@ timezone = "Europe/Madrid"
 
 [widget.file-search]
 type = "nightwatch75/file-search:file-search"
+
+[widget.indicator]
+show_when_idle = true
+type = "fel/agent-glow:indicator"
 
 [widget.launcher]
 capsule = true
