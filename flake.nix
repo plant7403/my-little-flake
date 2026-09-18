@@ -64,6 +64,15 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # VM-ONLY builder nixpkgs (tiered-test-vms Todo 3): pinned 25.05 because
+    # pinned disko (2026-06) predates the nixpkgs vmTools kernel-args break
+    # (aggregateModules no longer carries `target') and cannot drive the
+    # image builder on current unstable. Used ONLY by tests/vms/boot.nix
+    # (disko.imageBuilder.pkgs/kernelPackages); nothing else follows it.
+    # Same intentional exception as noctalia/chaotic (extra nixpkgs in lock).
+    nixpkgs-vmbuilder = {
+      url = "github:NixOS/nixpkgs/18dd725c29603f582cf1900e0d25f9f1063dbf11";
+    };
     sops-nix = {
       url = "github:mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
