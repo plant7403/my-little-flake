@@ -847,6 +847,16 @@ show_romanization = true
 show_translation = false
 translation_language = "en"
 
+# my-little-flake-kouk: pinned to the NixOS wiring in home-manager/niri.nix
+# (presets deployed from the nirimation flake input, includes in
+# programs.niri.settings). Values equal the plugin defaults; explicit so
+# the connection is declarative and survives plugin updates.
+[plugin_settings."imjustdoingmypart/niri-animations"]
+presets_dir = "/home/inti/.config/niri/animations"
+target_file = "/home/inti/.config/niri/animations.kdl"
+include_prefix = "./animations"
+reload_command = "niri msg action load-config-file"
+
 [plugin_settings."icefish/phone-connect"]
 custom_image = "/home/inti/Pictures/frostleaf_blush_e-bushi_20250824233645.jpg"
 details_floating_position = "auto"
@@ -967,8 +977,12 @@ enabled = [
     # data-shape fixes (later sources override earlier ones; a Path source is
     # treated read-only by noctalia). Currently shadows icefish/phone-operate
     # (vendored patched copy under home-manager/config/plugins/phone-operate)
-    # to stop its "ui tree node is not a table" warning flood. Remove this
-    # block once upstream fixes the nil/false holes in panel.luau children.
+    # to stop its "ui tree node is not a table" warning flood, and
+    # yocraft/desktop-launcher (my-little-flake-zy2p: adds NixOS .desktop
+    # search paths ~/.nix-profile, /etc/profiles/per-user/inti,
+    # /run/current-system/sw — upstream only searches FHS paths so every app
+    # is skipped as "invalid desktop entry" on NixOS). Remove each shadow
+    # once upstream fixes it.
     [[plugins.source]]
     kind = "path"
     location = "/home/inti/my-little-flake/home-manager/config/plugins"

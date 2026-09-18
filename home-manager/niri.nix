@@ -82,10 +82,10 @@
       layout = {
         gaps = 8;
         center-focused-column = "never";
-        empty-workspace-above-first = true;
+        empty-workspace-above-first = false;
         tab-indicator = {
-          gap = 10;
-          gaps-between-tabs = 5;
+          gap = 5;
+          gaps-between-tabs = 2;
           place-within-column = true;
         };
         preset-column-widths = [
@@ -156,7 +156,7 @@
         passes = 2;
         offset = 4.0;
         noise = 0.02;
-        saturation = 1.5;
+        saturation = 2.0;
       };
 
       hotkey-overlay = {
@@ -199,28 +199,16 @@
         { command = [ "xwayland-satellite" ]; }
       ];
 
-      animations = {
-        slowdown = 1.0;
-        workspace-switch.kind.spring = {
-          damping-ratio = 1.0;
-          stiffness = 1000;
-          epsilon = 0.0001;
-        };
-        horizontal-view-movement.kind.spring = {
-          damping-ratio = 1.0;
-          stiffness = 800;
-          epsilon = 0.0001;
-        };
-        window-movement.kind.spring = {
-          damping-ratio = 1.0;
-          stiffness = 800;
-          epsilon = 0.0001;
-        };
-        window-open.kind.easing.duration-ms = 150;
-        window-open.kind.easing.curve = "ease-out-expo";
-        window-close.kind.easing.duration-ms = 300;
-        window-close.kind.easing.curve = "linear";
-      };
+      # my-little-flake-kouk: Noctalia niri-animations plugin wiring.
+      # Base animations live in niri-base-animations.kdl (declarative);
+      # the plugin-owned target comes last and wins. Both optional so
+      # build-time `niri validate` passes (absolute /home paths only
+      # exist at runtime; the generated config.kdl lives in the store,
+      # so relative includes would resolve to the store, not ~).
+      includes = with config.lib.niri.include; [
+        (optional "${config.home.homeDirectory}/.config/niri/base-animations.kdl")
+        (optional "${config.home.homeDirectory}/.config/niri/animations.kdl")
+      ];
 
       window-rules = [
         {
@@ -517,6 +505,9 @@
 
               "Mod+Shift+V".action = spawn-sh "noctalia msg panel-toggle clipboard";
               "Mod+Shift+N".action = spawn-sh "noctalia msg panel-toggle noctalia/notes:panel";
+              # my-little-flake-kouk: niri-animations picker (floating panel).
+              "Mod+Shift+A".action =
+                spawn-sh "noctalia msg panel-toggle imjustdoingmypart/niri-animations:picker";
               # battery-profiles todo 8: manual tier switching via tlp bat|ac only.
               # BINDING CORRECTION (orchestrator verdict, supersedes plan text
               # "Mod+1..4 direct"): Mod+1..7 stay focus-workspace (sacred core
@@ -598,4 +589,13 @@
       };
     };
   };
+
+  # my-little-flake-kouk: Noctalia niri-animations plugin file wiring.
+  # Presets are read-only store content from the nirimation flake input
+  # (15 shader .kdl files). The plugin target (animations.kdl) stays
+  # UNMANAGED — the plugin rewrites it whole on every pick/speed change,
+  # so managing it via home.file would make it a read-only symlink and
+  # break the plugin's writes.
+  xdg.configFile."niri/base-animations.kdl".source = ./niri-base-animations.kdl;
+  xdg.configFile."niri/animations".source = inputs.nirimation + "/animations";
 }

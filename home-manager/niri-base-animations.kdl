@@ -1,0 +1,25 @@
+// Base/fallback animations for niri (issue my-little-flake-kouk).
+// Included BEFORE the Noctalia niri-animations plugin target — see
+// programs.niri.settings.includes in ../niri.nix. Values mirror the
+// former inline programs.niri.settings.animations block.
+
+animations {
+    slowdown 1.0
+    workspace-switch {
+        spring damping-ratio=1.0 stiffness=1000 epsilon=0.0001
+    }
+    horizontal-view-movement {
+        spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
+    }
+    window-movement {
+        spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
+    }
+    window-open {
+        duration-ms 150
+        curve "ease-out-expo"
+    }
+    window-close {
+        duration-ms 300
+        curve "linear"
+    }
+}

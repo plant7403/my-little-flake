@@ -38,6 +38,14 @@
       url = "github:epireyn/niri-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Niri animation presets for the Noctalia niri-animations plugin
+    # (issue my-little-flake-kouk). Flakeless repo, just .kdl files.
+    # git+https (not github:) — avoids the api.github.com rate limit
+    # that blocked `nix flake lock` for github: URLs on shared egress.
+    nirimation = {
+      url = "git+https://github.com/XansiVA/nirimation";
+      flake = false;
+    };
     direnv-instant = {
       url = "github:Mic92/direnv-instant";
       inputs.nixpkgs.follows = "nixpkgs";
