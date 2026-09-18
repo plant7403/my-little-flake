@@ -615,6 +615,7 @@ in
                 code2=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -X POST "$PROBE_URL" \
                   -H 'Content-Type: application/json' \
                   -d "{\"model\":\"$MODEL\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"PONG\"}]}" || echo "000")
+                log "tier1 verify raw: pre_id='$pre_id' post_id='$post_id' probe=$code2"
                 if [ "$pre_id" = "$post_id" ] && [ "$code2" = "200" ]; then
                   notify "oplire quota watch" "reconnect ok, proxy 200, identity unchanged (proxy probe HTTP $code). Pool healthy."
                 else
@@ -653,6 +654,7 @@ in
                 code2=$(curl -s -o /dev/null -w '%{http_code}' --max-time 120 -X POST "$PROBE_URL" \
                   -H 'Content-Type: application/json' \
                   -d "{\"model\":\"$MODEL\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"PONG\"}]}" || echo "000")
+                log "tier2 verify raw: pre_id='$pre_id' post_id='$post_id' probe=$code2"
                 if [ "$pre_id" != "$post_id" ] && [ "$code2" = "200" ]; then
                   notify "oplire quota watch" "WARP rotated, proxy 200 ($reason). Pool healthy."
                 else
