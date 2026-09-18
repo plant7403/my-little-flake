@@ -339,14 +339,15 @@
 
             # Bindings
             {
-              "Mod+Shift+Slash".action = show-hotkey-overlay;
+              # my-little-flake-t6pw: deskmat cheatsheet on Mod+? (Mod+Shift+Slash),
+              # replacing the default show-hotkey-overlay. Cheatbind stays on Mod+Slash.
+              "Mod+Shift+Slash".action = spawn "${lib.getExe pkgs.deskmat}";
               "Mod+Slash".action =
                 spawn "${lib.getExe' inputs.cheatbind.packages.x86_64-linux.default "cheatbind"}";
 
               "Mod+T".action = spawn "${alacritty}";
               "Mod+G".action = spawn "${librewolf}";
               "Mod+D".action = spawn "${fuzzel}";
-              "Mod+F5".action = spawn "${lib.getExe pkgs.deskmat}";
               "Super+Alt+L".action = spawn-sh "noctalia msg session lock";
 
               "Super+Alt+S".action = spawn-sh "pkill orca || exec orca";
