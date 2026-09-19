@@ -13,9 +13,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    #environment.systemPackages = with pkgs; [
-    #  rose-pine-gtk-theme
-    #];
     stylix = {
       enable = true;
       autoEnable = true;
@@ -26,7 +23,6 @@ in
 
       polarity = "dark";
       targets = {
-        # gnome.enable = lib.mkForce false;
         gtk = {
           enable = true;
         };
