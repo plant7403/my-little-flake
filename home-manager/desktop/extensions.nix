@@ -90,7 +90,6 @@
     name = "Nemo";
     exec = "${pkgs.nemo-with-extensions}/bin/nemo";
   };
-  xdg.mimeApps = { };
   gtk.gtk3 = {
     bookmarks = [
       "file://${config.xdg.userDirs.download}"
