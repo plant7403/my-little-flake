@@ -263,8 +263,10 @@ in
     '')
 
   ];
-  # claude-zen model allowlist: exactly the 7 oplire free-model ids, verbatim
-  # and in proxy order (big-pickle first so Default resolves to it). Consumed
+  # claude-zen model allowlist: exactly the 6 working oplire free-model ids,
+  # verbatim and in proxy order (big-pickle first so Default resolves to it).
+  # nemotron-3.5-lightning-free excluded: 500s via proxy (r6g, mirrors
+  # home-manager/opencode.nix). Consumed
   # via `claude --settings` in the wrapper above; full IDs with no built-in
   # picker row appear as their own labeled /model rows (Claude Code >= 2.1.199).
   xdg.configFile."claude-zen/allowlist.json".text = builtins.toJSON {
@@ -275,7 +277,6 @@ in
       "muse-spark-1.2-contributor-free"
       "muse-spark-1.3-contributor-free"
       "nemotron-3-ultra-free"
-      "nemotron-3.5-lightning-free"
     ];
     enforceAvailableModels = true;
   };

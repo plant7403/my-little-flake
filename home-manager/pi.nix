@@ -7,8 +7,9 @@
 #     (anthropic=14, deepseek=3; refreshed via `pi update --models`), plus
 #   - the static `models:` arrays registered here via pi.registerProvider().
 # `models` is NEVER fetched from the endpoint; no models.json exists on this
-# install. The 7 ids below are the live oplire :8080 /v1/models runtime list
-# (big-pickle first), each in the entry shape of the original kimi-k2.5-free
+# install. The 6 ids below are the working set of the live oplire :8080
+# /v1/models runtime list (big-pickle first, nemotron-3.5 excluded: 500s
+# via proxy, r6g — mirrors home-manager/opencode.nix), each in the entry shape of the original kimi-k2.5-free
 # entry — the proxy advertises ids only, so kimi's reasoning/input/cost/
 # contextWindow/maxTokens values are reused verbatim per entry.
 # Built-ins stay unavailable: no Anthropic auth is configured (see auth audit
@@ -115,15 +116,6 @@
             {
               id: "nemotron-3-ultra-free",
               name: "nemotron-3-ultra-free",
-              reasoning: true,
-              input: ["text", "image"],
-              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 1000000,
-              maxTokens: 4096,
-            },
-            {
-              id: "nemotron-3.5-lightning-free",
-              name: "nemotron-3.5-lightning-free",
               reasoning: true,
               input: ["text", "image"],
               cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
