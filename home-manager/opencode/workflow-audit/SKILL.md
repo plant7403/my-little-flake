@@ -1,7 +1,7 @@
 ---
 name: workflow-audit
-description: Weekly (or on-demand) read-only health audit of the opencode workflow on stellar: plugin pin drift, skill freshness, session hygiene, tokenscope review, eval harness state, bd hygiene, rebuild-agent health. Produces bd-ready findings; applies NO fixes.
-version: 0.1.0
+description: Weekly (or on-demand) read-only health audit of the opencode workflow on stellar: plugin pin drift, skill freshness, session hygiene, tokenscope review, eval harness state, bd hygiene, rebuild-agent health, cost observability. Produces bd-ready findings; applies NO fixes.
+version: 0.2.0
 ---
 
 # Workflow Audit
@@ -27,9 +27,12 @@ explicit owner choice (skill, not timer).
    the bar stated in the checklist.
 3. Collect every FAIL (plus notable PASS-with-caveat) as a finding row:
    `title | file:line ref | severity (P0-P4 matching bd priorities)`.
-4. Write the report to `.omo/evidence/<track>/workflow-audit-<date>.md`
+4. For CHECKLIST §8 (cost observability) record the tokenscope burn, the
+   OTel endpoint presence (`curl -s http://localhost:8428`), and the
+   session-count-vs-burn heuristic — findings only, no tuning.
+5. Write the report to `.omo/evidence/<track>/workflow-audit-<date>.md`
    (dry-run section first: commands + verdicts, then findings table).
-5. Stop there. Do NOT fix, commit, or rebuild — file bd issues for follow-up.
+6. Stop there. Do NOT fix, commit, or rebuild — file bd issues for follow-up.
 
 ## Report skeleton
 
@@ -37,6 +40,7 @@ explicit owner choice (skill, not timer).
 # workflow-audit <date> (dry-run, read-only)
 ## Verdicts
 - [plugin-pins] PASS/FAIL — <one line>
+- [cost] PASS/FAIL — <one line>
 ...
 ## Findings (bd-ready)
 | # | Title | Ref | Severity |

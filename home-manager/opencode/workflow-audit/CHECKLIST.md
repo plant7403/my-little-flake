@@ -87,9 +87,35 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
   path (per `modules/nixos/passless.nix`) is the source of truth.
   PASS: verdicts cite the store `ExecStart` path, not the cached unit text.
   FAIL: stale unit text presented as live config.
-  (Port-source note: `home-manager/opencode/oh-my-opencode-slim.json` is an
-  orphaned port source only — never present it as live; the loader reads
+  (History: role models migrated from the retired slim config, removed
+  2026-09-19 — never present slim as live; the loader reads
   `oh-my-openagent.jsonc/json`.)
+
+## 8. Cost observability
+
+- Current-session burn via the tokenscope tool call (see
+  `home-manager/opencode/command/tokenscope.md`): invoke the tokenscope
+  tool, then read the per-category breakdown.
+  PASS: tool returns a per-category burn for the current session.
+  FAIL: tool unwired (plugin commented at
+  `home-manager/opencode.nix:81`, command file absent) or returns no data
+  (cite which side is missing).
+- OTel metrics endpoint presence-only (`home-manager/opencode.nix:103-112`,
+  `endpoint = "http://localhost:8428"`, `service.name=opencode`):
+  `curl -s -o /dev/null -w '%{http_code}' http://localhost:8428`
+  PASS: endpoint answers (any HTTP code — presence only, values out of
+  scope). FAIL: connection refused/timeout (exporter or collector down —
+  cite exit code, no fixes).
+- Session count vs token burn heuristic: `opencode session list 2>&1 | head -20`
+  alongside the tokenscope total from the first item.
+  PASS: session count (< 15 per §3) proportionate to burn; no single
+  runaway session dominates. FAIL: high burn with few sessions (runaway
+  loop — cite session ID) or stale-session sprawl inflating cumulative
+  burn (list IDs for cleanup follow-up).
+  (History: tokenscope plugin dropped in 1yc6 Phase-2 at
+  `home-manager/opencode.nix:81` — count-only, 0 hooks; re-add
+  `@ramtinj95/opencode-tokenscope@1.8.1` iff `/tokenscope` is needed.
+  Pattern source: ccusage / Manifest / ClawMetry.)
 
 ## Findings format (bd-ready rows)
 

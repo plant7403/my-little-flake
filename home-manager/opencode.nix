@@ -415,6 +415,12 @@ in
   xdg.configFile."opencode/command/tokenscope.md" = {
     source = ./opencode/command/tokenscope.md;
   };
+  xdg.configFile."opencode/command/spec.md" = {
+    source = ./opencode/command/spec.md;
+  };
+  xdg.configFile."opencode/command/review-security.md" = {
+    source = ./opencode/command/review-security.md;
+  };
   # lemma skill: source lives outside the repo (/home/inti/.agents/skills/lemma,
   # owned by its own updater), so link it at activation time instead of via the
   # store. Idempotent; writes through the .config/opencode bind mount like the
