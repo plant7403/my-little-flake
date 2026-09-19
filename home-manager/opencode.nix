@@ -382,6 +382,13 @@ in
     # mirrors the skills.nixos pattern, ships to skills/workflow-audit/SKILL.md.
     # Explicitly NOT a systemd timer (owner choice: skill, not timer).
     skills.workflow-audit = builtins.readFile ./opencode/workflow-audit/SKILL.md;
+
+    # auto-resolve: autonomy-first solver (assume defaults, zero mid-work
+    # questions, hard safety stops only). Overlays command/spec.md, never edits it.
+    skills.auto-resolve = builtins.readFile ./opencode/auto-resolve/SKILL.md;
+
+    # skill-forge: dynamic skill/agent/command scaffolder + auto-wirer.
+    skills.skill-forge = builtins.readFile ./opencode/skill-forge/SKILL.md;
   };
 
   xdg.configFile."opencode/skills/nixos/references" = {
