@@ -1,0 +1,42 @@
+--- a/src/beads_dashboard/server.py
++++ b/src/beads_dashboard/server.py
+@@ -248,7 +248,30 @@
+     return json.loads(text)
+ 
+ 
++_BEADS_CACHE = {}
++_BEADS_CACHE_TTL = 20.0
++_BEADS_CACHE_LOCK = threading.Lock()
++_BEADS_LOAD_LOCK = threading.Lock()
++
++
+ def _load_beads(working_dir):
++    now = time.monotonic()
++    with _BEADS_CACHE_LOCK:
++        hit = _BEADS_CACHE.get(working_dir)
++        if hit and now - hit[0] < _BEADS_CACHE_TTL:
++            return hit[1]
++    with _BEADS_LOAD_LOCK:
++        with _BEADS_CACHE_LOCK:
++            hit = _BEADS_CACHE.get(working_dir)
++            if hit and time.monotonic() - hit[0] < _BEADS_CACHE_TTL:
++                return hit[1]
++        fresh = _load_beads_uncached(working_dir)
++        with _BEADS_CACHE_LOCK:
++            _BEADS_CACHE[working_dir] = (time.monotonic(), fresh)
++        return fresh
++
++
++def _load_beads_uncached(working_dir):
+     """Export issues, normalize for the frontend, attach dependency edges."""
+     output = _run_bd("bd export --all", working_dir, timeout=30)
+     beads = []
+@@ -805,7 +828,7 @@
+     watcher.start()
+ 
+     # Start HTTP server
+-    server = http.server.HTTPServer(("127.0.0.1", port), handler_class)
++    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler_class)
+     server._ws_port = ws_port if HAS_WEBSOCKETS else None
+ 
+     url = f"http://localhost:{port}"

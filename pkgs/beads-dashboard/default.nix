@@ -15,7 +15,10 @@ python3.pkgs.buildPythonApplication rec {
     hash = "sha256-dJ82FLEPlMv0yg1LsorWNUMNbl26Nee/WzqExvxUTvw=";
   };
 
-  patches = [ ./bd-compat.patch ];
+  patches = [
+    ./bd-compat.patch
+    ./bd-perf.patch
+  ];
 
   pyproject = true;
 
