@@ -16,6 +16,12 @@
 //   designer     (spark-1.3, medium) -> prometheus (strategic planner ~= design)
 //   fixer        (spark-1.3, high) -> hephaestus  (autonomous coding ~= fixer)
 //
+// Catalog review 2026-09-20 (bkuc): live :3000 lists 8 free incl. new
+// jev-1.13-free (TypeSafe System One decision model, tool/reason False —
+// Decisions API only, excluded from all chat roles). Heavy spark-1.3 /
+// light big-pickle split unchanged: spark-1.3 is the only 1M full-attach
+// agentic model; big-pickle is the fastest tool-capable small.
+//
 // Slim `variant` high/medium/low maps to openagent `reasoning` (same enum).
 // Slim per-role `mcps` has NO openagent equivalent (AgentOverrideConfigSchema
 // carries skills but no per-agent mcps key) — MCP scoping stays global via

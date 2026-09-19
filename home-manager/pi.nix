@@ -9,9 +9,12 @@
 # `models` is NEVER fetched from the endpoint; no models.json exists on this
 # install. The 6 ids below are the working set of the live oplire :8080
 # /v1/models runtime list (big-pickle first, nemotron-3.5 excluded: 500s
-# via proxy, r6g — mirrors home-manager/opencode.nix), each in the entry shape of the original kimi-k2.5-free
+# via proxy, r6g — mirrors home-manager/opencode.nix; jev-1.13-free excluded:
+# TypeSafe System One decision model, tool=False/reason=False, Decisions API
+# only, unusable for chat — bkuc 2026-09-20), each in the entry shape of the original kimi-k2.5-free
 # entry — the proxy advertises ids only, so kimi's reasoning/input/cost/
-# contextWindow/maxTokens values are reused verbatim per entry.
+# values are reused verbatim per entry except contextWindow, which tracks the
+# live :3000 figures (verified 2026-09-20).
 # Built-ins stay unavailable: no Anthropic auth is configured (see auth audit
 # in .omo/evidence/pi-models/pi-fix.txt). settings.json already points here
 # (`defaultProvider: my-opencode`, `defaultModel: kimi-k2.5-free` stays); this
@@ -74,7 +77,7 @@
               reasoning: true,
               input: ["text", "image"],
               cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 1000000,
+              contextWindow: 200000,
               maxTokens: 4096,
             },
             {
@@ -83,7 +86,7 @@
               reasoning: true,
               input: ["text", "image"],
               cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 1000000,
+              contextWindow: 262144,
               maxTokens: 4096,
             },
             {
@@ -92,7 +95,7 @@
               reasoning: true,
               input: ["text", "image"],
               cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 1000000,
+              contextWindow: 200000,
               maxTokens: 4096,
             },
             {
@@ -101,7 +104,7 @@
               reasoning: true,
               input: ["text", "image"],
               cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 1000000,
+              contextWindow: 1048576,
               maxTokens: 4096,
             },
             {
@@ -110,7 +113,7 @@
               reasoning: true,
               input: ["text", "image"],
               cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 1000000,
+              contextWindow: 1048576,
               maxTokens: 4096,
             },
             {

@@ -138,7 +138,8 @@ in
       set -euo pipefail
       # Proxy endpoint must match modules.oplire.daemon.listen (default 127.0.0.1:8080).
       PROXY="http://127.0.0.1:8080"
-      # Canonical 7 free-model ids served by GET $PROXY/v1/models (big-pickle first).
+      # Canonical 7 free-model chat ids served by GET $PROXY/v1/models (big-pickle first).
+      # jev-1.13-free (8th :3000 id) excluded: TypeSafe decision model, no chat (bkuc 2026-09-20).
       ZEN_MODELS="big-pickle ling-3.0-flash-fin-free mimo-v2.5-free muse-spark-1.2-contributor-free muse-spark-1.3-contributor-free nemotron-3-ultra-free nemotron-3.5-lightning-free"
       ZEN_SETTINGS="''${XDG_CONFIG_HOME:-$HOME/.config}/claude-zen/allowlist.json"
       # `claude-zen pick [args...]` -> menu over the 7 ids (fzf when on PATH,

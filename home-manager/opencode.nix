@@ -44,7 +44,10 @@ in
         # so agentic tool use through here breaks in the TUI — use for Q&A
         # while Console quota recovers, then switch back. apiKey is a dummy
         # (proxy auth is ungated on localhost). nemotron-3.5 excluded: 500s
-        # via proxy (see r6g). Validate after rebuild:
+        # via proxy (see r6g). jev-1.13-free excluded (bkuc 2026-09-20):
+        # TypeSafe System One decision model (tool=False/reason=False,
+        # Decisions API only) — not a chat LLM, unusable for Q&A/agentic
+        # flows. Validate after rebuild:
         #   opencode run -m oplire/big-pickle "Reply PONG"
         oplire = {
           npm = "@ai-sdk/anthropic";

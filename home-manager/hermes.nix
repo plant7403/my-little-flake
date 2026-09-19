@@ -38,13 +38,15 @@
           key_env: "OPLIRE_API_KEY"
           default_model: big-pickle
           models:
+            # nemotron-3.5-lightning-free excluded: 500s via proxy (r6g,
+            # mirrors home-manager/opencode.nix). jev-1.13-free excluded:
+            # TypeSafe decision model, no chat/tools (bkuc 2026-09-20).
             big-pickle: {}
             ling-3.0-flash-fin-free: {}
             mimo-v2.5-free: {}
             muse-spark-1.2-contributor-free: {}
             muse-spark-1.3-contributor-free: {}
             nemotron-3-ultra-free: {}
-            nemotron-3.5-lightning-free: {}
     '';
   };
 }
