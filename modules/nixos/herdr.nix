@@ -308,24 +308,34 @@ in
       restartTriggers = [ pluginsFile ];
       path = [
         pkgs.git
+        pkgs.curl
         cfg.package
       ];
       script = ''
+        list=$(herdr plugin list 2>/dev/null)
         while IFS= read -r plugin; do
           [ -n "$plugin" ] || continue
-          # Plugin id is owner.repo (first two path segments); subdir
-          # installs keep the same id, so this doubles as the skip check.
-          id="$(echo "$plugin" | cut -d/ -f1,2 | tr / .)"
-          if herdr plugin list 2>/dev/null | grep -qF "$id"; then
-            echo "OK: $id already installed"
+          # `plugin list` prints [github:<owner>/<repo>[/subdir]@<commit>],
+          # so match the full source string (ids come from manifests and
+          # differ: aigora.lantern, clauth, ...).
+          if echo "$list" | grep -qF "github:$plugin@"; then
+            echo "OK: $plugin already installed"
             continue
           fi
           # NOTE: --yes MUST follow the shorthand (0.8.2 prints usage and
           # exits 0 otherwise), and exit codes can't be trusted — verify
-          # via `plugin list` instead.
+          # via `plugin list` instead. One retry: rapid GitHub clones
+          # occasionally fail fast and succeed seconds later.
           echo "herdr plugin install $plugin --yes"
-          herdr plugin install "$plugin" --yes 2>&1 | head -8
-          herdr plugin list 2>/dev/null | grep -qF "$id" \
+          herdr plugin install "$plugin" --yes 2>&1
+          list=$(herdr plugin list 2>/dev/null)
+          if ! echo "$list" | grep -qF "github:$plugin@"; then
+            echo "RETRY in 5s: $plugin"
+            sleep 5
+            herdr plugin install "$plugin" --yes 2>&1
+            list=$(herdr plugin list 2>/dev/null)
+          fi
+          echo "$list" | grep -qF "github:$plugin@" \
             || echo "WARN: install failed for $plugin (continuing)"
         done < ${pluginsFile}
       '';
