@@ -29,6 +29,10 @@ let
   # 50k lines * ~200 bytes avg = ~10MB (matches Ghostty default + tmux historyLimit 50000)
   scrollbackBytes = scrollbackLines * 200;
 
+  # One shorthand per line; consumed by herdr-install-plugins.service.
+  # restartTriggers on this file re-runs installs when the list changes.
+  pluginsFile = pkgs.writeText "herdr-plugins.txt" (concatStringsSep "\n" cfg.plugins + "\n");
+
   # Build the herdr config.toml declaratively.
   # Keys verified against herdr v0.8.2 docs: https://herdr.dev/docs/configuration/
   # Full option surface visible via `herdr --default-config`.
@@ -219,6 +223,20 @@ in
       defaultText = "pkgs.herdr";
       description = "The herdr package to use.";
     };
+    plugins = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      example = [
+        "cloudmanic/herdr-plus"
+        "zenbu-labs/terminal-browser/herdr-plugin"
+      ];
+      description = ''
+        Herdr plugin shorthands (owner/repo[/subdir]) installed declaratively
+        via `herdr plugin install --yes` by herdr-install-plugins.service.
+        Upstream marketplace is unreviewed: skim each herdr-plugin.toml +
+        scripts before adding here. Plugins run as your user with full CLI.
+      '';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -269,6 +287,39 @@ in
         # Point herdr at the declarative config; do NOT override XDG_CONFIG_HOME
         # which would redirect logs/state into /etc.
         HERDR_CONFIG_PATH = "/etc/herdr/config.toml";
+      };
+    };
+
+    systemd.user.services.herdr-install-plugins = mkIf (cfg.plugins != [ ]) {
+      description = "Herdr declarative plugin installer";
+      # Same greeter guard as the server: global user units also start in
+      # the greetd greeter (UID 996), where installs would fail + retry.
+      unitConfig = {
+        ConditionUser = "inti";
+      };
+      after = [ "herdr.service" ];
+      wants = [ "herdr.service" ];
+      # default.target too so plugins install on TTY/SSH without a session.
+      wantedBy = [
+        "graphical-session.target"
+        "default.target"
+      ];
+      # Re-run installs when the plugin list changes.
+      restartTriggers = [ pluginsFile ];
+      path = [
+        pkgs.git
+        cfg.package
+      ];
+      script = ''
+        while IFS= read -r plugin; do
+          [ -n "$plugin" ] || continue
+          echo "herdr plugin install --yes $plugin"
+          herdr plugin install --yes "$plugin" || echo "WARN: install failed for $plugin (continuing)"
+        done < ${pluginsFile}
+      '';
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
       };
     };
   };

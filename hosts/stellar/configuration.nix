@@ -88,7 +88,53 @@
     enableAgent = true;
   };
 
-  services.herdr.enable = true;
+  services.herdr = {
+    enable = true;
+    # Fancy plugin set (research 2026-09-19): Tier 0 essentials + Tier 1
+    # complete. Marketplace is unreviewed upstream — trim here + rebuild to
+    # drop (removal from disk is manual: `herdr plugin uninstall <name>`).
+    plugins = [
+      # Tier 0 — essentials (workspace, sidebar, browser, editor, DAG, kanban,
+      # layouts, worktrees, quota, navigator)
+      "cloudmanic/herdr-plus"
+      "alexarthurs/herdr-sidebar/plugins/herdr-sidebar"
+      "zenbu-labs/terminal-browser/herdr-plugin"
+      "zenbu-labs/terminal-code/herdr-plugin"
+      "furkankly/zoetrope/herdr-plugin"
+      "nelsonPires5/herdr-board"
+      "yuk1ty/herdr-spreader"
+      "devashish2203/herdr-worktrunk"
+      "levi-qiao/herdr-agent-quota"
+      "thanhdat77/herdr-navigator"
+      # Tier 1 — productivity (viewer, review, hunks, annotate, editor, nvim,
+      # vim-nav, isolated lane runner)
+      "smarzban/herdr-file-viewer"
+      "persiyanov/herdr-reviewr"
+      "jhochenbaum/herdr-hunk-diff"
+      "plannotator/herdr-annotate"
+      "eugenioenko/ttt/herdr-plugin"
+      "ChmaraX/herdr-nvim"
+      "paulbkim-dev/vim-herdr-navigation"
+      "openclaw/crabbox/plugins/herdr"
+      # Tier 1 — eye-candy + orchestration (radar, lantern, swarm DAG,
+      # transcript search, workflows, auth, coordinator, titles, gh TUI)
+      "hhdebb/herdr-radar"
+      "aigorahub/herdr-lantern"
+      "aemrebarut/herdr-dagr"
+      "nicosuave/memex"
+      "osolmaz/pi-workflows"
+      "uwuclxdy/clauth/herdr-plugin"
+      "eliasstravik/herdr-projects"
+      "kryptamine/herdr-auto-title"
+      "osolmaz/ghzinga/plugins/herdr"
+      # Tier 1 — nix-native + remote (direnv/mise worktree setup, nixos-vm
+      # pane, local+remote mirror, mobile PWA)
+      "tdi/herdr-worktree-setup"
+      "Slimydog21/herdr-nixos-vm"
+      "nikok6/herdr-mirror"
+      "AltanS/collie"
+    ];
+  };
 
   modules.tailscale = {
     enable = true;
