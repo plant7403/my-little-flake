@@ -47,10 +47,6 @@ in
       type = lib.types.bool;
       default = false;
     };
-    emergency = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-    };
     info = {
       platform = lib.mkOption {
         type = lib.types.str;
@@ -367,13 +363,6 @@ in
       #   };
       # };
     })
-    (lib.mkIf cfg.emergency {
-      boot.initrd.systemd.emergencyAccess = "$y$j9T$LSLJIAlFbp6k3cetejjE60$vcn.wkp7k/hmYG525hhkID5qCM8DXBQWsoqky.2kQ.4";
-      boot.initrd.systemd.initrdBin = [ pkgs.sh ];
-      systemd.enableEmergencyMode = true; # !!! TODO !!! TO REMOVE !!!
-      boot.kernelParams = [ "rd.systemd.debug_shell=1" ];
-    })
-
     (lib.mkIf cfg.ssh {
       services.openssh = {
         enable = true;
