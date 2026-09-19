@@ -67,8 +67,12 @@ so they were removed: settings.performance{max_concurrent_plugins,
 plugin_timeout,input_debounce} and tui.keybinds{disable_key_repeat_delay,
 debounce_input}.
 
-Phase 1 (done, in live config): removed superpowers, opentmux, unmoji.
+Phase 1 (done): removed superpowers, opentmux, unmoji.
 Kept beads. Rebuild via `sudo nixos-rebuild switch --flake /home/inti/my-little-flake`
 (home-manager is a NixOS module here; NO standalone home-manager switch).
-If lag persists, Phase 2 drops ascii/token-monitor/tokenscope/autotitle,
-then notify/ntfy.sh/quota/direnv/agentdeals. Re-add innocent ones after.
+Phase 2 (executed in source, 1yc6): ascii/token-monitor already absent;
+tokenscope (0 hooks, count-only) and autotitle (message.part.updated +
+session.idle, hot-path) commented in opencode.nix. Live count 20 → 18 in
+source; takes effect on next rebuild. If lag still persists after that,
+next tier: notify/ntfy.sh/quota/direnv/agentdeals, then re-add innocent ones
+(tokenscope first if /tokenscope is needed).

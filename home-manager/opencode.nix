@@ -78,12 +78,12 @@ in
       plugin = [
         "opencode-simple-notify@1.0.0" # native dbus notifications (freedesktop); replaces ntfy.sh
         "@simonwjackson/opencode-direnv@2025.1211.9"
-        "@ramtinj95/opencode-tokenscope@1.8.1" # /tokenscope command; replaces token-monitor
+        # "@ramtinj95/opencode-tokenscope@1.8.1" # 1yc6 Phase-2 drop (audit: 0 hooks, count-only); re-add if /tokenscope needed
         "opencode-snip@1.6.1"
         "opencode-log-sanitizer@1.0.0" # strips nix build log noise
         "opencode-ignore@1.1.0"
         # "opencode-ascii@0.1.8" # disabled per user request
-        "opencode-autotitle@0.1.3"
+        # "opencode-autotitle@0.1.3" # 1yc6 Phase-2 drop (audit: message.part.updated + session.idle, hot-path per-token)
         "opencode-handoff@0.5.0" # joshuadavidthomas handoff (not andrewhampton variant)
         "opencode-session-switch@0.1.7" # session switching via sidebar dropdown
         "@spoons-and-mirrors/subtask2@0.3.5" # PolyForm Noncommercial license
