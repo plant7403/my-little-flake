@@ -182,18 +182,18 @@ with lib.hm.gvariant;
       donation-reminder-last-shown = mkInt64 1766926461863495;
     };
 
-    # NEVER suspend on idle (owner 2026-09-14): both AC and battery idle
-    # sleep are off. Screen blank/lock may still engage (lock is wanted);
-    # only the suspend action is disabled. idle-delay / lock settings
-    # untouched on purpose.
+    # AC never sleeps, battery may sleep (owner 2026-09-19): AC idle/lid
+    # actions stay "nothing"; battery lid-close + idle suspend. Screen
+    # blank/lock may still engage (lock is wanted); only the suspend
+    # action is disabled on AC. idle-delay / lock settings untouched.
     # lid-close pins close the gnome-settings-daemon path independent of logind ignore.
     "org/gnome/settings-daemon/plugins/power" = {
       lid-close-ac-action = "nothing";
-      lid-close-battery-action = "nothing";
+      lid-close-battery-action = "suspend";
       sleep-inactive-ac-type = "nothing";
-      sleep-inactive-battery-type = "nothing";
+      sleep-inactive-battery-type = "suspend";
       sleep-inactive-ac-timeout = 0;
-      sleep-inactive-battery-timeout = 0;
+      sleep-inactive-battery-timeout = 900;
     };
     "org/gnome/desktop/peripherals/touchpad" = {
       speed = 0.5;

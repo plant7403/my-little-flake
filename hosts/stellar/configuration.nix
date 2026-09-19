@@ -244,9 +244,13 @@
   ];
   #services.homed.enable = true;
   # LAPTOP STUFF - NEW
-  # NEVER suspend/hibernate on lid, idle, or lock (owner 2026-09-14): lid-close
-  # and idle/lock may at most lock the screen, never sleep. AC and BAT alike.
-  services.logind.settings.Login.HandleLidSwitch = "ignore";
+  # AC never sleeps; battery may sleep (owner 2026-09-19): lid-close on
+  # external power or docked only locks the screen, never suspends. On
+  # battery (undocked, no external power) lid-close suspends.
+  # IdleAction stays ignore: logind idle can't split AC/BAT, and no
+  # idle daemon runs under Niri — GNOME idle-suspend is owned by the
+  # dconf sleep-inactive-* keys instead.
+  services.logind.settings.Login.HandleLidSwitch = "suspend";
   services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
   services.logind.settings.Login.HandleLidSwitchDocked = "ignore";
   services.logind.settings.Login.IdleAction = "ignore";
