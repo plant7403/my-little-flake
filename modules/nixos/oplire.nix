@@ -8,6 +8,11 @@
 with lib;
 let
   cfg = config.modules.oplire;
+  # NOTE (wyd9 decision 2026-09-19, document-stay): the upstream fork rebranded
+  # to foplire (disroot, native-backend), but this flake intentionally stays on
+  # upstream plant7403/oplire rev + local patches (see pkgs/oplire). All
+  # pname/binary/unit/option/secret/provider names stay `oplire/*` until an
+  # owner-ordered migration. Do not rename piecemeal.
   # Extract port number from "host:port" for firewall helper.
   portFromListen =
     listen:
