@@ -27,6 +27,7 @@
     ./sops.nix
 
     ./programs.nix
+    ./music-beets.nix
     ./pi.nix
     ./hermes.nix
     ./opencode.nix

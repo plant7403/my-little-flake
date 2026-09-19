@@ -1,0 +1,107 @@
+# tests/vms — tiered test VMs (connected to stellar, never copies)
+
+All VMs import stellar's REAL config files and override only what is
+physically impossible in QEMU (disk device, test keys, iron bits) via a
+VM-layer `lib.mkForce`. Rule: any stellar edit must either pass these VMs
+or visibly break them (machine-checked by `check-connected.sh`, Todo 7).
+
+## What each VM proves
+
+- `vm-boot` (this file's focus): real `hosts/stellar/disk-config.nix`
+  (GPT + ESP + LUKS2 + 9 btrfs subvolumes + 16G swapfile) partitions,
+  formats, and boots unattended with a TEST key; `/persist /home /var/log`
+  mount. Built as a **disko IMAGE** because plain `build-vm` never executes
+  disko partitioning. (Todo 3, done.)
+- `vm-desktop`: minimal niri/noctalia session starts (same greeter).
+  (Todo 5 — runbook lands there.)
+- `vm-full`: safe-subset stellar services stay green incl. desktop probes.
+  (Todo 6 — runbook lands there.)
+
+## vm-boot: resolved image-build invocation (verbatim, Todo 3 spike)
+
+Attribute confirmed against the PINNED disko (`diskoImagesScript` +
+`diskoImages` both present in
+`nixosConfigurations.vm-boot.config.system.build`; `diskoImages` rejected —
+in-store image has "no secure way to embed secrets", so the format-time
+`passwordFile` could never exist inside the sandboxed builder).
+
+Step 0 — provision the build-time key (OUTSIDE git, mode 0600; the payload
+is the fake passphrase in `test-secrets.enc.yaml`, decryptable with the
+throwaway `test-age-key.txt` — never a real secret):
+
+```sh
+export SOPS_AGE_KEY="$(cat tests/vms/test-age-key.txt)"
+sops decrypt --extract '["encryption"]["stellar"]' tests/vms/test-secrets.enc.yaml \
+  > /tmp/vm-boot-luks.key && chmod 0600 /tmp/vm-boot-luks.key
+unset SOPS_AGE_KEY
+```
+
+Step 1 — build the image script (repo root; out-link outside the tree so
+`result` never dirties the worktree):
+
+```sh
+mkdir -p /tmp/vm-boot-img
+nix build .#nixosConfigurations.vm-boot.config.system.build.diskoImagesScript \
+  --out-link /tmp/vm-boot-img/disko-build-script
+```
+
+Step 2 — run it OUTSIDE the tree (`$PWD/vm-boot.qcow2` is the artifact;
+`--pre-format-files` plants the key bytes at the exact `passwordFile` path
+`/run/secrets/encryption/stellar` before disko formats):
+
+```sh
+cd /tmp/vm-boot-img
+env -u LD_LIBRARY_PATH ./disko-build-script --build-memory 4096 \
+  --pre-format-files /tmp/vm-boot-luks.key /run/secrets/encryption/stellar
+```
+
+> Build-host gotcha (stellar, 2026-09-16): the login shell exports
+> `LD_LIBRARY_PATH=<...pipewire-jack/lib>` for host JACK audio. The image
+> builder's QEMU (from the pinned 25.05 `nixpkgs-vmbuilder`, glibc 2.40)
+> inherits it and dlopens the CURRENT unstable libjack, aborting with
+> ``version `GLIBC_ABI_GNU2_TLS' not found``. `env -u LD_LIBRARY_PATH` is
+> REQUIRED on this host. No sudo needed (`/dev/kvm` is world-accessible).
+
+Step 3 — boot headless (resolve `$OVMF_FW` from nixpkgs, e.g.
+`$(nix build --print-out-paths --no-link nixpkgs#OVMF.fd)/FV/OVMF.fd`):
+
+```sh
+qemu-system-x86_64 -enable-kvm -m 4096 -smp 4 -cpu max \
+  -drive if=pflash,format=raw,readonly=on,file=$OVMF_FW \
+  -drive if=pflash,format=raw,file=$EFIVARS \
+  -drive if=virtio,format=qcow2,file=vm-boot.qcow2 \
+  -netdev user,id=net0,hostfwd=tcp::2222-:22 \
+  -device virtio-net-pci,netdev=net0 \
+  -nographic -serial mon:stdio 2>&1 | tee serial.log
+```
+
+Acceptance probes (guest user `inti`, test password per `common.nix`):
+
+```sh
+ssh -p 2222 inti@localhost 'cryptsetup status nvme-crypt'   # want: type: LUKS2
+ssh -p 2222 inti@localhost 'findmnt -no TARGET /persist /home /var/log'
+ssh -p 2222 inti@localhost 'lsblk -no NAME,SIZE /dev/vda'   # want: vda1 + vda2
+```
+
+Wrong-key test (once per image): rebuild the image with garbage key bytes
+at `/tmp/vm-boot-luks.key`, boot, assert the serial log shows a
+`cryptsetup`/`Passphrase` prompt (not a hang) within 120s, then destroy.
+Evidence: `.omo/evidence/tiered-test-vms/task-3-wrongkey.txt`.
+
+## Test-only key material (mode 0600, documented test-only)
+
+- `tests/vms/test-age-key.txt` — throwaway age identity (`age-keygen`),
+  decrypts NOTHING but `test-secrets.enc.yaml`.
+- `tests/vms/test-secrets.enc.yaml` — single fake passphrase
+  (`encryption.stellar`). NEVER point this key at real secret files; real
+  host secrets live under `secrets/` (sops) and `secretdir/` (git-crypt).
+- `/tmp/vm-boot-luks.key` — build-time plaintext copy, OUTSIDE git,
+  shredded after use. Zero secret bytes in the repo.
+
+## Connectedness rule (all VMs)
+
+Import stellar files, override at the VM layer with `lib.mkForce`, consume
+secret paths via `config.sops.secrets."<name>".path` (never hardcode
+`/run/secrets`). Never import `hardware-configuration.nix`, the
+SecureBoot/TPM disk-unlock helpers, or real secrets. (Desktop/full
+allowlist tables land in Todo 8.)

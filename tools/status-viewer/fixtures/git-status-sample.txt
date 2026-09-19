@@ -1,0 +1,3 @@
+ M flake.nix
+ M home-manager/opencode.nix
+?? tools/status-viewer/
