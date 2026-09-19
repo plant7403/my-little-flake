@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 {
   # Task 11 (stellar-5-track): backfill the launcher-visible Icon gaps from
   # the Task 10 audit. User-local entries win over system/store ones; store
@@ -43,9 +43,9 @@
     # https://specifications.freedesktop.org/desktop-entry-spec/desktop-entry-spec-latest.html
     Name=Anywherelan
     GenericName=VPN
-    Icon=/home/inti/.local/share/icons/anywherelan.png
+    Icon=${config.home.homeDirectory}/.local/share/icons/anywherelan.png
     Comment=Open source mesh VPN
-    Exec="/home/inti/Downloads/awl-tray"
+    Exec="${config.home.homeDirectory}/Downloads/awl-tray"
     Version=1.0
     Type=Application
     Categories=Network;Utility;
