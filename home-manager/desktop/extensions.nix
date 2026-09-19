@@ -5,7 +5,7 @@
   ...
 }:
 {
-  imports = [ ./dconf.nix ];
+  imports = [ ./gtk-dconf.nix ];
 
   home.packages = with pkgs; [
     # #gnomeExtensions.user-themes
@@ -102,18 +102,9 @@
       "file://${config.home.homeDirectory}/DCIM"
       "file://${config.home.homeDirectory}/Projects"
       "file://${config.home.homeDirectory}/Pak-Unity"
-      #"file://${config.services.syncthing.settings.folders."sync".path}"
-      #"file://${self}"
     ]; # TODO: NEED FIX; everything in english !!!
   };
 
-  # xdg.autostart = {
-  #   enable = true;
-  #   entries = [
-  #     "${pkgs.element-desktop}/share/applications/element-desktop.desktop" # ${pkgs.element-desktop}/share/applications/
-  #     # "${pkgs.element-desktop}/share/applications/element-desktop.desktop" # ${pkgs.element-desktop}/share/applications/
-  #   ];
-  # };
   programs.sftpman.enable = true;
   dconf = {
     settings = {
