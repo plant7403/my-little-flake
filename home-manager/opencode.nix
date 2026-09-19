@@ -172,15 +172,21 @@ in
           enabled = true;
         };
         # Playwright MCP for browser verification (visual-qa skill).
-        # Trialed 2026-09-19 via /tmp/eval project config: 25 browser_* tools.
-        # First real browse downloads chromium at runtime (same npx pattern
-        # as context7/lemma above, no build-time cost).
+        # Trialed 2026-09-19 via /tmp/eval: 25 browser_* tools, now wired to
+        # Nix-provided chromium via CDP (my-little-flake-lml6). The headless
+        # chromium-cdp user service (home-manager/desktop/chromium.nix) exposes
+        # http://localhost:9222; MCP connects with --cdp-endpoint, so no root
+        # browser install is needed and Brave remains the user browser.
         playwright = {
           type = "local";
           command = [
             "npx"
             "-y"
             "@playwright/mcp@0.0.82"
+            "--browser"
+            "chromium"
+            "--cdp-endpoint"
+            "http://localhost:9222"
           ];
           enabled = true;
         };
@@ -418,9 +424,9 @@ in
       $DRY_RUN_CMD ln -s "/home/inti/.agents/skills/lemma" "$HOME/.config/opencode/skills/lemma"
     fi
   '';
-  # oh-my-openagent role-model map (my-little-flake-xxe port of the orphaned
-  # slim file below: oh-my-openagent@4.19.4 discovery never loads
-  # oh-my-opencode-slim.json, so slim role models silently never applied).
+  # oh-my-openagent role-model map (my-little-flake-xxe; roles migrated from
+  # the retired slim config, removed 2026-09-19 — oh-my-openagent@4.19.4
+  # discovery never loaded the slim filename, so the models live here).
   xdg.configFile."opencode/oh-my-openagent.jsonc" = {
     source = ./opencode/oh-my-openagent.jsonc;
   };
