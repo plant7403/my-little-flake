@@ -7,10 +7,10 @@
 }:
 with lib;
 let
-  cfg = config.modules.gnome;
+  cfg = config.modules.niri;
 in
 {
-  options.modules.gnome = {
+  options.modules.niri = {
     enable = mkEnableOption "service";
     autologin = mkOption {
       type = types.bool;
@@ -26,15 +26,13 @@ in
     };
   };
   imports = [
-    # inputs.noctalia.nixosModules.default
     inputs.noctalia-greeter.nixosModules.default
   ];
   config = mkMerge [
     (mkIf cfg.enable {
       # Restored defaults: idle scheduling starved nix-daemon of CPU/IO when
-      # GNOME needed bursts; builds were slow and the desktop still stuttered.
+      # the compositor needed bursts; builds were slow and the desktop still stuttered.
       hardware.i2c.enable = true;
-      # boot.extraModulePackages = with config.boot.kernelPackages; [ ddcci-driver ];
       boot.kernelModules = [
         "i2c-dev"
         "ddcci-backlight"
@@ -49,15 +47,6 @@ in
           KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
           SUBSYSTEM=="i2c", ACTION=="add", ATTR{name}=="${ddcciDev}", RUN+="${bash} -c 'sleep 30; printf ddcci\ 0x37 > ${ddcciNode}'"
         '';
-      # services.displayManager.gdm.enable = true;
-      # services.desktopManager.gnome.enable = false;
-      #services.gnome.sushi.enable = true;
-
-      #  services.gnome.core-apps.enable = false;
-      #  services.gnome.core-developer-tools.enable = false;
-      #  services.gnome.games.enable = false;
-      # services.gnome.localsearch.enable = true;
-      # mkDefault: stellar already disables via hosts/stellar/configuration.nix:37
       services.ollama.enable = lib.mkDefault false;
       services.llama-cpp = {
         enable = lib.mkDefault false;
@@ -105,23 +94,12 @@ in
           common.default = "*";
         };
       };
-      # services.gvfs.enable = true;
       # kdeconnect is single-sourced from home-manager
       # (home-manager/stellar.nix services.kdeconnect, which ships the daemon,
       # the user-profile package and the session-bus registration). The NixOS
       # programs.kdeconnect option only adds a second system-profile copy of
       # the same org.kde.kdeconnect service file (-> duplicate-name spam) plus
       # firewall ports that are already opened manually below (1714-1764).
-      # programs.kdeconnect.enable = true;
-      # services.greetd = {
-      #   enable = true;
-      #   settings = {
-      #     default_session = {
-      #       command = "${config.programs.niri.package}/bin/niri-session";
-      #       user = "inti";
-      #     };
-      #   };
-      # };
 
       # NixOS otherwise injects a stripped PATH via Environment= on the niri.service
       # unit which shadows the imported user-manager PATH. Disabling the default
@@ -139,15 +117,6 @@ in
         package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
       };
 
-      # programs.waybar.enable = true; # top bar
-      # environment.systemPackages = with pkgs; [
-      #   alacritty
-      #   fuzzel
-      #   swaylock
-      #   mako
-      #   swayidle
-      # ];
-
       nix.settings = {
         extra-substituters = [ "https://noctalia.cachix.org" ];
         extra-trusted-public-keys = [
@@ -157,16 +126,10 @@ in
 
       environment.systemPackages = with pkgs; [
         (python314.withPackages (ps: with ps; [ pip ]))
-        # gnome-tweaks
         libsecret
         gtk4
         ddcutil
         nirius
-        #xorg.xprop
-        #gdm-settings
-        #snoop
-        #ghostty
-        #refine
         wl-clipboard
         wofi-emoji
         pcscliteWithPolkit.out
@@ -174,13 +137,7 @@ in
         # Flake stable (cachix-cached). Do NOT use pkgs.noctalia (beta,
         # no binary cache -> 30+ min source rebuild every bump).
         inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
-
-        #copyq
-        #gpaste
-
-        # gnome-disk-utility
         eog
-        #gnome-calculator
 
         # NOTE: no xdg-desktop-portal* packages here. They are registered
         # for D-Bus activation via xdg.portal.extraPortals (above + host
@@ -214,13 +171,6 @@ in
             "unix-user:inti"
             "unix-group:wheel"
           ];
-          # services.displayManager.cosmic-greeter.enable = true;
-          # environment.cosmic.excludePackage
-          # services.displayManager.cosmic-greeter.package
-          # services.desktopManager.cosmic.enable = true;
-          # services.desktopManager.cosmic.xwayland.enable = true;
-          # services.desktopManager.cosmic.showExcludedPkgsWarning =
-          #services.gvfs.enable = true;
           /*
             nixpkgs.overlays = [
               (_final: prev: {
@@ -282,8 +232,6 @@ in
         udisks2.enable = true;
         udisks2.mountOnMedia = true;
       };
-      # services.scx-loader.enable = true;
-      # programs.nm-applet.indicator = true;
     })
     (mkIf cfg.autologin {
       # Enable automatic login for the user.
@@ -295,22 +243,6 @@ in
       systemd.services."autovt@tty1".enable = false;
     })
     (mkIf cfg.remote {
-      # minimized for clarity.
-      # Some of these might not be needed. After some trial and error
-      # I got this working with these configs.
-      # I do not have the patience to rn an elimination test.
-
-      # services.gnome.gnome-remote-desktop.enable = true;
-
-      #services.xrdp.enable = true;
-      #services.xrdp.defaultWindowManager = "${pkgs.gnome-session}/bin/gnome-session";
-      #services.xrdp.openFirewall = true;
-
-      # environment.systemPackages = with pkgs; [
-      #   gnome-session
-      # ];
-
-      # Open ports in the firewall.
       networking.firewall = {
         enable = true;
         allowedTCPPorts = [ 3389 ];

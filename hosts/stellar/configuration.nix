@@ -30,7 +30,7 @@
   ]
   ++ (builtins.attrValues outputs.nixosModules);
 
-  modules.gnome = {
+  modules.niri = {
     enable = true;
     autologin = false;
   };
@@ -248,8 +248,8 @@
   # external power or docked only locks the screen, never suspends. On
   # battery (undocked, no external power) lid-close suspends.
   # IdleAction stays ignore: logind idle can't split AC/BAT, and no
-  # idle daemon runs under Niri — GNOME idle-suspend is owned by the
-  # dconf sleep-inactive-* keys instead.
+  # idle daemon runs under Niri — battery idle-suspend is owned by
+  # modules/nixos/power.nix (see power policy there).
   services.logind.settings.Login.HandleLidSwitch = "suspend";
   services.logind.settings.Login.HandleLidSwitchExternalPower = "ignore";
   services.logind.settings.Login.HandleLidSwitchDocked = "ignore";
@@ -498,10 +498,6 @@
     QT_QPA_PLATFORM = "wayland";
     NIXOS_OZONE_WL = 1;
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
-    # desynchronize mouse mouvement from desktop composition
-    MUTTER_DEBUG_FORCE_KMS_MODE = "simple";
-    # sacrifice a few milliseconds latency in order to gain a smoother frame rate
-    CLUTTER_PAINT = "disable-dynamic-max-render-time";
   };
   environment.variables = {
     # Workaround: GPU HANG: ecode 12:1:85dffdfb, in CanvasRenderer [4408]
@@ -571,27 +567,6 @@
   powerManagement.resumeCommands = ''
     ${pkgs.systemd}/bin/systemctl restart fprintd.service tudor-host-launcher.service
   '';
-  # security.pam.services.login.fprintAuth = true;
-  # security.pam.services.noctalia-greeter = lib.mkIf (config.services.fprintd.enable) {
-  #   text = ''
-  #     auth       sufficient                  ${pkgs.fprintd}/lib/security/pam_fprintd.so max_tries=5 timeout=10
-  #     auth       sufficient                  ${pkgs.pinpam}/lib/security/pam_
-  #     auth       required                    pam_shells.so
-  #     auth       requisite                   pam_nologin.so
-  #     auth       requisite                   pam_faillock.so      preauth
-  #     auth       optional                    pam_permit.so
-  #     auth       required                    pam_env.so
-  #     # auth       [success=ok default=1]      ${pkgs.noctalia-greeter}/lib/security/pam_gdm.so
-  #     auth       optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so
-
-  #     account    include                     login
-
-  #     password   required                    pam_deny.so
-
-  #     session    include                     login
-  #     session    optional                    ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so auto_start
-  #   '';
-  # };
   services.fprintd = {
     enable = true;
     tod.enable = true;
@@ -616,8 +591,7 @@
       kde.default = [
         "kde"
         "gtk"
-        "gnome"
-        "wrl"
+        "wlr"
       ];
       kde."org.freedesktop.portal.FileChooser" = [ "kde" ];
 

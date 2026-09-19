@@ -12,7 +12,9 @@
 { lib, ... }:
 {
   imports = [
-    # Split batches append mkAliasOptionModule entries here, e.g.:
-    # (lib.mkAliasOptionModule [ "modules" "example" ] [ "myflake" "example" ])
+    # Legacy alias: modules.gnome was renamed to modules.niri (2026-09-19,
+    # GNOME not used — Niri+Noctalia only). Keep old path working for
+    # any out-of-tree references or rollback configs.
+    (lib.mkAliasOptionModule [ "modules" "gnome" ] [ "modules" "niri" ])
   ];
 }

@@ -4,7 +4,7 @@
   # List your module files here
   # my-module = import ./my-module.nix;
   compat-alias = import ./compat-alias.nix;
-  gnome = import ./gnome.nix;
+  niri = import ./niri.nix;
   impermanence = import ./impermanence.nix;
   tailscale = import ./tailscale.nix;
   steam = import ./steam.nix;
