@@ -31,10 +31,6 @@ in
         type = types.bool;
         default = false;
       };
-      sops = mkOption {
-        type = types.bool;
-        default = false;
-      }; # TODO: the option doesnt exist
     };
   };
   config = mkMerge [
