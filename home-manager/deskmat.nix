@@ -496,18 +496,6 @@
                   - cmd: "Ctrl+Z"
                     desc: "close surface (ghostty)"
                     example: "close tab/split"
-                  - cmd: "Shift+Super+T"
-                    desc: "ghostty — legacy GNOME/dconf path (inactive under niri)"
-                    example: "legacy GNOME keybind; niri uses Super+T → Alacritty"
-
-              - name: "Ulauncher / dconf"
-                commands:
-                  - cmd: "Shift+Ctrl+U"
-                    desc: "ulauncher (dconf)"
-                    example: "open ulauncher"
-                  - cmd: "Shift+Ctrl+S"
-                    desc: "www (dconf)"
-                    example: "open default browser"
 
               - name: "Alacritty"
                 commands:

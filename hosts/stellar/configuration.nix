@@ -354,39 +354,6 @@
     };
   };
 
-  /*
-      security.auditd = {
-      enable = true;
-      settings = {
-        # local_events = "yes";
-        # write_logs = "yes";
-        # log_file = /var/log/audit/audit.log;
-        #log_group = "root";
-        # log_format = "RAW";
-        # flush = "INCREMENTAL_ASYNC";
-        # freq = 5; # after how many messages to explicitly flush
-        # max_log_file = 8; # size in MB per one log file
-        # num_logs = 5; # keep n amount of rotated logs
-      };
-      };
-  */
-  /*
-      security.audit = {
-      enable = true;
-      failureMode = "printk";
-      backlogLimit = 8192;
-      rateLimit = 5;
-      rules = [
-        #"-a exit,always -F arch=b64 -S execve"
-        #"-a always,exit -F arch=b64 -S adjtimex -S settimeofday -k time-change"
-        "-w /etc/sudoers -p wa -k sudoers_changes"
-        "-w /etc/passwd -p wa -k passwd_changes"
-        #"-w /etc/group -p wa -k group_changes"
-        "-w /etc/shadow -p wa -k shadow_changes"
-        "-w /etc/ssh/sshd_config -p wa -k sshd_config_changes"
-      ];
-      };
-  */
   # NOTE (my-little-flake-8wsp, 2026-09-16): host is Lenovo IdeaPad Flex 5
   # 14IIL05 (DMI product_name 81X1), NOT a ThinkPad. thinkpad_acpi does not
   # load (lsmod empty), /proc/acpi/ibm/fan absent, no hwmon fan*_input/pwm*
@@ -498,6 +465,8 @@
     QT_QPA_PLATFORM = "wayland";
     NIXOS_OZONE_WL = 1;
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
+    LIBVA_DRIVER_NAME = "iHD"; # Prefer the modern iHD backend
+    VDPAU_DRIVER = "va_gl"; # Only if using libvdpau-va-gl
   };
   environment.variables = {
     # Workaround: GPU HANG: ecode 12:1:85dffdfb, in CanvasRenderer [4408]
@@ -572,11 +541,6 @@
     tod.enable = true;
     tod.driver = pkgs.synatudor;
   };
-  environment.sessionVariables = {
-    LIBVA_DRIVER_NAME = "iHD"; # Prefer the modern iHD backend
-    VDPAU_DRIVER = "va_gl"; # Only if using libvdpau-va-gl
-  };
-
   services = {
     fwupd.enable = lib.mkDefault true; # Firmware Upgrades. Partially supported.
     hardware.bolt.enable = lib.mkDefault true; # Thunderbolt

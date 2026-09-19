@@ -8,51 +8,8 @@
   imports = [ ./gtk-dconf.nix ];
 
   home.packages = with pkgs; [
-    # #gnomeExtensions.user-themes
-    # gnomeExtensions.tray-icons-reloaded
-    # gnomeExtensions.vitals
-    # gnomeExtensions.grand-theft-focus
-
-    # #gnomeExtensions.blur-my-shell
-
-    # gnomeExtensions.appindicator
-    # gnomeExtensions.caffeine
-    # gnomeExtensions.tailscale-qs
-    # #gnomeExtensions.tailscale-status
-    # gnomeExtensions.gsconnect
-    # gnomeExtensions.syncthing-indicator
-    # #gnomeExtensions.syncthing-toggle
-
-    # #gnomeExtensions.syncthing-indicator
-
-    # #gnomeExtensions.clipqr
-    # gnomeExtensions.ddterm
-
-    # gnomeExtensions.paperwm
-    # #light
-    # #emote
-    # #gnome-tweaks
-
-    # #gnomeExtensions.gestureImprovements
-
-    # #ulauncher
-
-    # gnomeExtensions.ping-bot
-    # #gnomeExtensions.copyous
-    # gnomeExtensions.lilypad
-    # #gnomeExtensions.all-in-one-clipboard
-
-    # #gpaste
-    # libgda6 # needed for copyous
-    # gsound # needed for copyous
-    # gnomeExtensions.copyous
-    # gnomeExtensions.live-lock-screen
-    # #libgdata
-    # #libgdamm
-    # #gsound
-    # #gensio
-    # #highlight
-    # gnomeExtensions.xwayland-indicator
+    # GNOME Shell extensions purged 2026-09-19 (Niri is the compositor now).
+    # See gtk-dconf.nix header for what was deliberately dropped.
 
     gst_all_1.gstreamer
     gst_all_1.gst-libav
@@ -79,13 +36,6 @@
       ];
   # services.polkit-gnome.enable = true;
 
-  /*
-    xdg.configFile."gtk-3.0/bookmarks".force = true;
-    xdg.configFile."gtk-3.0/bookmarks".text = ''
-      file:///home/inti/Documentos Documents
-      ...
-    '';
-  */
   xdg.desktopEntries.nemo = {
     name = "Nemo";
     exec = "${pkgs.nemo-with-extensions}/bin/nemo";
@@ -176,17 +126,4 @@
       };
   };
   xdg.configFile."mimeapps.list".force = true;
-
-  home.persistence."/persist" = {
-    # blocksort
-    directories = [
-      ".config/gsconnect/"
-      ".local/share/copyous@boerdereinar.dev"
-      ".config/copyous@boerdereinar.dev"
-      ".cache/copyous@boerdereinar.dev"
-    ];
-    files = [
-      ".config/syncthingtray.ini"
-    ];
-  };
 }
