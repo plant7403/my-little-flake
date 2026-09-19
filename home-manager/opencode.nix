@@ -171,6 +171,19 @@ in
           ];
           enabled = true;
         };
+        # Playwright MCP for browser verification (visual-qa skill).
+        # Trialed 2026-09-19 via /tmp/eval project config: 25 browser_* tools.
+        # First real browse downloads chromium at runtime (same npx pattern
+        # as context7/lemma above, no build-time cost).
+        playwright = {
+          type = "local";
+          command = [
+            "npx"
+            "-y"
+            "@playwright/mcp@0.0.82"
+          ];
+          enabled = true;
+        };
       };
     };
     web.extraArgs = [

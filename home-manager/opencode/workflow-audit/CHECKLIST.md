@@ -24,7 +24,7 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
   PASS: every deployed skill dir traces to exactly one repo source; no
   orphan dirs. FAIL: orphan or missing skill (name it).
 - Spot-check `home-manager/opencode/oh-my-openagent.jsonc` role models
-  against `home-manager/opencode.nix:14-15` (`model`/`small_model`).
+  against `home-manager/opencode.nix:25-26` (`model`/`small_model`).
   PASS: agree. FAIL: drift (cite both lines).
 
 ## 3. Session hygiene
