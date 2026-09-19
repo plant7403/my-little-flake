@@ -23,7 +23,7 @@ in
         "https://raw.githubusercontent.com/JRedeker/opencode-shell-strategy/trunk/shell_strategy.md"
       ];
       model = "opencode/muse-spark-1.3-contributor-free";
-      small_model = "opencode/ling-3.0-flash-fin-free";
+      small_model = "opencode/big-pickle";
       provider = {
         opencode = {
           # Hardening (2026-09-15): drop encrypted-reasoning passthrough so a

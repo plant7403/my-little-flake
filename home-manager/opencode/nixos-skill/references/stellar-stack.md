@@ -131,12 +131,12 @@ Skill body is inline at `home-manager/opencode.nix:92-227`
 directly — it is a nix-store symlink; edit the repo sources and rebuild.
 `oh-my-openagent.jsonc` ships from `home-manager/opencode/oh-my-openagent.jsonc`
 (sisyphus/oracle/prometheus/hephaestus `muse-spark-1.3-contributor-free`;
-librarian/explore `nemotron-3.5-lightning-free`). It replaces the orphaned
-`oh-my-opencode-slim.json` (kept in repo as port source only, no longer
-deployed — oh-my-openagent@4.19.4 discovery never loads the slim filename).
+librarian/explore `big-pickle`). Role models migrated from the
+retired slim config (removed 2026-09-19 — oh-my-openagent@4.19.4 discovery
+never loaded the slim filename).
 Plugins (15): simple-notify, direnv, tokenscope, snip, log-sanitizer, ignore,
 autotitle, handoff, session-switch, subtask2 (`replace_generic=true`),
-plan-manager, beads, opentmux, oh-my-opencode-slim@2.2.17, agents-sidebar,
+plan-manager, beads, opentmux, oh-my-openagent@4.19.4, agents-sidebar,
 plugin-otel; TUI plugin `./herdr-tui-session.js`. MCPs: `mcp-nixos`
 (`["mcp-nixos"]`), `context7` (npx @upstash/context7-mcp), `grafana` (uvx
 mcp-grafana, `GRAFANA_URL=http://localhost:2345`).
