@@ -309,10 +309,15 @@ in
       path = [
         pkgs.git
         pkgs.curl
+        pkgs.bash
         cfg.package
       ];
       script = ''
-        list=$(herdr plugin list 2>/dev/null)
+        # Every herdr invocation is `|| true`-guarded: unit scripts run
+        # under `set -e`, and a single failed plugin must NEVER fail the
+        # unit (a failed user unit fails the whole system switch, exit 4).
+        # `plugin list` membership is the only success signal.
+        list=$(herdr plugin list 2>/dev/null || true)
         while IFS= read -r plugin; do
           [ -n "$plugin" ] || continue
           # `plugin list` prints [github:<owner>/<repo>[/subdir]@<commit>],
@@ -323,17 +328,16 @@ in
             continue
           fi
           # NOTE: --yes MUST follow the shorthand (0.8.2 prints usage and
-          # exits 0 otherwise), and exit codes can't be trusted — verify
-          # via `plugin list` instead. One retry: rapid GitHub clones
+          # exits 0 otherwise). One retry: rapid GitHub clones
           # occasionally fail fast and succeed seconds later.
           echo "herdr plugin install $plugin --yes"
-          herdr plugin install "$plugin" --yes 2>&1
-          list=$(herdr plugin list 2>/dev/null)
+          herdr plugin install "$plugin" --yes 2>&1 || true
+          list=$(herdr plugin list 2>/dev/null || true)
           if ! echo "$list" | grep -qF "github:$plugin@"; then
             echo "RETRY in 5s: $plugin"
             sleep 5
-            herdr plugin install "$plugin" --yes 2>&1
-            list=$(herdr plugin list 2>/dev/null)
+            herdr plugin install "$plugin" --yes 2>&1 || true
+            list=$(herdr plugin list 2>/dev/null || true)
           fi
           echo "$list" | grep -qF "github:$plugin@" \
             || echo "WARN: install failed for $plugin (continuing)"
