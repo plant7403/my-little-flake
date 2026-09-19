@@ -85,18 +85,18 @@ in
         # "opencode-ascii@0.1.8" # disabled per user request
         "opencode-autotitle@0.1.3"
         "opencode-handoff@0.5.0" # joshuadavidthomas handoff (not andrewhampton variant)
-        "opencode-session-switch@latest" # session switching via sidebar dropdown
+        "opencode-session-switch@0.1.7" # session switching via sidebar dropdown
         "@spoons-and-mirrors/subtask2@0.3.5" # PolyForm Noncommercial license
         "opencode-plan-manager@1.1.11"
         "opencode-beads@0.8.0"
-        "opentmux@latest" # tmux integration; see eval/13-opentmux.json
+        "opentmux@1.5.7" # tmux integration; see eval/13-opentmux.json
         # Full harness (upgrade from slim; MUST NOT co-install slim — duplicate agents/hooks).
         # Keep OMO team_mode off (default); Mission Control is the autopilot vehicle.
         "oh-my-openagent@4.19.4"
         # Fleet dispatcher: tmux worktrees + DAG plans + autopilot/supervisor + merge-train.
         # Keep defaultPlacement "session" (MC side) so it doesn't fight opentmux windows.
         "opencode-mission-control@1.6.0"
-        "opencode-agents-sidebar@latest" # TUI sidebar showing all agents grouped by category
+        "opencode-agents-sidebar@1.0.8" # TUI sidebar showing all agents grouped by category
         "opencode-froggy@0.12.0" # hooks + specialized agents (architect, doc-writer, rubber-duck, partner, code-reviewer)
         "opencode-agent-skills@0.7.0" # JDT dynamic skills loader (same author as beads/handoff already in use)
         "envsitter-guard@0.0.4" # blocks agents from reading/editing .env* (safe inspection via fingerprints only)

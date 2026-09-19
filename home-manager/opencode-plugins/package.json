@@ -12,17 +12,17 @@
     "opencode-ignore": "1.1.0",
     "opencode-autotitle": "0.1.3",
     "opencode-handoff": "0.5.0",
-    "opencode-session-switch": "latest",
+    "opencode-session-switch": "0.1.7",
     "@spoons-and-mirrors/subtask2": "0.3.5",
     "opencode-plan-manager": "1.1.11",
     "opencode-beads": "0.8.0",
-    "opentmux": "latest",
+    "opentmux": "1.5.7",
     "oh-my-openagent": "4.19.4",
     "opencode-mission-control": "1.6.0",
-    "opencode-agents-sidebar": "latest",
+    "opencode-agents-sidebar": "1.0.8",
     "opencode-froggy": "0.12.0",
     "opencode-agent-skills": "0.7.0",
     "envsitter-guard": "0.0.4",
-    "@devtheops/opencode-plugin-otel": "latest"
+    "@devtheops/opencode-plugin-otel": "1.5.1"
   }
 }

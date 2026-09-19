@@ -26,9 +26,9 @@ plugin (plus any required support files). Restart opencode after enabling.
 | README.md | this file | |
 | 01-snip.json | opencode-snip | needs `snip` binary |
 | 02-ignore.json | opencode-ignore | add a `.ignore` file |
-| 03-token-monitor.json | opencode-token-monitor | optional budgets file |
+| 03-token-monitor.json | opencode-token-monitor | RETIRED 2026-09-19: superseded by live tokenscope; trial history only |
 | 04-tokenscope.json | @ramtinj95/opencode-tokenscope | ALREADY LIVE; /tokenscope cmd |
-| 05-ascii.json | opencode-ascii | |
+| 05-ascii.json | opencode-ascii | RETIRED 2026-09-19: plugin disabled per user request; trial history only |
 | 06-unmoji.json | @bastiangx/opencode-unmoji | |
 | 07-autotitle.json | opencode-autotitle | loads from plugin FILE |
 | 08-handoff.json | opencode-handoff | joshuadavidthomas |
