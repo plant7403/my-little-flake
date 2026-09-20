@@ -99,11 +99,11 @@ in
         daemonSettings.EspLocation = config.boot.loader.efi.efiSysMountPoint;
       };
       boot.crashDump.enable = false; # Set to true to re-enable crash dump collection
-      services.journald.extraConfig = ''
-        SystemMaxUse=100M
-        RuntimeMaxUse=50M
-        SystemMaxFileSize=50M
-      '';
+      services.journald.settings.Journal = {
+        SystemMaxUse = "100M";
+        RuntimeMaxUse = "50M";
+        SystemMaxFileSize = "50M";
+      };
       hardware.bluetooth.enable = true;
       # Battery saver: radio available on demand, not powered at boot.
       hardware.bluetooth.powerOnBoot = false;
