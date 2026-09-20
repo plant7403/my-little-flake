@@ -39,7 +39,7 @@
   };
   modules.yggdrasil = {
     enable = false;
-    persist = true;
+    persist = false;
   };
 
   modules.stylix.enable = true;
@@ -311,14 +311,15 @@
   # (meter only), cpuFreqGovernor powersave base, thermald — all there.
 
   services.libinput.enable = true;
-  services.tumbler.enable = true;
+  # tumbler off: thumbnailer CPU/IO hog on large dirs; file manager works
+  # without previews.
+  services.tumbler.enable = false;
 
   hardware.uinput.enable = true;
 
   services.cloudflare-warp.enable = true;
 
   services.cloudflare-warp.openFirewall = true;
-  services.udev.enable = true;
   # services.udev.extraRules = ''
   #   ACTION=="add", SUBSYSTEM=="pci", DRIVER=="pcieport", ATTR{power/wakeup}="disabled"
   #   ACTION=="add", SUBSYSTEM=="usb", DRIVERS=="usb", ATTRS{idVendor}=="06cb", ATTRS{idProduct}=="00be", ATTR{power/persist}="1", RUN="/usr/bin/chmod 444 %S%p/../power/persist"
@@ -373,7 +374,7 @@
   #
   # '';
   #services.envfs.enable = true;
-  services.dbus.enable = true;
+  # dbus defaults on; no explicit knob needed.
 
   #services.blueman.enable = true;
 
@@ -435,13 +436,13 @@
   };
 
   boot = {
-    loader.systemd-boot.enable = true;
-    loader.systemd-boot.configurationLimit = 8;
+    # Bootloader owned by flake.nix lanzaboote block (systemd-boot mkForce
+    # false, configurationLimit=3 there) — no loader knobs here.
     loader.efi.canTouchEfiVariables = true;
-    plymouth.enable = true;
+    # Plymouth stays off (modules/system forces false for faster boot).
     # Enable "Silent boot"
     consoleLogLevel = 3;
-    initrd.verbose = true;
+    initrd.verbose = false;
 
     # Hide the OS choice for bootloaders.
     # It's still possible to open the bootloader list by pressing any key
@@ -461,8 +462,6 @@
 
     kernelParams = [
       "quiet"
-      "splash"
-      "plymouth.use-simpledrm"
       "boot.shell_on_fail"
       "udev.log_priority=3"
       "rd.systemd.show_status=auto"

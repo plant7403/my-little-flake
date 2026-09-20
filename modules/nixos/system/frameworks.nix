@@ -97,8 +97,10 @@ in
           cores = lib.mkDefault 2;
           connect-timeout = 10;
           commit-lockfile-summary = "Update flake.lock";
-          keep-outputs = true;
-          keep-derivations = true;
+          # Store GC must actually free: keep-outputs/derivations=true pins
+          # outputs even for deleted generations (disk 83% 2026-09-20).
+          keep-outputs = false;
+          keep-derivations = false;
           warn-dirty = false;
           keep-going = true;
           log-lines = 100;
@@ -146,7 +148,7 @@ in
       programs.nh.flake = "/home/inti/my-little-flake";
       programs.nh.clean = {
         enable = true;
-        extraArgs = "--keep-since 7d --keep 3";
+        extraArgs = "--keep-since 3d --keep 2";
         dates = "daily";
       };
       nix.extraOptions = ''

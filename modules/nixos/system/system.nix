@@ -105,7 +105,8 @@ in
         SystemMaxFileSize=50M
       '';
       hardware.bluetooth.enable = true;
-      hardware.bluetooth.powerOnBoot = true;
+      # Battery saver: radio available on demand, not powered at boot.
+      hardware.bluetooth.powerOnBoot = false;
       # hardware.bluetooth.settings.General."Experimental" = true;
 
       systemd.settings.Manager = {
