@@ -355,6 +355,7 @@
           libnotify # notify-send
           systemd # journalctl, systemctl, loginctl
           beads # bd
+          util-linux # logger (failure-notify.sh log())
         ]
       )}";
       DISPLAY = ":0";
