@@ -12,6 +12,7 @@
     ./thunderbird.nix
     ./keepassxc.nix
     ./element.nix
+    ./ntfy-status.nix
     ./freetube.nix
     ./rbw.nix
   ];
