@@ -394,7 +394,7 @@ in
       # No compositor, no shell widgets, no greeter.
       programs.niri.enable = mkForce false;
       programs.noctalia.enable = mkForce false;
-      programs.noctalia-greeter.enable = mkForce false;
+      services.displayManager.noctalia-greeter.enable = mkForce false;
       # Radios: full BT module off (stronger than todo 6 powerOnBoot=false,
       # which only powers BT down at boot but leaves the stack loaded).
       hardware.bluetooth.enable = mkForce false;
