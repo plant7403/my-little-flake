@@ -12,6 +12,16 @@
   services.victoriametrics = {
     enable = true;
 
+    # VM ingests its own metrics internally via self-scrape (bypasses HTTP auth,
+    # produces job="victoriametrics" series). The old HTTP scrape job ("victoriametrics")
+    # and the copy-paste "btrfs" job (both targeted the same /metrics URL) are removed.
+    extraOptions = [
+      "-selfScrapeInterval=30s"
+      "-selfScrapeJob=victoriametrics"
+      "-selfScrapeInstance=localhost:8428"
+      "-memory.allowedPercent=40"
+    ];
+
     prometheusConfig = {
       global = {
         #     scrape_intervals = "10s";
@@ -28,18 +38,6 @@
             }
           ];
         }
-        {
-          job_name = "victoriametrics";
-          # stream_parse = true;
-          scrape_interval = "60s";
-          static_configs = [ { targets = [ "http://127.0.0.1:8428/metrics" ]; } ];
-        }
-        {
-          job_name = "btrfs";
-          scrape_interval = "60s";
-          static_configs = [ { targets = [ "http://127.0.0.1:8428/metrics" ]; } ];
-        }
-
       ];
     };
   };

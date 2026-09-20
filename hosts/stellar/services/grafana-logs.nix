@@ -13,6 +13,7 @@
     enable = true;
     extraOptions = [
       "-retentionPeriod=14d"
+      "-memory.allowedPercent=40"
     ];
   };
 

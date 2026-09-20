@@ -34,6 +34,8 @@
         datasources = [
           {
             name = "VictoriaMetrics";
+            # Pinned uid: vendored dashboards reference this uid directly.
+            uid = "victoriametrics";
             type = "victoriametrics-metrics-datasource";
             access = "proxy";
             url = "http://127.0.0.1:8428";
@@ -42,6 +44,7 @@
 
           {
             name = "VictoriaLogs";
+            uid = "victorialogs";
             type = "victoriametrics-logs-datasource";
             access = "proxy";
             url = "http://127.0.0.1:9428";
@@ -58,10 +61,11 @@
   };
   sops.secrets."metrics/grafana" = { };
 
-  # Provision opencode dashboard into Grafana
-  system.activationScripts.grafana-opencode-dashboard = ''
+  # Provision dashboards: vendored dashboards (dashboards/) + opencode dashboard
+  system.activationScripts.grafana-dashboards = ''
     mkdir -p /var/lib/grafana-dashboards
+    cp ${./dashboards}/*.json /var/lib/grafana-dashboards/
     cp ${./opencode-dashboard.json} /var/lib/grafana-dashboards/opencode-dashboard.json
-    chown grafana:grafana /var/lib/grafana-dashboards/opencode-dashboard.json
+    chown grafana:grafana /var/lib/grafana-dashboards/*.json
   '';
 }
