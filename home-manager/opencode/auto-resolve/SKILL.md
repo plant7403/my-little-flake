@@ -77,3 +77,21 @@ Solve the track without mid-run interruptions. Ask upfront, then act until ready
 - Never edit `~/.config/opencode/skills/auto-resolve/` directly — it is a
   nix-store symlink; edit the repo sources and rebuild via
   `sudo -n systemctl start nixos-rebuild-agent`.
+
+## Stellar lane hygiene (distilled Sep-20, reflect)
+
+- Hook-trap commits: always commit with an explicit pathspec (never bare
+  `git add .` / `git commit` on the shared tree). After EVERY commit run
+  `git show --stat HEAD`; if `.beads/issues.jsonl` was swept in, contain via
+  `git reset --soft HEAD~1` + `git restore --staged .beads/issues.jsonl` +
+  re-commit with `--no-verify` (never amend a pushed/shared commit).
+- Quota failover: on free-quota/429 errors, downgrade the lane category to
+  `quick` with a tight prompt before retrying. Never trust the automatic
+  fallback chain unchecked — model IDs with a wrong prefix (e.g. `opencode/`
+  on models that need bare IDs) fail with ModelNotFound and burn the lane.
+- `snip` limits: `snip` only wraps single simple commands — never loops,
+  conditionals, builtins, or pipes. Call `bd`/`journalctl` directly for those.
+- Stale switch gate: before triggering `nixos-rebuild-agent`, check
+  `systemctl show nixos-rebuild-switch-to-configuration -p LoadState`;
+  a loaded/failed transient from a prior run fails the next switch at the
+  end of a full build — it needs an owner `reset-failed`/reboot first.
