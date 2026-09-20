@@ -11,8 +11,9 @@
 # but the model-switch/aux path crashes on
 # (agent/auxiliary_client.py:4548 `(req.explicit_api_key or "").strip()` ->
 # AttributeError; switch-fix 2026-09-08).
-# Static `models:` allowlist = exactly the 7 proxy ids, big-pickle default
-# (first proxy id). Transport fallback (chat_completions) and discovery
+# Static `models:` allowlist = the 6 working proxy ids, big-pickle default
+# (first proxy id; nemotron-3.5 excluded: 500s via proxy, jev-1.13 excluded:
+# decision model — see models block below). Transport fallback (chat_completions) and discovery
 # checks belong to the live verify lane.
 { pkgs, ... }:
 {
