@@ -58,6 +58,33 @@ in
       ];
       model = "opencode/muse-spark-1.3-contributor-free";
       small_model = "opencode/big-pickle";
+      # Nix LSP: nixd (built-in opencode entry for .nix; already on PATH via
+      # profile). Gives the agent diagnostics on .nix edits. `lsp` is disabled
+      # by default, so an explicit block is required. nixd is preferred over
+      # nil here because it is opencode's built-in .nix server.
+      lsp = {
+        nixd = {
+          command = [ "nixd" ];
+          initialization = {
+            nixd = {
+              nixpkgs = {
+                expr = "import <nixpkgs> { }";
+              };
+              formatting = {
+                command = [ "nixfmt" ];
+              };
+              options = {
+                nixos = {
+                  expr = "(builtins.getFlake \"/home/inti/my-little-flake\").nixosConfigurations.stellar.options";
+                };
+                home-manager = {
+                  expr = "(builtins.getFlake \"/home/inti/my-little-flake\").nixosConfigurations.stellar.options.home-manager.users.type.getSubOptions []";
+                };
+              };
+            };
+          };
+        };
+      };
       provider = {
         opencode = {
           # Hardening (2026-09-15): drop encrypted-reasoning passthrough so a
