@@ -69,7 +69,8 @@ Net/DNS: `services.stubby.*` (DoT, Quad9) · `services.cloudflare-warp.*` ·
 `services.locate`, `services.logrotate`, `services.logind`, `services.libinput`,
 `services.tumbler`, `services.udev`, `services.dbus`.
 Custom daemons: `systemd.services.oplire-daemon` (`modules/nixos/oplire.nix`,
-Anthropic-proxy bridge; catalog staleness beads `iqy`) ·
+Anthropic-proxy bridge; catalog staleness beads `iqy`; health = POST
+`:8080/v1/messages` PONG — GET `/v1/models` 200 is a static fallback, beads `u0sl`) ·
 `services.passless-agent` + `services.nixos-rebuild-agent`
 (`modules/nixos/passless.nix`, FIDO2 `backend="tpm"`; crash-loop/safe.directory
 beads `6sb`, `fpe`, `29z`) · `systemd.services.sops-hack`

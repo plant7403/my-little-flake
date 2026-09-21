@@ -43,8 +43,14 @@
       # Proxy endpoint must match modules.oplire.daemon.listen (default 127.0.0.1:8080);
       # pi's baseUrl uses the localhost form of the same loopback.
       PROXY="http://127.0.0.1:8080"
-      if ! "${pkgs.curl}/bin/curl" -sf --max-time 5 "$PROXY/v1/models" >/dev/null; then
-        echo "ERROR: oplire proxy not reachable at $PROXY/v1/models" >&2
+      # Health gate: POST the tiny PONG probe through the message path.
+      # GET /v1/models is NOT a health signal — the proxy answers 200 with a
+      # static fallback on any upstream error (u0sl) — so only a real
+      # /v1/messages round-trip proves the pool is usable.
+      if ! "${pkgs.curl}/bin/curl" -sf --max-time 60 -X POST "$PROXY/v1/messages" \
+        -H 'Content-Type: application/json' \
+        -d '{"model":"big-pickle","max_tokens":8,"messages":[{"role":"user","content":"PONG"}]}' >/dev/null; then
+        echo "ERROR: oplire proxy message path unhealthy at $PROXY/v1/messages" >&2
         echo "Check: systemctl status oplire-daemon / systemctl --user status opencode-web" >&2
         exit 1
       fi

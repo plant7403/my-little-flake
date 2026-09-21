@@ -48,8 +48,12 @@ in
           no lost enforcement to restore — re-enforcing in the fork would invent a
           new auth semantic. Threat model is loopback-only (this listen address +
           firewall closed); any local process can already read the key file, so an
-          inbound check would be theater. `--api-key` gates only the daemon→:3000
-          leg. Evidence: .omo/evidence/opencode-free-limit-after-reboot/task-4-client-auth.md.
+           inbound check would be theater. `--api-key` gates only the daemon→:3000
+           leg. Evidence: .omo/evidence/opencode-free-limit-after-reboot/task-4-client-auth.md.
+           HEALTH (u0sl 2026-09-21): GET /v1/models is NOT a health signal —
+           upstream answers 200 with a static fallback on any upstream error
+           (src/proxy/handlers.rs). The only honest probe is a tiny
+           POST /v1/messages round-trip (see the -zen wrappers + watchdog).
         '';
       };
 
