@@ -269,6 +269,12 @@
             definedAliases = [ "@sg" ];
           };
 
+          searxng = {
+            name = "SearXNG (localhost)";
+            urls = [ { template = "http://127.0.0.1:8888/search?q={searchTerms}"; } ];
+            definedAliases = [ "@sx" ];
+          };
+
           bing.metaData.hidden = true;
           google.metaData.alias = "@g";
         };

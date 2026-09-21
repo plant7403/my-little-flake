@@ -37,6 +37,9 @@
   modules.ollama = {
     enable = false;
   };
+  modules.searx = {
+    enable = true;
+  };
   modules.yggdrasil = {
     enable = false;
     persist = false;
