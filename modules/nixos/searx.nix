@@ -8,19 +8,31 @@ let
 in
 {
   options.modules.searx = {
-    enable = lib.mkEnableOption "SearXNG localhost metasearch (no API keys v1)";
+    enable = lib.mkEnableOption "SearXNG localhost metasearch (keyless defaults + optional Brave/Exa API engines v2)";
   };
 
   config = lib.mkIf cfg.enable {
     # Secret lives in secrets/common.yaml (user-managed via `sops secrets/common.yaml`):
     #   searx:
     #     secret_key: <openssl rand -hex 32>
+    # v2 API keys (optional — add when ready, then wire + flip engines below):
+    #   searx:
+    #     brave_api_key: <from api-dashboard.search.brave.com>
+    #     exa_api_key: <from exa.ai dashboard>
+    # Tavily is NOT a SearXNG engine (upstream PR #4221 closed unmerged) — skip it.
     sops.secrets."searx/secret_key" = {
       sopsFile = ../../secrets/common.yaml;
       mode = "0440";
       owner = "searx";
       group = "searx";
     };
+    # Once the API keys exist above, declare them the same way, e.g.:
+    # sops.secrets."searx/brave_api_key" = {
+    #   sopsFile = ../../secrets/common.yaml;
+    #   mode = "0440";
+    #   owner = "searx";
+    #   group = "searx";
+    # };
 
     # Env file for the searx module's envsubst ($VAR in settings -> /run/searx/settings.yml).
     # Store copy contains placeholders only, never the secret.
@@ -31,6 +43,10 @@ in
       content = ''
         SEARX_SECRET_KEY=${config.sops.placeholder."searx/secret_key"}
       '';
+      # v2: extend with these lines once the keys exist in common.yaml
+      # (keep them commented — an uninterpolated $VAR would render empty):
+      #   SEARX_BRAVE_API_KEY=<sops placeholder searx/brave_api_key>
+      #   SEARX_EXA_API_KEY=<sops placeholder searx/exa_api_key>
     };
 
     services.searx = {
@@ -50,6 +66,31 @@ in
           safe_search = 1;
           autocomplete = "duckduckgo";
         };
+        # v2 API engines: SearXNG merges user entries by name over its defaults,
+        # so these two stubs are purely additive. Both stay OFF (inactive = true)
+        # until real keys are wired — empty api_key + inactive is ignored, so this
+        # deploys safely keyless. After adding keys: uncomment the env lines above,
+        # flip inactive to false.
+        engines = [
+          {
+            name = "braveapi";
+            engine = "braveapi";
+            api_key = "$SEARX_BRAVE_API_KEY";
+            results_per_page = 20;
+            inactive = true;
+          }
+          {
+            name = "exaapi";
+            engine = "exaapi";
+            shortcut = "exa";
+            api_key = "$SEARX_EXA_API_KEY";
+            results_per_page = 10;
+            search_type = "auto"; # deep/deep-lite/deep-reasoning cost ~2x; research queries only
+            content_mode = "highlights"; # token-efficient excerpts for agent consumption
+            timeout = 5.0; # Exa auto p50 ~1.2s; default 3.0s is tight
+            inactive = true;
+          }
+        ];
       };
       limiterSettings = {
         real_ip = {
@@ -65,6 +106,12 @@ in
         };
       };
     };
+
+    # Persist SearXNG + its local redis across reboots (impermanence wipes /var/lib).
+    environment.persistence."/persist".directories = [
+      "/var/lib/searx"
+      "/var/lib/redis"
+    ];
 
     # Avoid race: searx-init reads the sops-rendered env file.
     systemd.services.searx-init.after = [ "sops-nix.service" ];
