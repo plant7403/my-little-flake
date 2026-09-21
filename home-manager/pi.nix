@@ -16,9 +16,13 @@
 # values are reused verbatim per entry except contextWindow, which tracks the
 # live :3000 figures (verified 2026-09-20).
 # Built-ins stay unavailable: no Anthropic auth is configured (see auth audit
-# in .omo/evidence/pi-models/pi-fix.txt). settings.json already points here
-# (`defaultProvider: my-opencode`, `defaultModel: kimi-k2.5-free` stays); this
-# module intentionally does NOT manage settings.json or auth.json.
+# in .omo/evidence/pi-models/pi-fix.txt).
+# settings.json IS managed here (packages/skills/theme/defaults); auth.json
+# stays pi-managed user state. Local extensions (guard/nix-verify/notify),
+# the stellar-stylix theme, global AGENTS.md, and /verify + /review prompts
+# ship as home.file sources under ./pi/. Package installs (`pi install ...`)
+# converge into the settings `packages` array — add new packages there, not
+# imperatively, so rebuilds reproduce them.
 { pkgs, ... }:
 {
   # pi-zen: launch pi with the sops oplire key in its runtime env.
@@ -30,6 +34,10 @@
   # ~/.pi/agent/auth.json (pi-managed user state, intentionally NOT
   # home-managed here). Env takes precedence over auth.json.
   home.packages = [
+    # Declarative pi binary (nixpkgs 0.85.1+); supersedes the old imperative
+    # `nix profile install nixpkgs#pi-coding-agent`. pi-zen below still execs
+    # `pi` from PATH.
+    pkgs.pi-coding-agent
     (pkgs.writeShellScriptBin "pi-zen" ''
       set -euo pipefail
       # Proxy endpoint must match modules.oplire.daemon.listen (default 127.0.0.1:8080);
@@ -51,6 +59,53 @@
       exec pi "$@"
     '')
   ];
+
+  # Advanced layer (pi-beads + awesome-pi picks, my-little-flake-y7e):
+  # settings (packages/skills/theme/defaults) + global AGENTS bridge +
+  # stellar-stylix theme + guard/nix-verify/notify extensions + prompts.
+  # Opencode skills are reused by path (settings `skills` array) — no copies.
+  # workflow-audit stays excluded: opencode-specific audit surface, plus its
+  # description needs quoting to parse as strict YAML (fixed at the
+  # opencode/workflow-audit/SKILL.md source; live store file refreshes on rebuild).
+  home.file.".pi/agent/settings.json" = {
+    force = true;
+    source = ./pi/settings.json;
+  };
+  home.file.".pi/agent/AGENTS.md" = {
+    force = true;
+    source = ./pi/AGENTS.md;
+  };
+  home.file.".pi/agent/themes/stellar-stylix.json" = {
+    force = true;
+    source = ./pi/stellar-stylix.json;
+  };
+  home.file.".pi/agent/extensions/guard.ts" = {
+    force = true;
+    source = ./pi/extensions/guard.ts;
+  };
+  home.file.".pi/agent/extensions/nix-verify.ts" = {
+    force = true;
+    source = ./pi/extensions/nix-verify.ts;
+  };
+  home.file.".pi/agent/extensions/notify.ts" = {
+    force = true;
+    source = ./pi/extensions/notify.ts;
+  };
+  home.file.".pi/agent/prompts/verify.md" = {
+    force = true;
+    source = ./pi/prompts/verify.md;
+  };
+  home.file.".pi/agent/prompts/review.md" = {
+    force = true;
+    source = ./pi/prompts/review.md;
+  };
+  # Shared MCP bridge for pi-mcp-adapter (lazy-start proxy tools).
+  # Secret-free servers only: grafana/postgres stay opencode-side (tokens
+  # come from process env there, never the store).
+  home.file.".config/mcp/mcp.json" = {
+    force = true;
+    source = ./pi/mcp.json;
+  };
 
   home.file.".pi/agent/extensions/extra-providers.ts" = {
     # Replace the hand-created live file on first rebuild (established

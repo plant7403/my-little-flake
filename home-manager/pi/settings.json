@@ -1,0 +1,52 @@
+{
+  "defaultProvider": "my-opencode",
+  "defaultModel": "big-pickle",
+  "defaultThinkingLevel": "high",
+  "theme": "stellar-stylix",
+  "enabledModels": ["my-opencode/*"],
+  "skills": [
+    "~/.config/opencode/skills",
+    "!~/.config/opencode/skills/workflow-audit"
+  ],
+  "packages": [
+    "git:github.com/Lpaydat/pi-beads",
+    "npm:pi-mcp-adapter",
+    "npm:@narumitw/pi-statusline",
+    "npm:@narumitw/pi-plan-mode",
+    "npm:pi-subagents",
+    "npm:@juicesharp/rpiv-todo",
+    "npm:pi-lens",
+    "npm:@aliou/pi-guardrails",
+    "npm:pi-context-prune",
+    {
+      "source": "git:github.com/mitsuhiko/agent-stuff",
+      "extensions": ["extensions/*.ts", "!extensions/todos.ts", "!extensions/subagent.ts"]
+    },
+    "npm:pi-agent-browser-native",
+    "npm:@spences10/pi-themes"
+  ],
+  "retry": {
+    "enabled": true,
+    "maxRetries": 3
+  },
+  "enableInstallTelemetry": false,
+  "transport": "auto",
+  "terminal": {
+    "showTerminalProgress": true,
+    "clearOnShrink": true
+  },
+  "showHardwareCursor": true,
+  "tuiMode": "fullscreen",
+  "warnings": {
+    "anthropicExtraUsage": true
+  },
+  "treeFilterMode": "all",
+  "editorPaddingX": 0,
+  "hideThinkingBlock": true,
+  "markdown": {
+    "mermaid": "streaming"
+  },
+  "showCacheMissNotices": true,
+  "collapseChangelog": true,
+  "quietStartup": true
+}

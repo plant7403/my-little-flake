@@ -85,6 +85,11 @@
       # lemma MCP memory server state (lemma.db, sessions, logs)
       ".lemma"
 
+      # pi agent state (sessions, installed npm/git packages, auth.json,
+      # models-store.json). Config itself is declarative (home-manager/pi.nix);
+      # the directory must persist so sessions + packages survive rollback.
+      ".pi"
+
       # power-tier-switch recorded tier (battery-profiles todo 8/12:
       # helper writes ~/.local/state/power-tier-switch/tier on every
       # tier apply/cycle; .local/state is NOT blanket-persisted — only

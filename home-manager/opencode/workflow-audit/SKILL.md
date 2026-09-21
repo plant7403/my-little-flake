@@ -1,6 +1,6 @@
 ---
 name: workflow-audit
-description: Weekly (or on-demand) read-only health audit of the opencode workflow on stellar: plugin pin drift, skill freshness, session hygiene, tokenscope review, eval harness state, bd hygiene, rebuild-agent health, cost observability. Produces bd-ready findings; applies NO fixes.
+description: "Weekly (or on-demand) read-only health audit of the opencode workflow on stellar: plugin pin drift, skill freshness, session hygiene, tokenscope review, eval harness state, bd hygiene, rebuild-agent health, cost observability. Produces bd-ready findings; applies NO fixes."
 version: 0.2.0
 ---
 
