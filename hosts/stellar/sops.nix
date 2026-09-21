@@ -57,11 +57,13 @@
   };
 
   # Exa API key for the coding tool (build-with-exa skill, rg76).
-  # Value lives in secrets/stellar/secrets.yaml (owner-managed via sops CLI):
-  #   exa:
-  #     api-key: <from https://dashboard.exa.ai/api-keys>
+  # Value lives in secrets/common.yaml (owner-added via sops CLI):
+  #   searx:
+  #     exa_api_key: <from https://dashboard.exa.ai/api-keys>
+  # Same key also feeds the SearXNG exaapi engine (modules/nixos/searx.nix v2).
   # Raw file: user-space shell fallback (zsh envExtra) + curl/SDK auth.
-  sops.secrets."exa/api-key" = {
+  sops.secrets."searx/exa_api_key" = {
+    sopsFile = ../../secrets/common.yaml;
     mode = "0440";
     group = "keys";
     path = "/run/secrets/exa-api-key";
@@ -74,7 +76,7 @@
     group = "keys";
     path = "/run/secrets/opencode-web-env";
     content = ''
-      EXA_API_KEY=${config.sops.placeholder."exa/api-key"}
+      EXA_API_KEY=${config.sops.placeholder."searx/exa_api_key"}
     '';
   };
 
