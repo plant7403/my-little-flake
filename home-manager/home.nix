@@ -29,6 +29,7 @@
     ./programs.nix
     ./music-beets.nix
     ./pi.nix
+    ./omp.nix
     ./hermes.nix
     ./opencode.nix
     ./opencode-agentic.nix

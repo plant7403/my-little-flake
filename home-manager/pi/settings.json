@@ -10,6 +10,7 @@
   ],
   "packages": [
     "git:github.com/Lpaydat/pi-beads",
+    "npm:pi-web-access",
     "npm:pi-mcp-adapter",
     "npm:@narumitw/pi-statusline",
     "npm:@narumitw/pi-plan-mode",

@@ -90,6 +90,12 @@
       # the directory must persist so sessions + packages survive rollback.
       ".pi"
 
+      # omp (oh-my-pi fork) agent state (sessions, config.yml rewrites,
+      # agent.db, models cache). Config/models declarative
+      # (home-manager/omp.nix); directory persists so sessions survive
+      # btrfs rollback (same pattern as .pi above).
+      ".omp"
+
       # power-tier-switch recorded tier (battery-profiles todo 8/12:
       # helper writes ~/.local/state/power-tier-switch/tier on every
       # tier apply/cycle; .local/state is NOT blanket-persisted — only

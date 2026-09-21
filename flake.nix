@@ -112,6 +112,10 @@
       url = "git+https://github.com/oxalica/rust-overlay?ref=master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    omp = {
+      url = "github:can1357/oh-my-pi";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     {
