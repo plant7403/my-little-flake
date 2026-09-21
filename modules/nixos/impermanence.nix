@@ -47,6 +47,7 @@ in
             "/var/lib/bluetooth"
             "/var/lib/upower"
             "/var/spool"
+            "/var/log/journal"
             "/srv"
             "${config.boot.lanzaboote.measuredBoot.pcrlockDirectory}"
           ];

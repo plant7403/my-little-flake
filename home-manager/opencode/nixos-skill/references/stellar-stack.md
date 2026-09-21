@@ -22,7 +22,7 @@ module flag consumed in `hosts/stellar/configuration.nix`.
 | disko | `github:nix-community/disko` | https://github.com/nix-community/disko/blob/master/docs/INDEX.md | `disko.devices.*`; LUKS secret `encryption/stellar` (`hosts/stellar/disk-config.nix`) |
 | sops-nix | `github:mic92/sops-nix` | https://github.com/mic92/sops-nix | `sops.defaultSopsFile`, `sops.age.*`, `sops.secrets.<name>.*`; NixOS module in `flake.nix`, HM module in `modules/nixos/system/frameworks.nix`. Pitfall: `.sops.yaml` over-wide recipients + orphan luna/saturn keys (beads `bre`) |
 | niri | `github:epireyn/niri-flake` (fork of sodiboo) | https://github.com/epireyn/niri-flake/blob/main/docs.md | `programs.niri.*`; binary cache `niri-epireyn`. Pitfall: Mod+Ctrl+1..9 binds collapsed to `move-column-to-workspace-down`, `config.kdl` drift (beads `zad`) |
-| noctalia / noctalia-greeter | `github:noctalia-dev/noctalia` (+ `/cachix`) | https://noctalia.dev/ · https://github.com/noctalia-dev/noctalia-docs | `programs.noctalia.*`, `programs.noctalia-greeter.*` (greetd greeter); `modifications` overlay patches noctalia border color |
+| noctalia / noctalia-greeter | `github:noctalia-dev/noctalia` (+ `/cachix`) | https://noctalia.dev/ · https://github.com/noctalia-dev/noctalia-docs | `programs.noctalia.*`, `services.displayManager.noctalia-greeter.*` (greetd greeter); `modifications` overlay patches noctalia border color |
 | nvf | `github:notashelf/nvf` | https://nvf.notashelf.dev/ | `programs.nvf.settings.vim.*` (alias `programs.neovim-flake`) |
 | musnix | `github:musnix/musnix` | https://github.com/musnix/musnix/blob/master/README.md | `musnix.enable`, `musnix.kernel.realtime`, `musnix.rtirq.*`; x86_64-linux only; currently commented out in `flake.nix` |
 | crane | `github:ipetkov/crane` | https://github.com/ipetkov/crane | `crane.mkLib pkgs` → `craneLib.buildPackage` + `buildDepsOnly` (`cargoArtifacts`); used by `pkgs/aoe` |
@@ -78,7 +78,7 @@ Common: `services.dashy` + `security.acme` (`hosts/common/dashy.nix`) ·
 `services.gitea-actions-runner.instances.*` (off;
 `hosts/common/forgejo-runner.nix`).
 Desktop (`modules/nixos/gnome.nix`): `programs.niri`,
-`programs.noctalia`, `programs.noctalia-greeter`, `programs.dconf`,
+`programs.noctalia`, `services.displayManager.noctalia-greeter`, `programs.dconf`,
 `programs.kdeconnect`, `programs.seahorse`, `programs.gnome-disks`,
 `programs.xwayland`; `services.ollama` + `services.llama-cpp` (mkDefault false).
 

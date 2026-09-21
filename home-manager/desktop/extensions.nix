@@ -113,10 +113,6 @@
         "image/webp" = imageViewer;
         "image/svg+xml" = imageViewer;
 
-        # "file" = fileManager;
-        # "file" = fileManager;
-        # "file" = fileManager;
-
         "text/plain" = textEditor;
         "application/octet-stream" = textEditor;
 

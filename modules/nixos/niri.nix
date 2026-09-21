@@ -54,7 +54,7 @@ in
       };
       # services.open-webui.enable = true;
       programs.dconf.enable = true;
-      programs.noctalia-greeter = {
+      services.displayManager.noctalia-greeter = {
         enable = true;
         # Optional configuration
         greeter-args = "";
