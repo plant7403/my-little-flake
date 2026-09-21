@@ -4,6 +4,38 @@ let
   # Mirrored into both the MCP server env below and home.sessionVariables for
   # shell/CLI parity. SOPS_AGE_KEY (private, mutations only) must NEVER go here.
   sopsMcpAgePublicKey = "age1e7cxv78jqty3v8rxv7uzerz7eef0fyqj9wafg30thm20xa8lpyaq9sr3us";
+  # Build-time JSONC overlay merge for oh-my-openagent.jsonc (Wave 3 Task 2/4).
+  # Pure Nix: strip full-line // comments, builtins.fromJSON, deep-merge
+  # (objects recurse, lists concat+dedup via lib.unique, scalars replace).
+  # Mirrors external merge-jsonc.js semantics. No runtime jq/python json.load.
+  readJsonc =
+    path:
+    builtins.fromJSON (
+      builtins.concatStringsSep "\n" (
+        builtins.filter (line: builtins.match "^[[:space:]]*//.*" line == null) (
+          lib.splitString "\n" (builtins.readFile path)
+        )
+      )
+    );
+  mergeJsonc =
+    a: b:
+    if builtins.isAttrs a && builtins.isAttrs b then
+      builtins.foldl' (
+        acc: name:
+        if builtins.hasAttr name acc then
+          acc // { ${name} = mergeJsonc acc.${name} (builtins.getAttr name b); }
+        else
+          acc // { ${name} = builtins.getAttr name b; }
+      ) a (builtins.attrNames b)
+    else if builtins.isList a && builtins.isList b then
+      lib.unique (a ++ b)
+    else
+      b;
+  omoBase = readJsonc ./opencode/jsonc/base.jsonc;
+  omoFallbacks = readJsonc ./opencode/jsonc/overlays/fallbacks.jsonc;
+  omoSkills = readJsonc ./opencode/jsonc/overlays/skills.jsonc;
+  omoMerged = mergeJsonc (mergeJsonc omoBase omoFallbacks) omoSkills;
+  omoJsoncFile = builtins.toFile "oh-my-openagent.jsonc" (builtins.toJSON omoMerged);
 in
 {
   # Shell parity for the sops-mcp public key; secrets/stellar/secrets.yaml stays
@@ -21,6 +53,8 @@ in
       shell = "bash";
       instructions = [
         "https://raw.githubusercontent.com/JRedeker/opencode-shell-strategy/trunk/shell_strategy.md"
+        ./opencode/instructions/karpathy-prompt.md
+        ./opencode/instructions/must-never.md
       ];
       model = "opencode/muse-spark-1.3-contributor-free";
       small_model = "opencode/big-pickle";
@@ -146,6 +180,24 @@ in
             GRAFANA_SERVICE_ACCOUNT_TOKEN = "{env:GRAFANA_SERVICE_ACCOUNT_TOKEN}";
           };
         };
+        # Postgres MCP for read-only database inspection (schema resources + query tool).
+        # No postgresql server runs on stellar today (postgresql/authelia both
+        # disabled), so the URL comes from the environment at runtime — same
+        # {env:...} pattern as the grafana token above, nothing secret in the
+        # store. Upstream takes the URL as a CLI arg; opencode interpolates
+        # {env:...} there too. Example:
+        #   export POSTGRES_URL="postgresql://odoo@/run/postgresql/odoo?host=/run/postgresql"
+        # (peer-auth socket URL, no password) or a TCP URL for a remote host.
+        postgres = {
+          type = "local";
+          command = [
+            "npx"
+            "-y"
+            "@modelcontextprotocol/server-postgres@0.6.2"
+            "{env:POSTGRES_URL}"
+          ];
+          enabled = true;
+        };
         # sops-mcp: agents manage SOPS-encrypted secrets without plaintext crossing the MCP boundary.
         # v1 single-recipient only (.sops.yaml multi-recipient stays CLI-managed, beads bre).
         # secrets/stellar/secrets.yaml is multi-recipient with no _meta_unencrypted:
@@ -201,6 +253,10 @@ in
       "--hostname"
       "127.0.0.1"
     ];
+    # Serve-process env for the coding tool (rg76): sops-rendered EnvironmentFile
+    # (KEY=VALUE). Supplies EXA_API_KEY to :3000 agents; TUI gets it from shell
+    # envExtra instead. Nothing secret in the store — just the file path.
+    web.environmentFile = "/run/secrets/opencode-web-env";
     tui = {
       theme = lib.mkForce "system";
       keybinds = {
@@ -392,6 +448,15 @@ in
 
     # skill-forge: dynamic skill/agent/command scaffolder + auto-wirer.
     skills.skill-forge = builtins.readFile ./opencode/skill-forge/SKILL.md;
+
+    # build-with-exa: Exa API canonical usage (vendored snapshot v0.2.0 from
+    # exa-labs/agent-skills via `npx skills add`, rg76). Never edit the vendored
+    # copy — re-run skills add + re-vendor to update. References ship below.
+    # Default surface for nixos-config research: /search, query +
+    # type:auto + contents:{highlights:true}; every other field is gated
+    # (see SKILL.md + references/). Auth: EXA_API_KEY (shell envExtra for TUI,
+    # web.environmentFile for serve).
+    skills.build-with-exa = builtins.readFile ./opencode/build-with-exa/SKILL.md;
   };
 
   xdg.configFile."opencode/skills/nixos/references" = {
@@ -403,6 +468,12 @@ in
   # stale-unit vs store ExecStart truth) — mirrored in skills.nixos above.
   xdg.configFile."opencode/skills/workflow-audit/CHECKLIST.md" = {
     source = ./opencode/workflow-audit/CHECKLIST.md;
+  };
+  # build-with-exa supporting files: SKILL.md resolves [references/*.md] relative
+  # to its skill dir, so ship them alongside (mirrors skills/nixos pattern above).
+  xdg.configFile."opencode/skills/build-with-exa/references" = {
+    source = ./opencode/build-with-exa/references;
+    recursive = true;
   };
 
   xdg.configFile."opencode/plugins/worktree/worktree.ts" = {
@@ -444,7 +515,7 @@ in
   # the retired slim config, removed 2026-09-19 — oh-my-openagent@4.19.4
   # discovery never loaded the slim filename, so the models live here).
   xdg.configFile."opencode/oh-my-openagent.jsonc" = {
-    source = ./opencode/oh-my-openagent.jsonc;
+    source = omoJsoncFile;
   };
   xdg.configFile."opencode/eval" = {
     source = ./opencode/eval;

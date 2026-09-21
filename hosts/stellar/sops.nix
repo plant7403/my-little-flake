@@ -56,4 +56,26 @@
     '';
   };
 
+  # Exa API key for the coding tool (build-with-exa skill, rg76).
+  # Value lives in secrets/stellar/secrets.yaml (owner-managed via sops CLI):
+  #   exa:
+  #     api-key: <from https://dashboard.exa.ai/api-keys>
+  # Raw file: user-space shell fallback (zsh envExtra) + curl/SDK auth.
+  sops.secrets."exa/api-key" = {
+    mode = "0440";
+    group = "keys";
+    path = "/run/secrets/exa-api-key";
+  };
+
+  # opencode-web env file: KEY=value form for programs.opencode.web.environmentFile
+  # (systemd EnvironmentFile). Group-readable so the user serve process can load it.
+  sops.templates."opencode-web-env" = {
+    mode = "0440";
+    group = "keys";
+    path = "/run/secrets/opencode-web-env";
+    content = ''
+      EXA_API_KEY=${config.sops.placeholder."exa/api-key"}
+    '';
+  };
+
 }

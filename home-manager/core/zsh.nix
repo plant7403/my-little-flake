@@ -188,6 +188,10 @@ in
     enable = true;
     envExtra = ''
       umask 077
+      # EXA_API_KEY for the coding tool (build-with-exa skill, rg76): lazy sops
+      # read, explicit env wins; silent empty until owner adds exa/api-key via
+      # sops + rebuilds. Value never printed (length checks only).
+      export EXA_API_KEY="''${EXA_API_KEY:-$(cat /run/secrets/exa-api-key 2>/dev/null || true)}"
     '';
     dirHashes = {
       docs = "${config.home.homeDirectory}/Documents";
