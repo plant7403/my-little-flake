@@ -138,6 +138,43 @@ in
             };
           };
         };
+        # rotator-vm: vm-rotator QA proxy on :8000 via the SSH tunnel
+        # (ssh -L 8000:127.0.0.1:8000 -p 2222). Same text-only caveat as
+        # oplire (tool-name aliasing breaks agentic flows — Q&A fallback).
+        # apiKey dummy (proxy auth ungated on localhost). Served ids only:
+        # jev-1.13-free excluded (decision-only), nemotron-3.5 excluded
+        # (500s-prone, r6g), big-pickle NOT served here (upstream 500).
+        rotator-vm = {
+          npm = "@ai-sdk/anthropic";
+          name = "rotator-vm (VM WARP rotator, text-only fallback)";
+          options = {
+            baseURL = "http://127.0.0.1:8000/v1";
+            apiKey = "rotator-local-dummy";
+          };
+          models = {
+            "mimo-v2.5-free" = {
+              name = "mimo via rotator-vm";
+            };
+            "muse-spark-1.2-contributor-free" = {
+              name = "muse-spark-1.2 via rotator-vm";
+            };
+            "muse-spark-1.3-contributor-free" = {
+              name = "muse-spark-1.3 via rotator-vm";
+            };
+            "ling-3.0-flash-fin-free" = {
+              name = "ling via rotator-vm";
+            };
+            "nemotron-3-ultra-free" = {
+              name = "nemotron-ultra via rotator-vm";
+            };
+            "deepseek-v4-flash-free" = {
+              name = "deepseek-v4-flash via rotator-vm";
+            };
+            "mimo-v2.6-flash-free" = {
+              name = "mimo-v2.6-flash via rotator-vm";
+            };
+          };
+        };
       };
       plugin = [
         "opencode-simple-notify@1.0.0" # native dbus notifications (freedesktop); replaces ntfy.sh

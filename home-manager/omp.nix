@@ -105,6 +105,31 @@
             input: [text, image]
             contextWindow: 1000000
             maxTokens: 4096
+          # rotator-vm: vm-rotator proxy (:8000 tunnel). Window-verified ids only.
+          - id: mimo-v2.5-free
+            name: mimo-v2.5-free
+            reasoning: true
+            input: [text, image]
+            contextWindow: 200000
+            maxTokens: 4096
+          - id: muse-spark-1.3-contributor-free
+            name: muse-spark-1.3-contributor-free
+            reasoning: true
+            input: [text, image]
+            contextWindow: 1048576
+            maxTokens: 4096
+          - id: muse-spark-1.2-contributor-free
+            name: muse-spark-1.2-contributor-free
+            reasoning: true
+            input: [text, image]
+            contextWindow: 1048576
+            maxTokens: 4096
+          - id: ling-3.0-flash-fin-free
+            name: ling-3.0-flash-fin-free
+            reasoning: true
+            input: [text, image]
+            contextWindow: 262144
+            maxTokens: 4096
   '';
 
   # omp agent state (~/.omp sessions, config.yml rewrites, agent.db)

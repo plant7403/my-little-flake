@@ -189,6 +189,54 @@
           ],
         });
         // llm.provider=opencode llm.model=mimo-v2.5-free
+        // rotator-vm: vm-rotator proxy on :8000 via the SSH tunnel
+        // (ssh -L 8000:127.0.0.1:8000 -p 2222). Same shape as above;
+        // baseUrl without /v1, dummy key (proxy auth ungated). Window-verified ids only.
+        pi.registerProvider("rotator-vm", {
+          name: "rotator-vm",
+          baseUrl: "http://localhost:8000/",
+          api: "anthropic-messages",
+          apiKey: "dummy",
+          models: [
+            {
+              id: "mimo-v2.5-free",
+              name: "mimo-v2.5-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 200000,
+              maxTokens: 4096,
+            },
+            {
+              id: "muse-spark-1.3-contributor-free",
+              name: "muse-spark-1.3-contributor-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 1048576,
+              maxTokens: 4096,
+            },
+            {
+              id: "muse-spark-1.2-contributor-free",
+              name: "muse-spark-1.2-contributor-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 1048576,
+              maxTokens: 4096,
+            },
+            {
+              id: "ling-3.0-flash-fin-free",
+              name: "ling-3.0-flash-fin-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 262144,
+              maxTokens: 4096,
+            },
+          ],
+        });
+        // llm.provider=rotator-vm llm.model=mimo-v2.5-free
       }
     '';
   };

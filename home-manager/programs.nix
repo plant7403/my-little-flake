@@ -106,7 +106,10 @@ in
 
     # zathura # pdf
 
-    aoe
+    # GATED 2026-09-22 (temporary, owner-ordered): aoe (agent-of-empires,
+    # crane-built, slow) off to slim the closure while landing the backlog
+    # rebuild. Re-enable: uncomment below + the watcher service at EOF.
+    # aoe
     deskmat
     # battery-profiles todo 8: manual tier switching CLI (tlp bat|ac only)
     power-tier-switch
@@ -275,6 +278,45 @@ in
       exec hermes --cli "$@"
     '')
 
+    # Hermes Agent via the vm-rotator proxy on :8000 (same shape as hermes-zen
+    # above, but PROXY points at the vm-rotator SSH tunnel, not oplire :8080).
+    # Model selection is config-driven via home-manager/hermes.nix provider
+    # `rotator-vm` (`default_model: mimo-v2.5-free`); --provider selects it since
+    # hermes supports the --provider flag (verified via --help).
+    # Launches the classic REPL (`--cli`), matching hermes-zen.
+    (writeShellScriptBin "hermes-zen-vm" ''
+      set -euo pipefail
+      # Proxy endpoint is the vm-rotator SSH tunnel (ssh -L 8000:127.0.0.1:8000 -p 2222).
+      PROXY="http://127.0.0.1:8000"
+      # Health gate: POST the tiny PONG probe through the message path.
+      # GET /v1/models is NOT a health signal — the proxy answers 200 with a
+      # static fallback on any upstream error (u0sl) — so only a real
+      # /v1/messages round-trip proves the pool is usable.
+      if ! "${pkgs.curl}/bin/curl" -sf --max-time 60 -X POST "$PROXY/v1/messages" \
+        -H 'Content-Type: application/json' \
+        -d '{"model":"mimo-v2.5-free","max_tokens":8,"messages":[{"role":"user","content":"PONG"}]}' >/dev/null; then
+        echo "ERROR: vm-rotator proxy message path unhealthy at $PROXY/v1/messages" >&2
+        echo "Check: vm-rotator tunnel (ssh -L 8000:127.0.0.1:8000 -p 2222) is up" >&2
+        exit 1
+      fi
+      if ! command -v hermes >/dev/null; then
+        echo "ERROR: 'hermes' not on PATH (flake-managed via pkgs/hermes-agent.nix)" >&2
+        exit 1
+      fi
+      export ANTHROPIC_BASE_URL="$PROXY"
+      # Provider auth for the rotator-vm entry (home-manager/hermes.nix
+      # `key_env: ROTATOR_API_KEY`); explicit env wins, dummy fallback keeps
+      # the wrapper runnable without a real key, OPLIRE key file last resort.
+      export ROTATOR_API_KEY="''${ROTATOR_API_KEY:-dummy}"
+      if [ "$ROTATOR_API_KEY" = "dummy" ] && [ -r /run/secrets/oplire-api-key ]; then
+        ROTATOR_API_KEY="$(cat /run/secrets/oplire-api-key)"
+        export ROTATOR_API_KEY
+      fi
+      # Compat export for any env-reading code paths (mirrors hermes-zen).
+      export OPLIRE_API_KEY="''${OPLIRE_API_KEY:-$ROTATOR_API_KEY}"
+      exec hermes --cli --provider rotator-vm "$@"
+    '')
+
   ];
   # claude-zen model allowlist: exactly the 6 working oplire free-model ids,
   # verbatim and in proxy order (big-pickle first so Default resolves to it).
@@ -373,20 +415,22 @@ in
   '';
 
   # AoE systemd user services
-  systemd.user.services.aoe-focus-watcher = {
-    Unit = {
-      Description = "AoE auto-focus watcher (urgent/error sessions)";
-    };
-    Service = {
-      Type = "simple";
-      ExecStart = "${aoe-focus-watcher}/bin/aoe-focus-watcher";
-      Restart = "on-failure";
-      RestartSec = 15;
-    };
-    Install = {
-      WantedBy = [ "default.target" ];
-    };
-  };
+  # GATED 2026-09-22 with the aoe package above (no binary -> watcher loop
+  # would just error every 15s). Re-enable together.
+  # systemd.user.services.aoe-focus-watcher = {
+  #   Unit = {
+  #     Description = "AoE auto-focus watcher (urgent/error sessions)";
+  #   };
+  #   Service = {
+  #     Type = "simple";
+  #     ExecStart = "${aoe-focus-watcher}/bin/aoe-focus-watcher";
+  #     Restart = "on-failure";
+  #     RestartSec = 15;
+  #   };
+  #   Install = {
+  #     WantedBy = [ "default.target" ];
+  #   };
+  # };
 
   home.persistence."/persist" = {
     directories = [
