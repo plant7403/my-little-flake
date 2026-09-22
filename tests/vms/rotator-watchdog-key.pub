@@ -1,0 +1,11 @@
+# THROWAWAY TEST-ONLY keypair for the dual-rotator mutual watchdog QA (tests/vms/).
+# Generated with `ssh-keygen -t ed25519 -N '' -f tests/vms/rotator-watchdog-key`.
+# Unlocks NOTHING real: sole purpose is passwordless peer SSH between
+# vm-rotator-a and vm-rotator-b during QA. NEVER reuse outside tests/vms/.
+# Real host secrets live under secrets/ (sops) and secretdir/ (git-crypt).
+# NOTE: the private half (rotator-watchdog-key, mode 0600) carries this same
+# notice as its embedded key comment instead of `#` header lines, because the
+# OpenSSH private-key format rejects leading comment lines (verified: `ssh-keygen
+# -y -f` reports `invalid format`). Consumers of THIS file must skip `#` lines
+# (rotator-a/b.nix filter them when installing authorizedKeys).
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO2a1U3jAu+Yu/VQHaxN7q3OSVh71DaULZ5Vs78T4FvB throwaway-test-only-dual-rotator-watchdog
