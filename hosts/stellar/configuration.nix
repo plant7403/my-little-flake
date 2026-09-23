@@ -37,8 +37,15 @@
   modules.ollama = {
     enable = false;
   };
+  # GATED 2026-09-21: secrets/common.yaml has no top-level `searx:` key,
+  # so modules.searx's sops.secrets."searx/secret_key" fails the sops manifest
+  # build and blocks EVERY switch (searx never deployed: no live service,
+  # :8888 refused). Owner: `sops secrets/common.yaml` add
+  #   searx: {secret_key: <openssl rand -hex 32>, exa_api_key: ..., brave_api_key: ...}
+  # then re-enable + uncomment hosts/stellar/sops.nix exa decl. Zero regression:
+  # nothing live depends on searx today.
   modules.searx = {
-    enable = true;
+    enable = false;
   };
   modules.yggdrasil = {
     enable = false;
@@ -61,21 +68,9 @@
   # Single-location power policy lives in modules/nixos/power.nix (todo 2).
   modules.power.enable = true;
 
-  modules.oplire = {
-    enable = true;
-    daemon.enable = true;
-    daemon.backend = "native";
-    # Reverted 2026-09-12: verbose upstream tracing done, back to false.
-    daemon.verbose = false;
-    # Upstream MUST stay local (never an external website).
-    # :3000 is the local opencode serve; its /v1/* chat route question is still open (iqy).
-    daemon.upstream = "http://localhost:3000";
-    daemon.apiKeyFile = "/run/secrets/oplire-api-key";
-    # 90u: ps-clean daemon — key via sops-template EnvironmentFile
-    # (OPLIRE_API_KEY env, binary built with api-key-env.patch);
-    # LoadCredential from apiKeyFile stays as fallback availability.
-    daemon.apiKeyEnvFile = config.sops.templates."oplire-daemon-env".path;
-  };
+  # Prototype (mx2a): per-session container sandbox, own WARP egress IP.
+  # Remove with the module if rejected.
+  modules.session-sandbox.enable = true;
 
   # Animated wallpaper daemon (niri/Wayland). Package from nixpkgs, no vendoring.
   # See NOTE in modules/nixos/awww.nix: noctalia draws its own wallpaper layer,
@@ -323,21 +318,6 @@
   services.cloudflare-warp.enable = true;
 
   services.cloudflare-warp.openFirewall = true;
-  # services.udev.extraRules = ''
-  #   ACTION=="add", SUBSYSTEM=="pci", DRIVER=="pcieport", ATTR{power/wakeup}="disabled"
-  #   ACTION=="add", SUBSYSTEM=="usb", DRIVERS=="usb", ATTRS{idVendor}=="06cb", ATTRS{idProduct}=="00be", ATTR{power/persist}="1", RUN="/usr/bin/chmod 444 %S%p/../power/persist"
-  # '';
-  # systemd.services.shutdownSopsGpg = {
-  #   path = [ pkgs.gnupg ];
-  #   script = ''
-  #     gpgconf --homedir /var/lib/sops --kill gpg-agent
-  #   '';
-  #   wantedBy = [ "multi-user.target" ];
-  # };
-  # services.udev.extraRules = ''
-  # ACTION=="add", SUBSYSTEM=="usb", DRIVERS=="usb", ATTRS{idVendor}=="06cb", ATTRS{idProduct}=="00be", ATTR{power/persist}="1", RUN="/usr/bin/chmod 444 %S%p/../power/persist"
-  # '';
-  # udevadm
   # Deploy the failure-notify script to /etc
   environment.etc."failure-notify.sh" = {
     source = ./failure-notify.sh;
@@ -607,13 +587,6 @@
         "wlr"
       ];
       kde."org.freedesktop.portal.FileChooser" = [ "kde" ];
-
-      hyprland.default = [
-        "hyprland"
-        "gtk"
-        "termfilechooser"
-      ];
-      hyprland."org.freedesktop.portal.FileChooser" = [ "termfilechooser" ];
     };
 
     # NOTE: gnome + gtk backends are already pulled into extraPortals by
@@ -663,5 +636,9 @@
     ];
     files = [ "/var/cache/locatedb" ];
   };
-  sops.secrets."metrics/victoria".neededForUsers = true;
+  # NOTE: sops.secrets."metrics/victoria" decl removed 2026-09-22 (vcmw):
+  # zero consumers repo-wide (no .path reference), neededForUsers served
+  # nobody. Leftover `metrics.victoria` key still sits in
+  # secrets/stellar/secrets.yaml — owner with the age key should delete it
+  # via `sops secrets/stellar/secrets.yaml` (SOPS_AGE_KEY was unset here).
 }

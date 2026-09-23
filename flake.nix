@@ -122,7 +122,6 @@
       self,
       nixpkgs,
       musnix,
-      # deploy-rs,
       sops-nix,
       disko,
       lanzaboote,
@@ -151,6 +150,55 @@
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
 
       forAllSystems = nixpkgs.lib.genAttrs systems;
+
+      # VM definitions — on-demand only. stellar rebuild does NOT evaluate these
+      # (WITH_VMS=1 to expose as nixosConfigurations for `nixos-rebuild build-vm`,
+      # or `nix build .#vm-tty` / `.#vm-tty-vm` via packages).
+      vmDefs = {
+        vm-boot = [
+          ./tests/vms/boot.nix
+          sops-nix.nixosModules.sops
+          disko.nixosModules.disko
+        ];
+        vm-desktop = [
+          ./tests/vms/desktop.nix
+          sops-nix.nixosModules.sops
+        ];
+        vm-full = [
+          ./tests/vms/full.nix
+          sops-nix.nixosModules.sops
+        ];
+        vm-tty = [
+          ./tests/vms/tty.nix
+          sops-nix.nixosModules.sops
+        ];
+        vm-rotator = [
+          ./tests/vms/rotator.nix
+          sops-nix.nixosModules.sops
+        ];
+        vm-rotator-a = [
+          ./tests/vms/rotator-a.nix
+          sops-nix.nixosModules.sops
+        ];
+        vm-rotator-b = [
+          ./tests/vms/rotator-b.nix
+          sops-nix.nixosModules.sops
+        ];
+        # vm-pluto: emulated aarch64 UEFI guest of the pluto host config.
+        # `.#vm-pluto` cross-checks the guest closure; the BOOTABLE artifact
+        # is .#nixosConfigurations.pluto-vm.config.system.build.images.qemu-efi
+        # (the `.#vm-pluto-vm` run script is aarch64 and cannot run on x86_64).
+        vm-pluto = [
+          ./tests/vms/pluto.nix
+          sops-nix.nixosModules.sops
+        ];
+      };
+      mkVm =
+        modules:
+        nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs outputs; };
+          modules = modules;
+        };
     in
     {
       inherit lib;
@@ -172,8 +220,19 @@
               ];
           };
           craneLib = inputs.crane.mkLib pkgs;
+          basePkgs = import ./pkgs (pkgs // { inherit craneLib; });
+          # On-demand VM builds via `nix build .#vm-tty` (toplevel) or `.#vm-tty-vm` (run-vm script).
+          # Not evaluated during `nixos-rebuild switch --flake .#stellar`.
+          vmPkgs = lib.optionalAttrs (system == "x86_64-linux") (
+            lib.mapAttrs' (
+              name: modules: lib.nameValuePair name (mkVm modules).config.system.build.toplevel
+            ) vmDefs
+            // lib.mapAttrs' (
+              name: modules: lib.nameValuePair "${name}-vm" (mkVm modules).config.system.build.vm
+            ) vmDefs
+          );
         in
-        import ./pkgs (pkgs // { inherit craneLib; })
+        basePkgs // vmPkgs
       );
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
       overlays = import ./overlays { inherit inputs; };
@@ -244,51 +303,36 @@
             #  }
           ];
         };
-        vm-boot = nixpkgs.lib.nixosSystem {
+        # pluto — Raspberry Pi 4B (aarch64-linux), minimal base.
+        # Cross-built SD/USB-SSD image from stellar:
+        #   nix build .#nixosConfigurations.pluto.config.system.build.sdImage
+        pluto = nixpkgs.lib.nixosSystem {
+          system = "aarch64-linux";
           specialArgs = { inherit inputs outputs; };
           modules = [
-            ./tests/vms/boot.nix
+            ./hosts/pluto/configuration.nix
             sops-nix.nixosModules.sops
-            disko.nixosModules.disko
+            stylix.nixosModules.stylix
+            inputs.nixos-hardware.nixosModules.raspberry-pi-4
           ];
         };
-        vm-desktop = nixpkgs.lib.nixosSystem {
+        # pluto-vm — emulated aarch64 UEFI guest of the pluto host config
+        # (tests/vms/pluto.nix). Unconditional (no WITH_VMS gate) so the
+        # libvirt image path is always available:
+        #   nix build .#nixosConfigurations.pluto-vm.config.system.build.images.qemu-efi
+        pluto-vm = nixpkgs.lib.nixosSystem {
+          system = "aarch64-linux";
           specialArgs = { inherit inputs outputs; };
           modules = [
-            ./tests/vms/desktop.nix
+            ./tests/vms/pluto.nix
             sops-nix.nixosModules.sops
+            stylix.nixosModules.stylix
           ];
         };
-        vm-full = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs outputs; };
-          modules = [
-            ./tests/vms/full.nix
-            sops-nix.nixosModules.sops
-          ];
-        };
-      };
-
-      # deploy.nodes = {
-      #   stellar = {
-      #     sshOpts = [
-      #       "-p"
-      #       "3370"
-      #     ];
-      #     hostname = "100.64.0.7";
-      #     fastConnection = true;
-      #     profiles = {
-      #       system = {
-      #         sshUser = "root";
-      #         path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.stellar;
-      #         user = "root";
-      #         remoteBuild = true;
-      #       };
-      #     };
-      #   };
-      # };
-
-      # This is highly advised, and will prevent many possible mistakes
-      #checks = builtins.mapAttrs (_system: deployLib: deployLib.deployChecks self.deploy) deploy-rs.lib;
+      }
+      // lib.optionalAttrs (builtins.getEnv "WITH_VMS" == "1") (
+        lib.mapAttrs (_: modules: mkVm modules) vmDefs
+      );
 
     };
 }
