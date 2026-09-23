@@ -32,8 +32,7 @@ creation_rules:
       - *admin_home_m
       - *server_stellar
 
-  # Stellar host secrets (sops.defaultSopsFile in hosts/stellar/sops.nix:12,
-  # incl. oplire/api-key -> /run/secrets/oplire-api-key, lane ccr dependency).
+  # Stellar host secrets (sops.defaultSopsFile in hosts/stellar/sops.nix:12).
   - path_regex: ^secrets/stellar/secrets\.yaml$
     key_groups:
     - pgp:

@@ -5,9 +5,7 @@ let
   nymvpn = pkgs.callPackage ./nymvpn { };
 in
 {
-  # libfprint-2-tod1-synatudor = pkgs.callPackage ./libfprint-2-tod1-synatudor { };
   synatudor = pkgs.callPackage ./synatudor { };
-  oplire = pkgs.callPackage ./oplire { };
   aoe = pkgs.callPackage ./aoe { craneLib = pkgs.craneLib; };
   beadstui = pkgs.callPackage ./beadstui { };
   beads-dashboard = pkgs.callPackage ./beads-dashboard { };

@@ -38,45 +38,31 @@
     };
   };
 
-  # oplire daemon API key (nested oplire/api-key in secrets.yaml) at fixed runtime path.
-  sops.secrets."oplire/api-key" = {
-    mode = "0440";
-    group = "keys";
-    path = "/run/secrets/oplire-api-key";
-  };
-
-  # oplire daemon env file (90u): KEY=value form for systemd EnvironmentFile,
-  # rendered by sops-nix (root-only). The raw secret above stays for the
-  # LoadCredential fallback + the user-space wrappers (claude-zen/hermes-zen/pi-zen).
-  sops.templates."oplire-daemon-env" = {
-    mode = "0400";
-    path = "/run/secrets/oplire-daemon-env";
-    content = ''
-      OPLIRE_API_KEY=${config.sops.placeholder."oplire/api-key"}
-    '';
-  };
-
   # Exa API key for the coding tool (build-with-exa skill, rg76).
-  # Value lives in secrets/common.yaml (owner-added via sops CLI):
+  # GATED 2026-09-21: secrets/common.yaml has no top-level `searx:` key
+  # (only services/searx), so this decl fails the sops manifest build and
+  # blocks EVERY switch. Owner: add via `sops secrets/common.yaml`:
   #   searx:
   #     exa_api_key: <from https://dashboard.exa.ai/api-keys>
-  # Same key also feeds the SearXNG exaapi engine (modules/nixos/searx.nix v2).
+  # then uncomment below + the EXA_API_KEY line. Same key also feeds the
+  # SearXNG exaapi engine (modules/nixos/searx.nix v2, likewise gated).
   # Raw file: user-space shell fallback (zsh envExtra) + curl/SDK auth.
-  sops.secrets."searx/exa_api_key" = {
-    sopsFile = ../../secrets/common.yaml;
-    mode = "0440";
-    group = "keys";
-    path = "/run/secrets/exa-api-key";
-  };
+  # sops.secrets."searx/exa_api_key" = {
+  #   sopsFile = ../../secrets/common.yaml;
+  #   mode = "0440";
+  #   group = "keys";
+  #   path = "/run/secrets/exa-api-key";
+  # };
 
   # opencode-web env file: KEY=value form for programs.opencode.web.environmentFile
   # (systemd EnvironmentFile). Group-readable so the user serve process can load it.
+  # EXA line gated with the decl above (empty file = same as today: no EXA var).
   sops.templates."opencode-web-env" = {
     mode = "0440";
     group = "keys";
     path = "/run/secrets/opencode-web-env";
     content = ''
-      EXA_API_KEY=${config.sops.placeholder."searx/exa_api_key"}
+      # EXA_API_KEY=${"gated: uncomment with sops.secrets.searx/exa_api_key above"}
     '';
   };
 
