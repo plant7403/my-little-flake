@@ -115,9 +115,9 @@ pitfall, beads `7vu`) · `programs.fuzzel` · `services.mako` ·
 files before `nix flake check`) · `beadstui` = `buildGoModule` ·
 `beads-dashboard`, `deskmat` = `buildPythonApplication` · `bitwig-5.2/6`
 (`stdenv.mkDerivation` + dpkg/autoPatchelf) · `hellish`,
-`libfprint-2-tod1-synatudor`, `mlx42`, `synatudor` = `stdenv.mkDerivation`
-(meson/cmake; synatudor extracts Windows DLLs via innoextract) · `fs-diff` =
-`stdenv.mkDerivation` · `nh-eval-profile` = `writeShellApplication`.
+`synatudor` = `stdenv.mkDerivation`
+(meson/cmake; synatudor extracts Windows DLLs via innoextract) ·
+`nh-eval-profile` = `writeShellApplication`.
 Wired via `pkgs/default.nix` + `overlays/additions`; `modifications` carries
 the noctalia border patch; `unstable-packages` exposes `pkgs.unstablePkgs`;
 `no-dochecks` disables doCheck for gtksourceview; `wp4nix` provides
