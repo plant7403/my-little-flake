@@ -23,7 +23,7 @@ order = [ "main" ]
     capsule_padding = 8.0
     capsule_radius = 16
     capsule_thickness = 0.64999998919665813
-    center = [ "group:g5", "active_window", "clock", "group:g3", "lyrics" ]
+    center = [ "group:g5", "clock", "group:g3", "lyrics" ]
     color = "primary"
     concave_edge_corners = false
     end = [ "group:g6", "group:g4", "session" ]
@@ -35,7 +35,7 @@ order = [ "main" ]
     radius = 40
     radius_top_left = 10
     radius_top_right = 10
-    start = [ "workspaces", "group:g1", "summary", "group:g2", "file-search" ]
+    start = [ "workspaces", "group:g1", "group:g2", "file-search" ]
     thickness = 30
     widget_spacing = 8
 
@@ -100,7 +100,7 @@ order = [ "main" ]
         fill = "on_tertiary"
         foreground = "tertiary"
         id = "g1"
-        members = [ "widget_3", "cpu", "temp", "GPU", "ram", "SWAP", "nix-monitor" ]
+        members = [ "widget_3", "cpu", "temp", "GPU", "ram", "SWAP", "nix-monitor", "vm-manager" ]
         opacity = 0.30000001192092896
         padding = 4.0
         radius = 8.0
@@ -857,25 +857,9 @@ target_file = "/home/inti/.config/niri/animations.kdl"
 include_prefix = "./animations"
 reload_command = "niri msg action load-config-file"
 
-[plugin_settings."icefish/phone-connect"]
-custom_image = "/home/inti/Pictures/frostleaf_blush_e-bushi_20250824233645.jpg"
-details_floating_position = "auto"
-details_open_near_click = false
-details_widget_open_near_click = false
-device_alias = "Pixel 8"
-panel_placement = "floating"
-
 [plugin_settings."icefish/phone-operate"]
 battery_display = "percent"
 migrated_notice = "123"
-
-[plugin_settings."kenn/keybind-cheatsheet"]
-hyprland_config = ""
-hyprland_lua_config = ""
-hyprland_parser = "conf"
-mango_config = ""
-show_actions = true
-show_undescribed = false
 
 [plugin_settings."mdj2812/thunderbird-companion"]
 notify_new = true
@@ -908,8 +892,13 @@ auto_generate = true
 feather = 8
 threshold = 30
 
-[plugin_settings."nomadcxx/gslapper"]
-video_directory = "/home/inti/Downloads"
+# my-little-flake-jz34: tiobaka/vm-manager defaults pinned declarative
+# (plugin.toml defaults: poll 3s, qemu:///system). Build-vm QEMU runners
+# (vm-rotator/vm-tty) are NOT libvirt domains, so the widget shows 0/0
+# until libvirt-managed VMs exist — expected, not an error.
+[plugin_settings."tiobaka/vm-manager"]
+poll_interval = 3
+connect_uri = "qemu:///system"
 
 [plugin_settings."weinguyen/opencode-companion"]
 panel_mode = "compact"
@@ -960,7 +949,10 @@ enabled = [
     "yocraft/desktop-launcher",
     "arrifat346afs/systempulse",
     "mdj2812/thunderbird-companion",
-    "fel/agent-glow"
+    "fel/agent-glow",
+    # my-little-flake-jz34: libvirt VM monitor (needs libvirtd + virsh +
+    # virt-viewer from hosts/common/virtualization.nix; NixOS group libvirtd).
+    "tiobaka/vm-manager"
 ]
 
     [[plugins.source]]
@@ -1174,15 +1166,6 @@ title_scroll = "on_hover"
     [widget.active_window.actions]
     left = "desktop-widgets-show"
 
-[widget.audio_visualizer]
-bands = 59
-width = 857
-
-[widget.bar]
-max_bar_length = 20
-scale = 1.25
-type = "yuuto/calculator:bar"
-
 [widget.bar_2]
 color = "tertiary"
 icon_color = "tertiary"
@@ -1244,6 +1227,10 @@ type = "nightwatch75/file-search:file-search"
 show_when_idle = true
 type = "fel/agent-glow:indicator"
 
+# my-little-flake-4w8v: explicit keyboard_layout section (was a bare g4
+# member with no section, so nothing rendered).
+[widget.keyboard_layout]
+
 [widget.launcher]
 capsule = true
 capsule_opacity = 0.0
@@ -1273,13 +1260,6 @@ type = "h465855hgg/lyrics:lyrics"
 enabled = false
 type = "h465855hgg/lyrics:lyrics"
 
-[widget.media]
-art_size = 18
-hide_when_no_media = true
-max_length = 168
-min_length = 79
-title_scroll = "on_hover"
-
 [widget.mpvpaper]
 type = "noctalia/mpvpaper:mpvpaper"
 
@@ -1298,6 +1278,10 @@ scroll_repeat = "steps"
 show_text = false
 type = "avivbintangaringga/nix-monitor:nix-monitor"
 up_to_date_color = "#83D683"
+
+# my-little-flake-4w8v: explicit base section (was implicit-only via the
+# actions sub-table below).
+[widget.notifications]
 
 [widget.notifications.actions]
 right = "notification-dnd-toggle"
@@ -1330,13 +1314,6 @@ show_cpu_details_in_tooltip = true
 show_separators = false
 type = "tmelik/system-monitor:summary"
 
-[widget.sysmon]
-stat = "cpu_temp"
-
-[widget.taskbar]
-group_by_workspace = true
-show_active_indicator = false
-
 [widget.tray]
 detached_panel = true
 drawer = true
@@ -1350,6 +1327,11 @@ show_label = false
     [widget.volume.actions]
     scroll_down = "volume-up"
     scroll_up = "volume-down"
+
+# my-little-flake-jz34: tiobaka/vm-manager bar widget (running/total VMs,
+# red err glyph while libvirt unreachable — expected until libvirtd runs).
+[widget.vm-manager]
+type = "tiobaka/vm-manager:status"
 
 [widget.wallhaven]
 type = "noctalia/wallhaven:wallhaven"
@@ -1374,9 +1356,6 @@ glyph = "photo-cog"
     left = "exec noctalia-wallpaperctl toggle"
     middle = "exec noctalia-wallpaperctl reveal"
     right = "settings-toggle"
-
-[widget.widget]
-type = "blackbartblues/audio-switcher:widget"
 
 [widget.widget_2]
 type = "weinguyen/opencode-companion:widget"
