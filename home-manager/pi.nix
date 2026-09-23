@@ -189,12 +189,13 @@
           ],
         });
         // llm.provider=opencode llm.model=mimo-v2.5-free
-        // rotator-vm: vm-rotator proxy on :8000 via the SSH tunnel
-        // (ssh -L 8000:127.0.0.1:8000 -p 2222). Same shape as above;
+        // rotator-vm: dual-VM proxy, VM B primary on :18024 (stopgap 2026-09-23)
+        // (host ssh -L 18024 -p 2224; A :18023 dead).
+        // Same shape as above;
         // baseUrl without /v1, dummy key (proxy auth ungated). Window-verified ids only.
         pi.registerProvider("rotator-vm", {
           name: "rotator-vm",
-          baseUrl: "http://localhost:8000/",
+          baseUrl: "http://localhost:18024/",
           api: "anthropic-messages",
           apiKey: "dummy",
           models: [

@@ -278,16 +278,16 @@ in
       exec hermes --cli "$@"
     '')
 
-    # Hermes Agent via the vm-rotator proxy on :8000 (same shape as hermes-zen
-    # above, but PROXY points at the vm-rotator SSH tunnel, not oplire :8080).
+    # Hermes Agent via the dual-VM rotator proxy, VM B primary on :18024 (stopgap 2026-09-23)
+    # (host ssh -L 18024 -p 2224; A :18023 dead).
     # Model selection is config-driven via home-manager/hermes.nix provider
     # `rotator-vm` (`default_model: mimo-v2.5-free`); --provider selects it since
     # hermes supports the --provider flag (verified via --help).
     # Launches the classic REPL (`--cli`), matching hermes-zen.
     (writeShellScriptBin "hermes-zen-vm" ''
       set -euo pipefail
-      # Proxy endpoint is the vm-rotator SSH tunnel (ssh -L 8000:127.0.0.1:8000 -p 2222).
-      PROXY="http://127.0.0.1:8000"
+      # Proxy endpoint is the VM B tunnel (ssh -L 18024:127.0.0.1:8000 -p 2224).
+      PROXY="http://127.0.0.1:18024"
       # Health gate: POST the tiny PONG probe through the message path.
       # GET /v1/models is NOT a health signal — the proxy answers 200 with a
       # static fallback on any upstream error (u0sl) — so only a real
@@ -296,7 +296,7 @@ in
         -H 'Content-Type: application/json' \
         -d '{"model":"mimo-v2.5-free","max_tokens":8,"messages":[{"role":"user","content":"PONG"}]}' >/dev/null; then
         echo "ERROR: vm-rotator proxy message path unhealthy at $PROXY/v1/messages" >&2
-        echo "Check: vm-rotator tunnel (ssh -L 8000:127.0.0.1:8000 -p 2222) is up" >&2
+        echo "Check: VM B tunnel (ssh -L 18024:127.0.0.1:8000 -p 2224) is up" >&2
         exit 1
       fi
       if ! command -v hermes >/dev/null; then

@@ -49,7 +49,7 @@
             muse-spark-1.3-contributor-free: {}
             nemotron-3-ultra-free: {}
         rotator-vm:
-          api: http://127.0.0.1:8000/v1
+          api: http://127.0.0.1:18024/v1
           transport: anthropic_messages
           key_env: "ROTATOR_API_KEY"
           default_model: mimo-v2.5-free
