@@ -3,7 +3,7 @@
 All VMs import stellar's REAL config files and override only what is
 physically impossible in QEMU (disk device, test keys, iron bits) via a
 VM-layer `lib.mkForce`. Rule: any stellar edit must either pass these VMs
-or visibly break them (machine-checked by `check-connected.sh`, Todo 7).
+or visibly break them (`check-connected.sh`, Todo 7, pending).
 
 ## What each VM proves
 
@@ -86,7 +86,7 @@ ssh -p 2222 inti@localhost 'lsblk -no NAME,SIZE /dev/vda'   # want: vda1 + vda2
 Wrong-key test (once per image): rebuild the image with garbage key bytes
 at `/tmp/vm-boot-luks.key`, boot, assert the serial log shows a
 `cryptsetup`/`Passphrase` prompt (not a hang) within 120s, then destroy.
-Evidence: `.omo/evidence/tiered-test-vms/task-3-wrongkey.txt`.
+Evidence: pending — run per above, save as `.omo/evidence/tiered-test-vms/task-3-wrongkey.txt`.
 
 ## Test-only key material (mode 0600, documented test-only)
 
@@ -95,8 +95,15 @@ Evidence: `.omo/evidence/tiered-test-vms/task-3-wrongkey.txt`.
 - `tests/vms/test-secrets.enc.yaml` — single fake passphrase
   (`encryption.stellar`). NEVER point this key at real secret files; real
   host secrets live under `secrets/` (sops) and `secretdir/` (git-crypt).
+- `tests/vms/rotator-watchdog-key{,.pub}` — throwaway ed25519 peer-SSH
+  keypair for the dual-rotator mutual watchdog QA (no passphrase, unlocks
+  nothing real). The `.pub` half is tracked (needed at eval time); the
+  private half is git-ignored AND git-crypt filtered — never commit it
+  (bd wm0a). Regenerate with
+  `ssh-keygen -t ed25519 -N '' -f tests/vms/rotator-watchdog-key`.
 - `/tmp/vm-boot-luks.key` — build-time plaintext copy, OUTSIDE git,
-  shredded after use. Zero secret bytes in the repo.
+  shredded after use. No production secret bytes in the repo (test-only
+  key material above IS tracked by design).
 
 ## Connectedness rule (all VMs)
 
