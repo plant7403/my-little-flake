@@ -75,16 +75,26 @@ cmd_pull() {
     cp -p "${LIVE_SETTINGS}" "${REPO_SETTINGS}"
     echo "pulled live -> repo."
     python3 -c "import tomllib; tomllib.load(open('${REPO_SETTINGS}','rb')); print('toml parse: OK')"
-    if command -v nix >/dev/null 2>&1; then
-        if nix fmt -- "${REPO_SETTINGS}" 2>/dev/null; then
-            echo "nix fmt: OK"
-        elif command -v nixfmt >/dev/null 2>&1 && nixfmt "${REPO_SETTINGS}"; then
-            echo "nixfmt: OK"
+    # my-little-flake-b2ez: syntax is not schema — warn when the pull moves
+    # config_version (Noctalia may have migrated the live file past the seed).
+    python3 - "${backup}" "${REPO_SETTINGS}" <<'PY'
+import sys, tomllib
+old = tomllib.load(open(sys.argv[1], 'rb')).get('config_version')
+new = tomllib.load(open(sys.argv[2], 'rb')).get('config_version')
+print(f"config_version: backup={old} pulled={new}")
+if old != new:
+    print("WARNING: config_version changed — review the migration before committing")
+PY
+    # my-little-flake-b2ez: nixfmt-tree does not format bare TOML; prefer
+    # taplo when available, otherwise skip (previous nix fmt path was dead).
+    if command -v taplo >/dev/null 2>&1; then
+        if taplo format "${REPO_SETTINGS}" 2>/dev/null; then
+            echo "taplo fmt: OK"
         else
-            echo "fmt: skipped (nix fmt unavailable or not applicable to bare TOML)"
+            echo "fmt: taplo failed, leaving file as pulled"
         fi
     else
-        echo "fmt: skipped (nix not on PATH)"
+        echo "fmt: skipped (taplo not on PATH; nix fmt does not handle bare TOML)"
     fi
     python3 -c "import tomllib; tomllib.load(open('${REPO_SETTINGS}','rb')); print('toml re-parse after fmt: OK')"
     echo
@@ -165,7 +175,38 @@ live = tomllib.load(open(sys.argv[2], 'rb'))
 print(f"repo widget_order: {len(repo.get('desktop_widgets', {}).get('widget_order', []))} | live widget_order: {len(live.get('desktop_widgets', {}).get('widget_order', []))}")
 PY
     echo
-    echo "=== (d) other apps: declarative source vs live file (presence + mtime) ==="
+    echo "=== (d) repo self-check: orphans + wiring (my-little-flake-b2ez) ==="
+    python3 - "${REPO_SETTINGS}" <<'PY'
+import sys, tomllib
+repo = tomllib.load(open(sys.argv[1], 'rb'))
+enabled = repo.get('plugins', {}).get('enabled', [])
+orphans = [k for k in (repo.get('plugin_settings', {}) or {}) if k not in enabled]
+print(f"plugin_settings orphans ({len(orphans)}):")
+for k in sorted(orphans):
+    print(f"  ! {k}")
+def members(doc):
+    out = set()
+    try:
+        bar = doc['bar']['main']
+    except KeyError:
+        return out
+    for k in ('start', 'center', 'end'):
+        out.update(bar.get(k, []) or [])
+    for g in bar.get('capsule_group', []) or []:
+        out.update(g.get('members', []) or [])
+    return out
+m = members(repo)
+w = set((repo.get('widget', {}) or {}).keys())
+groups = {f"group:{g.get('id')}" for g in repo.get('bar', {}).get('main', {}).get('capsule_group', []) or []}
+print(f"bar members with no widget section ({len([x for x in m if x not in w and x not in groups])}):")
+for x in sorted(x for x in m if x not in w and x not in groups):
+    print(f"  ! {x}")
+print(f"widget sections with no bar membership ({len([x for x in w if x not in m])}):")
+for x in sorted(x for x in w if x not in m):
+    print(f"  ? {x}")
+PY
+    echo
+    echo "=== (e) other apps: declarative source vs live file (presence + mtime) ==="
     report_app "niri" \
         "${REPO_ROOT}/home-manager/niri.nix" \
         "${HOME}/.config/niri/config.kdl"
@@ -184,7 +225,10 @@ report_app() {
     local name="$1" decl="$2" live="$3"
     local decl_state="missing" live_state="missing"
     # Declarative source may be a "file (section)" annotation; check the file part.
+    # Resolve relative to REPO_ROOT (my-little-flake-b2ez: bare CWD-relative
+    # check falsely reported "missing" when run outside the repo root).
     local decl_file="${decl%% *}"
+    [[ "${decl_file}" != /* ]] && decl_file="${REPO_ROOT}/${decl_file}"
     [[ -e "${decl_file}" ]] && decl_state="present"
     if [[ -e "${live}" ]]; then
         live_state="present ($(stat -c '%y' "${live}"))"
