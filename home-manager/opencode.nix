@@ -138,8 +138,12 @@ in
             };
           };
         };
-        # rotator-vm: vm-rotator QA proxy on :8000 via the SSH tunnel
-        # (ssh -L 8000:127.0.0.1:8000 -p 2222). Same text-only caveat as
+        # rotator-vm: dual-VM QA proxy, VM B primary on :18024 (stopgap 2026-09-23, A dead)
+        # (host ssh -L 18023:127.0.0.1:8000 -p 2223 → vm-rotator-a;
+        #  VM B failover on :18024 via -p 2224). Durable repoint (jpm7):
+        #  legacy single-VM :8000 (ssh -L 8000 -p 2222) is dead post-reboot,
+        #  kept alive only by an ephemeral socat :8000->18023 bridge — do NOT
+        #  reintroduce :8000 here. Same text-only caveat as
         # oplire (tool-name aliasing breaks agentic flows — Q&A fallback).
         # apiKey dummy (proxy auth ungated on localhost). Served ids only:
         # jev-1.13-free excluded (decision-only), nemotron-3.5 excluded
@@ -148,7 +152,7 @@ in
           npm = "@ai-sdk/anthropic";
           name = "rotator-vm (VM WARP rotator, text-only fallback)";
           options = {
-            baseURL = "http://127.0.0.1:8000/v1";
+            baseURL = "http://127.0.0.1:18024/v1";
             apiKey = "rotator-local-dummy";
           };
           models = {
