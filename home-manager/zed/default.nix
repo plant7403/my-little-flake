@@ -21,6 +21,9 @@
   home.packages = with pkgs; [
     alejandra
     tree-sitter
+    # h8d0: system clangd so Zed PATH lookup hits before GitHub
+    # download fallback (Zed.log 403 rate-limit, c.rs:413 no cached binary).
+    clang-tools
   ];
 
   programs.zed-editor = {

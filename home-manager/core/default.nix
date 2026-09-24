@@ -9,6 +9,7 @@
 
     ./direnv.nix
     ./git.nix
+    ./github-token.nix
     ./ssh.nix
 
     ./syncthing.nix
