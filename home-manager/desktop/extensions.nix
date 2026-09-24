@@ -34,7 +34,11 @@
         pkgs.gst_all_1.gst-plugins-rs
         pkgs.gst_all_1.gst-libav
       ];
-  # services.polkit-gnome.enable = true;
+  # klj5: polkit agent for niri/noctalia sessions. Noctalia's built-in
+  # agent (shell.polkit_agent=true) never registers on the bus, so pkexec
+  # challenges (e.g. noctalia-greeter-apply-appearance sync) fell back to
+  # the helper and died with 'conversation failed' / 'Request dismissed'.
+  services.polkit-gnome.enable = true;
 
   xdg.desktopEntries.nemo = {
     name = "Nemo";
