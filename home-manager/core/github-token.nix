@@ -11,7 +11,7 @@
     # Shared with git.nix nix extra-access-tokens + git credential helper
   };
 
-  programs.bash.initContent = ''
+  programs.bash.initExtra = ''
     if [[ -r "${config.sops.secrets."system/nix-token".path}" ]]; then
       _github_token=$(sed -n 's/.*github\.com= *//p' "${
         config.sops.secrets."system/nix-token".path
