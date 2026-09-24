@@ -32,6 +32,7 @@
     ./omp.nix
     ./hermes.nix
     ./opencode.nix
+    ./opencode-orphans.nix
     ./opencode-agentic.nix
     ./agent-manager.nix
     ./persist.nix
