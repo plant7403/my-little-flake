@@ -206,6 +206,19 @@ in
                   return polkit.Result.YES;
                 }
             })
+            // klj5: greeter appearance sync must not prompt. Noctalia
+            // stages theme files then pkexecs apply-appearance as root;
+            // with no working agent in niri sessions the challenge fell
+            // back to the helper and died 'Request dismissed'. Scoped to
+            // the single action + local active wheel session.
+            polkit.addRule(function(action, subject) {
+              if (action.id == "org.noctalia.greeter.sync-appearance" &&
+                subject.isInGroup("wheel") &&
+                subject.local && subject.active)
+                {
+                  return polkit.Result.YES;
+                }
+            })
           '';
         };
       };
