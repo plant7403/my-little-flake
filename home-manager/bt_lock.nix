@@ -23,6 +23,7 @@ in
     zenity # GTK password/confirm dialogs (matches GNOME/Niri desktop)
     pamtester # PAM authentication from the command line
     procps # pkill — cleanup of stale dialogs
+    util-linux # rfkill — radio self-heal
   ];
 
   # ---------------------------------------------------------------------------
@@ -72,6 +73,7 @@ in
               zenity # GTK dialogs
               pamtester
               procps # pkill
+              util-linux # rfkill
               systemd # loginctl
               gawk # awk
               gnugrep # grep

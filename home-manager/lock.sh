@@ -15,7 +15,7 @@
 #   - Auto-resume monitoring after BT reconnect
 #
 # Dependencies: bash, bluez, iw, wirelesstools, iproute2, iputils,
-#               libnotify, zenity, pamtester
+#               libnotify, zenity, pamtester, util-linux (rfkill)
 # =============================================================================
 
 # --- Configuration -----------------------------------------------------------
@@ -141,11 +141,42 @@ is_bt_device_recently_seen() {
 
 # One-line radio state for miss logs (helps tune thresholds later).
 bt_state_summary() {
-    local info conn rssi
+    local info conn rssi powered
+    powered=$(bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2; exit}')
     info=$(bluetoothctl info "$BT_DEVICE_MAC" 2>/dev/null)
     conn=$(echo "$info" | awk -F': ' '/Connected:/ {print $2; exit}')
     rssi=$(echo "$info" | awk '/RSSI:/ {print $2 $3; exit}')
-    echo "[radio connected=${conn:-?} rssi=${rssi:-none}]"
+    echo "[radio powered=${powered:-?} connected=${conn:-?} rssi=${rssi:-none}]"
+}
+
+# Radio self-heal: the proximity lock is blind with the controller off
+# (the power lane boots it off by policy; suspend/resume can also drop
+# it). Power it back on when needed and say so loudly; never silently
+# assume it stays on. Desktop notifications fire on transition only.
+RADIO_OFF_NOTIFIED=false
+
+ensure_bt_powered() {
+    local powered
+    powered=$(bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2; exit}')
+    if [[ "$powered" == "yes" ]]; then
+        RADIO_OFF_NOTIFIED=false
+        return 0
+    fi
+    log "[Radio] Controller off (was: ${powered:-unknown}) — attempting power on."
+    if [[ "$RADIO_OFF_NOTIFIED" != true ]]; then
+        notify "📻 Bluetooth radio was off" "Powering it back on for proximity lock."
+        RADIO_OFF_NOTIFIED=true
+    fi
+    rfkill unblock bluetooth 2>/dev/null || true
+    bluetoothctl power on 2>/dev/null || true
+    sleep 2
+    powered=$(bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2; exit}')
+    if [[ "$powered" == "yes" ]]; then
+        log "[Radio] Controller powered on."
+        return 0
+    fi
+    log "[Radio] Still off after power-on attempt — proximity lock is blind."
+    return 1
 }
 
 is_screen_locked() {
@@ -226,6 +257,7 @@ pause_until_bt_reconnect() {
     notify "⏸️ Monitoring paused" "Will resume automatically when your phone reconnects."
     local waited=0
     while ! is_bt_device_present; do
+        ensure_bt_powered || true
         sleep 3
         waited=$((waited + 3))
         if [[ $waited -ge $PAUSE_MAX_WAIT ]]; then
@@ -247,6 +279,7 @@ wait_for_bt_reconnect_after_lock() {
     notify "🔓 Logged in" "Waiting for phone to reconnect..."
     local waits=0
     while ! is_bt_device_present; do
+        ensure_bt_powered || true
         sleep 3
         waits=$((waits + 1))
         (( waits % 20 == 0 )) && log "[Waiting] BT not yet connected... (${waits}x3s)"
@@ -266,7 +299,7 @@ pkill -f 'kdialog.*BT Proximity Lock' 2>/dev/null || true
 # Wait for initial BT connection before starting
 if ! is_bt_device_present; then
     log "[Start] Waiting for initial BT connection..."
-    while ! is_bt_device_present; do sleep 3; done
+    while ! is_bt_device_present; do ensure_bt_powered || true; sleep 3; done
     log "[Start] Phone connected — monitoring begins."
 fi
 
@@ -274,6 +307,8 @@ missed=0
 dialog_open=false
 
 while true; do
+    # Self-heal the radio first: all presence logic below is blind when off.
+    ensure_bt_powered || true
     if is_bt_device_present; then
         if [[ $missed -gt 0 ]]; then
             log "Phone found again. Counter reset."
