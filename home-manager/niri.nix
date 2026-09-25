@@ -558,6 +558,10 @@
         {
           matches = [
             { namespace = "^noctalia-backdrop"; }
+            # Static-stack fix (0rfl): noctalia-wallpaper scrolls with
+            # workspaces while noctalia-backdrop stays put, doubling the
+            # image mid-switch. Pin both in the backdrop so they stack.
+            { namespace = "^noctalia-wallpaper$"; }
           ];
           place-within-backdrop = true;
         }
