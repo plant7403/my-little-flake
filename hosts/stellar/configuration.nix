@@ -77,7 +77,10 @@
   # so drive wallpapers via `awww img` or turn noctalia wallpaper off if they fight.
   # Base is now full-beautiful (video wallpaper available, mpvpaper xor awww);
   # basic-gui spec still forces false.
-  modules.awww.enable = true;
+  # Noctalia solely owns the background layer (rjl3): awww-daemon stays off
+  # so it cannot fight noctalia's setWallpaper IPC. Re-enable by flipping
+  # this flag if awww is ever needed again.
+  modules.awww.enable = false;
 
   modules.passless = {
     enable = true;

@@ -15,6 +15,5 @@
     ./ntfy-status.nix
     ./freetube.nix
     ./rbw.nix
-    ./hyprlax.nix
   ];
 }
