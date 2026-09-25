@@ -15,5 +15,6 @@
     ./ntfy-status.nix
     ./freetube.nix
     ./rbw.nix
+    ./niri-wallpaper-watcher.nix
   ];
 }
