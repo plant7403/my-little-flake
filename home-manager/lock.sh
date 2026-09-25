@@ -156,8 +156,17 @@ bt_state_summary() {
 RADIO_OFF_NOTIFIED=false
 
 ensure_bt_powered() {
-    local powered
-    powered=$(bluetoothctl show 2>/dev/null | awk '/Powered:/ {print $2; exit}')
+    local show powered
+    show=$(bluetoothctl show 2>&1)
+    if echo "$show" | grep -q "No default controller"; then
+        log "[Radio] No Bluetooth controller found (bluetoothd down?) — proximity lock is blind."
+        if [[ "$RADIO_OFF_NOTIFIED" != true ]]; then
+            notify "📻 No Bluetooth controller" "Is bluetoothd running? Proximity lock is blind."
+            RADIO_OFF_NOTIFIED=true
+        fi
+        return 1
+    fi
+    powered=$(echo "$show" | awk '/Powered:/ {print $2; exit}')
     if [[ "$powered" == "yes" ]]; then
         RADIO_OFF_NOTIFIED=false
         return 0
