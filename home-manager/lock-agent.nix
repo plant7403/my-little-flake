@@ -24,10 +24,8 @@
 #       the rebuild runs to completion and is noted in the next-unlock report.
 #   (c) State dir .local/state/lock-agent is persisted (home-manager/persist.nix).
 #
-# Secrets gate (Task 7 proof): key_env name OPLIRE_API_KEY resolves at
-# runtime via $(cat /run/secrets/oplire-api-key); dry-run proves non-empty
-# with MASKED output only (${#VAR} length / test -n). Values never hit
-# store, config, logs, or evidence.
+# Secrets gate retired 2026-09-23: the audit is report-only
+# w.r.t. keys now. Values never hit store, config, logs, or evidence.
 { pkgs, lib, ... }:
 let
   stateDirRel = ".local/state/lock-agent";
@@ -49,18 +47,11 @@ let
     REPORT="$STATE_DIR/report-$(date +%Y%m%d-%H%M%S).md"
     [ "$DRY_RUN" = 1 ] && REPORT="$STATE_DIR/report-dry-run.md"
 
-    # --- Secrets gate (key_env, masked proof only) ---
-    export OPLIRE_API_KEY="''${OPLIRE_API_KEY:-$(cat /run/secrets/oplire-api-key 2>/dev/null || true)}"
-    if [ -n "''${OPLIRE_API_KEY:-}" ]; then
-      echo "secrets-gate: OPLIRE_API_KEY resolves, length=''${#OPLIRE_API_KEY} (value MASKED)" | tee -a "$REPORT"
-    else
-      echo "secrets-gate: OPLIRE_API_KEY EMPTY — auto-fix disabled, report-only mode" | tee -a "$REPORT"
-      DRY_RUN=1
-    fi
+    # --- Secrets gate (retired 2026-09-23; env census only) ---
     {
       echo "# lock-agent audit $(date -u +%FT%TZ)"
       echo "- dry_run=$DRY_RUN"
-      echo "- env_names: $(printenv | cut -d= -f1 | grep -iE 'oplire|anthropic' || echo NONE_PRESENT)"
+      echo "- env_names: $(printenv | cut -d= -f1 | grep -iE 'anthropic' || echo NONE_PRESENT)"
     } >> "$REPORT"
 
     if [ "$DRY_RUN" = 1 ]; then
@@ -69,12 +60,10 @@ let
       exit 0
     fi
 
-    # --- Offline checks (no network except loopback oplire :8080) ---
+    # --- Offline checks (loopback only) ---
     {
       echo "## offline checks"
       ${pkgs.systemd}/bin/journalctl --user -u bt-proximity-lock --since "1h ago" --no-pager -q 2>&1 | tail -20 || true
-      ${pkgs.curl}/bin/curl -sf --max-time 5 http://127.0.0.1:8080/v1/models >/dev/null \
-        && echo "oplire :8080 reachable" || echo "oplire :8080 UNREACHABLE (offline-only mode)"
     } >> "$REPORT" 2>&1
 
     # --- Headless opencode sweep (bounded; killable by Unlock handler) ---
@@ -173,12 +162,31 @@ let
     # never fire from this user unit). Edge-poll LockedHint every 2s —
     # same signal home-manager/lock.sh:116 already polls.
     poll_loop() {
-      SID="$(${pkgs.systemd}/bin/loginctl --no-legend list-sessions 2>/dev/null | awk '$3=="inti" && $4=="seat0" {print $1; exit}')"
-      [ -z "''${SID:-}" ] && SID="$(${pkgs.systemd}/bin/loginctl --no-legend list-sessions 2>/dev/null | awk '$3=="inti" {print $1; exit}')"
+      # Prefer our own session (same rule as lock.sh/lock-hook.sh);
+      # keep the seat0 heuristics as fallback for odd session layouts.
+      resolve_sid() {
+        if [ -n "''${XDG_SESSION_ID:-}" ]; then echo "$XDG_SESSION_ID"; return 0; fi
+        SID_CAND="$(${pkgs.systemd}/bin/loginctl --no-legend list-sessions 2>/dev/null | awk '$3=="inti" && $4=="seat0" {print $1; exit}')"
+        [ -z "''${SID_CAND:-}" ] && SID_CAND="$(${pkgs.systemd}/bin/loginctl --no-legend list-sessions 2>/dev/null | awk '$3=="inti" {print $1; exit}')"
+        echo "$SID_CAND"
+      }
+      SID="$(resolve_sid)"
       echo "poll_loop: watching session $SID via LockedHint" >> "$STATE_DIR/events.log"
       PREV="no"
+      UNKNOWN_STREAK=0
       while true; do
         CUR="$(${pkgs.systemd}/bin/loginctl show-session "$SID" -p LockedHint --value 2>/dev/null || echo unknown)"
+        if [ "$CUR" = "unknown" ]; then
+          # Session went away (re-login?) — re-resolve instead of polling dead air.
+          UNKNOWN_STREAK=$((UNKNOWN_STREAK + 1))
+          if [ "$UNKNOWN_STREAK" -ge 5 ]; then
+            SID="$(resolve_sid)"
+            echo "poll_loop: re-resolved session $SID after unknown streak" >> "$STATE_DIR/events.log"
+            UNKNOWN_STREAK=0
+          fi
+        else
+          UNKNOWN_STREAK=0
+        fi
         if [ "$CUR" = "yes" ] && [ "$PREV" != "yes" ]; then on_lock; fi
         if [ "$CUR" = "no" ] && [ "$PREV" != "no" ]; then on_unlock; fi
         if [ "$CUR" = "yes" ] || [ "$CUR" = "no" ]; then PREV="$CUR"; fi

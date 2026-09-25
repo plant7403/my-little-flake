@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # =============================================================================
 # lock-hook.sh — runs on every screen lock (via systemd-lock-handler)
 #
@@ -33,7 +33,12 @@ SYSTEM_USER="${SYSTEM_USER:-inti}"
 
 # --- Helper: check if screen is still locked ---------------------------------
 is_screen_locked() {
-    loginctl show-session "$(loginctl | awk "/$SYSTEM_USER/ {print \$1; exit}")" \
+    # Same rule as lock.sh: our own session first, first match as fallback.
+    local session="${XDG_SESSION_ID:-}"
+    if [[ -z "$session" ]]; then
+        session=$(loginctl | awk "/$SYSTEM_USER/ {print \$1; exit}")
+    fi
+    [[ -n "$session" ]] && loginctl show-session "$session" \
         --property=LockedHint --value 2>/dev/null | grep -q "yes"
 }
 

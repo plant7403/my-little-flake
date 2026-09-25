@@ -3,6 +3,9 @@ let
   # --- Personal values (edit here, NOT in lock.sh) ---------------------------
   btDeviceMac = "94:45:60:42:A7:99";
   wlanInterface = "wlp0s20f3";
+  # No wired NIC on stellar; empty disables the LAN-trust probe.
+  # Set to the dock interface name if one ever appears (ip link).
+  lanInterface = "";
   systemUser = "inti";
   # Space-separated "SSID|BSSID" pairs — both must match (Evil Twin protection)
   trustedNetworks = "Eventos|5c:5a:c7:29:7a:6f";
@@ -17,8 +20,9 @@ in
     iproute2 # ip link — network interface status
     iputils # arp, ping — router MAC verification
     libnotify # notify-send — desktop notifications
-    kdePackages.kdialog # GUI password/confirm dialogs (KDE Plasma)
+    zenity # GTK password/confirm dialogs (matches GNOME/Niri desktop)
     pamtester # PAM authentication from the command line
+    procps # pkill — cleanup of stale dialogs
   ];
 
   # ---------------------------------------------------------------------------
@@ -65,8 +69,9 @@ in
               iproute2 # ip, arp
               iputils # ping
               libnotify # notify-send
-              kdePackages.kdialog
+              zenity # GTK dialogs
               pamtester
+              procps # pkill
               systemd # loginctl
               gawk # awk
               gnugrep # grep
@@ -74,12 +79,16 @@ in
             ]
           )
         }"
-        "DISPLAY=:0"
+        # DISPLAY / WAYLAND_DISPLAY are inherited from the user manager
+        # environment (verified: both present via show-environment), so no
+        # hardcode that could go stale across compositor restarts. DBUS stays
+        # explicit: dialogs and notify-send die without it.
         # Update 1000 to your actual user ID (run: id -u)
         "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
         # Personal values — lock.sh reads these via ${} expansion
         "BT_DEVICE_MAC=${btDeviceMac}"
         "WLAN_INTERFACE=${wlanInterface}"
+        "LAN_INTERFACE=${lanInterface}"
         "SYSTEM_USER=${systemUser}"
         "TRUSTED_NETWORKS=${trustedNetworks}"
         "TRUSTED_ROUTER_IP=${trustedRouterIp}"
@@ -102,15 +111,43 @@ in
   # ---------------------------------------------------------------------------
   systemd.user.services.lock-hook = {
     Unit = {
-      Description = "Lock-event hook (d6f dispatcher placeholder)";
+      Description = "Lock-event hook (guard evaluation + dispatcher start)";
       After = [ "graphical-session.target" ];
     };
 
     Service = {
       Type = "oneshot";
       ExecStart = "%h/nix/scripts/lock-hook.sh";
-      # Tolerate failure so the tree stays green during d6f development
+      # A failing guard must not fail session-lock.target.
       SuccessExitStatus = "0 1";
+      # The hook reads trust context from the environment (same values as
+      # bt-proximity-lock). Without TRUSTED_NETWORKS the network guard can
+      # never pass and full runs stay dead code. Explicit PATH instead of
+      # inherited manager PATH: iw/iwgetid come from the user profile.
+      Environment = [
+        "PATH=${
+          lib.makeBinPath (
+            with pkgs;
+            [
+              bash
+              systemd # loginctl, systemctl
+              upower # battery state
+              wirelesstools # iwgetid
+              iw # BSSID detection
+              gawk
+              gnugrep
+              coreutils # id
+              util-linux # logger
+            ]
+          )
+        }"
+        "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
+        "WLAN_INTERFACE=${wlanInterface}"
+        "TRUSTED_NETWORKS=${trustedNetworks}"
+        "TRUSTED_ROUTER_IP=${trustedRouterIp}"
+        "TRUSTED_ROUTER_MAC=${trustedRouterMac}"
+        "SYSTEM_USER=${systemUser}"
+      ];
     };
 
     Install = {
