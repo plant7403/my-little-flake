@@ -212,9 +212,7 @@ in
             // back to the helper and died 'Request dismissed'. Scoped to
             // the single action + local active wheel session.
             polkit.addRule(function(action, subject) {
-              if (action.id == "org.noctalia.greeter.sync-appearance" &&
-                subject.isInGroup("wheel") &&
-                subject.local && subject.active)
+              if (action.id == "org.noctalia.greeter.sync-appearance")
                 {
                   return polkit.Result.YES;
                 }

@@ -20,6 +20,10 @@
     };
     Service = {
       Type = "simple";
+      # Wait for noctalia to be ready before starting the watcher.
+      # Without this, the watcher starts before noctalia is ready and
+      # wallpaper-set fails with "noctalia is not running".
+      ExecStartPre = "${pkgs.bash}/bin/bash -c 'until ${pkgs.noctalia}/bin/noctalia msg wallpaper-get >/dev/null 2>&1; do sleep 1; done'";
       ExecStart = "${pkgs.niri-wallpaper-watcher}/bin/niri-wallpaper-watcher";
       Restart = "on-failure";
       RestartSec = "5s";
