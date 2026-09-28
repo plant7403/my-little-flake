@@ -38,7 +38,9 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
 - Confirm tokenscope plugin + command wired:
   `rg -n 'tokenscope' home-manager/opencode.nix home-manager/opencode-plugins/package.json`
   PASS: plugin pinned AND `xdg.configFile."opencode/command/tokenscope.md"`
-  present. FAIL: either side missing.
+  present. PARKED (not FAIL): pin + command present but plugin commented
+  in `settings.plugin` (opencode.nix:168, 1yc6 Phase-2) — see §8.
+  FAIL: pin or command file missing.
 
 ## 5. Eval harness state
 
