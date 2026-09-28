@@ -7,7 +7,7 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
 - `nix-instantiate --parse home-manager/opencode.nix > /dev/null`
   PASS: parses. FAIL: syntax error (file:line from output).
 - Count `@latest` / floating pins in `settings.plugin`
-  (`home-manager/opencode.nix:20-55`):
+  (`home-manager/opencode.nix:165-200`):
   `rg -n '@latest|:latest' home-manager/opencode.nix`
   PASS: zero floating pins. FAIL: each floating pin is a finding
   (reproducibility risk — pin to an exact version).
@@ -24,7 +24,7 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
   PASS: every deployed skill dir traces to exactly one repo source; no
   orphan dirs. FAIL: orphan or missing skill (name it).
 - Spot-check `home-manager/opencode/oh-my-openagent.jsonc` role models
-  against `home-manager/opencode.nix:25-26` (`model`/`small_model`).
+  against `home-manager/opencode.nix:59-60` (`model`/`small_model`).
   PASS: agree. FAIL: drift (cite both lines).
 
 ## 3. Session hygiene
@@ -100,9 +100,9 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
   tool, then read the per-category breakdown.
   PASS: tool returns a per-category burn for the current session.
   FAIL: tool unwired (plugin commented at
-  `home-manager/opencode.nix:81`, command file absent) or returns no data
+  `home-manager/opencode.nix:168`, command file absent) or returns no data
   (cite which side is missing).
-- OTel metrics endpoint presence-only (`home-manager/opencode.nix:103-112`,
+- OTel metrics endpoint presence-only (`home-manager/opencode.nix:190-199`,
   `endpoint = "http://localhost:8428"`, `service.name=opencode`):
   `curl -s -o /dev/null -w '%{http_code}' http://localhost:8428`
   PASS: endpoint answers (any HTTP code — presence only, values out of
@@ -115,7 +115,7 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
   loop — cite session ID) or stale-session sprawl inflating cumulative
   burn (list IDs for cleanup follow-up).
   (History: tokenscope plugin dropped in 1yc6 Phase-2 at
-  `home-manager/opencode.nix:81` — count-only, 0 hooks; re-add
+  `home-manager/opencode.nix:168` — count-only, 0 hooks; re-add
   `@ramtinj95/opencode-tokenscope@1.8.1` iff `/tokenscope` is needed.
   Pattern source: ccusage / Manifest / ClawMetry.)
 
@@ -123,4 +123,4 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
 
 `Title | file:line ref | severity` — severity uses bd priorities
 (P0 critical … P4 backlog). Example:
-`opencode-session-switch floats @latest | home-manager/opencode.nix:30 | P2`.
+`opencode-session-switch floats @latest | home-manager/opencode.nix:174 | P2`.
