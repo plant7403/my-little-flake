@@ -56,8 +56,8 @@ in
         ./opencode/instructions/karpathy-prompt.md
         ./opencode/instructions/must-never.md
       ];
-      model = "opencode/muse-spark-1.3-contributor-free";
-      small_model = "opencode/big-pickle";
+      model = "opencode/deepseek-v4-flash-free";
+      small_model = "opencode/mimo-v2.5-free";
       # Nix LSP: nixd (built-in opencode entry for .nix; already on PATH via
       # profile). Gives the agent diagnostics on .nix edits. `lsp` is disabled
       # by default, so an explicit block is required. nixd is preferred over
@@ -98,43 +98,25 @@ in
               reasoningSummary = null;
               include = [ ];
             };
-          };
-        };
-        # oplire: second quota pool (WARP-rotated Zen) as picker fallback.
-        # Text-only: proxy response path aliases tool names to Claude case,
-        # so agentic tool use through here breaks in the TUI — use for Q&A
-        # while Console quota recovers, then switch back. apiKey is a dummy
-        # (proxy auth is ungated on localhost). nemotron-3.5 excluded: 500s
-        # via proxy (see r6g). jev-1.13-free excluded (bkuc 2026-09-20):
-        # TypeSafe System One decision model (tool=False/reason=False,
-        # Decisions API only) — not a chat LLM, unusable for Q&A/agentic
-        # flows. Validate after rebuild:
-        #   opencode run -m oplire/big-pickle "Reply PONG"
-        oplire = {
-          npm = "@ai-sdk/anthropic";
-          name = "oplire (WARP-rotated, text-only fallback)";
-          options = {
-            baseURL = "http://127.0.0.1:8080/v1";
-            apiKey = "oplire-local-dummy";
-          };
-          models = {
-            "big-pickle" = {
-              name = "big-pickle via oplire";
+            "deepseek-v4-flash-free".options = {
+              reasoningSummary = null;
+              include = [ ];
             };
-            "ling-3.0-flash-fin-free" = {
-              name = "ling-3.0-flash-fin-free via oplire";
+            "mimo-v2.5-free".options = {
+              reasoningSummary = null;
+              include = [ ];
             };
-            "mimo-v2.5-free" = {
-              name = "mimo-v2.5-free via oplire";
+            "nemotron-3-ultra-free".options = {
+              reasoningSummary = null;
+              include = [ ];
             };
-            "muse-spark-1.2-contributor-free" = {
-              name = "muse-spark-1.2 via oplire";
+            "kimi-k2.5-free".options = {
+              reasoningSummary = null;
+              include = [ ];
             };
-            "muse-spark-1.3-contributor-free" = {
-              name = "muse-spark-1.3 via oplire";
-            };
-            "nemotron-3-ultra-free" = {
-              name = "nemotron-3-ultra via oplire";
+            "minimax-m3-free".options = {
+              reasoningSummary = null;
+              include = [ ];
             };
           };
         };
@@ -143,8 +125,8 @@ in
         #  VM B failover on :18024 via -p 2224). Durable repoint (jpm7):
         #  legacy single-VM :8000 (ssh -L 8000 -p 2222) is dead post-reboot,
         #  kept alive only by an ephemeral socat :8000->18023 bridge — do NOT
-        #  reintroduce :8000 here. Same text-only caveat as
-        # oplire (tool-name aliasing breaks agentic flows — Q&A fallback).
+        #  reintroduce :8000 here. Text-only caveat: tool-name aliasing
+        # breaks agentic flows — Q&A fallback.
         # apiKey dummy (proxy auth ungated on localhost). Served ids only:
         # jev-1.13-free excluded (decision-only), nemotron-3.5 excluded
         # (500s-prone, r6g), big-pickle NOT served here (upstream 500).
@@ -184,7 +166,6 @@ in
         "opencode-simple-notify@1.0.0" # native dbus notifications (freedesktop); replaces ntfy.sh
         "@simonwjackson/opencode-direnv@2025.1211.9"
         # "@ramtinj95/opencode-tokenscope@1.8.1" # 1yc6 Phase-2 drop (audit: 0 hooks, count-only); re-add if /tokenscope needed
-        "opencode-snip@1.6.1"
         "opencode-log-sanitizer@1.0.0" # strips nix build log noise
         "opencode-ignore@1.1.0"
         # "opencode-ascii@0.1.8" # disabled per user request
@@ -204,6 +185,7 @@ in
         "opencode-agents-sidebar@1.0.8" # TUI sidebar showing all agents grouped by category
         "opencode-froggy@0.12.0" # hooks + specialized agents (architect, doc-writer, rubber-duck, partner, code-reviewer)
         "opencode-agent-skills@0.7.0" # JDT dynamic skills loader (same author as beads/handoff already in use)
+        "opencode-workaholic@0.4.0" # on-demand min-duration timer via /workaholic (checkout-gated, idle until invoked)
         "envsitter-guard@0.0.4" # blocks agents from reading/editing .env* (safe inspection via fingerprints only)
         [
           "@devtheops/opencode-plugin-otel"
@@ -339,7 +321,7 @@ in
     skills.nixos = ''
       ---
       name: nixos
-      description: Use when the user asks about NixOS, Nix language, flakes, nixpkgs, configuration.nix, nixos-rebuild, modules, options, overlays, derivations, mkDerivation, callPackage, home-manager, nix-darwin, devenv, packaging, cross-compilation, binary caches, garbage collection, NixOS containers, networking, firewall, systemd services, filesystems, LUKS, Wayland, X11, kernel, profiles, NixOS testing or VM tests, ISO images, Docker images, Raspberry Pi, Terraform, distributed builds, remote machines, pinning nixpkgs, rollback, generations, Nix Pills, niri, noctalia, stylix, lanzaboote, disko, sops-nix, impermanence, nvf, direnv-instant, chaotic-nyx, oplire, passless, victoriametrics, victorialogs, or any topic related to configuring, packaging, deploying, or troubleshooting NixOS and the Nix ecosystem.
+      description: Use when the user asks about NixOS, Nix language, flakes, nixpkgs, configuration.nix, nixos-rebuild, modules, options, overlays, derivations, mkDerivation, callPackage, home-manager, nix-darwin, devenv, packaging, cross-compilation, binary caches, garbage collection, NixOS containers, networking, firewall, systemd services, filesystems, LUKS, Wayland, X11, kernel, profiles, NixOS testing or VM tests, ISO images, Docker images, Raspberry Pi, Terraform, distributed builds, remote machines, pinning nixpkgs, rollback, generations, Nix Pills, niri, noctalia, stylix, lanzaboote, disko, sops-nix, impermanence, nvf, direnv-instant, chaotic-nyx, passless, victoriametrics, victorialogs, or any topic related to configuring, packaging, deploying, or troubleshooting NixOS and the Nix ecosystem.
       version: 0.3.0
       ---
 
@@ -463,7 +445,7 @@ in
       | Question about | Go directly to |
       |-------|------|
       | Any flake input (stylix, lanzaboote, disko, sops-nix, niri, noctalia, nvf, chaotic-nyx, crane, …) | stellar-stack.md "Flake inputs → docs" |
-      | Any NixOS service on stellar (nginx/authelia, tailscale, grafana/VictoriaMetrics/Logs, oplire, passless, fprintd, …) | stellar-stack.md "NixOS services on stellar" |
+      | Any NixOS service on stellar (nginx/authelia, tailscale, grafana/VictoriaMetrics/Logs, passless, fprintd, …) | stellar-stack.md "NixOS services on stellar" |
       | Any Home-Manager program/service (ghostty, niri, direnv, firefox, zed, …) | stellar-stack.md "Home-Manager programs/services" |
       | Any custom package or overlay (`pkgs/*`, `overlays/*`) | stellar-stack.md "Custom packages" |
       | The opencode setup itself (this skill's delivery, plugins, MCPs) | stellar-stack.md "Opencode wiring" |
