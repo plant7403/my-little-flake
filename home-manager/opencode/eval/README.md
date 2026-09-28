@@ -24,13 +24,13 @@ plugin (plus any required support files). Restart opencode after enabling.
 | File | Package | Trial notes |
 |------|---------|-------------|
 | README.md | this file | |
-| 01-snip.json | opencode-snip | needs `snip` binary |
+| 01-snip.json | opencode-snip | NOT LIVE (absent from settings.plugin); trial-only, needs `snip` binary |
 | 02-ignore.json | opencode-ignore | add a `.ignore` file |
-| 03-token-monitor.json | opencode-token-monitor | RETIRED 2026-09-19: superseded by live tokenscope; trial history only |
-| 04-tokenscope.json | @ramtinj95/opencode-tokenscope | ALREADY LIVE; /tokenscope cmd |
+| 03-token-monitor.json | opencode-token-monitor | RETIRED 2026-09-19: superseded by tokenscope (itself PARKED 1yc6 Phase-2, see below); trial history only |
+| 04-tokenscope.json | @ramtinj95/opencode-tokenscope | PARKED 1yc6 Phase-2 (commented in settings.plugin, opencode.nix:168); trial history only — re-add if /tokenscope needed |
 | 05-ascii.json | opencode-ascii | RETIRED 2026-09-19: plugin disabled per user request; trial history only |
-| 06-unmoji.json | @bastiangx/opencode-unmoji | |
-| 07-autotitle.json | opencode-autotitle | loads from plugin FILE |
+| 06-unmoji.json | @bastiangx/opencode-unmoji | REMOVED Phase-1 (keyboard-lag bisect); trial history only |
+| 07-autotitle.json | opencode-autotitle | PARKED 1yc6 Phase-2 (commented in settings.plugin, opencode.nix:172); trial history only |
 | 08-handoff.json | opencode-handoff | joshuadavidthomas |
 | 09-handoff-amp.json | @andrewhampton/opencode-handoff | pick ONE of 08/09 |
 | 10-subtask2.json | @spoons-and-mirrors/subtask2 | PolyForm Noncommercial license |
@@ -41,10 +41,12 @@ plugin (plus any required support files). Restart opencode after enabling.
 
 ## Final decisions (wired into live config)
 
-Approved plugins (all added to `settings.plugin` in `home-manager/opencode.nix`):
-tokenscope, snip, ignore, token-monitor, ascii, unmoji, autotitle, handoff
-(joshuadavidthomas), subtask2, plan-manager, opentmux, beads, plus the
-pre-existing deps (superpowers, notify, ntfy.sh, quota, direnv, agentdeals).
+Approved plugins (currently in `settings.plugin` in `home-manager/opencode.nix`):
+ignore, handoff (joshuadavidthomas), subtask2, plan-manager, opentmux, beads,
+plus the pre-existing deps (simple-notify, direnv, log-sanitizer,
+session-switch, oh-my-openagent stack). Parked/dropped, trial history only:
+tokenscope, autotitle (1yc6 Phase-2); unmoji, superpowers (Phase-1); ascii
+(per user request); token-monitor (superseded); snip (not in settings.plugin).
 
 Not in `settings.plugin` (source-loaded / not npm-fetchable, parked as follow-up:
 - `opencode-morph-fast-apply` — not published on npm; loads from repo source;
