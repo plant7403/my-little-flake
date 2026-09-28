@@ -80,6 +80,9 @@
       };
 
       layout = {
+        # Transparent so the empty normal background layer never shows a
+        # sliding color over the static backdrop wallpaper (s8qu).
+        background-color = "#00000000";
         gaps = 8;
         center-focused-column = "never";
         empty-workspace-above-first = false;
