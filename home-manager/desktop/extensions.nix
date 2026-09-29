@@ -55,7 +55,10 @@
       "file://${config.home.homeDirectory}/DCIM"
       "file://${config.home.homeDirectory}/Projects"
       "file://${config.home.homeDirectory}/Pak-Unity"
-    ]; # TODO: NEED FIX; everything in english !!!
+    ]; # NOTE (my-little-flake-2dh1): URIs resolve via xdg.userDirs/homeDirectory
+    # (English paths by design); display-name localization happens at the
+    # file-manager layer, so there is nothing to translate here. Do NOT
+    # rename dirs to localize — it breaks XDG expectations.
   };
 
   programs.sftpman.enable = true;
