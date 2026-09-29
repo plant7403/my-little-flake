@@ -39,7 +39,7 @@
     };
     Service = {
       Type = "simple";
-      ExecStart = "${pkgs.element-desktop}/bin/element-desktop --hidden";
+      ExecStart = "${pkgs.element-desktop}/bin/element-desktop --hidden --password-store=gnome-libsecret";
       Restart = "on-failure";
     };
     Install = {
