@@ -11,7 +11,6 @@
   sound = import ./sound.nix;
   yubikey = import ./yubikey.nix;
   web = import ./nginx.nix;
-  transmission = import ./transmission.nix;
   authelia = import ./authelia.nix;
   # kde = import ./kde.nix;
   yggdrasil = import ./yggdrasil.nix;
