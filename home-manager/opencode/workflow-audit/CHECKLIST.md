@@ -23,8 +23,11 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
   `home-manager/opencode-agentic.nix:15-29` agent/command maps.
   PASS: every deployed skill dir traces to exactly one repo source; no
   orphan dirs. FAIL: orphan or missing skill (name it).
-- Spot-check `home-manager/opencode/oh-my-openagent.jsonc` role models
+- Spot-check `~/.config/opencode/oh-my-openagent.jsonc` role models
   against `home-manager/opencode.nix:59-60` (`model`/`small_model`).
+  Expected values: `home-manager/opencode/jsonc/MERGE_EXPECTATIONS.md`.
+  (The repo static `home-manager/opencode/oh-my-openagent.jsonc` is a
+  stale mirror — never audit it; see my-little-flake-hfwd.)
   PASS: agree. FAIL: drift (cite both lines).
 
 ## 3. Session hygiene
@@ -32,6 +35,10 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
 - `opencode session list 2>&1 | head -20`
   PASS: < 15 sessions, titles meaningful. FAIL: `autotitle-temp` junk or
   > 15 stale sessions (list IDs for cleanup follow-up).
+  Prune policy (my-little-flake-e1gs; execution is owner lane my-little-flake-4stv):
+  delete `autotitle-temp` junk + 0-2-message stubs older than 7d; keep
+  recent, working, and compacted lanes. Never prune another lane's
+  active session without asking.
 
 ## 4. Tokenscope review
 
@@ -80,9 +87,10 @@ Run top to bottom. Each item: exact command + PASS/FAIL bar. No fixes.
 - `journalctl -u nixos-rebuild-agent --since '7 days ago' -p err`
   PASS: empty, or each error line triaged to a bd follow-up with acceptance
   criteria. FAIL: untriaged error lines (cite timestamps).
-- jsonc rule: inspect `home-manager/opencode/oh-my-openagent.jsonc` with
+- jsonc rule: inspect the LIVE `~/.config/opencode/oh-my-openagent.jsonc` with
   `rg` only, never `python json.load` (jsonc has comments — the stdlib
-  parser chokes on them).
+  parser chokes on them). Never read the stale repo mirror for audit
+  purposes (see §2).
   PASS: `rg` used. FAIL: `python json.load` attempted on a jsonc file.
 - Stale-unit truth: `systemctl --user cat <unit>` (or `systemctl cat`) can
   show a stale loaded unit right after a switch — the nix-store `ExecStart`
