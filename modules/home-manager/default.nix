@@ -6,5 +6,4 @@
   yubikey-unlock = import ./yubikey-unlock.nix;
   syncthing = import ./syncthing.nix;
   nvim = import ./nvim.nix;
-  opencode-warp = import ./opencode-warp.nix;
 }
