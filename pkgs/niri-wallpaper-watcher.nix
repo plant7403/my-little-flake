@@ -59,9 +59,9 @@ writeShellApplication {
     # has no favorites; keep in sync when the curated set changes).
     FALLBACK_FAVORITES = [
         "/home/inti/Pictures/Wallpapers/wallhaven-k7wor1.jpg",
-        "/home/inti/Pictures/Wallpapers/bright/wallhaven-d8d8q3.jpg",
-        "/home/inti/Pictures/Wallpapers/bright/wallhaven-w5x5r6.jpg",
-        "/home/inti/Pictures/Wallpapers/bright/wallhaven-k8d7zm.png",
+        "/home/inti/Pictures/Wallpapers/wallhaven-d8d8q3.jpg",
+        "/home/inti/Pictures/Wallpapers/wallhaven-w5x5r6.jpg",
+        "/home/inti/Pictures/Wallpapers/wallhaven-k8d7zm.png",
         "/home/inti/Pictures/Wallpapers/wallhaven-k8d761.png",
     ]
 

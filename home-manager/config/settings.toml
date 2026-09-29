@@ -349,7 +349,7 @@ widget_order = [
         background_opacity = 0.19
         background_padding = 10
         background_radius = 12
-        image_path = "/home/inti/Pictures/IMG_20250818_023426.gif"
+        image_path = "/home/inti/Pictures/gifs/IMG_20250818_023426.gif"
         opacity = 1.0
 
     [desktop_widgets.widget.desktop-widget-0000000000000010]
@@ -365,7 +365,7 @@ widget_order = [
 
         [desktop_widgets.widget.desktop-widget-0000000000000010.settings]
         background_opacity = 0.40000000000000002
-        image_path = "/home/inti/Pictures/1dTC.gif"
+        image_path = "/home/inti/Pictures/gifs/1dTC.gif"
         opacity = 1.0
 
     [desktop_widgets.widget.desktop-widget-0000000000000011]
@@ -381,7 +381,7 @@ widget_order = [
 
         [desktop_widgets.widget.desktop-widget-0000000000000011.settings]
         background_opacity = 0.37
-        image_path = "/home/inti/Pictures/8Tvf.gif"
+        image_path = "/home/inti/Pictures/gifs/8Tvf.gif"
         opacity = 1.0
 
     [desktop_widgets.widget.desktop-widget-0000000000000012]
@@ -397,7 +397,7 @@ widget_order = [
 
         [desktop_widgets.widget.desktop-widget-0000000000000012.settings]
         background_opacity = 0.27000000000000002
-        image_path = "/home/inti/Pictures/2zGr.gif"
+        image_path = "/home/inti/Pictures/gifs/2zGr.gif"
         opacity = 1.0
 
     [desktop_widgets.widget.desktop-widget-0000000000000013]
@@ -429,7 +429,7 @@ widget_order = [
 
         [desktop_widgets.widget.desktop-widget-0000000000000014.settings]
         background_opacity = 0.32000000000000001
-        image_path = "/home/inti/Pictures/3ZvS.gif"
+        image_path = "/home/inti/Pictures/gifs/3ZvS.gif"
         opacity = 1.0
 
     [desktop_widgets.widget.desktop-widget-0000000000000015]
@@ -676,7 +676,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-0000000000000007.settings]
         background_opacity = 0.46000000000000002
-        image_path = "/home/inti/Pictures/frostleaf_blush_e-bushi_20250824233645.jpg"
+        image_path = "/home/inti/Pictures/cute-toons/frostleaf_blush_e-bushi_20250824233645.jpg"
         opacity = 1.0
 
     [lockscreen_widgets.widget.lockscreen-widget-0000000000000008]
@@ -720,7 +720,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-000000000000000b.settings]
         background_opacity = 0.47000000000000003
-        image_path = "/home/inti/Pictures/malina_blush_mikatsu27_20250824233931.jpg"
+        image_path = "/home/inti/Pictures/cute-toons/malina_blush_mikatsu27_20250824233931.jpg"
         opacity = 1.0
 
     [lockscreen_widgets.widget.lockscreen-widget-000000000000000c]
@@ -736,7 +736,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-000000000000000c.settings]
         background_opacity = 0.53000000000000003
-        image_path = "/home/inti/Pictures/ramona_blush_sema_(vivaviva_02)_20250824234436.jpg"
+        image_path = "/home/inti/Pictures/cute-toons/ramona_blush_sema_(vivaviva_02)_20250824234436.jpg"
         opacity = 1.0
 
     [lockscreen_widgets.widget.lockscreen-widget-000000000000000d]
@@ -752,7 +752,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-000000000000000d.settings]
         background = false
-        image_path = "/home/inti/Pictures/IMG_20250818_023426.gif"
+        image_path = "/home/inti/Pictures/gifs/IMG_20250818_023426.gif"
         opacity = 1.0
 
     [lockscreen_widgets.widget.lockscreen-widget-000000000000000e]
@@ -768,7 +768,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-000000000000000e.settings]
         background_opacity = 0.31
-        image_path = "/home/inti/Pictures/8Jlp.gif"
+        image_path = "/home/inti/Pictures/gifs/8Jlp.gif"
         opacity = 1.0
 
     [lockscreen_widgets.widget.lockscreen-widget-000000000000000f]
@@ -784,7 +784,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-000000000000000f.settings]
         background_opacity = 0.28999999999999998
-        image_path = "/home/inti/Pictures/8DGv.gif"
+        image_path = "/home/inti/Pictures/gifs/8DGv.gif"
         opacity = 1.0
 
     [lockscreen_widgets.widget.lockscreen-widget-0000000000000010]
@@ -800,7 +800,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-0000000000000010.settings]
         background_opacity = 0.37
-        image_path = "/home/inti/Pictures/8UYb.gif"
+        image_path = "/home/inti/Pictures/gifs/8UYb.gif"
         opacity = 1.0
 
 [notification]
@@ -824,13 +824,13 @@ manager_position = "center"
 clean_command = "nh clean all"
 panel_card_opacity = 10
 
-# my-little-flake-mkiw: tuned for the user stack (opencode + oplire/foplire
+# my-little-flake-mkiw: tuned for the user stack (opencode + foplire
 # fork + claude/codex/gemini; drops aider/goose noise). Thresholds mirror the
 # plugin defaults (plugin.toml) except the agents allowlist. The glow desktop
 # widget placement stays UI-side (no declarative ID yet).
 [plugin_settings."fel/agent-glow"]
 activity_threshold = 15
-agents = "opencode,oplire,foplire,claude,codex,gemini"
+agents = "opencode,foplire,claude,codex,gemini"
 heartbeat_timeout = 45
 notify = false
 poll_interval = 2
@@ -1108,17 +1108,17 @@ transition_on_startup = true
     [[wallpaper.favorite]]
     custom_palette = "stylix"
     palette_source = "custom"
-    path = "/home/inti/Pictures/Wallpapers/bright/wallhaven-d8d8q3.jpg"
+    path = "/home/inti/Pictures/Wallpapers/wallhaven-d8d8q3.jpg"
     theme_mode = "dark"
 
     [[wallpaper.favorite]]
     custom_palette = "stylix"
     palette_source = "custom"
-    path = "/home/inti/Pictures/Wallpapers/bright/wallhaven-w5x5r6.jpg"
+    path = "/home/inti/Pictures/Wallpapers/wallhaven-w5x5r6.jpg"
     theme_mode = "light"
 
     [[wallpaper.favorite]]
-    path = "/home/inti/Pictures/Wallpapers/bright/wallhaven-k8d7zm.png"
+    path = "/home/inti/Pictures/Wallpapers/wallhaven-k8d7zm.png"
     theme_mode = "auto"
 
     [[wallpaper.favorite]]
