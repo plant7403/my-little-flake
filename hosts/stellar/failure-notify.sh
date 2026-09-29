@@ -11,6 +11,8 @@
 # Flap protection:
 #   - Skip filing if an open beads issue already exists for the same unit
 #   - Rate-limit: no more than 1 issue per unit per 30 minutes
+#   - Rate-limit popups: no more than 1 notification per unit per 10 minutes
+#     (a crash-looping unit must not produce a popup storm)
 # =============================================================================
 
 set -eu
@@ -19,6 +21,8 @@ UNIT="${1:?Usage: failure-notify.sh <unit-name>}"
 RATE_LIMIT_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/failure-notify"
 RATE_LIMIT_FILE="${RATE_LIMIT_DIR}/${UNIT//\//-}.rate"
 RATE_LIMIT_SECONDS=1800  # 30 minutes
+NOTIFY_RATE_LIMIT_FILE="${RATE_LIMIT_DIR}/${UNIT//\//-}.notify-rate"
+NOTIFY_RATE_LIMIT_SECONDS=600 # 10 minutes
 
 SYSTEM_USER="${SYSTEM_USER:-inti}"
 LOG_TAG="failure-notify"
@@ -54,7 +58,7 @@ check_existing_issue() {
   return 1
 }
 
-# --- Rate-limit check ---------------------------------------------------------
+# --- Rate-limit check (beads issues) --------------------------------------------
 check_rate_limit() {
   if [[ -f "$RATE_LIMIT_FILE" ]]; then
     local last_time
@@ -64,6 +68,22 @@ check_rate_limit() {
     local elapsed=$(( now - last_time ))
     if [[ $elapsed -lt $RATE_LIMIT_SECONDS ]]; then
       log "Rate-limited for ${UNIT} (${elapsed}s < ${RATE_LIMIT_SECONDS}s) — skipping"
+      return 0
+    fi
+  fi
+  return 1
+}
+
+# --- Rate-limit check (desktop popups) ----------------------------------------
+check_notify_rate_limit() {
+  if [[ -f "$NOTIFY_RATE_LIMIT_FILE" ]]; then
+    local last_time
+    last_time=$(cat "$NOTIFY_RATE_LIMIT_FILE" 2>/dev/null || echo "0")
+    local now
+    now=$(date +%s)
+    local elapsed=$(( now - last_time ))
+    if [[ $elapsed -lt $NOTIFY_RATE_LIMIT_SECONDS ]]; then
+      log "Notify rate-limited for ${UNIT} (${elapsed}s < ${NOTIFY_RATE_LIMIT_SECONDS}s) — skipping popup"
       return 0
     fi
   fi
@@ -91,8 +111,13 @@ is_screen_locked() {
 
 log "Unit ${UNIT} failed"
 
-# --- 1. Always notify ---------------------------------------------------------
-notify "⚠️ Service failed" "Unit: ${UNIT}"
+# --- 1. Notify (popup rate-limited; issue filing below is unaffected) -----------
+if check_notify_rate_limit; then
+  : # already logged; fall through to issue filing
+else
+  notify "⚠️ Service failed" "Unit: ${UNIT}"
+  date +%s > "$NOTIFY_RATE_LIMIT_FILE"
+fi
 
 # --- 2. Flap protection: skip if issue exists or rate-limited -----------------
 if check_existing_issue; then

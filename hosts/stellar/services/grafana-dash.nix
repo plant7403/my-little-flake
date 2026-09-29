@@ -59,7 +59,28 @@
       victoriametrics-logs-datasource
     ];
   };
-  sops.secrets."metrics/grafana" = { };
+
+  # Crash-loop guardrails (my-little-flake-nkoj): a broken provisioning
+  # config must fail sticky and loud, not hot-restart every ~10s and spam
+  # failure-notify. RestartSec slows the cycle; StartLimit stops it after
+  # 5 failures in 5 minutes so the failure stays visible instead of
+  # scrolling the journal at 96k lines/boot.
+  systemd.services.grafana = {
+    unitConfig = {
+      StartLimitIntervalSec = 300;
+      StartLimitBurst = 5;
+    };
+    serviceConfig = {
+      RestartSec = "30s";
+    };
+  };
+  # metrics/grafana feeds security.secret_key above. Grafana runs as the
+  # `grafana` user (systemd User=grafana, uid 196), so the secret must be
+  # owned by grafana — default sops-nix perms are 0400 root and unreadable.
+  sops.secrets."metrics/grafana" = {
+    owner = "grafana";
+    mode = "0400";
+  };
 
   # Provision dashboards: vendored dashboards (dashboards/) + opencode dashboard
   system.activationScripts.grafana-dashboards = ''
