@@ -1,6 +1,9 @@
 { pkgs, ... }:
 {
-  home.packages = [ pkgs.ntfy ];
+  # NOTE: pkgs.ntfy is the PYTHON client (send/done/shell-integration
+  # only, no `subscribe`) — it crash-loops this unit. The ntfy.sh Go
+  # client (pkgs.ntfy-sh) implements `subscribe`. Do not switch back.
+  home.packages = [ pkgs.ntfy-sh ];
 
   # Subscribe to Pak-Unity status-page ops alerts; ntfy CLI raises native
   # desktop notifications per message. Topic is public (no secret); the push
@@ -17,7 +20,7 @@
     };
     Service = {
       Type = "simple";
-      ExecStart = "${pkgs.ntfy}/bin/ntfy subscribe https://push.pak.academy/pak-unity-ops";
+      ExecStart = "${pkgs.ntfy-sh}/bin/ntfy subscribe https://push.pak.academy/pak-unity-ops";
       Restart = "always";
       RestartSec = "30s";
     };

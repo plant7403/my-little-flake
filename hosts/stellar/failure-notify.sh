@@ -23,6 +23,14 @@ RATE_LIMIT_SECONDS=1800  # 30 minutes
 SYSTEM_USER="${SYSTEM_USER:-inti}"
 LOG_TAG="failure-notify"
 
+# bd discovers its workspace from the cwd; this service runs with cwd=/,
+# so point it at the repo explicitly (else every trigger logs
+# 'no beads database found' / 'Failed to file beads issue' and flap
+# protection never matches). Keeps working if the service ever gains a
+# WorkingDirectory (env wins, harmless duplication).
+BEADS_DIR="${BEADS_DIR:-/home/inti/my-little-flake/.beads}"
+export BEADS_DIR
+
 log() {
   logger -t "$LOG_TAG" "$*"
 }
