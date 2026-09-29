@@ -24,6 +24,7 @@
   power = import ./power.nix;
   searx = import ./searx.nix;
   session-sandbox = import ./session-sandbox.nix;
+  opencode-warp = import ./opencode-warp.nix;
 
   system = import ./system/system.nix;
   hardware = import ./system/hardware.nix;
