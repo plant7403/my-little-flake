@@ -1,5 +1,17 @@
 # TEST-ONLY VM harness — shared base for all VMs under tests/vms/.
 #
+# Resource budget (my-little-flake-f1s2; host stellar: 8 cores / ~16G RAM):
+# - Per-VM cost = vmVariant memorySize + ~0.5G QEMU overhead. rotator-a/b
+#   already override to 2048M/2c/headless; full/desktop inherit the
+#   4096M/4c/graphics default below; boot.nix drives its builder via
+#   disko.memSize + --build-memory (separate knob, NOT vmVariant).
+# - Rule: max 2 running VMs AND `free -g` avail >= sum + 2G headroom AND
+#   load < 8; builds SEQUENTIAL (never parallel nix builds + running VMs).
+# - Pre-launch check: `uptime && free -g` (tiered-test-vms Phase-B gate is
+#   stricter: load<8 + 9G avail). Do NOT lower the 4096 default while
+#   .omo/plans/tiered-test-vms.md:63 mandates it (todo:3 gated) — revisit
+#   the lighter-default sub-item only after that plan lands.
+#
 # TEST MATERIAL NOTICE:
 # - tests/vms/test-age-key.txt (mode 0600) is a throwaway age identity
 #   generated with `age-keygen` for VM QA only. It is NOT a real secret:
