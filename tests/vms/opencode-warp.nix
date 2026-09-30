@@ -13,6 +13,10 @@
 #   LOCAL_DIRECT_OK        (localhost provider with proxy bypassed -> 200)
 #   LOCAL_NOPROXY_OK       (localhost provider via proxy URL but NO_PROXY set
 #                           -> 200; the fix shape any host design must use)
+#   FULLENV_EXTERNAL_OK    (leg 5: full proxy env + comprehensive NO_PROXY,
+#                           external still egresses via WARP -> warp=on)
+#   FULLENV_LOCAL_OK       (leg 6: same env, localhost provider -> 200; the
+#                           complete routing shape a host design needs)
 #
 # TEST-ONLY: user `inti` with test password `vm-test` (see common.nix).
 # No disko, no LUKS, no desktop, no hardware-configuration, no real secrets.
@@ -191,6 +195,24 @@ in
         echo LOCAL_NOPROXY_OK >> ${stateDir}/result.txt
       else
         echo LOCAL_NOPROXY_FAIL >> ${stateDir}/result.txt
+      fi
+      # Legs 5-6: the complete variant — full proxy env as an app would see
+      # it, plus comprehensive NO_PROXY (loopback + link-local + RFC1918).
+      # External must still egress via WARP, localhost must stay direct.
+      export NO_PROXY="127.0.0.1,localhost,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      # No -x flag here: the env proxy must carry external traffic on its
+      # own (the exact shape an app sees), with NO_PROXY sparing localhost.
+      if curl -s --max-time 25 \
+        https://www.cloudflare.com/cdn-cgi/trace | grep -q '^warp=on'; then
+        echo FULLENV_EXTERNAL_OK >> ${stateDir}/result.txt
+      else
+        echo FULLENV_EXTERNAL_FAIL >> ${stateDir}/result.txt
+      fi
+      if curl -s --max-time 10 \
+        http://127.0.0.1:${providerPort}/v1/models | grep -q 'test-model'; then
+        echo FULLENV_LOCAL_OK >> ${stateDir}/result.txt
+      else
+        echo FULLENV_LOCAL_FAIL >> ${stateDir}/result.txt
       fi
     '';
   };
