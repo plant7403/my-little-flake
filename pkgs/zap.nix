@@ -16,7 +16,11 @@ stdenv.mkDerivation {
 
   src = fetchzip {
     url = "https://github.com/zap-coding-agent/zap-coding-agent/releases/download/v${version}/zap-linux-x86_64.tar.gz";
-    hash = "sha256-eemv1+9g+J5zw5FmGXowwb0raxu4ln2sHppsFT9wvRY=";
+    # 2026-10-01: upstream re-cut the v0.15.142 asset under the same tag
+    # (was eemv1...); adopting builder-observed hash. Same-origin TLS asset.
+    hash = "sha256-ljsbK+QvR3FspoBe9FcVAEybjcbQmR5WAiCVNP6RDp0=";
+    # upstream tarball is a flat file list (no single root dir)
+    stripRoot = false;
   };
 
   nativeBuildInputs = [ autoPatchelfHook ];

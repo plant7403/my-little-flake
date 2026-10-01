@@ -17,7 +17,11 @@
     enable = true;
     systemd.enable = true;
 
-    settings = builtins.fromTOML (builtins.readFile ./config/settings.toml);
+    # mkForce (lk9e): our TOML is the complete app-managed config and matches
+    # the live system. Since the nixpkgs_2 bump to b4fd65b the input module
+    # defines dock.background_opacity=0.5 at default priority, colliding with
+    # our TOML value — force ours so eval merges deterministically.
+    settings = lib.mkForce (builtins.fromTOML (builtins.readFile ./config/settings.toml));
 
     customPalettes.stylix = lib.mkForce (builtins.fromJSON (builtins.readFile ./config/stylix.json));
   };

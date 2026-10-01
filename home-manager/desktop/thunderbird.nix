@@ -9,6 +9,10 @@
 
   programs.thunderbird = {
     enable = true;
+    # -bin (2026-10-01): Mozilla prebuilt 156.0, same release family as the
+    # source build (156.0.1) so the persisted profile is safe. Avoids the
+    # 30-60min source compile (and its cache-miss risk) on fresh nixpkgs revs.
+    package = pkgs.thunderbird-bin;
     profiles.default = {
       isDefault = true;
       # Start hidden in tray when the platform integration supports it.
@@ -26,7 +30,7 @@
       # NOT from Thunderbird (it exposes no StatusNotifierItem on Linux).
       # Full "no foreground window steal" needs a niri window-rule
       # (open-focused=false lane) — deliberately NOT done here (niri.nix is
-      # out of scope for this hunk); see .omo/notepads/oplire-tray-mix/.
+      # out of scope for this hunk); see .omo/notepads/tray-mix/.
       extraConfig = ''
         user_pref("mail.closeToTray", true);
         user_pref("mail.closeToTray.startInTray", true);
@@ -45,7 +49,7 @@
     };
     Service = {
       Type = "simple";
-      ExecStart = "${pkgs.thunderbird}/bin/thunderbird";
+      ExecStart = "${pkgs.thunderbird-bin}/bin/thunderbird";
       Restart = "on-failure";
     };
     Install = {

@@ -12,7 +12,9 @@
     enable = true;
     settings = {
       server = {
-        http_addr = "127.0.0.1";
+        # 0.0.0.0 for the tailnet (jitz): :2345 is NOT in allowedTCPPorts,
+        # so LAN stays blocked and only localhost + trusted tailscale0 reach it.
+        http_addr = "0.0.0.0";
         http_port = 2345; # default: 3000
         enable_gzip = true;
       };
