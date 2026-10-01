@@ -1,0 +1,75 @@
+# ip-rotator-proxy — cluster fork snapshot (c2r19s1 ~/opencode-ip-rotator,
+# pulled 2026-09-30; upstream alztrk + 5 local commits: probe unconfirmed
+# ids first, /metrics source + degrade warn, advertise served models only,
+# rotation counts on egress-network change). Vendored under ./ip-rotator-src
+# because the fork lives only on the cluster (its remote is upstream alztrk,
+# commits unpushed) — no fetchFromGitHub hash exists for it. Re-pull on
+# cluster changes; long-term fix is pushing the fork to a remote + pinning.
+#
+# Pair with ./ip-warp-rotator.nix (rotation every 300s). Owner accepted the
+# WARP-identity churn on 2026-09-30 (bd my-little-flake-1u2p): rotation does
+# `disconnect, registration delete/new, connect` on the HOST identity, so
+# ALL stellar egress changes IP every 5 min. No Docker anywhere.
+#
+# Binds 127.0.0.1:8000 → no firewall ports, nothing tunneled. Upstream has
+# no auth on any endpoint; loopback-only is the entire access control.
+{ lib, pkgs, ... }:
+let
+  # Vendored fork files (./ip-rotator-src): server.py resolves templates via
+  # Path(__file__).parent and imports rotator.py/rate_limits.py from its own
+  # directory — keep all four files + templates/ together.
+  src = ./ip-rotator-src;
+  # README requirements.txt plus p.websockets: without a WS library the
+  # journal fills with "No supported WebSocket library detected" warnings
+  # (500-hunt-B fix, Sep-22). uvloop/httptools still unneeded.
+  pyEnv = pkgs.python3.withPackages (p: [
+    p.fastapi
+    p.uvicorn
+    p.pydantic
+    p."curl-cffi"
+    p.jinja2
+    p.prometheus-client
+    p.websockets
+  ]);
+  stateDir = "/var/lib/opencode-ip-rotator";
+  proxyEnv = {
+    METRICS_DB_PATH = "${stateDir}/metrics.db";
+    PROXY_LIST_FILE = "${stateDir}/proxies.txt";
+    OPENCODE_ZEN_HOST = "127.0.0.1";
+    OPENCODE_ZEN_PORT = "8000";
+    # Rotator listens on :8001 (./ip-warp-rotator.nix): /metrics reads its
+    # /status, /api/rotate triggers rotation. Proxy tolerates its absence
+    # (∼4s /status timeout, /api/rotate 503) during early boot.
+    WARP_ROTATOR_URL = "http://127.0.0.1:8001";
+    # 500-hunt-B fix (Sep-22): default 8-attempt loop outlasts every client
+    # timeout on hopeless 500s; 3 fails fast into a 503 (~10-12s). 429s
+    # pass through immediately either way — this knob never touches them.
+    MAX_RETRIES_ON_429 = "3";
+  };
+in
+{
+  systemd.services.ip-rotator-proxy = {
+    description = "opencode-ip-rotator proxy server (127.0.0.1:8000, rotates via ip-warp-rotator)";
+    wantedBy = [ "multi-user.target" ];
+    after = [
+      "network-online.target"
+      "ip-warp-rotator.service"
+    ];
+    wants = [ "network-online.target" ];
+    environment = proxyEnv;
+    serviceConfig = {
+      Type = "simple";
+      # server.py resolves templates via Path(__file__).parent and imports
+      # rotator.py from its own directory, so run it straight from the
+      # vendored store path: no tmpfiles symlinks (a fresh switch starts
+      # the service before tmpfiles-setup would create them — crash-loop,
+      # Sep-30). Only metrics.db/proxies.txt live in the state dir
+      # (absolute env).
+      WorkingDirectory = stateDir;
+      ExecStart = "${pyEnv}/bin/python ${src}/server.py";
+      Restart = "on-failure";
+      RestartSec = "5s";
+      StateDirectory = "opencode-ip-rotator";
+    };
+  };
+}

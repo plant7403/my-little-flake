@@ -48,6 +48,11 @@ in
   ];
   home.packages = with pkgs; [
     sops
+    # q4bd.3: on PATH so sops CLI decrypt finds the plugin once the USER
+    # identity (~/.config/sops/age/keys.txt) becomes plugin-backed. Host
+    # decrypt path (sops.age.sshKeyPaths) intentionally untouched — a
+    # touch-gated host identity would break passless rebuilds + autoUpgrade.
+    age-plugin-yubikey
   ];
   home.persistence."/persist" = {
     directories = [
