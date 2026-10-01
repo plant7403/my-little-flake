@@ -176,12 +176,16 @@
           ./tests/vms/rotator.nix
           sops-nix.nixosModules.sops
         ];
-        vm-rotator-a = [
-          ./tests/vms/rotator-a.nix
+        vm-warp-rotator = [
+          ./tests/vms/warp-rotator.nix
           sops-nix.nixosModules.sops
         ];
-        vm-rotator-b = [
-          ./tests/vms/rotator-b.nix
+        vm-opencode-warp = [
+          ./tests/vms/opencode-warp.nix
+          sops-nix.nixosModules.sops
+        ];
+        vm-usb = [
+          ./tests/vms/usb.nix
           sops-nix.nixosModules.sops
         ];
         # vm-pluto: emulated aarch64 UEFI guest of the pluto host config.

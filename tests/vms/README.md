@@ -88,6 +88,75 @@ at `/tmp/vm-boot-luks.key`, boot, assert the serial log shows a
 `cryptsetup`/`Passphrase` prompt (not a hang) within 120s, then destroy.
 Evidence: pending — run per above, save as `.omo/evidence/tiered-test-vms/task-3-wrongkey.txt`.
 
+## build-vm run recipe (all `run-vm` guests: usb, tty)
+
+Build (repo root; out-link outside the tree so `result` never dirties it):
+
+```sh
+mkdir -p /tmp/vm-<name> && nix build .#vm-<name>-vm --out-link /tmp/vm-<name>/run-vm
+```
+
+Launch with a second NIC (avoids clashing with the default user-net
+10.0.2.0/24 AND with sibling VMs — each guest gets its own subnet + host
+SSH port):
+
+```sh
+cd /tmp/vm-<name> && setsid bash run-vm/bin/run-vm-<name>-vm \
+  -netdev user,id=user.1,net=<subnet>,hostfwd=tcp::<port>-:22 \
+  -device virtio-net-pci,netdev=user.1
+```
+
+| Guest        | SSH port | Second-NIC subnet |
+| ------------ | -------- | ----------------- |
+| vm-boot      | 2222     | (single NIC)      |
+| vm-usb       | 2225     | 10.0.6.0/24       |
+| vm-pluto     | 3370     | (libvirt/direct qemu, see pluto.nix) |
+| vm-warp-rotator | 2228  | 10.0.8.0/24       |
+
+Then: `ssh -p <port> inti@localhost` (password `vm-test` per `common.nix`).
+
+Reboot recipe: match the QEMU process by EXACT pid+cmdline (`-name
+vm-<name>` in argv), `kill <pid>` (graceful, ~40s — never `pkill -f`,
+never `-9` unless hung), relaunch detached via `setsid` as above. A reboot
+kills every host `ssh -L` tunnel into that guest — recreate each one after.
+
+Headless SSH/tunnel auth (no TTY): extract the test password at runtime and
+feed it via SSH_ASKPASS (shred the helper after use):
+
+```sh
+PASS="$(awk -F'"' '/initialPassword =/ {print $2; exit}' tests/vms/common.nix)"
+printf '#!/bin/sh\necho "%s"\n' "$PASS" > /tmp/askpass-$$ && chmod 0700 /tmp/askpass-$$
+env DISPLAY=:0 SSH_ASKPASS=/tmp/askpass-$$ SSH_ASKPASS_REQUIRE=force \
+  setsid ssh -f -N -o PubkeyAuthentication=no \
+  -o PreferredAuthentications=keyboard-interactive,password \
+  -o NumberOfPasswordPrompts=1 -L <hostport>:127.0.0.1:<guestport> \
+  -p <port> inti@localhost
+shred -u /tmp/askpass-$$
+```
+
+> `awk -F'"' '/initialPassword =/` (with `=`) is load-bearing: a bare
+> `/initialPassword/` match hits a COMMENT line first and yields an empty
+> password. `PubkeyAuthentication=no` is required — pubkey attempts burn
+> the retry budget ("Too many authentication failures") before the
+> password prompt.
+
+USB passthrough (vm-usb): pin vendor/product as `0x`-prefixed hex
+let-bindings (re-enumeration breaks hash/port pinning), plug the stick in
+BEFORE starting QEMU (match happens at startup; absent device still boots
+fine), then reboot the guest to attach.
+
+Eval gotchas (all guests):
+
+- `nix eval .#...` is git-aware: NEW files referenced by the flake must be
+  `git add`ed or evaluation cannot see them. Never `builtins.getFlake`
+  on an absolute path (copies `.codegraph/daemon.sock` and fails).
+- A sibling lane's untracked file can break YOUR eval: stage it for eval
+  only (`git add <sibling-file>`), then `git restore --staged` before
+  committing — and always commit with an explicit pathspec of your own files.
+- `virtualisation.vmVariant` is a full machine submodule, not flat keys:
+  guest resources nest as `vmVariant.virtualisation.{memorySize,cores,
+  diskSize,graphics,qemu.options}`. `qemu.options` appends raw QEMU argv.
+
 ## Test-only key material (mode 0600, documented test-only)
 
 - `tests/vms/test-age-key.txt` — throwaway age identity (`age-keygen`),
@@ -95,12 +164,6 @@ Evidence: pending — run per above, save as `.omo/evidence/tiered-test-vms/task
 - `tests/vms/test-secrets.enc.yaml` — single fake passphrase
   (`encryption.stellar`). NEVER point this key at real secret files; real
   host secrets live under `secrets/` (sops) and `secretdir/` (git-crypt).
-- `tests/vms/rotator-watchdog-key{,.pub}` — throwaway ed25519 peer-SSH
-  keypair for the dual-rotator mutual watchdog QA (no passphrase, unlocks
-  nothing real). The `.pub` half is tracked (needed at eval time); the
-  private half is git-ignored AND git-crypt filtered — never commit it
-  (bd wm0a). Regenerate with
-  `ssh-keygen -t ed25519 -N '' -f tests/vms/rotator-watchdog-key`.
 - `/tmp/vm-boot-luks.key` — build-time plaintext copy, OUTSIDE git,
   shredded after use. No production secret bytes in the repo (test-only
   key material above IS tracked by design).
