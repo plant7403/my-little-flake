@@ -28,5 +28,5 @@ NixOS flake host `stellar`, user `inti`. Repo: `/home/inti/my-little-flake`
 
 ## Providers
 
-- Default `my-opencode` runs through the local oplire proxy (`:8080`, text + tools).
-  If quota 429s, wait or check `systemctl status oplire-daemon` — never invent keys.
+- Default `my-opencode` runs through the local loopback proxy (text + tools).
+  If quota 429s, wait or check the rotator tunnel (`:18024`) — never invent keys.

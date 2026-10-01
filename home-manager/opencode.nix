@@ -120,21 +120,19 @@ in
             };
           };
         };
-        # rotator-vm: dual-VM QA proxy, VM B primary on :18024 (quota path
-        # since 2026-09-23; VM A :18023 dead).
-        # (host ssh -L 18023:127.0.0.1:8000 -p 2223 → vm-rotator-a;
-        #  VM B failover on :18024 via -p 2224). Legacy single-VM :8000
-        #  (ssh -L 8000 -p 2222) is dead post-reboot and its socat bridge
-        #  is retired (my-little-flake-jpm7) — do NOT reintroduce :8000 here. Text-only caveat: tool-name aliasing
-        # breaks agentic flows — Q&A fallback.
+        # rotator-vm: local ip-rotator proxy on :8000 (proxy-only, no
+        # rotation; hosts/stellar/services/ip-rotator-proxy.nix). The dual-VM
+        # tunnels (:18023/:18024) are dead (fleet down since 2026-09-29), so
+        # the provider name stays `rotator-vm` (hermes `--provider rotator-vm`
+        # depends on it) but the endpoint is the local service now.
         # apiKey dummy (proxy auth ungated on localhost). Served ids only:
         # jev-1.13-free excluded (decision-only), nemotron-3.5 excluded
         # (500s-prone, r6g), big-pickle NOT served here (upstream 500).
         rotator-vm = {
           npm = "@ai-sdk/anthropic";
-          name = "rotator-vm (VM WARP rotator, text-only fallback)";
+          name = "rotator-vm (local rotator proxy, text-only fallback)";
           options = {
-            baseURL = "http://127.0.0.1:18024/v1";
+            baseURL = "http://127.0.0.1:8000/v1";
             apiKey = "rotator-local-dummy";
           };
           models = {

@@ -50,13 +50,13 @@ let
       opencode = {
         command = "opencode";
       };
-      # Secondary CLI (imperative install, used via `claude-zen` wrapper through
-      # oplire :8080; ANTHROPIC_BASE_URL is set by home-manager/programs.nix).
+      # Secondary CLI (imperative install, used directly;
+      # ANTHROPIC_BASE_URL is set by the *-zen-vm wrappers in home-manager/programs.nix).
       claude = {
         command = "claude";
       };
-      # Hermes Agent (declarative install via pkgs/hermes-agent.nix, oplire
-      # :8080 wiring in home-manager/hermes.nix). Upstream tested default
+      # Hermes Agent (declarative install via pkgs/hermes-agent.nix, rotator-vm
+      # wiring in home-manager/hermes.nix). Upstream tested default
       # launches the classic REPL with `--cli`; remaining fields (status
       # rules, prompt_mode send, session_store hermes, mcp hermes) backfill
       # from built-in defaults at launch.

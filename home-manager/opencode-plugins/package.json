@@ -7,7 +7,6 @@
     "opencode-simple-notify": "1.0.0",
     "@simonwjackson/opencode-direnv": "2025.1211.9",
     "@ramtinj95/opencode-tokenscope": "1.8.1",
-    "opencode-snip": "1.6.1",
     "opencode-log-sanitizer": "1.0.0",
     "opencode-ignore": "1.1.0",
     "opencode-autotitle": "0.1.3",
@@ -22,6 +21,7 @@
     "opencode-agents-sidebar": "1.0.8",
     "opencode-froggy": "0.12.0",
     "opencode-agent-skills": "0.7.0",
+    "opencode-workaholic": "0.4.0",
     "envsitter-guard": "0.0.4",
     "@devtheops/opencode-plugin-otel": "1.5.1"
   }

@@ -47,8 +47,8 @@ Create new skills, commands, and agent roles declaratively — then wire them li
    - Agent role: add `agents.<role>` in `oh-my-openagent.jsonc` with `model`
      (Zen free IDs only: `opencode/muse-spark-1.3-contributor-free` high tier,
      `opencode/big-pickle` low tier), `reasoning` (`high`/`medium`/`low`),
-     `fallback_models` (second direct-Console free model FIRST,
-     `oplire/*` LAST — text-only proxy, no agentic tool use), and `skills`
+      `fallback_models` (second direct-Console free model FIRST; no proxy
+      entries — text-only proxies lack agentic tool use), and `skills`
      (`["*"]` for orchestrators only, explicit list otherwise). Inspect the
      jsonc with `rg` only, never `python json.load` (comments break it).
 4. Verify: `nix-instantiate --parse home-manager/opencode.nix`,

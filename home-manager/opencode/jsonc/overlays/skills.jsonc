@@ -1,0 +1,22 @@
+// skills.jsonc — per-agent skills delta overlay (base + this).
+//
+// Build-time merge only, never runtime-parsed. Arrays CONCAT with base
+// (dedup at merge time), so list only the ADDITIONS here, not the full set.
+// Schema: string array per agent ("*" = all skills, kept as-is on sisyphus).
+// Per-agent mcps has NO openagent equivalent — do NOT add an mcps key here
+// (MCP scoping stays global via opencode.json).
+{
+  "agents": {
+    // oracle base already has ["simplify"]; this overlay adds nothing for
+    // oracle — listed explicitly as documentation that empty delta = passthrough.
+    "oracle": {
+      "skills": []
+    },
+    "hephaestus": {
+      "skills": ["simplify"]
+    },
+    "prometheus": {
+      "skills": []
+    }
+  }
+}

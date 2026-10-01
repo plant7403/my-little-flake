@@ -45,9 +45,8 @@
 // a speculative categories.{orchestrator,worker} block (no session category
 // or agent.category linkage uses those names; they would be inert).
 // Fallback order: second direct-Console free model FIRST (agentic, tool_call
-// capable), oplire/* LAST (text-only proxy, no agentic tool use — see
-// home-manager/opencode.nix:19-23). cooldown 300s: Console quota recovers in
-// minutes (r6g/6k3). Takes effect after opencode restart (F6, owner-gated).
+// capable). cooldown 300s: Console quota recovers in minutes. Takes effect
+// after opencode restart (F6, owner-gated).
 {
   "runtime_fallback": {
     "enabled": true,
@@ -62,37 +61,37 @@
     "sisyphus": {
       "model": "opencode/muse-spark-1.3-contributor-free",
       "reasoning": "high",
-      "fallback_models": ["opencode/muse-spark-1.2-contributor-free", "oplire/big-pickle"],
+      "fallback_models": ["opencode/muse-spark-1.2-contributor-free"],
       "skills": ["*"]
     },
     "oracle": {
       "model": "opencode/muse-spark-1.3-contributor-free",
       "reasoning": "high",
-      "fallback_models": ["opencode/muse-spark-1.2-contributor-free", "oplire/big-pickle"],
+      "fallback_models": ["opencode/muse-spark-1.2-contributor-free"],
       "skills": ["simplify"]
     },
     "librarian": {
       "model": "opencode/big-pickle",
       "reasoning": "low",
-      "fallback_models": ["opencode/nemotron-3-ultra-free", "oplire/big-pickle"],
+      "fallback_models": ["opencode/nemotron-3-ultra-free"],
       "skills": []
     },
     "explore": {
       "model": "opencode/big-pickle",
       "reasoning": "low",
-      "fallback_models": ["opencode/nemotron-3-ultra-free", "oplire/big-pickle"],
+      "fallback_models": ["opencode/nemotron-3-ultra-free"],
       "skills": []
     },
     "prometheus": {
       "model": "opencode/muse-spark-1.3-contributor-free",
       "reasoning": "medium",
-      "fallback_models": ["opencode/muse-spark-1.2-contributor-free", "oplire/big-pickle"],
+      "fallback_models": ["opencode/muse-spark-1.2-contributor-free"],
       "skills": []
     },
     "hephaestus": {
       "model": "opencode/muse-spark-1.3-contributor-free",
       "reasoning": "high",
-      "fallback_models": ["opencode/muse-spark-1.2-contributor-free", "oplire/big-pickle"],
+      "fallback_models": ["opencode/muse-spark-1.2-contributor-free"],
       "skills": []
     }
   }

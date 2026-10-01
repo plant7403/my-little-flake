@@ -7,9 +7,9 @@
 #     (anthropic=14, deepseek=3; refreshed via `pi update --models`), plus
 #   - the static `models:` arrays registered here via pi.registerProvider().
 # `models` is NEVER fetched from the endpoint; no models.json exists on this
-# install. The 6 ids below are the working set of the live oplire :8080
-# /v1/models runtime list (big-pickle first, nemotron-3.5 excluded: 500s
-# via proxy, r6g — mirrors home-manager/opencode.nix; jev-1.13-free excluded:
+# install. The 6 ids below are the working set of the proxy /v1/models
+# runtime list (big-pickle first, nemotron-3.5 excluded: 500s via proxy;
+# jev-1.13-free excluded:
 # TypeSafe System One decision model, tool=False/reason=False, Decisions API
 # only, unusable for chat — bkuc 2026-09-20), each in the entry shape of the original kimi-k2.5-free
 # entry — the proxy advertises ids only, so kimi's reasoning/input/cost/
@@ -25,45 +25,10 @@
 # imperatively, so rebuilds reproduce them.
 { pkgs, ... }:
 {
-  # pi-zen: launch pi with the sops oplire key in its runtime env.
-  # Mirrors the hermes-zen/claude-zen pattern (home-manager/programs.nix):
-  # preflight :8080, export the key from /run/secrets/oplire-api-key
-  # (explicit env wins), then exec the imperative `pi` binary. This backs
-  # the `apiKey: "$MY_API_KEY"` provider entry below, which otherwise
-  # resolves empty and falls back to the stale key stored in
-  # ~/.pi/agent/auth.json (pi-managed user state, intentionally NOT
-  # home-managed here). Env takes precedence over auth.json.
   home.packages = [
     # Declarative pi binary (nixpkgs 0.85.1+); supersedes the old imperative
-    # `nix profile install nixpkgs#pi-coding-agent`. pi-zen below still execs
-    # `pi` from PATH.
+    # `nix profile install nixpkgs#pi-coding-agent`.
     pkgs.pi-coding-agent
-    (pkgs.writeShellScriptBin "pi-zen" ''
-      set -euo pipefail
-      # Proxy endpoint must match modules.oplire.daemon.listen (default 127.0.0.1:8080);
-      # pi's baseUrl uses the localhost form of the same loopback.
-      PROXY="http://127.0.0.1:8080"
-      # Health gate: POST the tiny PONG probe through the message path.
-      # GET /v1/models is NOT a health signal — the proxy answers 200 with a
-      # static fallback on any upstream error (u0sl) — so only a real
-      # /v1/messages round-trip proves the pool is usable.
-      if ! "${pkgs.curl}/bin/curl" -sf --max-time 60 -X POST "$PROXY/v1/messages" \
-        -H 'Content-Type: application/json' \
-        -d '{"model":"big-pickle","max_tokens":8,"messages":[{"role":"user","content":"PONG"}]}' >/dev/null; then
-        echo "ERROR: oplire proxy message path unhealthy at $PROXY/v1/messages" >&2
-        echo "Check: systemctl status oplire-daemon / systemctl --user status opencode-web" >&2
-        exit 1
-      fi
-      if ! command -v pi >/dev/null; then
-        echo "ERROR: 'pi' not on PATH (user-installed, not flake-managed)" >&2
-        exit 1
-      fi
-      # API key from sops (/run/secrets/oplire-api-key, group keys readable); explicit env wins.
-      export ANTHROPIC_API_KEY="''${ANTHROPIC_API_KEY:-$(cat /run/secrets/oplire-api-key)}"
-      export OPLIRE_API_KEY="''${OPLIRE_API_KEY:-$(cat /run/secrets/oplire-api-key)}"
-      export MY_API_KEY="''${MY_API_KEY:-$(cat /run/secrets/oplire-api-key)}"
-      exec pi "$@"
-    '')
   ];
 
   # Advanced layer (pi-beads + awesome-pi picks, my-little-flake-y7e):
