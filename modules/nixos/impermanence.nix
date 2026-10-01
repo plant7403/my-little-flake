@@ -46,6 +46,8 @@ in
             "/var/lib/NetworkManager"
             "/var/lib/bluetooth"
             "/var/lib/upower"
+            "/var/lib/libvirt"
+            "/var/lib/opencode-ip-rotator"
             "/var/spool"
             "/var/log/journal"
             "/srv"

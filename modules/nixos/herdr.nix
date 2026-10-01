@@ -310,6 +310,8 @@ in
         pkgs.git
         pkgs.curl
         pkgs.bash
+        # auto-title builds with `go build` (install-time Go toolchain).
+        pkgs.go
         cfg.package
       ];
       script = ''

@@ -42,8 +42,9 @@ in
           "--login-server https://head.pak.academy"
           "--hostname=${cfg.hostname}"
           "--operator=inti"
+          "--accept-dns=false"
         ]
-        ++ mkIf cfg.exit [
+        ++ lib.optionals cfg.exit [
           "--advertise-exit-node"
         ];
       };

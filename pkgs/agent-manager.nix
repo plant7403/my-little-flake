@@ -13,6 +13,8 @@ stdenv.mkDerivation {
   src = fetchzip {
     url = "https://github.com/YoanWai/agent-manager/releases/download/v${version}/agent-manager_${version}_linux_amd64.tar.gz";
     hash = "sha256-wsv3bY2yWkXregx+hT3v21T44B6huevh8LV8fvT0etY=";
+    # upstream tarball is a flat file list (no single root dir)
+    stripRoot = false;
   };
 
   dontBuild = true;

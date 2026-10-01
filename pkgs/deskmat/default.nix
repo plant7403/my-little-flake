@@ -42,6 +42,12 @@ python3.pkgs.buildPythonApplication {
   dontBuild = true;
   dontConfigure = true;
 
+  # Fast --help/--version: answer without importing GTK (~2s saved).
+  # See fast-help.py (same dir). Normal launches fall through to `import gi`.
+  postPatch = ''
+    ${python3.interpreter} ${./fast-help.py} deskmat
+  '';
+
   installPhase = ''
     runHook preInstall
     mkdir -p $out/bin

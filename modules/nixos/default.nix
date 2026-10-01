@@ -19,6 +19,7 @@
   adb = import ./adb.nix;
   xonsh = import ./xonsh.nix;
   passless = import ./passless.nix;
+  nix-builder-client = import ./nix-builder-client.nix;
   herdr = import ./herdr.nix;
   stylix = import ./stylix.nix;
   power = import ./power.nix;

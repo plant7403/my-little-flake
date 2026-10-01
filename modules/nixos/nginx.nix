@@ -113,7 +113,10 @@ in
 
       #services.geoipupdate.enable = true;
 
-      sops.secrets."cloudflare/cf-dns.env" = { };
+      # Only needed when vhosts exist (ACME DNS-01 via cloudflare).
+      # Unconditional decl breaks hosts whose secrets.yaml lacks the
+      # key (e.g. pluto placeholder) at sops manifest build time.
+      sops.secrets."cloudflare/cf-dns.env" = lib.mkIf (cfg.vhosts != [ ]) { };
       services.nginx.commonHttpConfig = ''
         server_names_hash_bucket_size 128;
         proxy_headers_hash_max_size 1024;

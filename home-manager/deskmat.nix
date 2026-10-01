@@ -1,4 +1,4 @@
-# Declarative deskmat (Super+F5) config.
+# Declarative deskmat (Mod+Shift+Slash) config.
 # Mirrors niri.nix binds — update this file when binds change.
 # Also persists tealdeer cache for deskmat tldr integration.
 { ... }:
@@ -110,9 +110,30 @@
                   - cmd: "Super+Shift+N"
                     desc: "notes panel"
                     example: "noctalia notes"
-                  - cmd: "Super+Shift+B"
+                  - cmd: "Super+Shift+O"
                     desc: "bookmarks panel"
                     example: "noctalia bookmarks"
+                  - cmd: "Super+Shift+A"
+                    desc: "animations picker"
+                    example: "niri-animations picker"
+
+              - name: "Power Tiers"
+                commands:
+                  - cmd: "Super+Shift+1"
+                    desc: "tier ultra-tty"
+                    example: "power-tier-switch ultra-tty"
+                  - cmd: "Super+Shift+2"
+                    desc: "tier adv-tty"
+                    example: "power-tier-switch adv-tty"
+                  - cmd: "Super+Shift+3"
+                    desc: "tier basic-gui"
+                    example: "power-tier-switch basic-gui"
+                  - cmd: "Super+Shift+4"
+                    desc: "tier full-beautiful"
+                    example: "power-tier-switch full-beautiful"
+                  - cmd: "Super+Shift+B"
+                    desc: "cycle power tier"
+                    example: "ultra→adv→basic→full"
 
           - title: "Utilities"
             groups:
@@ -148,9 +169,6 @@
                   - cmd: "Super+Shift+P"
                     desc: "power off monitors"
                     example: "turn off displays"
-                  - cmd: "Super+Shift+/"
-                    desc: "deskmat (this sheet)"
-                    example: "re-open cheat sheet"
                   - cmd: "Super+/"
                     desc: "cheatbind overlay"
                     example: "parsed niri cheatsheet"
@@ -702,7 +720,7 @@
                     example: "CI-equivalent locally"
                   - cmd: "nix build .#<pkg>"
                     desc: "build custom package"
-                    example: "nix build .#oplire"
+                    example: "nix build .#passless"
                   - cmd: "nix-collect-garbage -d"
                     desc: "delete old generations"
                     example: "free ESP + store"

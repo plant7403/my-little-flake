@@ -13,6 +13,8 @@ stdenv.mkDerivation {
   src = fetchzip {
     url = "https://github.com/Dicklesworthstone/ntm/releases/download/v${version}/ntm_${version}_linux_amd64.tar.gz";
     hash = "sha256-te6SqkJoHpjw1w9fvP+sHxd4uKseXMGb+g2t06Wx4nc=";
+    # 1.31.0 tarball is a flat file list (no single root dir)
+    stripRoot = false;
   };
 
   dontBuild = true;
