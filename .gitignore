@@ -10,6 +10,10 @@ pkgs/hanabi/
 pkgs/hellish/
 home-manager/animations/
 
+# Test-only private key material (bd wm0a): regenerable via ssh-keygen, must
+# never be tracked. The .pub half stays tracked (needed at eval time).
+tests/vms/rotator-watchdog-key
+
 # Beads / Dolt files (added by bd init)
 .dolt/
 *.db

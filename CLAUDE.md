@@ -66,4 +66,5 @@ _Add a brief overview of your project architecture_
 
 ## Conventions & Patterns
 
-_Add your project-specific conventions here_
+- `home-manager/deskmat.nix` mirrors `home-manager/niri.nix` binds (opened with Mod+Shift+Slash). Any lane that adds, moves, or removes a keybind MUST update the matching deskmat row(s) in the same commit — same pathspec, no follow-up lane. Deskmat uses `Super+` naming for niri's `Mod+`.
+- After editing deskmat: `nix-instantiate --parse home-manager/deskmat.nix` plus `nixfmt --check home-manager/deskmat.nix`.

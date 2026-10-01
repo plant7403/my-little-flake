@@ -1,3 +1,6 @@
 secretfile filter=git-crypt diff=git-crypt
 *.key filter=git-crypt diff=git-crypt
 secretdir/** filter=git-crypt diff=git-crypt
+# bd wm0a backstop: exact-name rule (no .key extension, so the *.key rule
+# never matched). Primary protection is .gitignore; this guards `git add -f`.
+tests/vms/rotator-watchdog-key filter=git-crypt diff=git-crypt

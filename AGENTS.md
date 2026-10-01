@@ -16,7 +16,7 @@ NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is 
 - Rebuild (agents, default, passless, no FIDO): `sudo /run/current-system/sw/bin/systemctl start nixos-rebuild-agent`, then watch `journalctl -u nixos-rebuild-agent` until done.
 - Rebuild (human-only fallback, FIDO required): `sudo nixos-rebuild switch --flake /home/inti/my-little-flake`.
 - Format: `nix fmt` (nixfmt-tree).
-- `snip` (output trimmer): only for single simple commands — never for loops, conditionals, builtins, or piped output. Strip the `snip: no filter…` notice line before parsing JSON or machine-readable output.
+- `snip` (output trimmer): only for single simple commands — never for loops, conditionals, builtins, or piped output. Strip the `snip: no filter…` notice line before parsing JSON or machine-readable output. `snip` strips double quotes inside single quotes (breaks `sed 's/.*="//'` — use `awk -F'"'` forms instead) and cannot run `VAR=val cmd` env-prefixes (use `env VAR=val cmd`). Never trust `cmd | snip grep` emptiness as success — verify extractions by length/MATCH, not by absent output.
 - When delegating to `@fixer`, scope edits to files explicitly listed in the phase task; never touch unrelated files even if they appear broken.
 - File tools (`read`/`write`/`edit`) are workspace-scoped — edits under `~/.config/opencode/` (commands, agents, skills) must use bash heredoc or `python3`, not the file tools.
 
@@ -35,6 +35,12 @@ Git repo with git-crypt. `origin` is `ssh://git.disroot.org/me/my-little-flake.g
 ### Concurrent lanes (shared repo)
 - Never run bare `git commit` in a shared tree with parallel writers — it commits the whole index including other lanes' staged work. Always commit with an explicit pathspec of only your lane's files.
 - Verify specialist completion claims independently (git status/diff + the relevant check, e.g. `nix flake check`) before closing beads issues — do not trust terminal summaries alone.
+- Index unscramble before every commit: concurrent lanes stage constantly, so `git diff --cached --name-only` is never what you last left it. Right before committing, list cached paths, `git restore --staged` everything outside your lane's explicit pathspec (worktree files stay intact for their owners), and re-verify the cached stat shows only your files. Never `git stash` in a shared tree.
+
+## Deskmat Cheatsheet Sync
+- `home-manager/deskmat.nix` mirrors `home-manager/niri.nix` binds (opened with Mod+Shift+Slash). Any lane that adds, moves, or removes a keybind MUST update the matching deskmat row(s) in the same commit — same pathspec, no follow-up lane.
+- Deskmat uses `Super+` naming for niri's `Mod+`. Keep `desc`/`example` truthful to the live action (check `niri.nix`, not memory).
+- After editing: `nix-instantiate --parse home-manager/deskmat.nix` plus `nixfmt --check home-manager/deskmat.nix`.
 
 ## Packaging Custom Xontribs from Source
 
@@ -255,7 +261,7 @@ For more details, see README.md and docs/QUICKSTART.md.
 - NEVER skip the lemma recall — unsaved-looking "new" questions are usually already-answered memories.
 
 ## Delegation & Commit Hygiene (learned 2026-09-08)
-- Parallel fan-out (owner order 2026-09-16, lane discipline removed): no cap on concurrent model-heavy lanes — expect 429 bursts under free quota when lanes collide (prior evidence: 7-parallel sweep 429'd every lane at once, r6g 2026-09-14). On quota exhaustion the path is Oplire — fail over to the :8080 pool, and only `oplire-reset` (WARP identity rotation, runbooks r6g/6k3) when the proxy path itself is down. Runbook pointers: r6g / 6k3.
+- Parallel fan-out (owner order 2026-09-16, lane discipline removed): no cap on concurrent model-heavy lanes — expect 429 bursts under free quota when lanes collide (prior evidence: 7-parallel sweep 429'd every lane at once, r6g 2026-09-14). On quota exhaustion fail over to the rotator pool (VM B tunnel :18024, mutual-watchdog pair).
 - Beads hook trap: the repo's pre-commit hook auto-stages `.beads/issues.jsonl` into worker commits. Worker commits use explicit pathspecs (`git add <files>`, never `git add .`). After EVERY commit, verify with `git show --stat HEAD`; if issues.jsonl was swept in, contain with `git reset --soft HEAD~1` + `git restore --staged .beads/issues.jsonl` + re-commit with `--no-verify` (never amend a pushed/shared commit to fix this). `--no-verify` is the containment escape for this trap only, never a routine flag.
 - `[~]` blocked-todo convention: when a plan todo is blocked (needs fork changes, an owner decision, or a dead external dependency), mark it `- [~]` (never `[x]`, never leave `[ ]` silently), write a 4-section degraded note (proven-working / blocked-why / no-in-scope-fix / follow-up-ref) under `.omo/evidence/<plan>/`, file a bd follow-up issue with acceptance criteria, and record in ledger + notepad for reviewer adjudication.
 - `git add` generalization: ANY new file referenced by the flake (pkgs/, modules/, home-manager/, or elsewhere) must be `git add`ed before evaluation/rebuild/flake-checks, else the flake cannot see it (applies beyond pkgs//modules/).
