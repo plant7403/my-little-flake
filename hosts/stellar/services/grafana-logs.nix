@@ -1,6 +1,7 @@
 # victorialogs.nix
 {
   config,
+  lib,
   pkgs,
   systemSettings,
   userSettings,
@@ -28,6 +29,6 @@
   systemd.services.systemd-journal-upload = {
     after = [ "victorialogs.service" ];
     wants = [ "victorialogs.service" ];
-    serviceConfig.RestartSec = "10s";
+    serviceConfig.RestartSec = lib.mkForce "10s";
   };
 }
