@@ -56,6 +56,36 @@ in
       default = 0;
       description = "Stays 0 until the root key is verified live; then raise.";
     };
+    nativeHost = mkOption {
+      type = types.str;
+      default = "";
+      description = "Native (non-container) builder: stable IP or hostname. Empty disables the native transport.";
+    };
+    nativeUser = mkOption {
+      type = types.str;
+      default = "egkuznet";
+      description = "SSH user on the native builder host.";
+    };
+    nativePort = mkOption {
+      type = types.port;
+      default = 2222;
+      description = "SSH port on the native builder host.";
+    };
+    nativeSshKey = mkOption {
+      type = types.str;
+      default = "/root/.ssh/nix-builder-host";
+      description = "Root-readable private key for the native host (owner-placed, sops nix-builder/host-key).";
+    };
+    nativeHostKey = mkOption {
+      type = types.str;
+      default = "";
+      description = "Native host ssh public key (ssh-keyscan line).";
+    };
+    nativePublicHostKeyBlob = mkOption {
+      type = types.str;
+      default = "";
+      description = "Base64 blob of the native host key for nix.buildMachines.publicHostKey.";
+    };
   };
 
   config = mkIf cfg.enable {
@@ -63,7 +93,8 @@ in
       {
         assertion =
           (cfg.hostName != "" && cfg.hostKey != "" && cfg.publicHostKeyBlob != "")
-          || (cfg.tailscaleIp != "" && cfg.tailscaleHostKey != "" && cfg.tailscalePublicHostKeyBlob != "");
+          || (cfg.tailscaleIp != "" && cfg.tailscaleHostKey != "" && cfg.tailscalePublicHostKeyBlob != "")
+          || (cfg.nativeHost != "" && cfg.nativeHostKey != "" && cfg.nativePublicHostKeyBlob != "");
         message = "modules.nix-builder-client needs a complete transport: Cloudflare (hostName, hostKey, publicHostKeyBlob) or Tailscale (tailscaleIp, tailscaleHostKey, tailscalePublicHostKeyBlob). See docker/nix-builder.";
       }
     ];
@@ -79,6 +110,15 @@ in
               cfg.hostName
             ];
             publicKey = cfg.hostKey;
+          };
+        })
+        // (optionalAttrs (cfg.nativeHost != "") {
+          "nix-builder-native" = {
+            hostNames = [
+              "nix-builder-native"
+              cfg.nativeHost
+            ];
+            publicKey = cfg.nativeHostKey;
           };
         })
         // (optionalAttrs (cfg.tailscaleIp != "") {
@@ -107,6 +147,18 @@ in
             BatchMode yes
             ConnectTimeout 30
         ''}
+        ${optionalString (cfg.nativeHost != "") ''
+          Host nix-builder-native
+            HostName ${cfg.nativeHost}
+            Port ${toString cfg.nativePort}
+            User ${cfg.nativeUser}
+            IdentityFile ${cfg.nativeSshKey}
+            ControlMaster auto
+            ControlPersist 10m
+            ControlPath /root/.ssh/cm-%r@%h-%p
+            BatchMode yes
+            ConnectTimeout 15
+        ''}
         ${optionalString (cfg.tailscaleIp != "") ''
           Host nix-builder-ts
             HostName ${cfg.tailscaleIp}
@@ -132,16 +184,48 @@ in
       path = "/root/.ssh/nix-builder-remote";
     };
 
+    # UNGATED 2026-10-02: secrets/stellar/secrets.yaml now carries
+    # `nix-builder: host-key:` (agent-placed via sops CLI, envelope preserved).
+    # Native entry uses the declarative root key; owner-placed fallback retired.
+    sops.secrets."nix-builder/host-key" = {
+      owner = "root";
+      mode = "0600";
+      path = "/root/.ssh/nix-builder-host";
+    };
+
     systemd.tmpfiles.rules = [
       "d /root/.ssh 0700 root root -"
     ];
 
     nix.distributedBuilds = true;
     nix.settings.builders-use-substitutes = true;
-    # Tailscale entry first (preferred): stable IP, no tunnel churn.
-    # Cloudflare entry second (fallback): survives tailnet outages.
+    # Cap LOCAL build jobs to 1 while the builder is configured: the 8-thread
+    # laptop sits at 100% whenever local builds run (fallback storms), while
+    # the 16c worker idles. Scheduler + speedFactor send everything remote;
+    # local fallback stays possible, just serial. Desktop-smoothness rule.
+    nix.settings.max-jobs = lib.mkForce 1;
+    # Native host entry first (preferred): roomy disk, direct cache access.
+    # Legacy ssh:// protocol: the host runs daemonless nix-portable, and
+    # ssh-ng requires a remote nix-daemon. Same features as container entries.
     nix.buildMachines =
-      (optional (cfg.tailscaleIp != "") {
+      (optional (cfg.nativeHost != "") {
+        hostName = "nix-builder-native";
+        system = "x86_64-linux";
+        protocol = "ssh";
+        sshUser = cfg.nativeUser;
+        sshKey = cfg.nativeSshKey;
+        publicHostKey = cfg.nativePublicHostKeyBlob;
+        maxJobs = cfg.maxJobs;
+        speedFactor = cfg.speedFactor;
+        supportedFeatures = [
+          "nixos-test"
+          "benchmark"
+          "big-parallel"
+          "kvm"
+        ];
+        mandatoryFeatures = [ ];
+      })
+      ++ (optional (cfg.tailscaleIp != "") {
         hostName = "nix-builder-ts";
         system = "x86_64-linux";
         protocol = "ssh-ng";
