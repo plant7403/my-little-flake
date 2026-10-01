@@ -139,7 +139,7 @@
 
   modules.tailscale = {
     enable = true;
-    exit = false;
+    exit = true;
     hostname = "stellar";
     impermanence = true;
   };
@@ -174,6 +174,25 @@
       variant = "stellar.nix";
     };
     distributed = false;
+  };
+  # Optional Docker-hosted Nix builder. Tailscale (stable IP) is primary;
+  # Cloudflare tunnel stays as fallback (hostname rotates on restart).
+  modules.nix-builder-client = {
+    enable = true;
+    hostName = "cables-humanitarian-smilies-evolution.trycloudflare.com";
+    hostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMaPURWNMlaXVYcziuQGHgIOTSR2zHZkLfELoRM3VQDY root@f69fb7973c4f";
+    publicHostKeyBlob = "AAAAC3NzaC1lZDI1NTE5AAAAIMaPURWNMlaXVYcziuQGHgIOTSR2zHZkLfELoRM3VQDY";
+    tailscaleIp = "100.64.0.18";
+    tailscalePort = 2223;
+    tailscaleHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMaPURWNMlaXVYcziuQGHgIOTSR2zHZkLfELoRM3VQDY root@f69fb7973c4f";
+    tailscalePublicHostKeyBlob = "AAAAC3NzaC1lZDI1NTE5AAAAIMaPURWNMlaXVYcziuQGHgIOTSR2zHZkLfELoRM3VQDY";
+    maxJobs = 16;
+    # speedFactor 8 (was 2): 16c/32GB builder vs 8-thread stellar at load ~24.
+    # Strong scheduler preference for the worker; local fallback intact.
+    # NOTE 2026-10-01: Cloudflare hostName above is NXDOMAIN (quick-tunnel
+    # rotated) — Tailscale is the only live transport until a named tunnel
+    # lands. Tailscale-first probe order means zero cost while it answers.
+    speedFactor = 8;
   };
 
   modules.yubikey.enable = true;
@@ -246,6 +265,11 @@
   system.stateVersion = "25.11";
   nixpkgs.config.permittedInsecurePackages = [
     "segger-jlink-qt4-952"
+    # Unblocks rebuilds on nixpkgs b4fd65b: radicle-node-1.10.3 is flagged
+    # insecure upstream (unencrypted/unauthenticated node traffic). stellar
+    # intentionally runs a radicle node (home-manager/core/radicle.nix, rad
+    # mirror workflow); same precedent as the segger-jlink entry above.
+    "radicle-node-1.10.3"
   ];
   environment.systemPackages = [
     pkgs.xf86_input_wacom
@@ -408,6 +432,14 @@
     options snd-hda-intel model=generic
     options snd-hda-intel snd-intel-dspcfg.dsp_driver=1
     blacklist snd_soc_skl
+
+    # Pin the RTL8812AU USB wifi (0bda:8812) to USB2 (HighSpeed): the rtw88
+    # USB2->USB3 mode switch powers the MAC off and leaves the bus per
+    # switch, and on this stick/port it loops (enumerate USB2 -> switch USB3
+    # -> drop -> retry, new device number each cycle; my-little-flake-74qp).
+    # switch_usb_mode=N disables the switch (upstream fix rtw88#356/#365).
+    # Revert: delete + rebuild + reboot (param is read at module load).
+    options rtw88_usb switch_usb_mode=N
   '';
 
   # Dead thinkpad_acpi fan udev rule removed (8wsp): no /proc/acpi/ibm/fan

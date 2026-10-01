@@ -1,5 +1,5 @@
 # pluto sops wiring — mirrors hosts/stellar/sops.nix defaults, minus the
-# stellar-only secrets (oplire/exa templates live in stellar's file).
+# stellar-only templates (exa env file lives in stellar's file).
 #
 # Owner setup (one time, on the Pi after first boot):
 #   1. `ssh-keyscan` the Pi host key, or read /etc/ssh/ssh_host_ed25519_key.pub

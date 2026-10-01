@@ -6,7 +6,12 @@
 # via ./sops.nix, keyed off secrets/pluto/secrets.yaml through
 # osConfig.networking.hostName) plus core CLI config. Grow it by importing
 # more from ./core as the Pi takes on jobs.
-{ outputs, inputs, ... }:
+{
+  outputs,
+  inputs,
+  pkgs,
+  ...
+}:
 {
   imports = [
     ./sops.nix
@@ -17,6 +22,16 @@
     inputs.direnv-instant.homeModules.direnv-instant
   ]
   ++ builtins.attrValues outputs.homeManagerModules;
+
+  # direnv-instant's tmux integration test (blocking_envrc_calls_tmux)
+  # needs a live tmux and fails under qemu-user cross builds
+  # ("watch pane never appeared"). The native x86_64 build on stellar
+  # still runs checks; skip them only for the Pi image.
+  programs.direnv-instant.package =
+    (pkgs.callPackage "${inputs.direnv-instant.outPath}/default.nix" { }).overrideAttrs
+      {
+        doCheck = false;
+      };
 
   home = {
     username = "inti";

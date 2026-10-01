@@ -135,7 +135,22 @@ in
 
         services.usbguard.enable = true;
         services.usbguard.dbus.enable = true;
-        services.usbguard.rules = ''
+        # --- Policy lives in /var/lib/usbguard/rules.conf (ruleFile mode) ---
+        # rules stays null so the daemon reads ruleFile instead of an
+        # immutable Nix-store policy. Editing the file (then
+        # `systemctl restart usbguard`) or `usbguard append-rule` (permanent)
+        # changes the live rules with no rebuild. The seed below is written
+        # once by activation (marker-gated): keep the marker line, deleting
+        # it re-seeds this content on the next rebuild. The directory itself
+        # is persisted via modules/nixos/impermanence.nix, so the file
+        # survives reboots.
+        services.usbguard.rules = null;
+        services.usbguard.ruleFile = "/var/lib/usbguard/rules.conf";
+        system.activationScripts.usbguardSeedRules.text = ''
+          if ! grep -q "my-little-flake usbguard seed" /var/lib/usbguard/rules.conf 2>/dev/null; then
+          mkdir -p /var/lib/usbguard
+          cat > /var/lib/usbguard/rules.conf <<'USBGUARD_EOF'
+          # my-little-flake usbguard seed — this file is authoritative; hand edits allowed (keep this marker line).
           allow id 1d6b:0002 serial "0000:00:0d.0" name "xHCI Host Controller" hash "d3YN7OD60Ggqc9hClW0/al6tlFEshidDnQKzZRRk410=" parent-hash "Y1kBdG1uWQr5CjULQs7uh2F6pHgFb6VDHcWLk83v+tE=" with-interface 09:00:00 with-connect-type ""
           allow id 1d6b:0003 serial "0000:00:0d.0" name "xHCI Host Controller" hash "G+G3Mro8zBWJavFOAQUtoNiOsZSfBCt2XqHfOufYFis=" parent-hash "Y1kBdG1uWQr5CjULQs7uh2F6pHgFb6VDHcWLk83v+tE=" with-interface 09:00:00 with-connect-type ""
           allow id 1d6b:0002 serial "0000:00:14.0" name "xHCI Host Controller" hash "jEP/6WzviqdJ5VSeTUY8PatCNBKeaREvo2OqdplND/o=" parent-hash "rV9bfLq7c2eA4tYjVjwO4bxhm+y6GgZpl9J60L0fBkY=" with-interface 09:00:00 with-connect-type ""
@@ -156,8 +171,23 @@ in
           # Novation LaunchKey Mini MK3 MIDI controller (1235:0102).
           # No via-port/parent-hash: hotplug controller moves between ports.
           allow id 1235:0102 serial "A4X9CUF2126B2C" name "Launchkey Mini MK3" hash "B3MjjRv/wOnXH5EiRqkj1j4reLQUiLgSBS2udR/IsHc=" with-interface { 01:01:00 01:03:00 08:06:50 } with-connect-type "hotplug"
+          # Crucial BX500 1TB SSD via JMicron bridge (152d:0578, "External Disk 3.0").
+          # Migrated from a temporary runtime allow (Sep-22). Deliberately NO
+          # hash/parent-hash/via-port (same lesson as the wifi stick above):
+          # the bridge re-enumerates with a fresh device id on every replug
+          # and the disk moves between ports. Serial pins it to this disk.
+          allow id 152d:0578 serial "222656413617" name "External Disk 3.0" with-interface { 08:06:50 08:06:62 } with-connect-type "hotplug"
+          # VIA Labs Type-C hub (2109:0817 USB3 side + 2109:2817 USB2 side).
+          # Migrated from a temporary runtime allow (Sep-23, hass). Deliberately
+          # id-only: serial is empty so serial-pinning is impossible, and no
+          # with-connect-type (devices behind a hub report "unknown", same
+          # reason the wifi stick rule above pins "hotplug" explicitly).
+          allow id 2109:0817
+          allow id 2109:2817
+          USBGUARD_EOF
+          chmod 0600 /var/lib/usbguard/rules.conf
+          fi
         '';
-        services.usbguard.ruleFile = "/var/lib/usbguard/rules.conf";
         services.usbguard.restoreControllerDeviceState = true;
         services.usbguard.IPCAllowedGroups = [ "@wheel" ];
         services.usbguard.IPCAllowedUsers = [
@@ -181,10 +211,8 @@ in
           ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1050", ATTR{idProduct}=="0407", ATTR{power/autosuspend}="-1", ATTR{power/control}="on"
         '';
 
-        # sops.secrets."usbguard.conf".sopsFile = ../../../secrets/${config.networking.hostName}/secrets.yaml;
-        environment.persistence."/persist".directories = [
-          # "/var/lib/usbguard/rules.conf"
-        ];
+        # /var/lib/usbguard (the authoritative policy dir) is persisted
+        # globally via modules/nixos/impermanence.nix — nothing to add here.
       }
     ]))
     (mkIf cfg.tpm {

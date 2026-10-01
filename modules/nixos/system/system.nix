@@ -231,6 +231,34 @@ in
         match-device=driver:rtw88_8812au
         wifi.scan-rand-mac-address=no
       '';
+      # Keep BOTH radios usable at once (internal wlp0s20f3 + USB
+      # RTL8812AU wlp0s20f0u5 via rtw88_8812au). Upstream's shared
+      # wpa_supplicant instance is needed for concurrent NM use (per-interface
+      # mode would break D-Bus with >1 iface). The upstream udev rule
+      # (99-local: add|remove wlan -> try-restart wpa_supplicant) is still
+      # needed for internal hotplug but must NOT fire for the USB stick —
+      # every RTL8812AU reflap restarted the shared supplicant and dropped
+      # internal (my-little-flake-avye). Same-file GOTO skips the upstream
+      # line for the stick, matched two ways: DEVPATH glob (kernel-supplied,
+      # present on BOTH add and remove — the remove half is what kills us,
+      # since the USB parent is already gone from sysfs by then) plus
+      # parent-id ATTRS (belt and braces for the add half). lesson 16:32:
+      # ATTRS alone still restarted on every remove; ENV{ID_BUS} alone never
+      # fired at all (set later in chain). Internal PCI has neither marker,
+      # so its hotplug behavior is unchanged. NOTE: the DEVPATH line
+      # intentionally skips the restart for ANY USB wlan, not just this
+      # stick — shared-supplicant protection beats per-device precision
+      # (Gate-1 oracle sign-off 2026-09-23). The USB "Eventos" failover
+      # preserve (manual connect, no default-route steal).
+      services.udev.extraRules = lib.mkMerge [
+        (lib.mkBefore ''
+          ACTION=="add|remove", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", ENV{DEVPATH}=="*/usb[0-9]/*", GOTO="skip_usb_wlan_restart"
+          ACTION=="add|remove", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", ATTRS{idVendor}=="0bda", ATTRS{idProduct}=="8812", GOTO="skip_usb_wlan_restart"
+        '')
+        (lib.mkAfter ''
+          LABEL="skip_usb_wlan_restart"
+        '')
+      ];
       # NOTE: if the USB wifi profile ("Eventos") is ever recreated imperatively,
       # it must use 802-11-wireless.cloned-mac-address=preserve and
       # connection.autoconnect=no (or priority -100) so it never steals the
