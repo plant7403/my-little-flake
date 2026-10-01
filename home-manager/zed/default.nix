@@ -1,5 +1,29 @@
 { pkgs, ... }:
 
+let
+  # 77ix "profiles": Zed has NO "profiles" settings key (a Blue/Green/Red
+  # test block was tried and deleted — Zed silently ignores it, do NOT
+  # re-add). The supported split is per-language `languages.*`, applied
+  # automatically by file type, plus per-project `.zed/settings.json`.
+  # These lets keep the C and Python stacks structurally separate so each
+  # evolves alone; shared base (theme/fonts/UI/git/diagnostics) stays below.
+  cProfile = {
+    format_on_save = "modifications_if_available";
+    preferred_line_length = 64;
+    soft_wrap = "bounded";
+  };
+  pythonProfile = {
+    code_actions_on_format = {
+      "source.organizeImports.ruff" = true;
+    };
+  };
+  nixProfile = {
+    language_servers = [
+      "nixd"
+      "!nil"
+    ];
+  };
+in
 {
   # Code theme is owned by stylix (metheme scheme, see modules/nixos/stylix.nix),
   # which sets userSettings.theme declaratively. Only the transparency layer
@@ -28,6 +52,8 @@
 
   programs.zed-editor = {
     enable = true;
+    # Extensions per stack (C profile: C + CodeLLDB via dap below;
+    # Python profile: python; shared: nix, toml, icons).
     extensions = [
       "nix"
       "python"
@@ -39,9 +65,8 @@
       "colored-zed-icons-theme"
     ];
     userSettings = {
-      # NOTE: the "profiles" Blue/Green/Red test block was deleted here.
-      # HM merge never deletes keys, so the owner must manually clear stale
-      # profiles from ~/.config/zed/settings.json post-rebuild.
+      # Profiles live in the `let` above; `"languages"` below just references
+      # them. Zed picks the right one per open file — no manual switching.
       "preview_tabs" = {
         "enabled" = true;
         "enable_preview_from_project_panel" = true;
@@ -54,16 +79,6 @@
       "terminal" = {
         "shell" = "system";
       };
-      "ssh_connections" = [
-        {
-          "args" = [ ];
-          "host" = "git.disroot.org";
-          "projects" = [ ];
-        }
-      ];
-      "jupyter" = {
-        "kernel_selections" = { };
-      };
       "auto_update" = false;
       "restore_on_startup" = "last_workspace";
       "redact_private_values" = true;
@@ -74,11 +89,14 @@
       };
       "disable_ai" = false;
       "code_lens" = "on";
+      # qy72: show_background=false cuts one blended layer per hint (iGPU
+      # compositor cost under load); the hints themselves stay enabled.
       "inlay_hints" = {
-        "show_background" = true;
+        "show_background" = false;
         "enabled" = true;
       };
-      "load_direnv" = "shell_hook";
+      # qy72: "direct" skips the per-directory shell_hook spawn; same env result.
+      "load_direnv" = "direct";
       "current_line_highlight" = "all";
       "diagnostics_max_severity" = "all";
       "gutter" = {
@@ -130,25 +148,28 @@
         "light" = "Colored Zed Icons Theme Light";
         "dark" = "Colored Zed Icons Theme Dark";
       };
-      "auto_install_extensions" = {
-        "C" = true;
-        "nix" = true;
-        "python" = true;
-        "toml" = true;
-        "colored-zed-icons-theme" = true;
-      };
+      # 77ix: auto_install_extensions removed — same set is already in
+      # `extensions` above, which is the installer. (HM merge never deletes,
+      # so also cleared manually from live settings.json.)
       "buffer_font_family" = "SauceCodePro Nerd Font Mono";
       "buffer_font_size" = 16.0;
       "ui_font_family" = "SauceCodePro Nerd Font Mono";
       "ui_font_size" = 16.0;
       "vim_mode" = false;
       "lsp" = {
+        # Python profile server. (77ix: `ty` removed — a second Python
+        # server doubles per-keystroke analysis for zero benefit;
+        # basedpyright is the kept one.)
         "basedpyright" = {
           "settings" = {
             "basedpyright" = {
+              # qy72: "abracadabra" is not a valid mode (off/basic/standard/
+              # strict); "standard" restores defined behavior. openFilesOnly
+              # keeps analysis to visible files — workspace mode re-lints the
+              # whole tree per keystroke.
               "analysis" = {
-                "typeCheckingMode" = "abracadabra";
-                "diagnosticMode" = "workspace";
+                "typeCheckingMode" = "standard";
+                "diagnosticMode" = "openFilesOnly";
                 "exclude" = [
                   ".venv"
                   "**/__pycache__"
@@ -163,23 +184,11 @@
                 "reportUnusedImport" = false;
                 "inlayHints" = {
                   "callArgumentNames" = true;
-                  "functionReturnTypes" = true;
-                  "variableTypes" = true;
                 };
               };
             };
             "basedpyright.analysis" = {
-              "diagnosticMode" = "workspace";
-              "inlayHints" = {
-                "callArgumentNames" = true;
-              };
-            };
-          };
-        };
-        "ty" = {
-          "settings" = {
-            "ty.analysis" = {
-              "diagnosticMode" = "workspace";
+              "diagnosticMode" = "openFilesOnly";
               "inlayHints" = {
                 "callArgumentNames" = true;
               };
@@ -233,7 +242,8 @@
         "include_warnings" = true;
         "inline" = {
           "enabled" = true;
-          "update_debounce_ms" = 550;
+          # qy72: 550→1000 halves inline-diagnostic recompute under typing bursts.
+          "update_debounce_ms" = 1000;
           "padding" = 4;
           "min_column" = 40;
           "max_severity" = "all";
@@ -242,10 +252,14 @@
       "lsp_document_colors" = "background";
       "git" = {
         "git_gutter" = "tracked_files";
+        # qy72: blame stays on but cheap — no per-line commit-summary fetch,
+        # 500ms delay so it never fires mid-burst. (Non-git worktrees like
+        # Codexion just error out per keystroke otherwise.)
         "inline_blame" = {
           "enabled" = true;
           "location" = "inline";
-          "show_commit_summary" = true;
+          "show_commit_summary" = false;
+          "delay_ms" = 500;
           "min_column" = 65;
           "padding" = 4;
         };
@@ -254,22 +268,9 @@
         };
       };
       "languages" = {
-        "Python" = {
-          "code_actions_on_format" = {
-            "source.organizeImports.ruff" = true;
-          };
-        };
-        "C" = {
-          "format_on_save" = "modifications_if_available";
-          "preferred_line_length" = 64;
-          "soft_wrap" = "bounded";
-        };
-        "Nix" = {
-          "language_servers" = [
-            "nixd"
-            "!nil"
-          ];
-        };
+        "C" = cProfile;
+        "Python" = pythonProfile;
+        "Nix" = nixProfile;
       };
       "middle_click_paste" = false;
       "journal" = {
@@ -279,13 +280,20 @@
       "jsx_tag_auto_close" = {
         "enabled" = true;
       };
+      # C profile: native debugging via system CodeLLDB.
       "dap" = {
         "CodeLLDB" = {
           "binary" =
             "${pkgs.vscode-extensions.vadimcn.vscode-lldb}/share/vscode/extensions/vadimcn.vscode-lldb/adapter/codelldb";
         };
       };
-      "debugger" = { };
+      # qy72: explicit off — live settings.json still carries stale
+      # log_dap_communications/format_dap_log_messages=true from manual edits
+      # and HM merge never deletes keys, so override here.
+      "debugger" = {
+        "log_dap_communications" = false;
+        "format_dap_log_messages" = false;
+      };
       "bottom_dock_layout" = "contained";
       "semantic_tokens" = "combined";
       "global_lsp_settings" = {
