@@ -24,7 +24,6 @@
       };
       enabledModels = [
         "my-opencode/*"
-        "builder-proxy/*"
         "local-proxy/*"
       ];
       startup.quiet = true;
@@ -108,84 +107,26 @@
             reasoning: true
             input: [text, image]
             contextWindow: 262144
-            maxTokens: 4096
-      # builder-proxy: ip-rotator on 100.64.0.18:8000 over Tailscale.
-      # Mirrors local-proxy below (openai-completions, auth none); baseUrl points
-      # at the builder instead of 127.0.0.1.
+      # builder-proxy was removed 2026-10-02. It pointed at the remote nix
+      # builder c2r19s1 (100.64.0.18:8000 over Tailscale) and declared a model
+      # list byte-identical to local-proxy below. That combination was a trap:
       #
-      # Same list as local-proxy below; both run the same proxy fork, so both
-      # get the session-fallback upstream that makes the free ids servable.
-      builder-proxy:
-        baseUrl: http://100.64.0.18:8000/v1
-        api: openai-completions
-        auth: none
-        models:
-          - id: space-bunny-free
-            name: space-bunny-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1048576
-            maxTokens: 4096
-          - id: deepseek-v4-flash-free
-            name: deepseek-v4-flash-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: jev-1.13-free
-            name: jev-1.13-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: ling-3.0-flash-fin-free
-            name: ling-3.0-flash-fin-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: longcat-2.5-preview-free
-            name: longcat-2.5-preview-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: mimo-v2.5-free
-            name: mimo-v2.5-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: mimo-v2.6-flash-free
-            name: mimo-v2.6-flash-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: muse-spark-1.2-contributor-free
-            name: muse-spark-1.2-contributor-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: muse-spark-1.3-contributor-free
-            name: muse-spark-1.3-contributor-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: nemotron-3-ultra-free
-            name: nemotron-3-ultra-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: nemotron-3.5-lightning-free
-            name: nemotron-3.5-lightning-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
+      #  - `omp --model space-bunny-free` fuzzy-matches across providers, and
+      #    with duplicate ids it could resolve to builder-proxy. An unqualified
+      #    model name was not safe to use.
+      #  - When c2r19s1 is offline the failure is SILENT. Packets are dropped,
+      #    so the TCP connect hangs in SYN-SENT indefinitely: no HTTP status, no
+      #    errorMessage in the session jsonl, no retry counter, no timeout. The
+      #    agent just displays "Working..." forever while burning CPU. Observed
+      #    7+ minutes on a one-line prompt.
+      #  - c2r19s1 has been offline ~17h, and its models duplicate local ones,
+      #    so it bought no redundancy while guaranteeing a hang.
+      #
+      # Restore only when the host is actually reachable, and namespace the ids
+      # (e.g. builder-space-bunny-free) so they can never shadow local-proxy:
+      #   git log -p -- home-manager/omp.nix | grep -n 'builder-proxy'
+      # See bd my-little-flake-4c8b.
+
       # local-proxy: stellar-native ip-rotator pair (ip-rotator-proxy.nix,
       # 127.0.0.1:8000, same fork as the builder).
       #
