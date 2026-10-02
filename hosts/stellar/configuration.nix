@@ -622,12 +622,11 @@
   xdg.portal = {
     enable = true;
     config = {
-      kde.default = [
-        "kde"
-        "gtk"
-        "wlr"
-      ];
-      kde."org.freedesktop.portal.FileChooser" = [ "kde" ];
+      # This host runs niri (wlroots), not KDE, so the kde portal backend is
+      # gone. FileChooser resolves to gtk, matching home-manager/stellar.nix
+      # xdg.portal.config.niri. Merges with modules/nixos/niri.nix
+      # config.common.default.
+      common."org.freedesktop.portal.FileChooser" = [ "gtk" ];
     };
 
     # NOTE: gnome + gtk backends are already pulled into extraPortals by
@@ -638,8 +637,6 @@
     extraPortals = [
       pkgs.xdg-desktop-portal-wlr
       pkgs.xdg-desktop-portal-termfilechooser
-      pkgs.kdePackages.xdg-desktop-portal-kde
-      # pkgs.hyprlandPackages.xdg-desktop-portal-hyprland
     ];
   };
 

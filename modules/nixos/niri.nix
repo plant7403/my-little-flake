@@ -85,7 +85,7 @@ in
         # itself, and programs.niri pulls gnome (screencast) + gtk
         # (via wayland-session) into extraPortals — listing any of them here
         # re-registers the identical store path (-> duplicate-name spam).
-        # Host-specific backends (wlr/termfilechooser/kde) live in
+        # Host-specific backends (wlr/termfilechooser) live in
         # hosts/stellar/configuration.nix extraPortals.
         extraPortals = [
           # (intentionally empty — see NOTE above)
@@ -226,17 +226,18 @@ in
         # xserver.enable = true;
         dbus.enable = true;
         dbus.implementation = "broker";
-        # NOTE: only packages NOT auto-registered by their own NixOS modules
-        # belong here. dconf (programs.dconf), udisks (services.udisks2) and
+        # NOTE: nothing belongs here — this override is deliberately absent.
+        # Only packages NOT auto-registered by their own NixOS modules may be
+        # added. dconf (programs.dconf), udisks (services.udisks2) and
         # gnome-keyring (services.gnome.gnome-keyring, which also covers gcr)
         # each add themselves to services.dbus.packages already; listing them
-        # again produced identical-store-path duplicate-name spam
-        # (dconf x2, udisks x2, gnome-keyring x3 incl. its extraPortals copy).
-        dbus.packages = builtins.attrValues {
-          inherit (pkgs)
-            gcr_4
-            ;
-        };
+        # again re-registers the identical store path and the broker discards
+        # it with duplicate-name spam (dconf x2, udisks x2, gnome-keyring x3
+        # incl. its extraPortals copy). gcr_4 sat here despite that note and
+        # kept re-registering org.gnome.keyring, org.freedesktop.secrets and
+        # org.freedesktop.impl.portal.Secret — 36 error-level entries/day.
+        # Same rule as services/systemd.packages for synatudor in
+        # hosts/stellar/configuration.nix.
         accounts-daemon.enable = true;
         gnome.gnome-keyring.enable = true;
         graphical-desktop.enable = true;

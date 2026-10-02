@@ -30,10 +30,14 @@
         /run/current-system/activate
       '';
       Type = "oneshot";
-      Restart = "on-failure"; # because oneshot
-      RestartSec = "10s";
-      RestartSteps = "5";
-      RestartMaxDelaySec = "160s";
+      # No retry storm. ExecStart re-runs the ENTIRE system activation, so a
+      # retry policy multiplies any transient failure into 5+ full
+      # re-activations. Observed 2026-10-02: persist-files hit a path that was
+      # a non-empty regular file before it became a mountpoint, exit 1, and the
+      # retries produced 53 failed activations inside 36s (~12min wasted,
+      # each re-applying firewall rules and restarting services). This unit is
+      # WantedBy, never RequiredBy — one failure must not thrash boot.
+      Restart = "no";
 
     };
   };
