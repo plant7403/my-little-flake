@@ -47,6 +47,15 @@
     btrfs = true;
   };
 
+  # zswap is host iron (modules/nixos/system/hardware.nix sets
+  # boot.zswap.enable). The host backs it with the 16G /.swapvol/swapfile,
+  # but this VM never declares a swap device — the disko image retarget
+  # below drops it — and nixpkgs asserts at EVAL time:
+  # "Zswap requires at least one physical swap device to function as a
+  # backing store." Off here, matching the other host-only services this
+  # VM already force-disables.
+  boot.zswap.enable = lib.mkForce false;
+
   # --- disko IMAGE build (VM layer retarget) ---
   # The builder maps the first disk to /dev/vda on its own, but the INSTALLED
   # system's fileSystems/initrd config must agree — hence the retarget here.
