@@ -94,13 +94,21 @@
     lib.mkForce
       config.sops.secrets."encryption/stellar".path;
   # The initrd needs the key BYTES at build time, but sops-nix materializes
-  # secrets only at activation — so embed a build-time copy: decrypt the test
+  # secrets only at activation -- so embed a build-time copy: decrypt the test
   # payload once to /tmp/vm-boot-luks.key (mode 0600, OUTSIDE git; command in
   # the spike note) and map it to the initrd path keyFile reads above. Same
-  # bytes format the slot and unlock it — zero LUKS key bytes in the repo
+  # bytes format the slot and unlock it -- zero LUKS key bytes in the repo
   # (test-only key material tracked under tests/vms/ is documented in
   # tests/vms/README.md; no production secrets).
-  boot.initrd.secrets = {
+  #
+  # Gated on VM_BOOT_LUKS_KEY. Nix refuses to copy an absolute path into the
+  # store during pure evaluation ("access to absolute path ... is forbidden in
+  # pure evaluation mode"), and the file is absent in CI anyway -- so the
+  # mapping is only declared once a build explicitly asks for it. This was the
+  # last remaining `nix flake check` failure; see bd zqki. Build the VM with
+  #   VM_BOOT_LUKS_KEY=1 nix build .#nixosConfigurations.vm-boot.config.system.build.diskoImagesScript
+  # after placing the key, per the header recipe.
+  boot.initrd.secrets = lib.optionalAttrs (builtins.getEnv "VM_BOOT_LUKS_KEY" != "") {
     "${config.sops.secrets."encryption/stellar".path}" = /tmp/vm-boot-luks.key;
   };
 
