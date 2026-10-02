@@ -115,25 +115,40 @@ FLOW_LEASE_DB_PATH = Path(os.environ.get("METRICS_DB_PATH", "/app/data/metrics.d
 # -----------------------------------------------------------------------------
 # Helpers
 # -----------------------------------------------------------------------------
-def has_active_flow_leases() -> bool:
-    """Read proxy-owned stream leases from the shared metrics database."""
+def count_active_flow_leases() -> int:
+    """Count unexpired proxy-owned stream leases, sweeping expired rows first.
+
+    Returns -1 when the database cannot be read. That stays "busy" so a read
+    race can never trigger an unguarded rotation, but the caller can tell a
+    genuinely saturated proxy (a real count) apart from a broken gate.
+    """
     if not FLOW_LEASE_DB_PATH.exists():
-        return False
+        return 0
     try:
         conn = sqlite3.connect(str(FLOW_LEASE_DB_PATH), timeout=5)
         try:
             conn.execute("DELETE FROM active_flow_leases WHERE expires_at <= ?", (time.time(),))
             conn.commit()
-            row = conn.execute("SELECT 1 FROM active_flow_leases LIMIT 1").fetchone()
-            return row is not None
+            row = conn.execute("SELECT count(*) FROM active_flow_leases").fetchone()
+            return int(row[0])
         finally:
             conn.close()
-    except sqlite3.OperationalError as exc:
+    except sqlite3.Error as exc:
+        # sqlite3.Error is the base class, not OperationalError: a corrupt or
+        # truncated metrics.db raises DatabaseError, which is a sibling of
+        # OperationalError rather than a subclass. Catching only OperationalError
+        # let that escape into the scheduler thread and kill it permanently, so
+        # nothing could ever rotate again and /health stayed green forever.
         # During proxy startup the table may not exist yet; never turn a DB
         # read race into an unguarded rotation.
         if "no such table" not in str(exc).lower():
             log.warning("Unable to inspect active stream leases: %s", exc)
-        return True
+        return -1
+
+
+def has_active_flow_leases() -> bool:
+    """Read proxy-owned stream leases from the shared metrics database."""
+    return count_active_flow_leases() != 0
 
 
 def is_distinct_network(new_ip: Optional[str], old_ip: Optional[str]) -> bool:
@@ -239,6 +254,72 @@ def get_ip_location(ip: str) -> Dict[str, str]:
         pass
     return {"country": "Unknown", "countryCode": "UN", "flag": "🌐"}
 
+
+def record_successful_rotation(new_ip: Optional[str], old_ip: Optional[str], reason: str, source: str) -> bool:
+    """Book a rotation, but only if the egress network actually changed.
+
+    Every success path in rotate_warp funnels through here. That is deliberate:
+    the fallback paths used to clear ``_consecutive_rotation_failures`` on a
+    self-reported ``{"status": "success"}`` payload, so a remote rotator that
+    answered "success" without moving the address turned /health green while
+    the egress stayed frozen. Nothing else is allowed to clear the counter.
+
+    Returns False (and books nothing) when the candidate is missing or lands on
+    the same address or same /24 as the current egress.
+    """
+    global _current_ip, rotation_count
+    global _consecutive_rotation_failures, _last_rotation_failure, _last_successful_rotation
+    if not is_distinct_egress(new_ip, old_ip):
+        return False
+
+    _current_ip = new_ip
+    rotation_count += 1
+    loc = get_ip_location(new_ip)
+
+    timestamp_str = time.strftime("%H:%M:%S", time.localtime())
+    ip_history.append({
+        "ip": new_ip,
+        "country": loc.get("country", "Unknown"),
+        "flag": loc.get("flag", "🌐"),
+        "timestamp": timestamp_str,
+        "reason": reason
+    })
+    if len(ip_history) > 20:
+        ip_history.pop(0)
+
+    try:
+        db_path = Path(os.environ.get("METRICS_DB_PATH", "/app/data/metrics.db"))
+        if db_path.exists():
+            conn = sqlite3.connect(str(db_path))
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO ip_history (ip, country, flag, timestamp, reason) VALUES (?, ?, ?, ?, ?)",
+                (new_ip, loc.get("country", "Unknown"), loc.get("flag", "🌐"), timestamp_str, reason)
+            )
+            conn.commit()
+            conn.close()
+    except Exception as err:
+        log.error(f"Failed to write IP rotation to SQLite DB: {err}")
+
+    log.info(
+        "%s: %s -> %s %s (%s) (Total Rotations: %d)",
+        source, old_ip, new_ip, loc.get("flag"), loc.get("country"), rotation_count,
+    )
+
+    if rotation_count >= AUTO_RECYCLE_THRESHOLD:
+        log.warning(f"Auto-recycle threshold reached ({rotation_count}/{AUTO_RECYCLE_THRESHOLD}). Triggering container refresh...")
+        trigger_container_recycle()
+
+    if _consecutive_rotation_failures:
+        log.info(
+            "Rotation recovered after %d consecutive failure(s).",
+            _consecutive_rotation_failures,
+        )
+    _consecutive_rotation_failures = 0
+    _last_rotation_failure = None
+    _last_successful_rotation = timestamp_str
+    return True
+
 def is_admin() -> bool:
     if os.name != "nt":
         return True
@@ -273,6 +354,95 @@ def get_warp_bin() -> str:
             return candidate
     return "warp-cli"
 
+_warp_step_timeout = int(os.environ.get("WARP_STEP_TIMEOUT_SECONDS", "30"))
+_warp_ready_timeout = int(os.environ.get("WARP_READY_TIMEOUT_SECONDS", "45"))
+_warp_ip_probe_timeout = float(os.environ.get("WARP_IP_PROBE_TIMEOUT_SECONDS", "20"))
+
+_last_warp_error = None  # Last CLI/daemon failure, surfaced on /health.
+
+
+def _warp_output(res: subprocess.CompletedProcess) -> str:
+    """Flatten a captured warp-cli result into one log-safe, bounded line."""
+    parts = [str(res.stdout or "").strip(), str(res.stderr or "").strip()]
+    return " | ".join(p for p in parts if p)[:400]
+
+
+def _run_warp_cli(warp_bin: str, *args: str, check: bool = False):
+    """Run one warp-cli verb with its output logged.
+
+    subprocess.run(capture_output=True) throws away the only diagnostic warp-cli
+    produces: every non-zero exit used to be invisible, so four failed attempts
+    printed four identical "attempt n/4" lines and nothing else. Callers now get
+    stdout, stderr and the return code in the journal.
+    """
+    global _last_warp_error
+    argv = [warp_bin, "--accept-tos", *args]
+    try:
+        res = subprocess.run(argv, capture_output=True, text=True, timeout=_warp_step_timeout, check=False)
+    except subprocess.TimeoutExpired:
+        _last_warp_error = f"'warp-cli {' '.join(args)}' timed out after {_warp_step_timeout}s"
+        log.warning("warp-cli %s timed out after %ss.", " ".join(args), _warp_step_timeout)
+        return None
+    except FileNotFoundError:
+        _last_warp_error = f"'warp-cli {' '.join(args)}': executable not found at {warp_bin}"
+        log.error("warp-cli executable not found at %s.", warp_bin)
+        return None
+
+    # Clear the sticky failure on success: callers gate on _last_warp_error, so a
+    # value left over from an earlier attempt would wedge every later one shut.
+    _last_warp_error = None
+    out = _warp_output(res)
+    if res.returncode == 0:
+        log.info("warp-cli %s -> ok%s", " ".join(args), f": {out}" if out else "")
+        return res
+    _last_warp_error = f"'warp-cli {' '.join(args)}' exited {res.returncode}: {out or '<no output>'}"
+    log.error("warp-cli %s -> exit %d: %s", " ".join(args), res.returncode, out or "<no output>")
+    if check:
+        raise RuntimeError(_last_warp_error)
+    return res
+
+
+def _warp_daemon_reachable(warp_bin: str) -> bool:
+    """True only if warp-cli can actually talk to warp-svc.
+
+    `status` is the cheapest IPC round trip. A dead or socket-less daemon makes it
+    fail fast, which lets the caller stop before burning four blind attempts.
+    """
+    if _run_warp_cli(warp_bin, "status") is None:
+        return False
+    return _last_warp_error is None
+
+
+def _wait_for_warp_connected(warp_bin: str, timeout: Optional[int] = None) -> bool:
+    """Block until warp-cli reports a connected tunnel. Replaces a fixed sleep(3)."""
+    deadline = time.monotonic() + (timeout if timeout is not None else _warp_ready_timeout)
+    while True:
+        res = _run_warp_cli(warp_bin, "status")
+        if res is not None and res.returncode == 0:
+            status_line = ""
+            for line in f"{res.stdout or ''}\n{res.stderr or ''}".splitlines():
+                if "Status update:" in line:
+                    status_line = line.strip()
+                    break
+            if "Disconnected" not in status_line:
+                return True
+        if time.monotonic() >= deadline:
+            log.error("WARP did not report a connected tunnel within %ss.", _warp_ready_timeout)
+            return False
+        time.sleep(2)
+
+
+def _wait_for_egress_ip(old_ip: str, timeout: Optional[float] = None) -> Optional[str]:
+    """Poll the public IP until it differs from `old_ip` or the deadline passes."""
+    deadline = time.monotonic() + (timeout if timeout is not None else _warp_ip_probe_timeout)
+    while True:
+        new_ip = get_public_ip()
+        if new_ip and is_distinct_egress(new_ip, old_ip):
+            return new_ip
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(2)
+
 # -----------------------------------------------------------------------------
 # WARP Controller with IP Verification & Auto-Recycle Trigger
 # -----------------------------------------------------------------------------
@@ -287,8 +457,16 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
     global _consecutive_rotation_failures, _last_rotation_failure, _last_successful_rotation
     with rotation_lock:
         with flow_lock:
-            if not force and (active_flows_count > 0 or has_active_flow_leases()):
-                log.info("IP rotation skipped — an active streaming flow lease is in progress.")
+            # Only the lease table is real cross-process truth here. active_flows_count
+            # is never incremented in this module: server.py binds its own int to the
+            # name via `from rotator import active_flows_count`, so the copy here is
+            # pinned at 0 forever and `active_flows_count > 0` can never be true.
+            # Reading the table is also what makes a deferral explainable.
+            leases = count_active_flow_leases()
+            if not force and leases:
+                log.info(
+                    "IP rotation skipped — %d active streaming flow lease(s) in progress.", leases
+                )
                 return False
 
             old_ip = _current_ip or get_public_ip()
@@ -297,150 +475,96 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
             # Try local WARP CLI rotation first
             warp_bin = get_warp_bin()
             if shutil.which(warp_bin) or os.path.exists(warp_bin):
-                max_attempts = 4
-                for attempt in range(1, max_attempts + 1):
-                    try:
-                        log.info(f"WARP rotation attempt {attempt}/{max_attempts}...")
-                        subprocess.run([warp_bin, "--accept-tos", "disconnect"], capture_output=True, text=True, timeout=10, check=False)
-                        time.sleep(1)
+                # A dead warp-svc makes every verb fail identically. Probe once up
+                # front and stop, instead of replaying the same broken call 4x and
+                # reporting it as four independent attempts.
+                if not _warp_daemon_reachable(warp_bin):
+                    log.error(
+                        "WARP CLI cannot reach warp-svc — skipping all %d rotation attempts. Last error: %s",
+                        4, _last_warp_error,
+                    )
+                else:
+                    max_attempts = 4
+                    for attempt in range(1, max_attempts + 1):
+                        try:
+                            log.info(f"WARP rotation attempt {attempt}/{max_attempts}...")
+                            _run_warp_cli(warp_bin, "disconnect")
+                            time.sleep(1)
 
-                        subprocess.run([warp_bin, "--accept-tos", "registration", "delete"], capture_output=True, text=True, timeout=10, check=False)
-                        time.sleep(1)
-                        subprocess.run([warp_bin, "--accept-tos", "registration", "new"], capture_output=True, text=True, timeout=10, check=False)
-                        time.sleep(1)
+                            _run_warp_cli(warp_bin, "registration", "delete")
+                            time.sleep(1)
 
-                        res = subprocess.run([warp_bin, "--accept-tos", "connect"], capture_output=True, text=True, timeout=10, check=False)
+                            # Deleting the registration only to fail to recreate it
+                            # leaves warp-svc with "registration was none" forever.
+                            # If we cannot get a new one, keep what we had.
+                            reg = _run_warp_cli(warp_bin, "registration", "new", check=True)
+                            time.sleep(1)
 
-                        if res.returncode == 0:
-                            time.sleep(3)
-                            new_ip = get_public_ip()
+                            res = _run_warp_cli(warp_bin, "connect", check=True)
 
-                            if is_distinct_egress(new_ip, old_ip):
-                                _current_ip = new_ip
-                                rotation_count += 1
-                                loc = get_ip_location(new_ip)
-
-                                timestamp_str = time.strftime("%H:%M:%S", time.localtime())
-                                ip_history.append({
-                                    "ip": new_ip,
-                                    "country": loc.get("country", "Unknown"),
-                                    "flag": loc.get("flag", "🌐"),
-                                    "timestamp": timestamp_str,
-                                    "reason": reason
-                                })
-                                if len(ip_history) > 20:
-                                    ip_history.pop(0)
-
-                                try:
-                                    db_path = Path(os.environ.get("METRICS_DB_PATH", "/app/data/metrics.db"))
-                                    if db_path.exists():
-                                        conn = sqlite3.connect(str(db_path))
-                                        cursor = conn.cursor()
-                                        cursor.execute(
-                                            "INSERT INTO ip_history (ip, country, flag, timestamp, reason) VALUES (?, ?, ?, ?, ?)",
-                                            (new_ip, loc.get("country", "Unknown"), loc.get("flag", "🌐"), timestamp_str, reason)
-                                        )
-                                        conn.commit()
-                                        conn.close()
-                                except Exception as err:
-                                    log.error(f"Failed to write IP rotation to SQLite DB: {err}")
-
-                                log.info(
-                                    "WARP IP rotation: %s -> %s %s (%s) (Total Rotations: %d)",
-                                    old_ip, new_ip, loc.get("flag"), loc.get("country"), rotation_count,
-                                )
-
-                                if rotation_count >= AUTO_RECYCLE_THRESHOLD:
-                                    log.warning(f"Auto-recycle threshold reached ({rotation_count}/{AUTO_RECYCLE_THRESHOLD}). Triggering container refresh...")
-                                    trigger_container_recycle()
-
-                                if _consecutive_rotation_failures:
-                                    log.info(
-                                        "Rotation recovered after %d consecutive failure(s).",
-                                        _consecutive_rotation_failures,
-                                    )
-                                _consecutive_rotation_failures = 0
-                                _last_rotation_failure = None
-                                _last_successful_rotation = timestamp_str
-
-                                return True
+                            if res is not None:
+                                if not _wait_for_warp_connected(warp_bin):
+                                    raise RuntimeError(_last_warp_error or "WARP did not connect")
+                                new_ip = _wait_for_egress_ip(old_ip)
                             else:
-                                log.warning(
-                                    "Attempt %d: assigned IP %s is not a distinct egress network from %s "
-                                    "(same address or same /24). Retrying fresh registration...",
-                                    attempt, new_ip, old_ip,
-                                )
-                    except FileNotFoundError:
-                        log.error(f"Cloudflare WARP CLI ('{warp_bin}') was not found. Please install Cloudflare WARP and add warp-cli to PATH.")
-                        break
-                    except Exception as e:
-                        log.error(f"Error during WARP rotation attempt {attempt}: {e}")
-                        time.sleep(1)
+                                new_ip = None
+
+                            if record_successful_rotation(new_ip, old_ip, reason, "WARP IP rotation"):
+                                return True
+                            log.warning(
+                                "Attempt %d: assigned IP %s is not a distinct egress network from %s "
+                                "(same address or same /24). Retrying fresh registration...",
+                                attempt, new_ip, old_ip,
+                            )
+                        except FileNotFoundError:
+                            log.error(f"Cloudflare WARP CLI ('{warp_bin}') was not found. Please install Cloudflare WARP and add warp-cli to PATH.")
+                            break
+                        except Exception as e:
+                            log.error(f"Error during WARP rotation attempt {attempt}: {e}")
+                            time.sleep(1)
             else:
                 log.warning("WARP CLI not available locally. Trying remote rotator service...")
 
-            # Try remote rotator service as fallback
-            rotator_endpoints = ["http://warp-rotator:8001/rotate", "http://127.0.0.1:8001/rotate"]
+            # Try remote rotator service as fallback. The list must not contain
+            # this process's own endpoint: POST /rotate re-enters rotate_warp(),
+            # which blocks on the rotation_lock this thread still holds, so every
+            # failed rotation stalled 35s waiting on itself before giving up.
+            rotator_endpoints = ["http://warp-rotator:8001/rotate"]
             for endpoint in rotator_endpoints:
                 try:
                     req = Request(endpoint, data=b"", headers={"User-Agent": "rotator-fallback"}, method="POST")
-                    with urlopen(req, timeout=35) as resp:
+                    with urlopen(req, timeout=10) as resp:
                         if resp.status == 200:
                             res_data = json.loads(resp.read().decode("utf-8"))
                             if res_data.get("status") == "success":
-                                _current_ip = res_data.get("verified_ip", _current_ip)
-                                log.info(f"Rotation via remote rotator service ({endpoint}) successful. Verified IP: {_current_ip}")
-                                if _consecutive_rotation_failures:
-                                    log.info(
-                                        "Rotation recovered after %d consecutive failure(s).",
-                                        _consecutive_rotation_failures,
-                                    )
-                                _consecutive_rotation_failures = 0
-                                _last_rotation_failure = None
-                                _last_successful_rotation = time.strftime("%H:%M:%S", time.localtime())
-                                return True
-                except Exception:
-                    pass
+                                # A remote "success" is a claim, not evidence. Book it
+                                # only if the address it reports is a genuinely
+                                # different egress network; otherwise it is the same
+                                # failure as any other and must leave /health degraded.
+                                verified_ip = res_data.get("verified_ip")
+                                if record_successful_rotation(
+                                    verified_ip, old_ip, reason, f"Remote rotator rotation ({endpoint})"
+                                ):
+                                    return True
+                                log.error(
+                                    "Remote rotator %s reported status=success but the egress did not "
+                                    "change (%s -> %s); counting it as a failed rotation.",
+                                    endpoint, old_ip, verified_ip,
+                                )
+                except Exception as exc:
+                    log.warning("Remote rotator endpoint %s unavailable: %s", endpoint, exc)
 
             # Try proxy rotation as final fallback
             log.warning("WARP and remote rotator unavailable. Attempting proxy rotation...")
             proxy = get_next_proxy()
             if proxy:
                 new_ip = get_public_ip_via_proxy(proxy)
-                if is_distinct_egress(new_ip, old_ip):
-                    _current_ip = new_ip
-                    rotation_count += 1
-                    loc = get_ip_location(new_ip)
-
-                    timestamp_str = time.strftime("%H:%M:%S", time.localtime())
-                    ip_history.append({
-                        "ip": new_ip,
-                        "country": loc.get("country", "Unknown"),
-                        "flag": loc.get("flag", "🌐"),
-                        "timestamp": timestamp_str,
-                        "reason": f"{reason} (via proxy)"
-                    })
-                    if len(ip_history) > 20:
-                        ip_history.pop(0)
-
-                    log.info(
-                        "Proxy IP rotation: %s -> %s %s (%s) (Total Rotations: %d)",
-                        old_ip, new_ip, loc.get("flag"), loc.get("country"), rotation_count,
-                    )
-                    if _consecutive_rotation_failures:
-                        log.info(
-                            "Rotation recovered after %d consecutive failure(s).",
-                            _consecutive_rotation_failures,
-                        )
-                    _consecutive_rotation_failures = 0
-                    _last_rotation_failure = None
-                    _last_successful_rotation = timestamp_str
+                if record_successful_rotation(new_ip, old_ip, f"{reason} (via proxy)", "Proxy IP rotation"):
                     return True
-                else:
-                    log.warning(
-                        "Proxy rotation produced %s, which is not a distinct egress network from %s "
-                        "(same address or same /24).", new_ip, old_ip,
-                    )
+                log.warning(
+                    "Proxy rotation produced %s, which is not a distinct egress network from %s "
+                    "(same address or same /24).", new_ip, old_ip,
+                )
             else:
                 log.warning("No proxies available for rotation.")
 
@@ -478,6 +602,10 @@ def rotation_health() -> Dict[str, object]:
         "consecutive_failures": _consecutive_rotation_failures,
         "last_failure": _last_rotation_failure,
         "last_success": _last_successful_rotation,
+        # Why rotation is impossible right now. Without these, /health can only
+        # say "degraded" while the journal stays silent about the cause.
+        "active_flow_leases": count_active_flow_leases(),
+        "last_warp_error": _last_warp_error,
     }
 
 
@@ -502,47 +630,78 @@ def health_check_loop(endpoint: str, interval: int, initial_delay: int, max_retr
     retry_count = 0
 
     server_error_count = 0
+    # Consecutive probes that never reached the upstream at all: DNS failure,
+    # connection reset, timeout, unreachable network. Tracked apart from 5xx
+    # because a 5xx proves the request arrived, while these prove it did not.
+    transport_error_count = 0
     while not stop_event.is_set():
+        # Same reasoning as the scheduler: this monitor dies silently if an
+        # exception escapes, leaving /health green with a dead detector. The
+        # outer fence covers the handlers too, since they call rotate_warp.
         try:
-            req = Request(endpoint, headers={"User-Agent": "WARP-Guard/1.0"}, method="HEAD")
-            with urlopen(req, timeout=10) as resp:
-                if resp.status == 200:
-                    retry_count = 0
-                    server_error_count = 0
-        except HTTPError as e:
-            if e.code == 429:
-                retry_count += 1
-                if retry_count <= max_retries:
-                    handle_rate_limit(retry_count, initial_delay, max_retries)
-                else:
-                    log.error(f"Maximum retry attempts ({max_retries}) reached. Pausing health check for 30s.")
-                    time.sleep(30)
-                    retry_count = 0
-                # A 5xx is not a rate limit, so it must not consume the 429
-                # retry budget, but it is still an upstream the egress address
-                # cannot reach. Treat it as its own condition: log it, and let a
-                # sustained run of them trigger a rotation via the same path.
-            elif 500 <= e.code < 600:
-                # A 5xx is not a rate limit, so it must not consume the 429 retry
-                # budget, but it is still an upstream the egress address may not
-                # be able to reach. Track it separately and rotate only once it
-                # persists, so a single blip does not churn the address.
-                server_error_count += 1
-                log.warning(
-                    "Health check returned HTTP %d (%d/%d); possibly IP-scoped upstream failure.",
-                    e.code, server_error_count, max_retries,
-                )
-                if server_error_count >= max_retries:
-                    log.error(
-                        "Upstream returned HTTP %d on %d consecutive health checks; forcing a rotation.",
-                        e.code, server_error_count,
+            try:
+                req = Request(endpoint, headers={"User-Agent": "WARP-Guard/1.0"}, method="HEAD")
+                with urlopen(req, timeout=10) as resp:
+                    if resp.status == 200:
+                        retry_count = 0
+                        server_error_count = 0
+                        transport_error_count = 0
+            except HTTPError as e:
+                # The request reached the upstream, so the egress is demonstrably
+                # working; only the response was unwelcome.
+                transport_error_count = 0
+                if e.code == 429:
+                    retry_count += 1
+                    if retry_count <= max_retries:
+                        handle_rate_limit(retry_count, initial_delay, max_retries)
+                    else:
+                        log.error(f"Maximum retry attempts ({max_retries}) reached. Pausing health check for 30s.")
+                        time.sleep(30)
+                        retry_count = 0
+                    # A 5xx is not a rate limit, so it must not consume the 429
+                    # retry budget, but it is still an upstream the egress address
+                    # cannot reach. Treat it as its own condition: log it, and let a
+                    # sustained run of them trigger a rotation via the same path.
+                elif 500 <= e.code < 600:
+                    # A 5xx is not a rate limit, so it must not consume the 429 retry
+                    # budget, but it is still an upstream the egress address may not
+                    # be able to reach. Track it separately and rotate only once it
+                    # persists, so a single blip does not churn the address.
+                    server_error_count += 1
+                    log.warning(
+                        "Health check returned HTTP %d (%d/%d); possibly IP-scoped upstream failure.",
+                        e.code, server_error_count, max_retries,
                     )
-                    server_error_count = 0
-                    rotate_warp(reason=f"Repeated upstream HTTP {e.code}")
-            else:
-                log.warning("Health check returned HTTP %d.", e.code)
-        except Exception as e:
-            log.debug(f"Health check error: {e}")
+                    if server_error_count >= max_retries:
+                        log.error(
+                            "Upstream returned HTTP %d on %d consecutive health checks; forcing a rotation.",
+                            e.code, server_error_count,
+                        )
+                        server_error_count = 0
+                        rotate_warp(reason=f"Repeated upstream HTTP {e.code}")
+                else:
+                    log.warning("Health check returned HTTP %d.", e.code)
+            except Exception as e:
+                # Everything that is not an HTTPError is a transport failure. This
+                # is a *stronger* egress signal than a 5xx, and it is exactly the
+                # case the rotator exists to catch. It was logged at DEBUG, so under
+                # the default INFO level total egress loss produced no record, no
+                # rotation, and a green /health.
+                transport_error_count += 1
+                log.warning(
+                    "Health check could not reach %s (%d/%d): %s: %s",
+                    endpoint, transport_error_count, max_retries, type(e).__name__, e,
+                )
+                if transport_error_count >= max_retries:
+                    log.error(
+                        "Health check failed to reach %s on %d consecutive attempts (%s: %s); "
+                        "forcing a rotation.",
+                        endpoint, transport_error_count, type(e).__name__, e,
+                    )
+                    transport_error_count = 0
+                    rotate_warp(reason="Repeated health check transport failure")
+        except Exception as exc:
+            log.error("Health check iteration failed (%s); monitor continues.", exc, exc_info=True)
 
         stop_event.wait(interval)
 
@@ -567,33 +726,49 @@ def periodic_rotation_loop(interval: int, stop_event: threading.Event) -> None:
         if stop_event.wait(interval):
             return
 
-        if has_active_flow_leases():
-            consecutive_deferrals += 1
-            pending_rotation = True
-            log.info(
-                "Scheduled IP rotation deferred — an active streaming flow lease is in progress. "
-                "(Deferral %d/%d)"
-                % (consecutive_deferrals, force_after)
-            )
-            if consecutive_deferrals >= force_after:
-                log.warning(
-                    "Scheduled IP rotation deferred %d consecutive times with streaming still "
-                    "active; forcing rotation past the flow-lease gate, because a rotation that "
-                    "can never run is worse than one that interrupts a stream."
-                    % consecutive_deferrals
+        # The scheduler is the only thing that ever rotates on a timer. An
+        # exception escaping this thread kills it silently: /health stays green
+        # while the egress rots, and nothing can increment the failure counter
+        # that would reveal it. A corrupt metrics.db, a full disk or a bug in a
+        # single tick must not be able to do that, so fence every tick.
+        try:
+            lease_count = count_active_flow_leases()
+            if lease_count != 0:
+                consecutive_deferrals += 1
+                pending_rotation = True
+                log.info(
+                    "Scheduled IP rotation deferred — %s active streaming flow lease(s) in progress. "
+                    "(Deferral %d/%d)"
+                    % (
+                        lease_count if lease_count > 0 else "unknown number of",
+                        consecutive_deferrals,
+                        force_after,
+                    )
                 )
-                rotate_warp(reason="Scheduled Interval (forced)", force=True)
-                pending_rotation = False
-                consecutive_deferrals = 0
-            continue
+                if consecutive_deferrals >= force_after:
+                    log.warning(
+                        "Scheduled IP rotation deferred %d consecutive times with streaming still "
+                        "active; forcing rotation past the flow-lease gate, because a rotation that "
+                        "can never run is worse than one that interrupts a stream."
+                        % consecutive_deferrals
+                    )
+                    rotate_warp(reason="Scheduled Interval (forced)", force=True)
+                    pending_rotation = False
+                    consecutive_deferrals = 0
+                continue
 
-        if pending_rotation:
-            log.info("No active stream lease; servicing the deferred scheduled rotation.")
-            rotate_warp(reason="Scheduled Interval (deferred)")
-            pending_rotation = False
-        else:
-            rotate_warp(reason="Scheduled Interval")
-        consecutive_deferrals = 0
+            if pending_rotation:
+                log.info("No active stream lease; servicing the deferred scheduled rotation.")
+                rotate_warp(reason="Scheduled Interval (deferred)")
+                pending_rotation = False
+            else:
+                rotate_warp(reason="Scheduled Interval")
+            consecutive_deferrals = 0
+        except Exception as exc:
+            log.error(
+                "Scheduled IP rotation tick failed (%s); the scheduler survives and retries next tick.",
+                exc, exc_info=True,
+            )
 
     if pending_rotation:
         log.warning("Periodic rotator stopping with a deferred IP rotation still unserviced.")
@@ -630,17 +805,43 @@ def start_rotator_http_server():
     except Exception as e:
         log.error(f"Failed to start rotator HTTP listener: {e}")
 
-def _cleanup_warp():
+def _cleanup_warp(*, purge_registration: bool = False) -> None:
+    """Drop the tunnel on shutdown without destroying the WARP identity.
+
+    This used to run `registration delete` on every SIGTERM. The journal shows
+    the service restarting repeatedly, each restart logging "WARP cleanup
+    complete." and each deletion leaving warp-svc with no registration at all
+    ("Skipped uploading aggregate stats because registration was none!"). A
+    rotator that destroys the only credential it needs on every restart can
+    never recover, so registration deletion is opt-in now.
+    """
     warp_bin = get_warp_bin()
     if not shutil.which(warp_bin) and not os.path.exists(warp_bin):
         return
     log.info("Disconnecting WARP and cleaning up...")
     try:
-        subprocess.run([warp_bin, "--accept-tos", "disconnect"], capture_output=True, text=True, timeout=10, check=False)
-        subprocess.run([warp_bin, "--accept-tos", "registration", "delete"], capture_output=True, text=True, timeout=10, check=False)
+        _run_warp_cli(warp_bin, "disconnect")
+        if purge_registration:
+            _run_warp_cli(warp_bin, "registration", "delete")
     except Exception as e:
         log.warning(f"Error during WARP cleanup: {e}")
     log.info("WARP cleanup complete.")
+
+
+def warp_preflight() -> None:
+    """Log once, at startup, whether WARP can actually be driven from here."""
+    warp_bin = get_warp_bin()
+    if not shutil.which(warp_bin) and not os.path.exists(warp_bin):
+        log.error("warp-cli not found (looked for %s). WARP rotation is unavailable.", warp_bin)
+        return
+    log.info("WARP preflight: probing warp-svc via %s ...", warp_bin)
+    if _warp_daemon_reachable(warp_bin):
+        log.info("WARP preflight: warp-svc reachable.")
+    else:
+        log.error(
+            "WARP preflight: warp-svc is NOT reachable from this service. Every rotation "
+            "will fail until it is. Last error: %s", _last_warp_error,
+        )
 
 def main() -> None:
     elevate()
@@ -648,6 +849,7 @@ def main() -> None:
     global _current_ip
     _current_ip = get_public_ip()
     log.info(f"Starting IP Rotator Node... Initial Verified Public IP: {_current_ip}")
+    warp_preflight()
 
     stop_event = threading.Event()
 

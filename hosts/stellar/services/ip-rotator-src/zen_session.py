@@ -45,13 +45,31 @@ SESSION_BUILD_TIMEOUT = float(os.environ.get("OPENCODE_SESSION_BUILD_TIMEOUT", "
 # while the backend is down each take their own full POST timeout in turn.
 SESSION_RETRY_SECONDS = float(os.environ.get("OPENCODE_SESSION_RETRY_SECONDS", "5"))
 
+# Finishes the agent loop does not treat as an answer. Anything else (or a
+# missing finish) means the step is still in flight.
+_UNFINISHED_FINISH = ("tool-calls", "unknown")
+# Consecutive failed reads of one session before it is declared unusable. An
+# idle session legitimately misses a poll; a session that cannot be read at
+# all does not recover, and polling it on pins a worker for REQUEST_TIMEOUT.
+MESSAGES_FAILURE_LIMIT = int(os.environ.get("OPENCODE_SESSION_POLL_FAILURES", "3"))
+
 
 class SessionUnavailable(RuntimeError):
     """The session backend could not be reached or refused the request."""
 
 
 class SessionGone(SessionUnavailable):
-    """The session id no longer exists server-side (404)."""
+    """The session row is absent server-side (404).
+
+    Sessions are durable primary-key rows in opencode's SQLite store -- there
+    is no TTL column, no timestamp comparison, no sweeper and no GC, so one
+    survives a restart of `opencode serve`. A 404 therefore means the row is
+    gone: deleted, or the request reached a different instance or database.
+    """
+
+
+class SessionUnreadable(SessionUnavailable):
+    """The session could not be read at all, so the cached id must be dropped."""
 
 
 class _SessionCache:
@@ -75,6 +93,9 @@ class _SessionCache:
         self._building = False
         self._published = threading.Event()
         self._published.set()
+        # Bumped by invalidate(); a build that started before the bump must not
+        # publish its id afterwards.
+        self._epoch = 0
         self._retry_after: float = 0.0
 
     def touch(self) -> None:
@@ -89,6 +110,7 @@ class _SessionCache:
         refuse the backend it was just told to try again.
         """
         with self._lock:
+            self._epoch += 1
             self._id = None
             self._touched = 0.0
             self._retry_after = 0.0
@@ -113,6 +135,7 @@ class _SessionCache:
                     self._building = True
                     self._published.clear()
                     retired = self._id
+                    epoch = self._epoch
                     self._id = None
                     waiting = False
 
@@ -120,11 +143,23 @@ class _SessionCache:
                 self._published.wait(SESSION_BUILD_TIMEOUT)
                 continue
 
-            return self._build(retired)
+            return self._build(retired, epoch)
 
-    def _build(self, retired: Optional[str]) -> str:
+    def _build(self, retired: Optional[str], epoch: int) -> str:
         try:
-            if retired is not None:
+            # Create the replacement BEFORE retiring the old one. Retiring first
+            # means a create that then fails has destroyed a working session for
+            # nothing and left the caller with none at all.
+            response = _post("/session", {})
+            try:
+                data = response.json()
+            except ValueError as exc:
+                raise SessionUnavailable("session backend returned a non-JSON body") from exc
+            session_id = data.get("id")
+            if not session_id:
+                raise SessionUnavailable("session backend returned no session id")
+
+            if retired is not None and retired != session_id:
                 # Retire the old session so opencode's list does not grow
                 # forever. Best effort; the idle sweep would catch it anyway.
                 try:
@@ -135,15 +170,6 @@ class _SessionCache:
                     )
                 except requests.RequestException:
                     pass
-
-            response = _post("/session", {})
-            try:
-                data = response.json()
-            except ValueError as exc:
-                raise SessionUnavailable(f"/session returned non-JSON: {exc}") from exc
-            session_id = data.get("id")
-            if not session_id:
-                raise SessionUnavailable("/session returned no id")
         except Exception:
             with self._lock:
                 self._building = False
@@ -152,11 +178,29 @@ class _SessionCache:
             raise
 
         with self._lock:
-            self._id = session_id
-            self._touched = time.monotonic()
+            stale = self._epoch != epoch
+            if not stale:
+                self._id = session_id
+                self._touched = time.monotonic()
+                self._retry_after = 0.0
             self._building = False
-            self._retry_after = 0.0
             self._published.set()
+
+        if stale:
+            # invalidate() ran while this build was in flight. The id was built
+            # for a generation the caller has explicitly abandoned, and
+            # publishing it would resurrect exactly what was asked to be dropped
+            # -- and keep it "fresh" for the whole idle window. Retire it too,
+            # or every abandoned build leaks a session into opencode's list.
+            try:
+                requests.delete(
+                    f"{SESSION_BASE}/session/{session_id}",
+                    headers={"accept": "application/json"},
+                    timeout=10,
+                )
+            except requests.RequestException:
+                pass
+            raise SessionUnavailable("session invalidated while building")
         return session_id
 
 
@@ -166,21 +210,27 @@ _probe_session_cache = _SessionCache()
 
 def _post(path: str, payload: Optional[Dict[str, Any]] = None,
           timeout: float = 30.0, accept: str = "application/json"):
+    """POST to the session backend, or raise with a message safe to put on the wire.
+
+    Every message raised here travels to the client: server.py's event_stream
+    writes str(exc) into the response body. So no exception text, URL or
+    response body may go into one. The cause is chained instead, which keeps it
+    in the log where it belongs without publishing it.
+    """
     url = f"{SESSION_BASE}{path}"
     headers = {"content-type": "application/json", "accept": accept}
     try:
         response = requests.post(url, json=payload, headers=headers, timeout=timeout)
     except requests.RequestException as exc:
-        raise SessionUnavailable(f"POST {path}: {type(exc).__name__}: {exc}") from exc
+        raise SessionUnavailable("session backend unreachable") from exc
     if response.status_code == 404 and "/session/" in path:
-        # The id we are holding no longer exists -- opencode restarted or evicted
-        # it. Distinct from a plain failure because the cache must be dropped,
-        # not retried: without that the dead id stays "fresh" for the whole idle
-        # window and every free-tier request fails for half an hour.
-        raise SessionGone(f"POST {path} -> HTTP 404: {response.text[:200]}")
+        # The row is gone. Distinct from a plain failure because the cache must
+        # be dropped, not retried: without that the dead id stays "fresh" for the
+        # whole idle window and every free-tier request fails for half an hour.
+        raise SessionGone("session expired") from None
     if response.status_code >= 400:
         raise SessionUnavailable(
-            f"POST {path} -> HTTP {response.status_code}: {response.text[:200]}"
+            f"session backend refused the request (HTTP {response.status_code})"
         )
     return response
 
@@ -233,44 +283,157 @@ def probe_model(model_id: str, timeout: float = 30.0) -> bool:
 
 
 def _messages(session_id: str, timeout: float) -> List[Dict[str, Any]]:
+    """Read a session's message list, or say why it could not be read.
+
+    This used to swallow every error and return []. A dead session was then
+    indistinguishable from a reply that had not arrived yet: the poll loop ran
+    to the full REQUEST_TIMEOUT -- 600s, pinning an executor thread the whole
+    way -- and the dead id stayed cached for the whole idle window, so every
+    later request was answered from it. Failing loudly is what lets the caller
+    drop the id and rebuild.
+
+    A 404 is terminal. Any other failure may be transient, which is why the
+    caller counts them against MESSAGES_FAILURE_LIMIT rather than giving up on
+    the first one.
+    """
     try:
         response = requests.get(
             f"{SESSION_BASE}/session/{session_id}/message",
             headers={"accept": "application/json"},
             timeout=timeout,
         )
-        response.raise_for_status()
-        return response.json()
-    except (requests.RequestException, ValueError):
-        return []
+    except requests.RequestException as exc:
+        raise SessionUnreadable(f"GET /message: {exc.__class__.__name__}") from exc
+    if response.status_code == 404:
+        raise SessionGone("GET /message -> HTTP 404")
+    if response.status_code >= 400:
+        raise SessionUnreadable(f"GET /message -> HTTP {response.status_code}")
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise SessionUnreadable(f"GET /message -> non-JSON: {exc}") from exc
+    if not isinstance(data, list):
+        # A 200 that is not a message list is a protocol violation, not an
+        # empty session. Iterating it matches nothing, which reads exactly like
+        # "still generating" and pins the poll loop to the deadline.
+        raise SessionUnreadable(
+            f"GET /message -> {type(data).__name__}, expected a list"
+        )
+    return data
 
+
+def _poll_messages(
+    session_id: str, timeout: float, interval: float
+) -> Iterator[List[Dict[str, Any]]]:
+    """Yield each successful read of the session until the reply completes.
+
+    Transient read failures are counted rather than propagated -- an idle
+    session can miss a poll and the next is a second away. Once
+    MESSAGES_FAILURE_LIMIT consecutive reads have failed the session is
+    unusable and that IS propagated, because carrying on would hold this
+    worker for the whole timeout serving a session that answers nothing.
+    """
+    failures = 0
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            messages = _messages(
+                session_id,
+                timeout=min(30.0, max(1.0, deadline - time.monotonic())),
+            )
+            failures = 0
+            yield messages
+        except SessionGone:
+            raise
+        except SessionUnreadable as exc:
+            failures += 1
+            if failures >= MESSAGES_FAILURE_LIMIT:
+                raise SessionUnreadable(str(exc)) from exc
+        if time.monotonic() >= deadline:
+            raise SessionUnreadable(f"session unreadable for {timeout:.0f}s")
+        time.sleep(interval)
 
 def _assistant_for(messages: List[Dict[str, Any]], message_id: str) -> Optional[Dict[str, Any]]:
-    """The assistant reply produced for message_id, ignoring every other reply.
+    """The finished assistant reply for message_id, or None while it is running.
 
-    The session is reused across requests, so "the newest assistant message" is
-    not necessarily the answer to the prompt just enqueued: if the previous
-    request's reply is still the newest one, the previous answer gets returned
-    for the new prompt. Correlating on the client-supplied message id is what
-    makes reuse safe.
+    Applies the agent loop's own exit condition from upstream session/prompt.ts:
+
+        lastAssistant?.finish &&
+        !["tool-calls", "unknown"].includes(lastAssistant.finish) &&
+        !hasToolCalls &&
+        lastAssistant.parentID === lastUser.id
+
+    Three consequences, all of which change what the caller gets.
+
+    parentID is the only correlation. The id we supply goes to the *user*
+    message (`id: input.messageID ?? MessageID.ascending()`); the assistant
+    always takes a fresh ascending id, so an `info.id == message_id` test can
+    never match and only disguises which check does the work.
+
+    Take the last match, not the first. The loop emits one assistant message
+    per step and every step carries parentID == the same user message, with
+    time.completed stamped by the per-step finish. Returning the first match
+    therefore returns step 1 and presents it as a completed answer: any reply
+    needing a tool call or two reasoning steps is silently truncated, and
+    reported as a success. Session.messages pages backwards and then reverses,
+    so the array is ascending chronological and the last match is the final
+    step.
+
+    Then apply the rest of the exit condition, or the caller is handed a step
+    that is about to be superseded. None keeps it polling.
     """
+    last: Optional[Dict[str, Any]] = None
     for message in messages:
-        info = message.get("info", {})
-        if info.get("role") != "assistant":
+        if not isinstance(message, dict):
             continue
-        if info.get("id") == message_id:
-            return message
-        # Fall back to parentID linkage for servers that echo it only there.
-        if info.get("parentID") == message_id:
-            return message
-    return None
+        info = message.get("info")
+        if not isinstance(info, dict) or info.get("role") != "assistant":
+            continue
+        if info.get("parentID") != message_id:
+            continue
+        if not isinstance(message.get("parts"), list):
+            continue
+        last = message
+    if last is None:
+        return None
+
+    info = last["info"]
+    if info.get("error"):
+        # An errored turn is terminal whatever its finish says, and no later
+        # step will replace it. Treating it as "still running" would poll a
+        # dead session for the whole request timeout.
+        return last
+    if not info.get("finish") or info.get("finish") in _UNFINISHED_FINISH:
+        return None
+    for part in last["parts"]:
+        if not isinstance(part, dict) or part.get("type") != "tool":
+            continue
+        state = part.get("state")
+        if not isinstance(state, dict) or state.get("status") != "completed":
+            return None
+    return last
 
 
 def _text_of(message: Dict[str, Any]) -> str:
+    """The assistant's own text, excluding anything the client must not see.
+
+    A text part can be marked `ignored` -- preamble the upstream does not want
+    displayed -- or `synthetic` -- injected scaffolding and compaction
+    summaries, which are text the model never wrote as its answer. Compaction
+    fires readily on long agent turns, so both are ordinary traffic, not edge
+    cases. Concatenating them hands the client a preamble as its first delta
+    and splices a summary into the reply.
+    """
+    parts = message.get("parts")
+    if not isinstance(parts, list):
+        return ""
     return "".join(
         part.get("text", "")
-        for part in message.get("parts", [])
-        if part.get("type") == "text"
+        for part in parts
+        if isinstance(part, dict)
+        and part.get("type") == "text"
+        and not part.get("ignored")
+        and not part.get("synthetic")
     )
 
 
@@ -300,26 +463,38 @@ def complete(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> st
     try:
         message_id = _enqueue(session_id, model_id, prompt, timeout)
     except SessionGone:
-        # opencode restarted and forgot the id we were holding. Drop it and let
-        # the caller retry against a fresh one rather than failing for the whole
-        # idle window.
+        # The row is gone. Drop it and let the caller retry against a fresh one
+        # rather than failing for the whole idle window.
         _live_session_cache.invalidate()
         raise SessionUnavailable("session expired; retry") from None
 
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        message = _assistant_for(_messages(session_id, timeout=30.0), message_id)
-        if message is not None:
+
+    try:
+        for messages in _poll_messages(session_id, timeout, 1.0):
+            message = _assistant_for(messages, message_id)
+            if message is None:
+                continue
             info = message.get("info", {})
             if info.get("error"):
-                raise SessionUnavailable(f"session error: {json.dumps(info['error'])[:200]}")
+                # The session itself is fine and this model failed. Say so
+                # without retiring a working session over one bad generation.
+                raise SessionUnavailable(
+                    f"session error: {json.dumps(info['error'])[:200]}"
+                )
             if info.get("time", {}).get("completed"):
                 # Completed is completed, even with no text: a tool-only or empty
                 # reply used to miss this branch and poll to the deadline, which
                 # at REQUEST_TIMEOUT pins an executor thread for ten minutes.
                 _live_session_cache.touch()
                 return _text_of(message)
-        time.sleep(1.0)
+    except SessionGone:
+        _live_session_cache.invalidate()
+        raise SessionUnavailable("session expired; retry") from None
+    except SessionUnreadable:
+        # Keeping an unreadable id cached reports this model unusable for the
+        # whole idle window, for a session that is answering nothing.
+        _live_session_cache.invalidate()
+        raise
 
     raise SessionUnavailable(f"session did not complete within {timeout:.0f}s")
 
@@ -339,39 +514,55 @@ def stream(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> Iter
         _live_session_cache.invalidate()
         raise SessionUnavailable("session expired; retry") from None
 
-    emitted = 0
     emitted_text = ""
-    deadline = time.monotonic() + timeout
     try:
-        while time.monotonic() < deadline:
-            message = _assistant_for(_messages(session_id, timeout=30.0), message_id)
-            if message is not None:
-                text = _text_of(message)
-                # Guard against a rewritten buffer: an agentic reply can be
-                # revised, and re-yielding from a stale offset duplicates text.
-                if len(text) > emitted and text[:emitted] == emitted_text:
-                    yield text[emitted:]
-                    emitted_text = text
-                    emitted = len(text)
+        for messages in _poll_messages(session_id, timeout, 0.5):
+            message = _assistant_for(messages, message_id)
+            if message is None:
+                continue
+            text = _text_of(message)
+            # Append-only. A revision that does not extend what was already sent
+            # yields nothing here: by the time the reply completes, the settled
+            # text is visible again and is compared against emitted_text once,
+            # at the only moment the final answer is known.
+            if text.startswith(emitted_text):
+                delta = text[len(emitted_text) :]
+                if delta:
+                    yield delta
+                emitted_text = text
+
+            info = message.get("info", {})
+            if info.get("error"):
+                raise SessionUnavailable(
+                    f"session error: {json.dumps(info['error'])[:200]}"
+                )
+            if info.get("time", {}).get("completed"):
+                _live_session_cache.touch()
+                if text.startswith(emitted_text):
+                    delta = text[len(emitted_text) :]
+                    if delta:
+                        yield delta
                 elif text != emitted_text:
-                    # Rewritten rather than appended; restart from the new buffer
-                    # instead of splicing mismatched fragments.
-                    emitted_text = text
-                    emitted = len(text)
-                info = message.get("info", {})
-                if info.get("error"):
-                    raise SessionUnavailable(
-                        f"session error: {json.dumps(info['error'])[:200]}"
-                    )
-                if info.get("time", {}).get("completed"):
-                    _live_session_cache.touch()
-                    return
-            time.sleep(0.5)
+                    # opencode revised the reply after bytes were already on the
+                    # wire. A delta can only append, so the client cannot be told
+                    # to drop what it holds; appending here would deliver
+                    # 'old' + 'new'. Fail loudly instead and let the caller retry
+                    # -- a detectable error frame beats silently wrong content
+                    # the client will act on.
+                    raise SessionUnavailable("reply was revised mid-stream")
+                return
+    except SessionGone:
+        _live_session_cache.invalidate()
+        raise SessionUnavailable("session expired; retry") from None
+    except SessionUnreadable:
+        _live_session_cache.invalidate()
+        raise
     except SessionUnavailable:
         raise
     except Exception as exc:
         # Callers only handle SessionUnavailable; anything else escaping here
         # aborts the consumer's stream mid-flight.
+        _live_session_cache.invalidate()
         raise SessionUnavailable(
             f"session stream failed: {type(exc).__name__}: {exc}"
         ) from exc
