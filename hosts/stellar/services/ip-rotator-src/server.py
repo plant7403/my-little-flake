@@ -205,6 +205,23 @@ def touch_flow_lease(lease_id: str) -> None:
 def release_flow_lease(lease_id: str) -> None:
     _db_execute("DELETE FROM active_flow_leases WHERE lease_id = ?", (lease_id,))
 
+
+def release_lease_in_background(lease_id: str) -> None:
+    """Release a flow lease without blocking, and without needing an await.
+
+    release_flow_lease() performs a synchronous sqlite write that can retry for
+    ~300ms under contention, which must not happen on the event loop. It is
+    dispatched as its own task so the caller needs no `await` -- required by
+    the streaming finaliser, where an await would be cancelled by a client
+    disconnect. If the task never runs (loop shutting down), the lease row
+    still expires via FLOW_LEASE_TTL_SECONDS and the rotator's sweep removes it.
+    """
+    try:
+        asyncio.get_running_loop().create_task(asyncio.to_thread(release_flow_lease, lease_id))
+    except RuntimeError:
+        # No running loop: the row expires on its own, so dropping it is safe.
+        pass
+
 def log_ip_rotation_to_db(ip: str, country: str, flag: str, timestamp: str, reason: str):
     try:
         _db_execute(
@@ -729,6 +746,42 @@ def upstream_rate_limit_response(response, model_name: str) -> JSONResponse:
     )
     return JSONResponse(status_code=429, content=payload, headers=headers)
 
+def upstream_error_response(response, model_name: str) -> Optional[JSONResponse]:
+    """Map a non-429, non-5xx upstream error onto a same-status client response.
+
+    Returns None when the response is not a client error, i.e. it should be
+    passed through untouched. Without this, an upstream refusal such as
+    HTTP 403 FreeTierError is counted as a successful request and handed to
+    the client as HTTP 200 wrapping an error envelope, which hides the refusal
+    from both the client and the model-discovery path.
+    """
+    status = response.status_code
+    if status < 400 or status >= 500:
+        return None
+    try:
+        payload = response.json()
+    except Exception:
+        payload = None
+    if not isinstance(payload, dict) or "error" not in payload:
+        detail = payload if isinstance(payload, (dict, list)) else {"raw": response.text[:2000]}
+        payload = {"error": {"message": f"Upstream HTTP {status}", "type": "upstream_error", "code": status, "detail": detail}}
+    error = payload.get("error") or {}
+    log.warning(
+        "Upstream HTTP %s for model '%s' (type=%s); passing status through to the client instead of counting a success.",
+        status,
+        model_name,
+        error.get("type", "unknown"),
+    )
+    headers = {}
+    reason = response.headers.get("x-ratelimit-reason")
+    if reason:
+        headers["X-Rate-Limit-Reason"] = reason
+    retry_after = response.headers.get("retry-after")
+    if retry_after:
+        headers["Retry-After"] = retry_after
+    return JSONResponse(status_code=status, content=payload, headers=headers)
+
+
 
 def rotate_egress(reason: str) -> tuple[bool, Optional[str]]:
     """Request rotation from the service that owns the shared WARP namespace."""
@@ -841,10 +894,26 @@ async def stream_response(response, model_name: str, session=None) -> AsyncGener
     except Exception as e:
         log.error(f"Stream exception caught for model '{model_name}': {type(e).__name__}: {e}", exc_info=True)
         yield b"\ndata: [DONE]\n\n"
+
     finally:
+        # CRITICAL: this block must not await. A client disconnect cancels the
+        # task that drives this generator, so any `await` here raises
+        # CancelledError and every statement after it is skipped -- which leaks
+        # active_flows_count by exactly 1 per aborted stream and leaks the
+        # sqlite flow lease. Reproduced against starlette 1.3.1 + uvicorn: a
+        # client disconnect mid-stream entered this finally, raised
+        # CancelledError at the first await, and never released. asyncio.shield
+        # does not help; the outer await is still cancelled. Only removing the
+        # awaits works.
+        #
+        # The counter is in-process and has no expiry, so a lost decrement is
+        # permanent and must be taken synchronously. The lease row by contrast
+        # carries FLOW_LEASE_TTL_SECONDS and is swept by has_active_flow_leases(),
+        # so a lost DELETE self-heals. That asymmetry lets the blocking sqlite
+        # write run as an independent task instead of stalling the event loop
+        # here, while still being unable to strand the rotation gate.
         lease_heartbeat.cancel()
-        await asyncio.gather(lease_heartbeat, return_exceptions=True)
-        await asyncio.to_thread(release_flow_lease, lease_id)
+        release_lease_in_background(lease_id)
         with flow_lock:
             active_flows_count = max(0, active_flows_count - 1)
             prom_active_flows.set(active_flows_count)
@@ -1059,6 +1128,9 @@ async def chat_completions(raw_request: Request):
                 await asyncio.sleep(delay)
                 continue
 
+            upstream_error = upstream_error_response(response, current_model)
+            if upstream_error is not None:
+                return upstream_error
             metrics["successful_requests"] += 1
             prom_requests_success.labels(model=current_model).inc()
             prom_request_duration.labels(model=current_model, endpoint="chat_completions").observe(time.time() - start_time)
@@ -1171,6 +1243,9 @@ async def anthropic_messages(raw_request: Request):
                 log.warning("Upstream HTTP %s for '%s'; retrying without egress rotation in %.2fs.", response.status_code, model_name, delay)
                 await asyncio.sleep(delay)
                 continue
+            upstream_error = upstream_error_response(response, model_name)
+            if upstream_error is not None:
+                return upstream_error
 
             metrics["successful_requests"] += 1
             prom_requests_success.labels(model=model_name).inc()
@@ -1257,6 +1332,10 @@ async def responses_endpoint(raw_request: Request):
                 log.warning("Upstream HTTP %s for '%s'; retrying without egress rotation in %.2fs.", response.status_code, model_name, delay)
                 await asyncio.sleep(delay)
                 continue
+
+            upstream_error = upstream_error_response(response, model_name)
+            if upstream_error is not None:
+                return upstream_error
 
             metrics["successful_requests"] += 1
             prom_requests_success.labels(model=model_name).inc()
