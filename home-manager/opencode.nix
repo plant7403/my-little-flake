@@ -125,9 +125,14 @@ in
         # tunnels (:18023/:18024) are dead (fleet down since 2026-09-29), so
         # the provider name stays `rotator-vm` (hermes `--provider rotator-vm`
         # depends on it) but the endpoint is the local service now.
-        # apiKey dummy (proxy auth ungated on localhost). Served ids only:
-        # jev-1.13-free excluded (decision-only), nemotron-3.5 excluded
-        # (500s-prone, r6g), big-pickle NOT served here (upstream 500).
+        # These ids are advertised again because the proxy now re-serves Zen
+        # free-tier refusals through a local opencode session (zen_session.py in
+        # the vendored proxy source). The 403 that made them unusable was a
+        # verdict on the direct HTTP route, not on the models.
+        #
+        # Keep this list in step with the proxy's /v1/models: an id advertised
+        # there is a promise backed by a real 200 probe, and a stale entry costs
+        # an opaque 403 rather than a clear error.
         rotator-vm = {
           npm = "@ai-sdk/anthropic";
           name = "rotator-vm (local rotator proxy, text-only fallback)";
@@ -136,26 +141,23 @@ in
             apiKey = "rotator-local-dummy";
           };
           models = {
+            "space-bunny-free" = {
+              name = "space-bunny-free via rotator-vm";
+            };
             "mimo-v2.5-free" = {
-              name = "mimo via rotator-vm";
+              name = "mimo-v2.5-free via rotator-vm";
             };
             "muse-spark-1.2-contributor-free" = {
-              name = "muse-spark-1.2 via rotator-vm";
+              name = "muse-spark-1.2-contributor-free via rotator-vm";
             };
             "muse-spark-1.3-contributor-free" = {
-              name = "muse-spark-1.3 via rotator-vm";
-            };
-            "ling-3.0-flash-fin-free" = {
-              name = "ling via rotator-vm";
+              name = "muse-spark-1.3-contributor-free via rotator-vm";
             };
             "nemotron-3-ultra-free" = {
-              name = "nemotron-ultra via rotator-vm";
+              name = "nemotron-3-ultra-free via rotator-vm";
             };
             "deepseek-v4-flash-free" = {
-              name = "deepseek-v4-flash via rotator-vm";
-            };
-            "mimo-v2.6-flash-free" = {
-              name = "mimo-v2.6-flash via rotator-vm";
+              name = "deepseek-v4-flash-free via rotator-vm";
             };
           };
         };

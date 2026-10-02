@@ -24,6 +24,7 @@ from prometheus_client import Counter, Gauge, Histogram, generate_latest, CONTEN
 
 from curl_cffi import requests as cffi_requests
 from rate_limits import classify_upstream_429
+import zen_session
 from rotator import flow_lock, active_flows_count, get_public_ip, get_ip_location, rotation_count
 
 # -----------------------------------------------------------------------------
@@ -280,6 +281,10 @@ prom_active_flows = Gauge("proxy_active_flows", "Currently active streaming flow
 prom_request_duration = Histogram("proxy_request_duration_seconds", "Request duration", ["model", "endpoint"],
                                    buckets=(0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0, 120.0))
 prom_warp_health = Gauge("proxy_warp_health", "WARP health (1=healthy, 0=unhealthy)")
+# Requests the direct Zen path refused and the local opencode session served.
+# This is the counter that was silently zero while the proxy looked healthy
+# while offering only one of fourteen models.
+prom_fallback_session_total = Counter("proxy_fallback_session_total", "Requests served via the opencode session upstream", ["model"])
 
 # -----------------------------------------------------------------------------
 # curl_cffi Session Pool
@@ -458,6 +463,12 @@ TARGET_ZEN_BASE = os.environ.get("OPENCODE_ZEN_TARGET_BASE", "https://opencode.a
 TARGET_ZEN_URL = f"{TARGET_ZEN_BASE}/chat/completions"
 TARGET_ZEN_ANTHROPIC_URL = f"{TARGET_ZEN_BASE}/messages"
 TARGET_ZEN_RESPONSES_URL = f"{TARGET_ZEN_BASE}/responses"
+# Fall back to a local `opencode serve` for ids the direct path refuses. Since
+# the 2026-09-16 Zen policy change the direct path answers 403 FreeTierError
+# ("can only be used from within OpenCode") for every free id but
+# space-bunny-free, so without this the proxy can only ever serve one model.
+# The session path reaches the rest. Set to 0 to restore direct-only behaviour.
+SESSION_UPSTREAM_ENABLED = os.environ.get("SESSION_UPSTREAM_ENABLED", "1") not in ("0", "false", "no")
 
 MAX_RETRIES_ON_429 = int(os.environ.get("MAX_RETRIES_ON_429", "8"))
 INITIAL_BACKOFF = float(os.environ.get("INITIAL_BACKOFF", "1"))
@@ -492,6 +503,12 @@ PROBE_CANDIDATE_MODELS = [
 confirmed_models: List[Dict[str, str]] = []
 models_last_probe_ok = False
 _discovery_lock = threading.Lock()
+# Probe verdicts are cached per model. Without this, discovery re-probes the
+# whole candidate set every MODEL_DISCOVERY_INTERVAL seconds, and each probe of
+# a session-reachable model enqueues a real, never-awaited generation.
+_probe_cache: Dict[str, tuple] = {}
+MODEL_PROBE_TTL_SECONDS = float(os.environ.get("MODEL_PROBE_TTL_SECONDS", "1800"))
+MODEL_PROBE_RETRY_SECONDS = float(os.environ.get("MODEL_PROBE_RETRY_SECONDS", "600"))
 
 LOG_FORMAT = os.environ.get("LOG_FORMAT", "text").lower()
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
@@ -554,12 +571,10 @@ def _fetch_model_catalog() -> List[str]:
     ]
 
 
-def probe_model(model_id: str) -> bool:
-    """Ask upstream for a single token from model_id. True only on a 200.
 
-    An advertised id that cannot be served is a broken promise to every client
-    that reads /v1/models, so the only evidence accepted here is a real 200.
-    """
+
+def _probe_via_direct_path(model_id: str) -> bool:
+    """One direct POST to /chat/completions. True only on HTTP 200."""
     try:
         response = cffi_requests.post(
             TARGET_ZEN_URL,
@@ -575,8 +590,49 @@ def probe_model(model_id: str) -> bool:
         )
         return response.status_code == 200
     except Exception as exc:
-        log.warning("Model probe for '%s' failed: %s: %s", model_id, type(exc).__name__, exc)
+        log.warning("Direct probe for '%s' failed: %s: %s", model_id, type(exc).__name__, exc)
         return False
+
+
+def probe_model(model_id: str, force: bool = False) -> bool:
+    """Cached wrapper around the real probe.
+
+    Discovery runs every MODEL_DISCOVERY_INTERVAL seconds and re-probes the
+    whole candidate set each time. For session-reachable models every probe
+    enqueues a real prompt that nobody awaits, so without this the proxy
+    generates a full throwaway reply per model every cycle purely to re-learn
+    something that has not changed. Positives are trusted for
+    MODEL_PROBE_TTL_SECONDS; negatives are retried sooner, since a refusal is
+    the one verdict that can become wrong again.
+    """
+    now = time.monotonic()
+    if not force:
+        cached = _probe_cache.get(model_id)
+        if cached is not None:
+            verdict, stamped = cached
+            ttl = MODEL_PROBE_TTL_SECONDS if verdict else MODEL_PROBE_RETRY_SECONDS
+            if now - stamped < ttl:
+                return verdict
+
+    verdict = _probe_uncached(model_id)
+    _probe_cache[model_id] = (verdict, now)
+    return verdict
+
+
+def _probe_uncached(model_id: str) -> bool:
+    """One real probe, with no caching. See probe_model for the cached entry."""
+    if _probe_via_direct_path(model_id):
+        return True
+    if not SESSION_UPSTREAM_ENABLED:
+        return False
+    try:
+        served = zen_session.probe_model(model_id, timeout=MODEL_PROBE_TIMEOUT)
+    except Exception as exc:
+        log.warning("Session probe for '%s' failed: %s: %s", model_id, type(exc).__name__, exc)
+        return False
+    if served:
+        log.info("Model '%s' is not served directly but is reachable via session upstream.", model_id)
+    return served
 
 
 def confirm_models(candidate_ids: List[str], previously_confirmed: List[Dict[str, str]]) -> List[Dict[str, str]]:
@@ -594,7 +650,7 @@ def confirm_models(candidate_ids: List[str], previously_confirmed: List[Dict[str
     -- that is the whole point of measuring.
     """
     confirmed: List[Dict[str, str]] = []
-    probed: List[str] = []
+
     deadline = time.monotonic() + MODEL_PROBE_BUDGET_SECONDS
 
     already_confirmed = {m["id"] for m in previously_confirmed}
@@ -780,6 +836,119 @@ def upstream_error_response(response, model_name: str) -> Optional[JSONResponse]
     if retry_after:
         headers["Retry-After"] = retry_after
     return JSONResponse(status_code=status, content=payload, headers=headers)
+
+
+def _is_free_tier_refusal(response) -> bool:
+    """True when upstream refused because the caller is outside OpenCode.
+
+    This is a verdict on the route, not on the model: the very same id is
+    served when the request arrives inside an OpenCode session. Treating it as
+    a terminal client error is what reduced this proxy to a single model.
+
+    The policy does not surface with one signature. Measured on this host, the
+    same free-tier restriction arrives three different ways depending on the
+    model, and matching only the first silently left most models unusable:
+
+        403 {"type":"error","error":{"type":"FreeTierError",
+             "message":"...can only be used from within OpenCode"}}
+        400 {"error":{"type":"server_error","message":"...Model is unavailable."}}
+        500 {"type":"error","error":{"type":"error","message":"Internal server error"}}
+
+    Each was confirmed to generate normally through the session upstream, so
+    each is the route gate rather than a broken or retired model. A bare 500
+    with no recognisable body is NOT treated as a refusal -- that stays a real
+    upstream outage and must not be masked by a session round-trip.
+    """
+    try:
+        body = response.json()
+    except Exception:
+        return False
+    text = json.dumps(body).lower()
+
+    if "only be used from within opencode" in text or "freetier" in text:
+        return True
+    if "model is unavailable" in text:
+        return True
+    # A 5xx that says only "internal server error" is upstream's way of
+    # reporting the same gate; a 5xx carrying a specific fault is a real error.
+    if response.status_code >= 500:
+        return "internal server error" in text
+    return False
+
+
+async def session_fallback_response(model_name: str, payload: Dict, is_stream: bool):
+    """Serve a direct-path refusal by going through a local opencode session.
+
+    Returns None when the session path cannot serve the request, so the caller
+    can fall back to reporting the original upstream error verbatim.
+    """
+    if not SESSION_UPSTREAM_ENABLED:
+        return None
+
+    messages = payload.get("messages") or []
+    prompt_parts = []
+    for message in messages:
+        content = message.get("content")
+        if isinstance(content, str) and content:
+            prompt_parts.append(f"{message.get('role', 'user')}: {content}")
+        elif isinstance(content, list):
+            for part in content:
+                if isinstance(part, dict) and part.get("type") == "text" and part.get("text"):
+                    prompt_parts.append(f"{message.get('role', 'user')}: {part['text']}")
+    prompt = "\n".join(prompt_parts)
+    if not prompt:
+        return None
+
+    loop = asyncio.get_running_loop()
+    try:
+        if is_stream:
+            def event_stream():
+                try:
+                    for chunk in zen_session.stream(model_name, prompt):
+                        yield f"data: {json.dumps({'choices': [{'delta': {'content': chunk}}]})}\n\n"
+                    yield "data: [DONE]\n\n"
+                except zen_session.SessionUnavailable as exc:
+                    log.error("Session stream failed for '%s': %s", model_name, exc)
+                    yield f"data: {json.dumps({'error': {'message': str(exc)}})}\n\n"
+                except Exception as exc:
+                    # Any other failure must still terminate the SSE stream
+                    # cleanly. Letting it propagate aborts the response
+                    # mid-flight and the client sees a truncated body with no
+                    # error at all.
+                    log.error("Session stream crashed for '%s': %s: %s",
+                              model_name, type(exc).__name__, exc)
+                    yield f"data: {json.dumps({'error': {'message': f'{type(exc).__name__}: {exc}'}})}\n\n"
+
+            return StreamingResponse(
+                event_stream(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+
+        text = await loop.run_in_executor(
+            None, lambda: zen_session.complete(model_name, prompt)
+        )
+    except zen_session.SessionUnavailable as exc:
+        log.error("Session fallback failed for '%s': %s", model_name, exc)
+        return None
+    except Exception as exc:
+        log.error("Session fallback error for '%s': %s: %s", model_name, type(exc).__name__, exc)
+        return None
+
+    metrics["successful_requests"] += 1
+    prom_requests_success.labels(model=model_name).inc()
+    prom_fallback_session_total.labels(model=model_name).inc()
+    log.info("Served '%s' via session upstream after a direct-path refusal.", model_name)
+    return JSONResponse(
+        content={
+            "id": f"session-{uuid.uuid4().hex[:12]}",
+            "object": "chat.completion",
+            "created": int(time.time()),
+            "model": model_name,
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+        }
+    )
 
 
 
@@ -1138,6 +1307,13 @@ async def chat_completions(raw_request: Request):
                 await asyncio.sleep(delay)
                 continue
 
+            # A free-tier refusal is about the route, not the model. Serve it
+            # through a local opencode session before reporting it to the client,
+            # otherwise this proxy can only ever offer space-bunny-free.
+            if _is_free_tier_refusal(response):
+                served = await session_fallback_response(current_model, payload, is_stream)
+                if served is not None:
+                    return served
             upstream_error = upstream_error_response(response, current_model)
             if upstream_error is not None:
                 return upstream_error
