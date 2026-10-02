@@ -248,6 +248,13 @@
       6150
       80
       443
+      # ip-rotator proxy, bound 0.0.0.0 (services/ip-rotator-proxy.nix).
+      # Owner opened it to the LAN 2026-10-02; tailscale0 needs no entry
+      # (trustedInterfaces). Upstream has no auth on any endpoint, so
+      # reachable == spendable: anything routing here burns the Zen quota
+      # through the rotating WARP identity. Drop both to return to
+      # loopback-only.
+      8000
     ];
     #allowedUDPPorts = [
     #];
@@ -323,7 +330,6 @@
   hardware.uinput.enable = true;
 
   services.cloudflare-warp.enable = true;
-
 
   services.cloudflare-warp.openFirewall = true;
   # Deploy the failure-notify script to /etc
