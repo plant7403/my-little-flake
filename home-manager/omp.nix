@@ -20,7 +20,13 @@
     enable = true;
     settings = {
       modelRoles = {
-        default = "my-opencode/big-pickle";
+        # Was "my-opencode/big-pickle" -- a local opencode instance on :8080 that
+        # nothing binds (curl 000 in ~10ms, no listener). So the DEFAULT role
+        # pointed at a dead endpoint: any session or subagent spawn that did not
+        # pass an explicit --model failed instantly. Repointed at the only
+        # provider with a verified-200 model today. See the local-proxy block
+        # for the measured matrix and bd my-little-flake-6goz.
+        default = "local-proxy/space-bunny-free";
       };
       enabledModels = [
         "my-opencode/*"
@@ -30,14 +36,23 @@
     };
   };
 
-  # Custom provider (see header). apiKey is an
-  # env-var-name-or-literal: resolves $MY_API_KEY at request time.
+  # Custom provider (see header). apiKey is env-var-name-or-literal, resolved
+  # at request time -- but MY_API_KEY is NOT set on stellar, so the old
+  # `apiKey: MY_API_KEY` resolved to nothing.
+  #
+  # my-opencode was a local opencode instance on :8080. Nothing binds that port
+  # any more, so every request died instantly (000). Repointed at the local
+  # ip-rotator proxy, the same fix opencode.nix applied to its rotator-vm. The
+  # provider NAME is kept because configs and scripts select it by name. The
+  # proxy takes no auth, hence the dummy key rather than the unset MY_API_KEY.
+  # big-pickle IS routed by the proxy (429 right now -- rate limited, but
+  # reachable; it was 000/dead at :8080).
   home.file.".omp/agent/models.yml".text = ''
     providers:
       my-opencode:
-        baseUrl: http://localhost:8080/
+        baseUrl: http://127.0.0.1:8000/v1
         api: anthropic-messages
-        apiKey: MY_API_KEY
+        apiKey: rotator-local-dummy
         models:
           - id: big-pickle
             name: big-pickle
@@ -75,14 +90,25 @@
             input: [text, image]
             contextWindow: 1000000
             maxTokens: 4096
-      # rotator-vm: dual-VM proxy — VM A :18023, VM B :18024 (omp pinned to
-      # B :18024 per 3832; jpm7 put opencode/hermes/pi on A :18023).
-      # Same shape as my-opencode above; baseUrl without /v1, env apiKey
-      # semantics identical. Window-verified ids only.
+      # rotator-vm: was the dual-VM proxy (VM A :18023, VM B :18024) reached over
+      # an ssh -L tunnel ("host ssh -L 18024 -p 2224"). Those tunnels are dead --
+      # opencode.nix has said so since 2026-09-29 -- so nothing listens on
+      # either port and every rotator-vm request died instantly (curl 000 in
+      # ~5ms on both).
+      #
+      # Repointed at the stellar-local ip-rotator proxy, matching the fix
+      # opencode.nix already applied to the same dead tunnel. The provider NAME
+      # is kept because `hermes --provider rotator-vm` depends on it; only the
+      # endpoint moves. :8000 serves both /v1/chat/completions (openai) and
+      # /v1/messages (anthropic compat, server.py:1454, verified 200), so the
+      # anthropic-messages client below works unchanged against it.
+      #
+      # The local proxy takes no auth, hence the dummy key -- MY_API_KEY is an
+      # env var that is not set on stellar.
       rotator-vm:
-        baseUrl: http://127.0.0.1:18024/
+        baseUrl: http://127.0.0.1:8000/v1
         api: anthropic-messages
-        apiKey: MY_API_KEY
+        apiKey: rotator-local-dummy
         models:
           - id: mimo-v2.5-free
             name: mimo-v2.5-free
@@ -130,25 +156,56 @@
       # local-proxy: stellar-native ip-rotator pair (ip-rotator-proxy.nix,
       # 127.0.0.1:8000, same fork as the builder).
       #
-      # Advertise ONLY what the proxy actually serves. It used to hardcode all
-      # 11 candidate ids "so picks survive probe gating" -- but that inverted
-      # the gate: the proxy's /v1/models advertises a model only after a real
-      # 200 probe (probe_model in server.py), and as of the 2026-09-16 Zen
-      # policy change upstream refuses every free id but space-bunny-free with
-      # 403 FreeTierError ("can only be used from within OpenCode"). Listing the
-      # other ids here let the client pick a model the proxy cannot serve, so
-      # every such pick died with an opaque 403 -- including subagent spawns,
-      # which selected local-proxy/longcat-2.5-preview-free and failed 6/7.
+      # Advertise ONLY ids that work on the STREAMING path, because omp always
+      # streams. Measured 2026-10-02 with curl -m 45 stream:true against
+      # 127.0.0.1:8000, for all 11 previously-listed ids:
       #
-      # The proxy re-serves Zen free-tier refusals through a local opencode
-      # session (zen_session.py in the vendored proxy source), so all 11 ids are
-      # listed again: the 403 that made them unusable was a verdict on the
-      # direct HTTP route, not on the models themselves.
+      #   space-bunny-free                   200   8.9s
+      #   muse-spark-1.2-contributor-free    429   0.9s
+      #   ling-3.0-flash-fin-free            429   0.7s
+      #   deepseek-v4-flash-free             429   3.4s
+      #   mimo-v2.6-flash-free               429   4.6s
+      #   mimo-v2.5-free                     429
+      #   muse-spark-1.3-contributor-free    429
+      #   longcat-2.5-preview-free           403
+      #   nemotron-3-ultra-free              403
+      #   nemotron-3.5-lightning-free        403
+      #   jev-1.13-free                      000 / 503
       #
-      # Before that fallback existed, hardcoding these ids inverted the proxy's
-      # own /v1/models gate -- an id advertised there is a promise, backed by a
-      # real 200 probe -- and every pick that could not be honoured died with
-      # an opaque 403. Keep this list in step with the proxy's /v1/models.
+      # A previous version of this comment claimed the proxy "re-serves Zen
+      # free-tier refusals through a local opencode session (zen_session.py)",
+      # so all 11 ids could be listed again. That is FALSE for streaming --
+      # re-tested after the builder-proxy removal, longcat-2.5-preview-free
+      # with stream:true still returns 403. The fallback does not cover the
+      # streaming route, which is the only route omp uses. That false premise
+      # is what left 9 of 11 advertised ids unusable.
+      #
+      # Removed here, because each fails PERSISTENTLY and silently:
+      #   longcat-2.5-preview-free, nemotron-3-ultra-free,
+      #   nemotron-3.5-lightning-free  -> 403, a policy refusal that will not
+      #     clear on its own. A session landing on one shows an opaque 403 and
+      #     sits at the prompt looking dead.
+      #   jev-1.13-free -> upstream 500s. The proxy retries 3x with backoff
+      #     (2.0s -> 2.8s -> 5.2s), so one request spans ~30s and the CLIENT
+      #     times out before the proxy's 503 lands. Worst case of the three:
+      #     it does not even fail visibly.
+      #
+      # The 429 ids are KEPT deliberately. Rate limits are transient, they
+      # fail fast (0.6-4.6s) and loudly, and they are the only real fallback
+      # for the fleet when space-bunny-free saturates. A fast visible error is
+      # strictly better than a 30s silent hang.
+      #
+      # CONSEQUENCE, stated plainly: as of this edit exactly ONE of the eleven
+      # ids (space-bunny-free) actually completes a streaming turn. The six
+      # 429 ids are down to rate-limit rather than policy, so this list is a
+      # genuine fallback tier -- but the fleet has no working primary beyond
+      # space-bunny-free. Re-measure before re-adding anything:
+      #   for m in <id>; do curl -s -o /dev/null -w "$m %{http_code}\n" -m 45 \
+      #     -X POST http://127.0.0.1:8000/v1/chat/completions \
+      #     -H 'Content-Type: application/json' \
+      #     -d "{\"model\":\"$m\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":5}"; done
+      #
+      # See bd my-little-flake-6goz.
       local-proxy:
         baseUrl: http://127.0.0.1:8000/v1
         api: openai-completions
@@ -166,20 +223,8 @@
             input: [text, image]
             contextWindow: 262144
             maxTokens: 4096
-          - id: jev-1.13-free
-            name: jev-1.13-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
           - id: ling-3.0-flash-fin-free
             name: ling-3.0-flash-fin-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: longcat-2.5-preview-free
-            name: longcat-2.5-preview-free
             reasoning: true
             input: [text, image]
             contextWindow: 262144
@@ -204,18 +249,6 @@
             maxTokens: 4096
           - id: muse-spark-1.3-contributor-free
             name: muse-spark-1.3-contributor-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: nemotron-3-ultra-free
-            name: nemotron-3-ultra-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: nemotron-3.5-lightning-free
-            name: nemotron-3.5-lightning-free
             reasoning: true
             input: [text, image]
             contextWindow: 262144
