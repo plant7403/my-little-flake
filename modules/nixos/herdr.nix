@@ -306,12 +306,29 @@ in
       ];
       # Re-run installs when the plugin list changes.
       restartTriggers = [ pluginsFile ];
+      # Plugins build from source at install time, and the unit PATH is
+      # otherwise minimal, so every toolchain a plugin's build command
+      # shells out to must be named here or the install fails:
+      #   cargo  - board, agent-quota, navigator, projects (`cargo build`)
+      #   gcc    - auto-title (`go build` needs cgo)
+      #   ld     - link step of the Rust builds
+      #   nodejs - radar (`node bin/setup.js`)
+      # A failed build is logged and skipped (script is `|| true`-guarded),
+      # so a missing toolchain silently shrinks the installed plugin set
+      # instead of failing the unit -- that is how 9/31 plugins went
+      # missing without anyone noticing. See my-little-flake-vv29.
+      # NB: `pkgs.stdenv.cc.gcc` does NOT exist; the top-level `pkgs.gcc`
+      # alias is the valid one (`stdenv.cc` only exposes `cc`).
       path = [
         pkgs.git
         pkgs.curl
         pkgs.bash
         # auto-title builds with `go build` (install-time Go toolchain).
         pkgs.go
+        pkgs.cargo
+        pkgs.nodejs
+        pkgs.gcc
+        pkgs.binutils
         cfg.package
       ];
       script = ''
