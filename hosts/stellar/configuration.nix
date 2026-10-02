@@ -398,15 +398,19 @@
       '';
     };
 
-    # warp-svc writes plain rotated files into LogsDirectory=cloudflare-warp
-    # and nothing ever capped them: 95M over 34 files on 2026-10-02, including
-    # three ~10M cfwarp_service_taskdump.txt captures of the missed-tick
-    # watchdog. `size` rather than `frequency` so it turns over on growth
-    # instead of waiting for the daily timer that a chatty daemon outruns.
+    # warp-svc writes plain rotated files into LogsDirectory=cloudflare-warp.
+    # `rotate` caps each FILENAME independently, and cfwarp emits ~8 distinct
+    # .txt streams (log, taskdump, connection_stats, …), so 4 copies each
+    # reached 99M across 34 files on 2026-10-02 with no directory-level cap.
+    # `maxsize` bounds a file the moment it passes the threshold (not just at
+    # the next daily check), which matters because the rotator appends every
+    # 300s and outran the daily timer. Keep `size` so it still turns over on
+    # growth, and drop rotate to 2 so ~8 streams × 3 copies stays bounded.
     settings."cloudflare-warp" = {
       files = "/var/log/cloudflare-warp/*.txt";
       size = "10M";
-      rotate = 3;
+      maxsize = "20M";
+      rotate = 2;
       compress = true;
       delaycompress = true;
       missingok = true;
