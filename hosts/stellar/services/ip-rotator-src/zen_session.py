@@ -40,17 +40,128 @@ REQUEST_TIMEOUT = float(os.environ.get("OPENCODE_SESSION_TIMEOUT", "600"))
 # bounding the proxy's contribution to opencode's session list.
 SESSION_IDLE_SECONDS = float(os.environ.get("OPENCODE_SESSION_IDLE_SECONDS", "1800"))
 
-_session_lock = threading.Lock()
-_session_id: Optional[str] = None
-_session_touched: float = 0.0
-# Probes live on their own session so a discovery sweep cannot queue in front
-# of a real request and starve it.
-_probe_session_id: Optional[str] = None
-_probe_touched: float = 0.0
+SESSION_BUILD_TIMEOUT = float(os.environ.get("OPENCODE_SESSION_BUILD_TIMEOUT", "45"))
+# How long a failed create is remembered. Without it, N callers that arrive
+# while the backend is down each take their own full POST timeout in turn.
+SESSION_RETRY_SECONDS = float(os.environ.get("OPENCODE_SESSION_RETRY_SECONDS", "5"))
 
 
 class SessionUnavailable(RuntimeError):
     """The session backend could not be reached or refused the request."""
+
+
+class SessionGone(SessionUnavailable):
+    """The session id no longer exists server-side (404)."""
+
+
+class _SessionCache:
+    """One cached opencode session id, built outside its own cache lock.
+
+    Creating a session means a DELETE plus a POST, tens of seconds of blocking
+    network work. Doing that under a shared lock let a discovery sweep stall
+    every live request behind it, and queued each waiting caller to repeat the
+    whole thing -- so the wait grew with concurrency.
+
+    So the lock guards only the cache, and exactly one thread builds a
+    replacement while the others wait for that result instead of starting their
+    own. Live traffic and probes get separate caches, so neither can stall the
+    other at all.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._id: Optional[str] = None
+        self._touched: float = 0.0
+        self._building = False
+        self._published = threading.Event()
+        self._published.set()
+        self._retry_after: float = 0.0
+
+    def touch(self) -> None:
+        with self._lock:
+            self._touched = time.monotonic()
+
+    def invalidate(self) -> None:
+        """Forget the id so the next call builds a fresh one.
+
+        Also clears any remembered failure: an explicit reset is a request to
+        start over, and carrying the backoff would make the very next call
+        refuse the backend it was just told to try again.
+        """
+        with self._lock:
+            self._id = None
+            self._touched = 0.0
+            self._retry_after = 0.0
+
+    def get(self) -> str:
+        while True:
+            with self._lock:
+                if self._id is not None and (
+                    time.monotonic() - self._touched < SESSION_IDLE_SECONDS
+                ):
+                    return self._id
+                if self._retry_after > time.monotonic():
+                    raise SessionUnavailable(
+                        "session backend unavailable on the last attempt"
+                    )
+                if self._building:
+                    # Someone is already replacing it. Wait for their result
+                    # rather than opening a second identical session.
+                    self._published.clear()
+                    waiting = True
+                else:
+                    self._building = True
+                    self._published.clear()
+                    retired = self._id
+                    self._id = None
+                    waiting = False
+
+            if waiting:
+                self._published.wait(SESSION_BUILD_TIMEOUT)
+                continue
+
+            return self._build(retired)
+
+    def _build(self, retired: Optional[str]) -> str:
+        try:
+            if retired is not None:
+                # Retire the old session so opencode's list does not grow
+                # forever. Best effort; the idle sweep would catch it anyway.
+                try:
+                    requests.delete(
+                        f"{SESSION_BASE}/session/{retired}",
+                        headers={"accept": "application/json"},
+                        timeout=10,
+                    )
+                except requests.RequestException:
+                    pass
+
+            response = _post("/session", {})
+            try:
+                data = response.json()
+            except ValueError as exc:
+                raise SessionUnavailable(f"/session returned non-JSON: {exc}") from exc
+            session_id = data.get("id")
+            if not session_id:
+                raise SessionUnavailable("/session returned no id")
+        except Exception:
+            with self._lock:
+                self._building = False
+                self._retry_after = time.monotonic() + SESSION_RETRY_SECONDS
+                self._published.set()
+            raise
+
+        with self._lock:
+            self._id = session_id
+            self._touched = time.monotonic()
+            self._building = False
+            self._retry_after = 0.0
+            self._published.set()
+        return session_id
+
+
+_live_session_cache = _SessionCache()
+_probe_session_cache = _SessionCache()
 
 
 def _post(path: str, payload: Optional[Dict[str, Any]] = None,
@@ -61,6 +172,12 @@ def _post(path: str, payload: Optional[Dict[str, Any]] = None,
         response = requests.post(url, json=payload, headers=headers, timeout=timeout)
     except requests.RequestException as exc:
         raise SessionUnavailable(f"POST {path}: {type(exc).__name__}: {exc}") from exc
+    if response.status_code == 404 and "/session/" in path:
+        # The id we are holding no longer exists -- opencode restarted or evicted
+        # it. Distinct from a plain failure because the cache must be dropped,
+        # not retried: without that the dead id stays "fresh" for the whole idle
+        # window and every free-tier request fails for half an hour.
+        raise SessionGone(f"POST {path} -> HTTP 404: {response.text[:200]}")
     if response.status_code >= 400:
         raise SessionUnavailable(
             f"POST {path} -> HTTP {response.status_code}: {response.text[:200]}"
@@ -69,53 +186,20 @@ def _post(path: str, payload: Optional[Dict[str, Any]] = None,
 
 
 def get_session_id(create: bool = True) -> str:
-    """Return the cached session id, creating one if needed.
+    """Return the cached live session id, creating one if needed.
 
-    Held under a lock because several uvicorn workers can call this at once and
-    opencode rejects nothing but does accumulate stray sessions.
+    Several uvicorn threads can call this at once and opencode accumulates stray
+    sessions, so creation is deduplicated -- but the slow part happens outside
+    the cache lock, so a caller never waits on another caller's network round
+    trips.
     """
-    global _session_id, _session_touched
-
-    with _session_lock:
-        fresh = _session_id is not None and (
-            time.monotonic() - _session_touched < SESSION_IDLE_SECONDS
-        )
-        if fresh:
-            return _session_id  # type: ignore[return-value]
-
-        if _session_id is not None and create:
-            # Retire the old session so the server's list does not grow forever.
-            try:
-                requests.delete(
-                    f"{SESSION_BASE}/session/{_session_id}",
-                    headers={"accept": "application/json"},
-                    timeout=10,
-                )
-            except requests.RequestException:
-                pass  # Best effort; the idle sweep will catch it either way.
-
-        try:
-            response = _post("/session", {})
-            data = response.json()
-        except ValueError as exc:
-            raise SessionUnavailable(f"/session returned non-JSON: {exc}") from exc
-
-        session_id = data.get("id")
-        if not session_id:
-            raise SessionUnavailable("/session returned no id")
-        _session_id = session_id
-        _session_touched = time.monotonic()
-        return session_id
+    return _live_session_cache.get()
 
 
 def reset_session() -> None:
-    """Drop the cached sessions so the next call creates fresh ones."""
-    global _session_id, _session_touched, _probe_session_id, _probe_touched
-    with _session_lock:
-        _session_id = None
-        _session_touched = 0.0
-        _probe_session_id = None
-        _probe_touched = 0.0
+    """Drop both cached sessions so the next call creates fresh ones."""
+    _live_session_cache.invalidate()
+    _probe_session_cache.invalidate()
 
 
 def _probe_session() -> str:
@@ -124,38 +208,10 @@ def _probe_session() -> str:
     Probes must never share a session with real requests. A probe is enqueued
     and never awaited, so a discovery sweep leaves a dozen in-flight replies
     queued in that session; a user request landing behind them then waits out
-    its whole timeout and the model gets reported as unusable.
+    its whole timeout and the model gets reported as unusable. A separate cache
+    object means probe session creation also cannot block live traffic.
     """
-    global _probe_session_id, _probe_touched
-
-    with _session_lock:
-        fresh = _probe_session_id is not None and (
-            time.monotonic() - _probe_touched < SESSION_IDLE_SECONDS
-        )
-        if fresh:
-            return _probe_session_id  # type: ignore[return-value]
-
-        if _probe_session_id is not None:
-            try:
-                requests.delete(
-                    f"{SESSION_BASE}/session/{_probe_session_id}",
-                    headers={"accept": "application/json"},
-                    timeout=10,
-                )
-            except requests.RequestException:
-                pass
-
-        response = _post("/session", {})
-        try:
-            data = response.json()
-        except ValueError as exc:
-            raise SessionUnavailable(f"/session returned non-JSON: {exc}") from exc
-        session_id = data.get("id")
-        if not session_id:
-            raise SessionUnavailable("/session returned no id")
-        _probe_session_id = session_id
-        _probe_touched = time.monotonic()
-        return session_id
+    return _probe_session_cache.get()
 
 
 def probe_model(model_id: str, timeout: float = 30.0) -> bool:
@@ -167,9 +223,12 @@ def probe_model(model_id: str, timeout: float = 30.0) -> bool:
     try:
         session_id = _probe_session()
         _enqueue(session_id, model_id, "ok", timeout)
+    except SessionGone:
+        _probe_session_cache.invalidate()
+        return False
     except SessionUnavailable:
         return False
-    _probe_touched = time.monotonic()
+    _probe_session_cache.touch()
     return True
 
 
@@ -237,10 +296,15 @@ def complete(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> st
     /message POST: the blocking form runs the full agent loop and can hold the
     connection for minutes, which no client of this proxy should wait on.
     """
-    global _session_touched
-
     session_id = get_session_id()
-    message_id = _enqueue(session_id, model_id, prompt, timeout)
+    try:
+        message_id = _enqueue(session_id, model_id, prompt, timeout)
+    except SessionGone:
+        # opencode restarted and forgot the id we were holding. Drop it and let
+        # the caller retry against a fresh one rather than failing for the whole
+        # idle window.
+        _live_session_cache.invalidate()
+        raise SessionUnavailable("session expired; retry") from None
 
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -250,10 +314,11 @@ def complete(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> st
             if info.get("error"):
                 raise SessionUnavailable(f"session error: {json.dumps(info['error'])[:200]}")
             if info.get("time", {}).get("completed"):
-                text = _text_of(message)
-                if text.strip():
-                    _session_touched = time.monotonic()
-                    return text
+                # Completed is completed, even with no text: a tool-only or empty
+                # reply used to miss this branch and poll to the deadline, which
+                # at REQUEST_TIMEOUT pins an executor thread for ten minutes.
+                _live_session_cache.touch()
+                return _text_of(message)
         time.sleep(1.0)
 
     raise SessionUnavailable(f"session did not complete within {timeout:.0f}s")
@@ -267,10 +332,12 @@ def stream(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> Iter
     synthetic rather than token-exact -- callers must not depend on chunk
     boundaries, only on the concatenation being correct.
     """
-    global _session_touched
-
     session_id = get_session_id()
-    message_id = _enqueue(session_id, model_id, prompt, timeout)
+    try:
+        message_id = _enqueue(session_id, model_id, prompt, timeout)
+    except SessionGone:
+        _live_session_cache.invalidate()
+        raise SessionUnavailable("session expired; retry") from None
 
     emitted = 0
     emitted_text = ""
@@ -297,7 +364,7 @@ def stream(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> Iter
                         f"session error: {json.dumps(info['error'])[:200]}"
                     )
                 if info.get("time", {}).get("completed"):
-                    _session_touched = time.monotonic()
+                    _live_session_cache.touch()
                     return
             time.sleep(0.5)
     except SessionUnavailable:

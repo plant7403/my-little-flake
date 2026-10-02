@@ -594,28 +594,28 @@ def _probe_via_direct_path(model_id: str) -> bool:
         return False
 
 
-def probe_model(model_id: str, force: bool = False) -> bool:
+def probe_model(model_id: str) -> bool:
     """Cached wrapper around the real probe.
 
-    Discovery runs every MODEL_DISCOVERY_INTERVAL seconds and re-probes the
-    whole candidate set each time. For session-reachable models every probe
-    enqueues a real prompt that nobody awaits, so without this the proxy
-    generates a full throwaway reply per model every cycle purely to re-learn
-    something that has not changed. Positives are trusted for
+    Discovery runs every MODEL_DISCOVERY_INTERVAL seconds and would otherwise
+    re-probe the whole candidate set each time. For session-reachable models
+    every probe enqueues a real prompt that nobody awaits, so without this the
+    proxy generates a full throwaway reply per model every cycle purely to
+    re-learn something that has not changed. Positives are trusted for
     MODEL_PROBE_TTL_SECONDS; negatives are retried sooner, since a refusal is
     the one verdict that can become wrong again.
     """
-    now = time.monotonic()
-    if not force:
-        cached = _probe_cache.get(model_id)
-        if cached is not None:
-            verdict, stamped = cached
-            ttl = MODEL_PROBE_TTL_SECONDS if verdict else MODEL_PROBE_RETRY_SECONDS
-            if now - stamped < ttl:
-                return verdict
+    cached = _probe_cache.get(model_id)
+    if cached is not None:
+        verdict, stamped = cached
+        ttl = MODEL_PROBE_TTL_SECONDS if verdict else MODEL_PROBE_RETRY_SECONDS
+        if time.monotonic() - stamped < ttl:
+            return verdict
 
     verdict = _probe_uncached(model_id)
-    _probe_cache[model_id] = (verdict, now)
+    # Stamped after the probe, not before: a probe can take tens of seconds and
+    # that time is not evidence the verdict is still fresh.
+    _probe_cache[model_id] = (verdict, time.monotonic())
     return verdict
 
 
@@ -642,20 +642,29 @@ def confirm_models(candidate_ids: List[str], previously_confirmed: List[Dict[str
     fixed (seed ids, then catalog), so truncating it would starve the tail
     permanently: an id past the cut is never probed, so it is never confirmed,
     so it is never advertised, so the next cycle ranks it the same way again.
-    Prioritising the unconfirmed ones makes every cycle make progress.
 
-    Ids confirmed by an earlier cycle are kept when this cycle's budget runs out
-    before reaching them, so a truncated probe never shrinks the advertised set
-    to whatever happened to fit. An id that *was* probed and refused is dropped
-    -- that is the whole point of measuring.
+    Already-confirmed ids are then re-probed least-recently-probed first. A
+    fixed order there was its own starvation: once the unconfirmed candidates
+    consumed the budget the confirmed tail was never re-measured at all, so a
+    cached positive could never expire. Ordering by probe age guarantees every
+    confirmed id eventually gets a second look.
+
+    A truncated cycle keeps what was confirmed before, so a short budget never
+    shrinks the advertised set to whatever happened to fit. An id that *was*
+    probed and refused is dropped -- that is the whole point of measuring. So
+    is one that has vanished from the candidate list entirely: re-adding it
+    unconditionally kept retired ids advertised forever.
     """
     confirmed: List[Dict[str, str]] = []
-
+    probed: List[str] = []
     deadline = time.monotonic() + MODEL_PROBE_BUDGET_SECONDS
 
     already_confirmed = {m["id"] for m in previously_confirmed}
     queue = [m for m in candidate_ids if m not in already_confirmed]
-    queue += [m for m in candidate_ids if m in already_confirmed]
+    queue += sorted(
+        (m for m in candidate_ids if m in already_confirmed),
+        key=lambda m: _probe_cache.get(m, (None, 0.0))[1],
+    )
 
     for model_id in queue:
         if len(probed) >= MODEL_PROBES:
@@ -674,8 +683,15 @@ def confirm_models(candidate_ids: List[str], previously_confirmed: List[Dict[str
         if probe_model(model_id):
             confirmed.append({"id": model_id, "name": _model_display_name(model_id)})
 
+    # Carry over what was confirmed before but not re-probed this cycle -- but
+    # only while it is still offered upstream. Re-adding unconditionally kept a
+    # retired id advertised for ever, because it was never queued and so never
+    # measured.
     probed_set = set(probed)
-    confirmed.extend(m for m in previously_confirmed if m["id"] not in probed_set)
+    confirmed.extend(
+        m for m in previously_confirmed
+        if m["id"] not in probed_set and m["id"] in set(candidate_ids)
+    )
     return confirmed
 
 
@@ -685,6 +701,13 @@ def run_discovery_cycle() -> None:
     candidates = list(dict.fromkeys(
         [m["id"] for m in PROBE_CANDIDATE_MODELS] + _fetch_model_catalog()
     ))
+    # The cache is keyed by upstream-controlled ids that are only ever read,
+    # never evicted, so catalog churn grew it without bound. Drop anything the
+    # current catalog no longer offers.
+    stale = [m for m in _probe_cache if m not in set(candidates)]
+    for model_id in stale:
+        del _probe_cache[model_id]
+
     with _discovery_lock:
         previous = list(confirmed_models)
     newly_confirmed = confirm_models(candidates, previous)
@@ -838,6 +861,63 @@ def upstream_error_response(response, model_name: str) -> Optional[JSONResponse]
     return JSONResponse(status_code=status, content=payload, headers=headers)
 
 
+def _refusal_body(response, limit: int = 8192) -> Optional[Dict[str, Any]]:
+    """Return the error envelope of a failed response, or None.
+
+    curl_cffi leaves ``.content`` empty on the streaming path: a streamed
+    response never writes the non-stream buffer, so ``.json()`` raises on empty
+    bytes. A refusal is small, so read a bounded prefix off the iterator rather
+    than giving up -- without this the classifier silently returns False for
+    every ``stream: true`` client, which is most of them.
+    """
+    raw = getattr(response, "content", b"") or b""
+    if isinstance(raw, str):
+        raw = raw.encode("utf-8", "replace")
+    if not raw:
+        try:
+            collected = bytearray()
+            for piece in response.iter_content(chunk_size=1024):
+                collected.extend(piece or b"")
+                if len(collected) >= limit:
+                    break
+            raw = bytes(collected)
+        except Exception:
+            # No byte access at all. Fall back to the parsed accessor rather
+            # than giving up: losing the fallback silently on a transport that
+            # only exposes .json() is the same failure as the bug above, and it
+            # is invisible.
+            try:
+                body = response.json()
+            except Exception:
+                return None
+            return body if isinstance(body, dict) else None
+    if not raw:
+        return None
+    try:
+        body = json.loads(raw.decode("utf-8", "replace"))
+    except Exception:
+        return None
+    return body if isinstance(body, dict) else None
+
+
+def _error_envelope(body: Dict[str, Any]) -> Dict[str, Any]:
+    """Narrow a body to the part that describes an error, never the content.
+
+    Searching the whole payload once made ordinary assistant prose a route
+    verdict: a 200 whose reply merely mentioned FreeTierError was discarded and
+    re-answered. Only the error envelope may decide this.
+    """
+    envelope = body.get("error")
+    if isinstance(envelope, dict):
+        merged = dict(envelope)
+        if isinstance(body.get("message"), str):
+            merged.setdefault("message", body["message"])
+        return merged
+    if isinstance(envelope, str):
+        return {"message": envelope}
+    return {}
+
+
 def _is_free_tier_refusal(response) -> bool:
     """True when upstream refused because the caller is outside OpenCode.
 
@@ -846,33 +926,46 @@ def _is_free_tier_refusal(response) -> bool:
     a terminal client error is what reduced this proxy to a single model.
 
     The policy does not surface with one signature. Measured on this host, the
-    same free-tier restriction arrives three different ways depending on the
-    model, and matching only the first silently left most models unusable:
+    same free-tier restriction arrives three ways depending on the model, and
+    matching only the first silently left most models unusable:
 
         403 {"type":"error","error":{"type":"FreeTierError",
              "message":"...can only be used from within OpenCode"}}
         400 {"error":{"type":"server_error","message":"...Model is unavailable."}}
         500 {"type":"error","error":{"type":"error","message":"Internal server error"}}
 
-    Each was confirmed to generate normally through the session upstream, so
-    each is the route gate rather than a broken or retired model. A bare 500
-    with no recognisable body is NOT treated as a refusal -- that stays a real
-    upstream outage and must not be masked by a session round-trip.
+    Each generates normally through the session upstream, so each is the route
+    gate rather than a broken or retired model. Everything else stays a real
+    error and must reach the client untouched: a genuine outage answered from
+    the session would be both slow and a lie about what happened.
     """
-    try:
-        body = response.json()
-    except Exception:
+    if response.status_code < 400:
         return False
-    text = json.dumps(body).lower()
 
-    if "only be used from within opencode" in text or "freetier" in text:
+    body = _refusal_body(response)
+    if body is None:
+        return False
+    envelope = _error_envelope(body)
+    if not envelope:
+        return False
+    text = json.dumps(envelope).lower()
+    if "only be used from within opencode" in text or "freetiererror" in text:
         return True
     if "model is unavailable" in text:
         return True
-    # A 5xx that says only "internal server error" is upstream's way of
-    # reporting the same gate; a 5xx carrying a specific fault is a real error.
+
+    # The 5xx shape is the vaguest of the three, so it is deliberately the
+    # strictest: upstream's own text with nothing else attached. A body that
+    # also carries a cause, a detail or a stack is a real fault and stays one --
+    # otherwise a genuine outage would be answered from the session and
+    # reported as a success.
     if response.status_code >= 500:
-        return "internal server error" in text
+        message = envelope.get("message")
+        if not isinstance(message, str):
+            return False
+        if message.strip().lower() != "internal server error":
+            return False
+        return set(envelope) <= {"type", "message"}
     return False
 
 
@@ -900,6 +993,17 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
         return None
 
     loop = asyncio.get_running_loop()
+    def credit():
+        # Called at each commit point, not once up front: a fallback that
+        # fails must not be counted as served, and the streaming branch returns
+        # long before the non-stream completion -- counting only after it left
+        # every streaming fallback invisible to the one counter this path
+        # exists to move.
+        metrics["successful_requests"] += 1
+        prom_requests_success.labels(model=model_name).inc()
+        prom_fallback_session_total.labels(model=model_name).inc()
+        log.info("Served '%s' via session upstream after a direct-path refusal.", model_name)
+
     try:
         if is_stream:
             def event_stream():
@@ -910,6 +1014,10 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                 except zen_session.SessionUnavailable as exc:
                     log.error("Session stream failed for '%s': %s", model_name, exc)
                     yield f"data: {json.dumps({'error': {'message': str(exc)}})}\n\n"
+                    # Without this terminator a client keying completion on
+                    # [DONE] treats the stream as still live and blocks to its
+                    # own timeout, never surfacing the error above.
+                    yield "data: [DONE]\n\n"
                 except Exception as exc:
                     # Any other failure must still terminate the SSE stream
                     # cleanly. Letting it propagate aborts the response
@@ -918,7 +1026,9 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                     log.error("Session stream crashed for '%s': %s: %s",
                               model_name, type(exc).__name__, exc)
                     yield f"data: {json.dumps({'error': {'message': f'{type(exc).__name__}: {exc}'}})}\n\n"
+                    yield "data: [DONE]\n\n"
 
+            credit()
             return StreamingResponse(
                 event_stream(),
                 media_type="text/event-stream",
@@ -930,15 +1040,16 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
         )
     except zen_session.SessionUnavailable as exc:
         log.error("Session fallback failed for '%s': %s", model_name, exc)
+        # The session backend is unhealthy, so every cached probe verdict was
+        # derived from it and is now suspect. Left in place they would keep
+        # reporting "unusable" for the rest of their TTL after a restart.
+        _probe_cache.clear()
         return None
     except Exception as exc:
         log.error("Session fallback error for '%s': %s: %s", model_name, type(exc).__name__, exc)
         return None
 
-    metrics["successful_requests"] += 1
-    prom_requests_success.labels(model=model_name).inc()
-    prom_fallback_session_total.labels(model=model_name).inc()
-    log.info("Served '%s' via session upstream after a direct-path refusal.", model_name)
+    credit()
     return JSONResponse(
         content={
             "id": f"session-{uuid.uuid4().hex[:12]}",
@@ -1301,19 +1412,25 @@ async def chat_completions(raw_request: Request):
                 prom_requests_rate_limited.labels(model=current_model).inc()
                 return upstream_rate_limit_response(response, current_model)
 
+            # A free-tier refusal is about the route, not the model. Serve it
+            # through a local opencode session before reporting it to the client,
+            # otherwise this proxy can only ever offer space-bunny-free.
+            #
+            # This runs BEFORE the >= 500 guard on purpose. One of the three
+            # measured refusal shapes is a bare 500, so retrying first meant that
+            # shape could never reach the fallback: 8 attempts and ~129s of
+            # backoff before the client got a 503 it should never have seen.
+            if _is_free_tier_refusal(response):
+                served = await session_fallback_response(current_model, payload, is_stream)
+                if served is not None:
+                    return served
+
             if response.status_code >= 500:
                 delay = compute_backoff_delay(attempt, INITIAL_BACKOFF)
                 log.warning("Upstream HTTP %s for '%s'; retrying without egress rotation in %.2fs.", response.status_code, current_model, delay)
                 await asyncio.sleep(delay)
                 continue
 
-            # A free-tier refusal is about the route, not the model. Serve it
-            # through a local opencode session before reporting it to the client,
-            # otherwise this proxy can only ever offer space-bunny-free.
-            if _is_free_tier_refusal(response):
-                served = await session_fallback_response(current_model, payload, is_stream)
-                if served is not None:
-                    return served
             upstream_error = upstream_error_response(response, current_model)
             if upstream_error is not None:
                 return upstream_error
@@ -1424,6 +1541,14 @@ async def anthropic_messages(raw_request: Request):
                 prom_requests_rate_limited.labels(model=model_name).inc()
                 return upstream_rate_limit_response(response, model_name)
 
+            # Same route verdict as chat_completions: the Anthropic-shaped
+            # endpoint had no fallback at all, so every client on @ai-sdk/anthropic
+            # still saw the raw refusal for all but space-bunny-free.
+            if _is_free_tier_refusal(response):
+                served = await session_fallback_response(model_name, payload, is_stream)
+                if served is not None:
+                    return served
+
             if response.status_code >= 500:
                 delay = compute_backoff_delay(attempt, INITIAL_BACKOFF)
                 log.warning("Upstream HTTP %s for '%s'; retrying without egress rotation in %.2fs.", response.status_code, model_name, delay)
@@ -1512,6 +1637,12 @@ async def responses_endpoint(raw_request: Request):
                 metrics["rate_limited_requests"] += 1
                 prom_requests_rate_limited.labels(model=model_name).inc()
                 return upstream_rate_limit_response(response, model_name)
+
+            # Same route verdict as the other two endpoints.
+            if _is_free_tier_refusal(response):
+                served = await session_fallback_response(model_name, payload, is_stream)
+                if served is not None:
+                    return served
 
             if response.status_code >= 500:
                 delay = compute_backoff_delay(attempt, INITIAL_BACKOFF)
