@@ -102,6 +102,14 @@ active_flows_count = 0
 flow_lock = threading.Lock()
 _current_ip: Optional[str] = None
 rotation_count = 0
+# Consecutive rotation failures. A rotation can fail for a long time (Cloudflare
+# keeps handing back the same /24) and the per-attempt log lines scroll away, so
+# the condition becomes invisible exactly when it needs attention. Counted here
+# and surfaced on /health and /status, and reset only by a rotation that is
+# verified to have changed the egress network.
+_consecutive_rotation_failures = 0
+_last_rotation_failure: Optional[str] = None
+_last_successful_rotation: Optional[str] = None
 FLOW_LEASE_DB_PATH = Path(os.environ.get("METRICS_DB_PATH", "/app/data/metrics.db"))
 
 # -----------------------------------------------------------------------------
@@ -115,6 +123,7 @@ def has_active_flow_leases() -> bool:
         conn = sqlite3.connect(str(FLOW_LEASE_DB_PATH), timeout=5)
         try:
             conn.execute("DELETE FROM active_flow_leases WHERE expires_at <= ?", (time.time(),))
+            conn.commit()
             row = conn.execute("SELECT 1 FROM active_flow_leases LIMIT 1").fetchone()
             return row is not None
         finally:
@@ -275,6 +284,7 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
     default and the existing behaviour.
     """
     global _current_ip, rotation_count
+    global _consecutive_rotation_failures, _last_rotation_failure, _last_successful_rotation
     with rotation_lock:
         with flow_lock:
             if not force and (active_flows_count > 0 or has_active_flow_leases()):
@@ -344,6 +354,15 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
                                     log.warning(f"Auto-recycle threshold reached ({rotation_count}/{AUTO_RECYCLE_THRESHOLD}). Triggering container refresh...")
                                     trigger_container_recycle()
 
+                                if _consecutive_rotation_failures:
+                                    log.info(
+                                        "Rotation recovered after %d consecutive failure(s).",
+                                        _consecutive_rotation_failures,
+                                    )
+                                _consecutive_rotation_failures = 0
+                                _last_rotation_failure = None
+                                _last_successful_rotation = timestamp_str
+
                                 return True
                             else:
                                 log.warning(
@@ -371,6 +390,14 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
                             if res_data.get("status") == "success":
                                 _current_ip = res_data.get("verified_ip", _current_ip)
                                 log.info(f"Rotation via remote rotator service ({endpoint}) successful. Verified IP: {_current_ip}")
+                                if _consecutive_rotation_failures:
+                                    log.info(
+                                        "Rotation recovered after %d consecutive failure(s).",
+                                        _consecutive_rotation_failures,
+                                    )
+                                _consecutive_rotation_failures = 0
+                                _last_rotation_failure = None
+                                _last_successful_rotation = time.strftime("%H:%M:%S", time.localtime())
                                 return True
                 except Exception:
                     pass
@@ -400,6 +427,14 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
                         "Proxy IP rotation: %s -> %s %s (%s) (Total Rotations: %d)",
                         old_ip, new_ip, loc.get("flag"), loc.get("country"), rotation_count,
                     )
+                    if _consecutive_rotation_failures:
+                        log.info(
+                            "Rotation recovered after %d consecutive failure(s).",
+                            _consecutive_rotation_failures,
+                        )
+                    _consecutive_rotation_failures = 0
+                    _last_rotation_failure = None
+                    _last_successful_rotation = timestamp_str
                     return True
                 else:
                     log.warning(
@@ -409,8 +444,42 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
             else:
                 log.warning("No proxies available for rotation.")
 
-            log.error("All IP rotation methods failed (WARP, remote rotator, proxy).")
+            _consecutive_rotation_failures += 1
+            _last_rotation_failure = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+            # Escalate as the failure persists. A rotation that cannot change
+            # the egress network is not a transient hiccup: Cloudflare can hand
+            # back the same /24 indefinitely, and without a rising signal the
+            # condition scrolls out of the journal and goes unnoticed.
+            if _consecutive_rotation_failures == 1:
+                log.error(
+                    "All IP rotation methods failed (WARP, remote rotator, proxy). Reason: %s. Egress: %s",
+                    reason, old_ip,
+                )
+            elif _consecutive_rotation_failures % 10 == 0:
+                log.error(
+                    "IP rotation has now failed %d consecutive times; egress is still %s. "
+                    "WARP is returning a non-distinct network and no proxy fallback is configured.",
+                    _consecutive_rotation_failures, old_ip,
+                )
             return False
+
+
+
+def rotation_health() -> Dict[str, object]:
+    """Snapshot of rotation health, shared by /health and /status.
+
+    ``consecutive_failures`` is the actionable field: any non-zero value means
+    the rotator is not actually moving the egress address, which silently
+    defeats the whole point of running it.
+    """
+    return {
+        "current_ip": _current_ip,
+        "rotations": rotation_count,
+        "consecutive_failures": _consecutive_rotation_failures,
+        "last_failure": _last_rotation_failure,
+        "last_success": _last_successful_rotation,
+    }
+
 
 def trigger_container_recycle():
     """Triggers self-destruction/recycle script if inside container."""
@@ -432,12 +501,14 @@ def health_check_loop(endpoint: str, interval: int, initial_delay: int, max_retr
     log.info(f"Health check monitor started. Endpoint: {endpoint} (Interval: {interval}s)")
     retry_count = 0
 
+    server_error_count = 0
     while not stop_event.is_set():
         try:
             req = Request(endpoint, headers={"User-Agent": "WARP-Guard/1.0"}, method="HEAD")
             with urlopen(req, timeout=10) as resp:
                 if resp.status == 200:
                     retry_count = 0
+                    server_error_count = 0
         except HTTPError as e:
             if e.code == 429:
                 retry_count += 1
@@ -447,6 +518,29 @@ def health_check_loop(endpoint: str, interval: int, initial_delay: int, max_retr
                     log.error(f"Maximum retry attempts ({max_retries}) reached. Pausing health check for 30s.")
                     time.sleep(30)
                     retry_count = 0
+                # A 5xx is not a rate limit, so it must not consume the 429
+                # retry budget, but it is still an upstream the egress address
+                # cannot reach. Treat it as its own condition: log it, and let a
+                # sustained run of them trigger a rotation via the same path.
+            elif 500 <= e.code < 600:
+                # A 5xx is not a rate limit, so it must not consume the 429 retry
+                # budget, but it is still an upstream the egress address may not
+                # be able to reach. Track it separately and rotate only once it
+                # persists, so a single blip does not churn the address.
+                server_error_count += 1
+                log.warning(
+                    "Health check returned HTTP %d (%d/%d); possibly IP-scoped upstream failure.",
+                    e.code, server_error_count, max_retries,
+                )
+                if server_error_count >= max_retries:
+                    log.error(
+                        "Upstream returned HTTP %d on %d consecutive health checks; forcing a rotation.",
+                        e.code, server_error_count,
+                    )
+                    server_error_count = 0
+                    rotate_warp(reason=f"Repeated upstream HTTP {e.code}")
+            else:
+                log.warning("Health check returned HTTP %d.", e.code)
         except Exception as e:
             log.debug(f"Health check error: {e}")
 
@@ -460,7 +554,7 @@ def periodic_rotation_loop(interval: int, stop_event: threading.Event) -> None:
     # is 600s against a 300s interval, so a single legitimate stream defers two
     # slots, and under continuous traffic the lease table is never empty. Missed
     # ticks are therefore remembered and serviced once the gate clears, and the
-    # deferral is bounded so a permanently busy proxy still rotates.
+    # scheduler forces one once too many deferrals pile up.
     force_after = max(2, interval // 60)
     pending_rotation = False
     consecutive_deferrals = 0
@@ -471,7 +565,7 @@ def periodic_rotation_loop(interval: int, stop_event: threading.Event) -> None:
     )
     while not stop_event.is_set():
         if stop_event.wait(interval):
-            break
+            return
 
         if has_active_flow_leases():
             consecutive_deferrals += 1
@@ -514,7 +608,14 @@ def start_rotator_http_server():
         
         @rotator_app.get("/health")
         def http_health():
-            return {"status": "healthy", "current_ip": _current_ip, "rotations": rotation_count}
+            snapshot = rotation_health()
+            # A wedged rotator must not report healthy: a 200 that says nothing
+            # about a rotation that cannot change the egress address is exactly
+            # the failure mode this endpoint exists to make visible.
+            return {
+                "status": "healthy" if snapshot["consecutive_failures"] == 0 else "degraded",
+                **snapshot,
+            }
 
         @rotator_app.post("/rotate")
         def http_rotate():
@@ -523,7 +624,7 @@ def start_rotator_http_server():
         
         @rotator_app.get("/status")
         def http_status():
-            return {"current_ip": _current_ip, "rotations": rotation_count, "history": ip_history}
+            return {**rotation_health(), "history": ip_history}
 
         uvicorn.run(rotator_app, host="0.0.0.0", port=8001, log_level="warning")
     except Exception as e:
