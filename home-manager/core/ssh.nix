@@ -4,27 +4,29 @@
   # next rebuild; the previous hand-maintained file is preserved by
   # home-manager.backupFileExtension ("backup", frameworks.nix:187) and a
   # copy lives at .omo/evidence/yubikey-sk-sops/ssh-config-hand-backup-20261001.
-  # Blocks use programs.ssh.settings (freeform upstream keywords). The "*"
-  # defaults stay in matchBlocks (lowercase options). Never remove the
+  # Everything lives in programs.ssh.settings (freeform upstream keywords);
+  # the legacy matchBlocks is gone, so enableDefaultConfig = false keeps HM
+  # from re-injecting its own defaults on top of ours. Never remove the
   # non-SK IdentityFiles (git, pak-academy-deploy, ...): SK blocks are
   # additive and ordered after, so old keys keep working as fallback.
   programs.ssh.enable = true;
-  programs.ssh.matchBlocks = {
-    "*" = {
-      forwardAgent = false;
-      addKeysToAgent = "no";
-      compression = true;
-      serverAliveInterval = 0;
-      serverAliveCountMax = 3;
-      hashKnownHosts = false;
-      userKnownHostsFile = "~/.ssh/known_hosts";
-      controlMaster = "no";
-      controlPath = "~/.ssh/master-%r@%n:%p";
-      controlPersist = "no";
-      setEnv.TERM = "xterm-256color";
-    };
-  };
+  # matchBlocks is deprecated and its defaults will be dropped upstream; keep
+  # them here explicitly so the rendered ~/.ssh/config is unchanged.
+  programs.ssh.enableDefaultConfig = false;
   programs.ssh.settings = {
+    "*" = {
+      ForwardAgent = false;
+      AddKeysToAgent = "no";
+      Compression = true;
+      ServerAliveInterval = 0;
+      ServerAliveCountMax = 3;
+      HashKnownHosts = false;
+      UserKnownHostsFile = "~/.ssh/known_hosts";
+      ControlMaster = "no";
+      ControlPath = "~/.ssh/master-%r@%n:%p";
+      ControlPersist = "no";
+      SetEnv.TERM = "xterm-256color";
+    };
     # Faithful ports of the 2026-10-01 hand config (order preserved).
     "git.disroot.org" = lib.hm.dag.entryAfter [ "*" ] {
       User = "git";
