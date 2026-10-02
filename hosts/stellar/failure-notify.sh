@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # =============================================================================
 # failure-notify.sh — systemd OnFailure handler for failed units
 #
@@ -13,9 +13,15 @@
 #   - Rate-limit: no more than 1 issue per unit per 30 minutes
 #   - Rate-limit popups: no more than 1 notification per unit per 10 minutes
 #     (a crash-looping unit must not produce a popup storm)
+#
+# Transient-failure suppression (added 2026-10-02): the toplevel drop-in wires
+# OnFailure= on EVERY unit, so units that fail during a deliberate shutdown, a
+# no-op switch, or a WARP identity rotation each minted a P3 issue. Those are
+# not defects. IGNORE_UNITS (space-separated, overridable via the unit's
+# environment) suppresses issue filing AND popups for them.
 # =============================================================================
 
-set -eu
+set -euo pipefail
 
 UNIT="${1:?Usage: failure-notify.sh <unit-name>}"
 RATE_LIMIT_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/failure-notify"
@@ -23,6 +29,39 @@ RATE_LIMIT_FILE="${RATE_LIMIT_DIR}/${UNIT//\//-}.rate"
 RATE_LIMIT_SECONDS=1800  # 30 minutes
 NOTIFY_RATE_LIMIT_FILE="${RATE_LIMIT_DIR}/${UNIT//\//-}.notify-rate"
 NOTIFY_RATE_LIMIT_SECONDS=600 # 10 minutes
+
+# Units whose failure is expected under normal operation. Every entry here needs
+# a journal line proving the failure is transient — a suppression list without
+# evidence is how real defects go dark, so keep it short.
+#
+#   nixos-rebuild-switch-to-configuration  k29d: the switch itself logged
+#       "Deactivated successfully"; the failure belonged to another unit, so
+#       this is a knock-on report, not a broken switch.
+#   cloudflare-warp  djlv: deliberate teardown ("Stopping WarpConnection" ->
+#       Deactivated), i.e. warp-cli shutdown, not a crash.
+#   warp-svc  newly supervised with Restart=always, so every crash reports
+#       through OnFailure before systemd brings it straight back.
+#   systemd-journal-upload  grafana-logs.nix:26-28 already documents this
+#       exiting 4 at switch time and tripping the toplevel OnFailure.
+#
+# NOT here on purpose: scx.service and victoriametrics.service. Neither was
+# shown to flap, and silencing a real scheduler or metrics-store failure would
+# trade visibility for a quieter --failed.
+IGNORE_UNITS="${IGNORE_UNITS:-\
+nixos-rebuild-switch-to-configuration.service \
+cloudflare-warp.service \
+warp-svc.service \
+systemd-journal-upload.service}"
+
+is_ignored() {
+  local candidate
+  for candidate in $IGNORE_UNITS; do
+    if [[ "$candidate" == "$UNIT" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
 
 SYSTEM_USER="${SYSTEM_USER:-inti}"
 LOG_TAG="failure-notify"
@@ -110,6 +149,12 @@ is_screen_locked() {
 # =============================================================================
 
 log "Unit ${UNIT} failed"
+
+# --- 0. Transient-failure suppression -----------------------------------------
+if is_ignored; then
+  log "Unit ${UNIT} is in IGNORE_UNITS — expected/transient failure, not filing"
+  exit 0
+fi
 
 # --- 1. Notify (popup rate-limited; issue filing below is unaffected) -----------
 if check_notify_rate_limit; then

@@ -324,17 +324,6 @@
 
   services.cloudflare-warp.enable = true;
 
-  # services.cloudflare-warp ships lib/systemd/system/warp-svc.service inside
-  # the package, but the nixpkgs module only wires cloudflare-warp.service (the
-  # CLI enrollment unit). Left as-is the daemon ran unsupervised: verified
-  # 2026-10-02 that warp-svc was a bare root PID (2849) with no unit file, so
-  # it had no Restart=, no ordering, and nothing ip-warp-rotator (which drives
-  # a rotation every 300s) could depend on. The package is added to
-  # systemd.packages below so the shipped unit is linked, and this enables it.
-  systemd.services.warp-svc.wantedBy = [ "multi-user.target" ];
-  # Only an override: systemd.packages below links the shipped unit, so nixpkgs
-  # does not synthesize a service body here (verified: eval yields description=""
-  # and enable=true, i.e. the package unit was found, not a stub).
 
   services.cloudflare-warp.openFirewall = true;
   # Deploy the failure-notify script to /etc
@@ -581,9 +570,6 @@
   # net.reactivated.TudorHostLauncher service file (-> duplicate-name spam).
   systemd.packages = [
     pkgs.synatudor
-    # Links lib/systemd/system/warp-svc.service out of the package so the
-    # unit exists; the enable lives next to services.cloudflare-warp above.
-    pkgs.cloudflare-warp
     (pkgs.runCommand "toplevel-overrides.conf"
       {
         preferLocalBuild = true;

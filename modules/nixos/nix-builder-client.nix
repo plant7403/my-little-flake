@@ -86,6 +86,11 @@ in
       default = "";
       description = "Base64 blob of the native host key for nix.buildMachines.publicHostKey.";
     };
+    monitor = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Run the builder-health-check timer against the remote builder. Stays false until the builder is actually deployed: while the host is down the check cannot pass, and a 5-minute oneshot that always fails keeps the system in `degraded` forever and buries real failures under 288 identical P3 issues a day. Flip on when the builder answers.";
+    };
   };
 
   config = mkIf cfg.enable {
