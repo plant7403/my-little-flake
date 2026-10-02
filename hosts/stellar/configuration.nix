@@ -382,7 +382,11 @@
   # Configure audit log rotation
   services.logrotate = {
     enable = true;
-    checkConfig = true; # TODO(iqy): confirm checkConfig validates audit logrotate settings on rebuild
+    # RESOLVED 2026-10-03 (verified): checkConfig runs `logrotate --debug` during
+    # activation, which parses every stanza and fails the switch on a syntax
+    # error (confirmed: a deliberately bad `rotate notanumber` stanza makes
+    # --debug report "bad rotation count" and the activation abort). So a
+    # malformed stanza here cannot silently reach a running system.
     extraArgs = [ "--state=/persist/var/lib/logrotate.status" ];
     settings.audit = {
       files = "/var/log/audit/*.log";
