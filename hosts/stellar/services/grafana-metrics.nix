@@ -2,6 +2,7 @@
 {
   config,
   pkgs,
+  lib,
   systemSettings,
   userSettings,
   ...
@@ -343,9 +344,16 @@ in
   };
   services.prometheus.exporters.node.enable = true;
 
+  # On-demand 2026-10-01 (with grafana): manual start only, see
+  # grafana-dash.nix for the start command. node-exporter stays always-on
+  # (tiny, and the builder-health-check timer uses :9100 too).
+  systemd.services.victoriametrics.wantedBy = lib.mkForce [ ];
+
   systemd.services.builder-rotator-adapter = {
     description = "Republish builder rotator proxy JSON as Prometheus metrics (127.0.0.1:9116)";
-    wantedBy = [ "multi-user.target" ];
+    # On-demand 2026-10-01 (with grafana): manual start only, see
+    # grafana-dash.nix for the start command.
+    wantedBy = lib.mkForce [ ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     serviceConfig = {
@@ -376,7 +384,13 @@ in
     };
   };
 
-  systemd.services.builder-health-check = {
+  # Gated on modules.nix-builder-client.monitor (added 2026-10-02). The
+  # builder c2r19s1/100.64.0.18 is offline in Tailscale, so this oneshot could
+  # not pass even in principle: it failed every 5 min, held the system at
+  # `degraded` permanently, and made `systemctl --failed` useless as a signal.
+  # The check itself is sound — it is the *expectation* that was wrong while
+  # the builder is undeployed (bd my-little-flake-s1g8.5).
+  systemd.services.builder-health-check = lib.mkIf config.modules.nix-builder-client.monitor {
     description = "Check builder node-exporter :9100 and rotator proxy :8000 reachability";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
@@ -388,7 +402,7 @@ in
     };
   };
 
-  systemd.timers.builder-health-check = {
+  systemd.timers.builder-health-check = lib.mkIf config.modules.nix-builder-client.monitor {
     description = "Poll builder endpoints every 5 minutes";
     wantedBy = [ "timers.target" ];
     after = [ "network-online.target" ];
