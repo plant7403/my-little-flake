@@ -144,8 +144,12 @@ get_journal_excerpt() {
 }
 
 # --- Check if screen is locked (reuses lock.sh pattern) -----------------------
+# Resolve the *graphical* session (class=user, the one owning the seat/TTY).
+# Matching the first line that merely contains the username selects the systemd
+# --user *manager* session, which has no LockedHint of its own -- so the answer
+# is meaningless and autofix either never fires or fires on an unlocked screen.
 is_screen_locked() {
-  loginctl show-session "$(loginctl | awk "/${SYSTEM_USER}/ {print \$1; exit}")" \
+  loginctl show-session "$(loginctl --no-legend | awk -v u="${SYSTEM_USER}" '$3==u && $6=="user" {print $1; exit}')" \
     --property=LockedHint --value 2>/dev/null | grep -q "yes"
 }
 

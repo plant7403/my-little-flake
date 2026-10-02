@@ -40,8 +40,12 @@ notify() {
   notify-send -a "opencode-dispatcher" -i computer "$1" "$2" 2>/dev/null || true
 }
 
+# Resolve the *graphical* session (class=user, the one owning the seat/TTY).
+# Matching the first line that merely contains the username selects the systemd
+# --user *manager* session, which has no LockedHint of its own, making this
+# check meaningless. Kept in sync with failure-notify.sh.
 is_screen_locked() {
-    loginctl show-session "$(loginctl | awk "/$SYSTEM_USER/ {print \$1; exit}")" \
+    loginctl show-session "$(loginctl --no-legend | awk -v u="$SYSTEM_USER" '$3==u && $6=="user" {print $1; exit}')" \
         --property=LockedHint --value 2>/dev/null | grep -q "yes"
 }
 
