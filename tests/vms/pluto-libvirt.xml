@@ -1,0 +1,34 @@
+<domain type='qemu'>
+  <name>vm-pluto</name>
+  <memory unit='MiB'>2048</memory>
+  <vcpu placement='static'>2</vcpu>
+  <os>
+    <type arch='aarch64' machine='virt-11.1'>hvm</type>
+    <loader readonly='yes' type='pflash'>/nix/store/glylmrad7ipgfi9jih2gqjnzzjgxqbwb-qemu-11.1.0/share/qemu/edk2-aarch64-code.fd</loader>
+    <nvram template='/nix/store/glylmrad7ipgfi9jih2gqjnzzjgxqbwb-qemu-11.1.0/share/qemu/edk2-arm-vars.fd'>/var/lib/libvirt/qemu/nvram/vm-pluto_VARS.fd</nvram>
+  </os>
+  <cpu mode='custom' match='exact' check='none'>
+    <model fallback='allow'>cortex-a53</model>
+  </cpu>
+  <devices>
+    <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2'/>
+      <source file='/tmp/vm-pluto-img/nixos.qcow2'/>
+      <target dev='vda' bus='virtio'/>
+    </disk>
+    <interface type='network'>
+      <source network='default'/>
+      <model type='virtio'/>
+    </interface>
+    <serial type='pty'>
+      <target type='system-serial' port='0'/>
+    </serial>
+    <console type='pty'>
+      <target type='serial' port='0'/>
+    </console>
+    <graphics type='spice' autoport='yes'/>
+    <video>
+      <model type='virtio'/>
+    </video>
+  </devices>
+</domain>

@@ -174,23 +174,21 @@
     };
     distributed = false;
   };
-  # Optional Docker-hosted Nix builder. Tailscale (stable IP) is primary;
-  # Cloudflare tunnel stays as fallback (hostname rotates on restart).
+  # Native builder host (c2r19s1, Ubuntu + rootless nix-portable).
+  # Container era over: quick-tunnel hostname NXDOMAIN, container gone.
+  # Legacy ssh:// protocol (no remote daemon for ssh-ng). tailscaleIp stays
+  # empty until/unless a container transport returns.
   modules.nix-builder-client = {
     enable = true;
-    hostName = "cables-humanitarian-smilies-evolution.trycloudflare.com";
-    hostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMaPURWNMlaXVYcziuQGHgIOTSR2zHZkLfELoRM3VQDY root@f69fb7973c4f";
-    publicHostKeyBlob = "AAAAC3NzaC1lZDI1NTE5AAAAIMaPURWNMlaXVYcziuQGHgIOTSR2zHZkLfELoRM3VQDY";
-    tailscaleIp = "100.64.0.18";
-    tailscalePort = 2223;
-    tailscaleHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMaPURWNMlaXVYcziuQGHgIOTSR2zHZkLfELoRM3VQDY root@f69fb7973c4f";
-    tailscalePublicHostKeyBlob = "AAAAC3NzaC1lZDI1NTE5AAAAIMaPURWNMlaXVYcziuQGHgIOTSR2zHZkLfELoRM3VQDY";
+    tailscaleIp = "";
+    nativeHost = "100.64.0.18";
+    nativeUser = "egkuznet";
+    nativePort = 2222;
+    nativeHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAl6/TAg8skzUG18xmCAUEmpl3n0sEghk1wO2aH1M/ml";
+    nativePublicHostKeyBlob = "AAAAC3NzaC1lZDI1NTE5AAAAIAl6/TAg8skzUG18xmCAUEmpl3n0sEghk1wO2aH1M/ml";
     maxJobs = 16;
-    # speedFactor 8 (was 2): 16c/32GB builder vs 8-thread stellar at load ~24.
+    # speedFactor 8 (was 2): 16c/30GB builder vs 8-thread stellar.
     # Strong scheduler preference for the worker; local fallback intact.
-    # NOTE 2026-10-01: Cloudflare hostName above is NXDOMAIN (quick-tunnel
-    # rotated) — Tailscale is the only live transport until a named tunnel
-    # lands. Tailscale-first probe order means zero cost while it answers.
     speedFactor = 8;
   };
 
@@ -278,24 +276,12 @@
     pkgs.tcb
     pkgs.dbus
 
-    # ── T0 prebuilt trio (3bw) ──
+    # Kept agent UX (slim-the-build 2026-10-01 archived the rest, see
+    # pkgs/default.nix ARCHIVED note — sources stay in git history).
     pkgs.skillreaper
-    pkgs.showagent
     pkgs.tmuxlet
-
-    # ── T1a fleet (1od) ──
     pkgs.agentty
-    pkgs.gridbash
-    pkgs.wt
-    pkgs.tu
     pkgs.contextzip
-    pkgs.schliff
-    pkgs.agentdiff
-
-    # ── T2 heavy UX (buj) ──
-    pkgs.jcode
-    pkgs.codewhale
-    pkgs.hax
 
     # ── herdr + data pkgs (c0p) ──
     pkgs.herdr
@@ -304,12 +290,7 @@
 
     # ── additional packages ──
     pkgs.agent-manager
-    pkgs.dvalincode
-    pkgs.hcom
     pkgs.nh-eval-profile
-    pkgs.ntm
-    pkgs.openharness
-    pkgs.zap
     pkgs.sops-mcp
   ];
   #services.homed.enable = true;
@@ -342,6 +323,18 @@
   hardware.uinput.enable = true;
 
   services.cloudflare-warp.enable = true;
+
+  # services.cloudflare-warp ships lib/systemd/system/warp-svc.service inside
+  # the package, but the nixpkgs module only wires cloudflare-warp.service (the
+  # CLI enrollment unit). Left as-is the daemon ran unsupervised: verified
+  # 2026-10-02 that warp-svc was a bare root PID (2849) with no unit file, so
+  # it had no Restart=, no ordering, and nothing ip-warp-rotator (which drives
+  # a rotation every 300s) could depend on. The package is added to
+  # systemd.packages below so the shipped unit is linked, and this enables it.
+  systemd.services.warp-svc.wantedBy = [ "multi-user.target" ];
+  # Only an override: systemd.packages below links the shipped unit, so nixpkgs
+  # does not synthesize a service body here (verified: eval yields description=""
+  # and enable=true, i.e. the package unit was found, not a stub).
 
   services.cloudflare-warp.openFirewall = true;
   # Deploy the failure-notify script to /etc
@@ -408,6 +401,21 @@
       postrotate = ''
         /bin/kill -HUP `cat /var/run/auditd.pid 2> /dev/null` 2> /dev/null || true
       '';
+    };
+
+    # warp-svc writes plain rotated files into LogsDirectory=cloudflare-warp
+    # and nothing ever capped them: 95M over 34 files on 2026-10-02, including
+    # three ~10M cfwarp_service_taskdump.txt captures of the missed-tick
+    # watchdog. `size` rather than `frequency` so it turns over on growth
+    # instead of waiting for the daily timer that a chatty daemon outruns.
+    settings."cloudflare-warp" = {
+      files = "/var/log/cloudflare-warp/*.txt";
+      size = "10M";
+      rotate = 3;
+      compress = true;
+      delaycompress = true;
+      missingok = true;
+      notifempty = true;
     };
   };
 
@@ -512,7 +520,11 @@
   networking.extraHosts = ''
     127.0.0.2 twitter.com
     127.0.0.2 mobile.twitter.com
-    wiki.nixos.org nixos.wiki
+    # Sinkholed like its siblings above/below (127.0.0.2 = RFC-loopback
+    # blackhole). This line was `wiki.nixos.org nixos.wiki` — no address
+    # field at all, so dnsmasq logged "bad address at /etc/hosts line 8" on
+    # every start and dropped the entry. Both names it names are covered.
+    127.0.0.2 wiki.nixos.org nixos.wiki
     127.0.0.2 picknsave.com
     127.0.0.2 quora.com
   '';
@@ -569,6 +581,9 @@
   # net.reactivated.TudorHostLauncher service file (-> duplicate-name spam).
   systemd.packages = [
     pkgs.synatudor
+    # Links lib/systemd/system/warp-svc.service out of the package so the
+    # unit exists; the enable lives next to services.cloudflare-warp above.
+    pkgs.cloudflare-warp
     (pkgs.runCommand "toplevel-overrides.conf"
       {
         preferLocalBuild = true;

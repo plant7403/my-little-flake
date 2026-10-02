@@ -32,7 +32,6 @@ in
     pkgs.nym-vpn-core
     pkgs.nym-vpnd-polkit-policy
 
-    pkgs.kdePackages.polkit-kde-agent-1
     pkgs.xdg-utils
 
     # =====================================================
@@ -68,44 +67,20 @@ in
     '';
   };
 
-  systemd.user.services.polkit-kde-agent = {
-    description = "KDE Polkit authentication agent";
-
-    wantedBy = [ "graphical-session.target" ];
-    # Order AFTER the target and the niri compositor so the Wayland socket
-    # exists before Qt picks a platform plugin (2026-09-09: first start
-    # ABRTed with "Failed to create wl_display" + "no Qt platform plugin
-    # could be initialized"; the on-failure restart 1s later succeeded).
-    after = [
-      "graphical-session.target"
-      "niri.service"
-    ];
-    partOf = [ "graphical-session.target" ];
-
-    # Fix HIGH-1 (2026-09-08): agent ABRTed x2 at login with
-    # "Failed to create wl_display" because the user manager had not yet
-    # imported WAYLAND_DISPLAY when graphical-session.target pulled this unit
-    # (niri only runs dbus-update-activation-environment for WAYLAND_DISPLAY,
-    # never `systemctl --user import-environment`, so the first starts raced
-    # the import; QT_QPA_PLATFORM=wayland was already requested, hence Qt
-    # tried the wayland plugin with no socket). Pin both at unit level so the
-    # agent no longer depends on manager import timing. Socket name matches
-    # the live niri session (wayland-1, see NIRI_SOCKET). "wayland;xcb"
-    # fallback (2026-09-09) lets Qt fall back to XWayland instead of ABRTing
-    # if the Wayland socket is still missing at first start.
-    environment = {
-      WAYLAND_DISPLAY = "wayland-1";
-      QT_QPA_PLATFORM = "wayland;xcb";
-    };
-
-    serviceConfig = {
-      Type = "simple";
-
-      ExecStart = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
-
-      Restart = "on-failure";
-    };
-  };
+  # polkit-kde-agent-1 REMOVED 2026-10-02 (package + the hand-rolled
+  # systemd.user.services.polkit-kde-agent that used to be defined here).
+  # It fought services.polkit-gnome.enable = true
+  # (home-manager/desktop/extensions.nix) for the same slot. Polkit allows ONE
+  # authentication agent per subject, so the loser always died with
+  # "An authentication agent already exists for the given subject" -> restart
+  # loop -> start-limit-hit -> a permanently failed user unit on every login.
+  # polkit-gnome is the keeper: the klj5 comment in extensions.nix records why
+  # it was added (noctalia's built-in agent never registers on the bus, so
+  # pkexec fell back to the helper and died with "conversation failed").
+  # The Wayland-socket pinning the old unit carried (WAYLAND_DISPLAY=wayland-1,
+  # QT_QPA_PLATFORM=wayland;xcb) existed because the agent started before niri
+  # exported the socket; polkit-gnome is a GTK app that inherits the session
+  # environment from graphical-session.target and never had that race.
 
   # =========================================================
   # NYM DAEMON
