@@ -28,7 +28,7 @@
       url = "github:noctalia-dev/noctalia/cachix";
       # IMPORTANT: no nixpkgs follows — the cachix branch's binary cache is built
       # against its pinned nixpkgs; following ours would rebuild noctalia locally.
-      # Same intentional exception as chaotic below (extra nixpkgs in lock is expected).
+      # Same intentional exception as nix-cachyos-kernel below (extra nixpkgs in lock is expected).
     };
     noctalia-greeter = {
       url = "github:noctalia-dev/noctalia-greeter";
@@ -77,7 +77,7 @@
     # (aggregateModules no longer carries `target') and cannot drive the
     # image builder on current unstable. Used ONLY by tests/vms/boot.nix
     # (disko.imageBuilder.pkgs/kernelPackages); nothing else follows it.
-    # Same intentional exception as noctalia/chaotic (extra nixpkgs in lock).
+    # Same intentional exception as noctalia/nix-cachyos-kernel (extra nixpkgs in lock).
     nixpkgs-vmbuilder = {
       url = "github:NixOS/nixpkgs/18dd725c29603f582cf1900e0d25f9f1063dbf11";
     };
@@ -102,8 +102,13 @@
       url = "github:Mic92/nix-ld";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # NOTE: deploy-rs / nix-cachyos-kernel inputs removed (unused)
-    chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable"; # IMPORTANT: no nixpkgs follows — their cache (nyx-cache) builds the cachyos kernel against their pinned nixpkgs; following ours would rebuild the kernel locally
+    # CachyOS kernel, light single-purpose flake (replaces archived
+    # chaotic-nyx 2026-10-01). IMPORTANT: no nixpkgs follows — the release
+    # branch is prebuilt against its pinned nixpkgs; following ours would
+    # rebuild the kernel locally.
+    # git+https (not github:) — avoids the api.github.com rate limit
+    # that blocks `nix flake lock` on shared egress (same as nirimation).
+    nix-cachyos-kernel.url = "git+https://github.com/xddxdd/nix-cachyos-kernel?ref=release";
     cheatbind = {
       url = "github:Xhelliom/cheatbind";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -130,8 +135,7 @@
       home-manager,
       crane,
       # nix-ld,
-      # nix-cachyos-kernel,
-      chaotic,
+      nix-cachyos-kernel,
       #determinate,
       noctalia,
       noctalia-greeter,
@@ -251,8 +255,6 @@
             disko.nixosModules.disko
             stylix.nixosModules.stylix
             # stylix.homeModules.stylix
-            chaotic.nixosModules.default
-            # nix-cachyos-kernel.overlays.pinned
             nixos-hardware.nixosModules.common-pc-laptop
             nixos-hardware.nixosModules.common-pc-ssd
 

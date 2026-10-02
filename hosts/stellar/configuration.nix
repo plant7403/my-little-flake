@@ -25,7 +25,6 @@
     ./../common/nix_ld.nix
     # ./nrf.nix
     inputs.pinpam.nixosModules.default
-    # inputs.nix-cachyos-kernel.overlays.pinned
 
   ]
   ++ (builtins.attrValues outputs.nixosModules);
@@ -469,7 +468,7 @@
     # loader.timeout = 0;
 
     # Realtek RTL8812AU USB wifi (0bda:8812) uses the in-kernel rtw88_8812au
-    # driver (CONFIG_RTW88_8812AU=m in linuxPackages_cachyos-lto). The old
+    # driver (CONFIG_RTW88_8812AU=m in the cachy kernel). The old
     # out-of-tree rtl8812au package is broken on kernel >= 6.15 and cannot
     # build against the clang-built cachyos kernel (no gcc in the module
     # build env), so it must stay out of extraModulePackages.
@@ -661,8 +660,16 @@
   programs.localsend.enable = true;
   programs.localsend.openFirewall = true;
 
-  # nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
-  boot.kernelPackages = pkgs.linuxPackages_cachyos-lto;
+  # CachyOS kernel via xddxdd/nix-cachyos-kernel (pinned overlay = binary
+  # cache hits from the lantian Attic cache; see nix.settings below).
+  # Verify post-rebuild: zgrep RTW88_8812AU /proc/config.gz (RTL8812AU USB wifi).
+  nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
+  boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest-lto;
+
+  # xddxdd cachy kernel binary cache (their flake nixConfig does not
+  # propagate to our root flake, so declare it here explicitly).
+  nix.settings.extra-substituters = [ "https://attic.xuyh0120.win/lantian" ];
+  nix.settings.extra-trusted-public-keys = [ "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc=" ];
 
   environment.persistence."/persist" = {
     directories = [
