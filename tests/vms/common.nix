@@ -66,10 +66,16 @@
   networking.hostName = lib.mkDefault "vm-test";
 
   # --- VM guest platform ---
+  # NOTE: these live under a nested `virtualisation` attr — `vmVariant` is an
+  # extended NixOS module set, so the real option path is
+  # `virtualisation.vmVariant.virtualisation.cores`, NOT
+  # `virtualisation.vmVariant.cores` (same idiom as tests/vms/pluto.nix).
   virtualisation.vmVariant = {
-    memorySize = 4096;
-    cores = 4;
-    graphics = true;
+    virtualisation = {
+      memorySize = 4096;
+      cores = 4;
+      graphics = true;
+    };
   };
 
   # --- Bootloader (plain systemd-boot; the SB module is never imported here) ---
