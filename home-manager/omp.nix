@@ -84,12 +84,6 @@
             input: [text, image]
             contextWindow: 1048576
             maxTokens: 4096
-          - id: nemotron-3-ultra-free
-            name: nemotron-3-ultra-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1000000
-            maxTokens: 4096
       # rotator-vm: was the dual-VM proxy (VM A :18023, VM B :18024) reached over
       # an ssh -L tunnel ("host ssh -L 18024 -p 2224"). Those tunnels are dead --
       # opencode.nix has said so since 2026-09-29 -- so nothing listens on
