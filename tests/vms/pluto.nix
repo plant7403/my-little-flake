@@ -33,6 +33,7 @@
 # the bootable artifact is images.qemu-efi above.
 {
   config,
+  inputs,
   lib,
   modulesPath,
   ...
@@ -41,6 +42,14 @@
   imports = [
     ./common.nix
     ../../hosts/pluto/configuration.nix
+    # The real pluto config pulls every repo module via
+    # `builtins.attrValues outputs.nixosModules`, which includes
+    # modules/nixos/stylix.nix — and that module sets the `stylix.*` options.
+    # The upstream provider normally arrives via the flake's
+    # `nixosConfigurations.pluto` entry, but `mkVm` (flake.nix) builds this VM
+    # from the vmDefs module list only, so evaluation would fail with
+    # "The option `stylix` does not exist". `specialArgs` carries `inputs`.
+    inputs.stylix.nixosModules.stylix
   ];
 
   # The pluto host config imports the SD-card image module (extlinux +
