@@ -820,7 +820,11 @@ async def stream_response(response, model_name: str, session=None) -> AsyncGener
 
     chunk_count = 0
     last_raw_line = ""
+    # Every upstream line is replayed verbatim, so the blank lines that separate
+    # SSE events must stay in the buffer. Dropping them fuses two data frames
+    # into one event, and a client parses the pair as a single invalid payload.
     buffered_lines = []
+    payload_count = 0
     has_meaningful_content = False
 
     try:
@@ -835,33 +839,39 @@ async def stream_response(response, model_name: str, session=None) -> AsyncGener
 
         line_iter = response.iter_lines()
 
-        # Step 1: Buffer up to 10 initial lines or until we confirm non-empty content
-        while len(buffered_lines) < 10:
+        # Step 1: Buffer up to 10 initial payload lines, or until we confirm
+        # non-empty content. Blank lines and ": keep-alive" comments are
+        # buffered as well: they carry the event framing, not the payload.
+        while payload_count < 10:
             item = await loop.run_in_executor(None, get_next_line, line_iter)
             if item in ("STOP_ITERATION", "SOCKET_ERROR"):
                 break
 
             line = item
-            if line:
-                raw_text = line.decode("utf-8", errors="ignore").strip()
-                if raw_text and not raw_text.startswith(":"):
-                    buffered_lines.append(line)
-                    if "content" in raw_text or "tool_calls" in raw_text or "reasoning_content" in raw_text:
-                        # Check if it's not just an empty choices array
-                        if '"choices":[]' not in raw_text.replace(" ", ""):
-                            has_meaningful_content = True
-                            break
+            buffered_lines.append(line)
+            if not line:
+                continue
+            raw_text = line.decode("utf-8", errors="ignore").strip()
+            if not raw_text or raw_text.startswith(":"):
+                continue
+            payload_count += 1
+            if "content" in raw_text or "tool_calls" in raw_text or "reasoning_content" in raw_text:
+                # Check if it's not just an empty choices array
+                if '"choices":[]' not in raw_text.replace(" ", ""):
+                    has_meaningful_content = True
+                    break
 
         # If stream ended prematurely without producing any meaningful content or tool calls
-        if not has_meaningful_content and len(buffered_lines) < 4:
+        if not has_meaningful_content and payload_count < 4:
             all_buffered = "".join([l.decode("utf-8", errors="ignore") for l in buffered_lines])
-            if '"choices":[]' in all_buffered.replace(" ", "") or len(buffered_lines) == 0:
+            if '"choices":[]' in all_buffered.replace(" ", "") or payload_count == 0:
                 log.warning(f"[STREAM RECOVERY] Upstream returned empty/truncated stream for '{model_name}'. Triggering IP rotation & raising EmptyStreamError.")
                 raise EmptyStreamError("Upstream returned empty response stream")
 
         # Yield buffered initial lines
         for b_line in buffered_lines:
-            chunk_count += 1
+            if b_line:
+                chunk_count += 1
             yield b_line + b"\n"
 
         # Step 2: Continue streaming remaining lines

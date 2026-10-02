@@ -1,7 +1,10 @@
 # ip-rotator-proxy — cluster fork snapshot (c2r19s1 ~/opencode-ip-rotator,
 # pulled 2026-09-30; upstream alztrk + 5 local commits: probe unconfirmed
 # ids first, /metrics source + degrade warn, advertise served models only,
-# rotation counts on egress-network change). Vendored under ./ip-rotator-src
+# rotation counts on egress-network change) + SSE verbatim-replay backport
+# 2026-10-02 from ~/Projects/opencode-ip-rotator fix/verified-fixes
+# (7119447/4e53cd8: blank separators survive the head-buffer, no fused
+# events). Vendored under ./ip-rotator-src
 # because the fork lives only on the cluster (its remote is upstream alztrk,
 # commits unpushed) — no fetchFromGitHub hash exists for it. Re-pull on
 # cluster changes; long-term fix is pushing the fork to a remote + pinning.
