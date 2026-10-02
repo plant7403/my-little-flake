@@ -87,9 +87,14 @@ mkdir -p "$RATE_LIMIT_DIR"
 
 # --- Flap protection: check if issue already exists for this unit -------------
 check_existing_issue() {
-  # Search for open issues with the unit name in title
-  local result
-  result=$(bd search "service failure: ${UNIT}" --status open --json 2>/dev/null) || true
+  # `bd search` is full-text and reads the backslash in systemd's escaped unit
+  # names (\x2d for '-', \x2f for '/') as a query escape, so searching the literal
+  # unit name never matches. Verified: the full name returns 0 hits while the
+  # backslash-free prefix returns every match. That silently defeated flap
+  # protection and filed a duplicate issue on every activation.
+  local result safe
+  safe="${UNIT%%\\*}"
+  result=$(bd search "service failure: ${safe}" --status open --json 2>/dev/null) || true
   if echo "$result" | jq -e 'length > 0' >/dev/null 2>&1; then
     log "Open beads issue already exists for ${UNIT} — skipping creation"
     return 0
