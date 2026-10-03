@@ -17,20 +17,24 @@
 # loudly every 300s. Post-rebuild verify: journalctl -u ip-warp-rotator +
 # curl 127.0.0.1:8001/status.
 #
-# NOTE :8001 binds 0.0.0.0 (hardcoded in rotator.py, no env knob). /health,
-# /status, /rotate have no auth — same exposure the container had internally,
-# except here LAN/tailnet can reach it (firewall default leaves it open on
-# trusted interfaces). /rotate only triggers a rotation; patch the bind host
-# in the vendored file if this ever matters.
+# NOTE :8001 binds 127.0.0.1 (was 0.0.0.0 until my-little-flake-olql). The
+# endpoints /health, /status and /rotate still have no auth, so the bind is
+# the only control: /rotate triggers a forced egress rotation for this host,
+# and on 0.0.0.0 any peer on a trusted LAN/tailnet interface could call it.
+# The only consumer is the local proxy via WARP_ROTATOR_URL=127.0.0.1:8001,
+# so loopback is sufficient. Do not widen the bind without adding auth.
 { pkgs, ... }:
 let
   src = ./ip-rotator-src;
-  # rotator.py needs only the :8001 API server deps + TLS-impersonated IP
-  # checks. prometheus-client/jinja2/pydantic/websockets are proxy-only.
+  # rotator.py serves the :8001 API via uvicorn + does TLS-impersonated
+  # IP checks. Needs websockets too: without a WS library the journal
+  # fills with "No supported WebSocket library detected" warnings
+  # (same 500-hunt-B class of fix as the proxy, Sep-22).
   pyEnv = pkgs.python3.withPackages (p: [
     p.fastapi
     p.uvicorn
     p."curl-cffi"
+    p.websockets
   ]);
   stateDir = "/var/lib/opencode-ip-rotator";
 in

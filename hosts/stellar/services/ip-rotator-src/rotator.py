@@ -774,7 +774,14 @@ def periodic_rotation_loop(interval: int, stop_event: threading.Event) -> None:
         log.warning("Periodic rotator stopping with a deferred IP rotation still unserviced.")
 
 def start_rotator_http_server():
-    """Starts a lightweight HTTP server inside warp-rotator container on port 8001 to handle remote rotate requests."""
+    """Serves the rotator control plane (health/status/rotate) on :8001.
+
+    Bound to LOOPBACK only. POST /rotate has no authentication, so binding
+    0.0.0.0 (the previous behaviour) let any host on the LAN or tailnet force
+    an egress rotation of this machine. The sole consumer is the local proxy,
+    which reads it via http://127.0.0.1:8001 (hosts/stellar/services/
+    ip-rotator-proxy.nix, WARP_ROTATOR_URL), so loopback is sufficient.
+    """
     try:
         from fastapi import FastAPI
         import uvicorn
@@ -801,7 +808,9 @@ def start_rotator_http_server():
         def http_status():
             return {**rotation_health(), "history": ip_history}
 
-        uvicorn.run(rotator_app, host="0.0.0.0", port=8001, log_level="warning")
+        # Loopback, not 0.0.0.0: /rotate is unauthenticated (tracker
+        # my-little-flake-olql). Do not widen this without adding auth.
+        uvicorn.run(rotator_app, host="127.0.0.1", port=8001, log_level="warning")
     except Exception as e:
         log.error(f"Failed to start rotator HTTP listener: {e}")
 
