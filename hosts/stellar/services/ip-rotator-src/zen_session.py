@@ -25,6 +25,7 @@ import os
 import threading
 import time
 import uuid
+from dataclasses import dataclass
 from typing import Any, Dict, Iterator, List, Optional
 
 import requests
@@ -52,6 +53,13 @@ _UNFINISHED_FINISH = ("tool-calls", "unknown")
 # idle session legitimately misses a poll; a session that cannot be read at
 # all does not recover, and polling it on pins a worker for REQUEST_TIMEOUT.
 MESSAGES_FAILURE_LIMIT = int(os.environ.get("OPENCODE_SESSION_POLL_FAILURES", "3"))
+# Does a probe wait for the model to actually answer, or settle for an
+# accepted enqueue? Verification is the default and enqueue-only is the
+# fallback, because a verifying probe costs one real generation per model per
+# cycle. See probe_model for why the fallback exists at all and what it costs.
+PROBE_VERIFY_REPLY = os.environ.get(
+    "OPENCODE_PROBE_VERIFY_REPLY", "1"
+).strip().lower() not in ("0", "false", "no", "off")
 
 
 class SessionUnavailable(RuntimeError):
@@ -114,6 +122,34 @@ class _SessionCache:
             self._id = None
             self._touched = 0.0
             self._retry_after = 0.0
+
+    def retire(self) -> None:
+        """Forget the id AND delete the row behind it.
+
+        invalidate() only forgets, which is right while the row is still wanted
+        and wrong whenever abandoning the row is the point. opencode keeps
+        processing an enqueued prompt long after the caller walks away from it,
+        so a merely-forgotten id leaves a live turn queued with nothing left
+        that could ever clean it up -- and _build's own retirement cannot help,
+        because a forgotten id is not passed to it as `retired`. That is how
+        one probe session ended up holding 74 turns still pending.
+        """
+        with self._lock:
+            stale = self._id
+            self._epoch += 1
+            self._id = None
+            self._touched = 0.0
+            self._retry_after = 0.0
+        if stale is None:
+            return
+        try:
+            requests.delete(
+                f"{SESSION_BASE}/session/{stale}",
+                headers={"accept": "application/json"},
+                timeout=10,
+            )
+        except requests.RequestException:
+            pass
 
     def get(self) -> str:
         while True:
@@ -255,31 +291,144 @@ def reset_session() -> None:
 def _probe_session() -> str:
     """A dedicated session for probes, kept separate from live traffic.
 
-    Probes must never share a session with real requests. A probe is enqueued
-    and never awaited, so a discovery sweep leaves a dozen in-flight replies
-    queued in that session; a user request landing behind them then waits out
-    its whole timeout and the model gets reported as unusable. A separate cache
-    object means probe session creation also cannot block live traffic.
+    The two are separate _SessionCache objects, so live requests resolve
+    through get_session_id() -> _live_session_cache and probes resolve here.
+    Neither can stall the other, and -- the reason it must stay that way -- a
+    probe can never queue ahead of a client request.
+
+    That mattered most when probes were enqueue-only and walked away from an
+    in-flight turn: 221 such turns were left queued against the probe session,
+    one of them holding 74 still pending. Isolated here, that backlog can only
+    ever delay other probes. Verifying probes drain what they enqueue, so they
+    leave nothing behind either.
     """
     return _probe_session_cache.get()
 
 
-def probe_model(model_id: str, timeout: float = 30.0) -> bool:
-    """True only when the model accepts a prompt through a session.
+@dataclass(frozen=True)
+class ProbeVerdict:
+    """One probe's answer: whether the model generated text, and why not.
 
-    Enqueue-only: the probe's contract is "is this id routable", and awaiting
-    the reply would make a sweep cost a full generation per model.
+    Truthy exactly when `ok` is set, so a caller that only wants the verdict
+    (`if zen_session.probe_model(...)`, `served = zen_session.probe_model(...)`)
+    keeps working untouched while `reason` is there for /health to publish.
+
+    `reason` is a fixed token, never composed out of upstream data. server.py's
+    event_stream writes str(exc) straight to the client, so a reason quoting a
+    model id, a URL or an upstream body would publish all of it.
+    """
+    ok: bool
+    reason: str
+
+    def __bool__(self) -> bool:
+        return self.ok
+
+
+def _reply_verdict(model_id: str, message: Dict[str, Any]) -> ProbeVerdict:
+    """Grade one finished assistant turn against the model that was asked for.
+
+    An answer from the wrong model is worse than no answer at all: the client
+    asked for one thing, silently got another, and the mismatch is invisible
+    inside an HTTP 200. So the envelope's own modelID is the authority.
+
+    Its ABSENCE is a failure rather than a pass. An unverifiable answer is
+    exactly the case this probe exists to catch, and reading it as "probably
+    fine" is how a probe that trusted its own enqueue ended up advertising 15
+    models of which one answered. Honesty over optimism: unverified is not
+    verified.
+
+    providerID is deliberately not gated. It names our own configured provider,
+    so a mismatch there says the session misrouted, not that the model is dead,
+    and refusing on it would empty the advertised set over an operational detail
+    rather than over a model that cannot generate.
+    """
+    answered_by = message.get("info", {}).get("modelID")
+    if not isinstance(answered_by, str) or not answered_by:
+        return ProbeVerdict(False, "session:reply_model_unverifiable")
+    if answered_by != model_id:
+        return ProbeVerdict(False, "session:reply_model_mismatch")
+    if not _text_of(message).strip():
+        # Finished, right model, no words. Whatever that is, it is not a working
+        # model, and advertising it walks the client into the same wall.
+        return ProbeVerdict(False, "session:empty_reply")
+    return ProbeVerdict(True, "session:verified")
+
+
+def probe_model(model_id: str, timeout: float = 30.0) -> ProbeVerdict:
+    """True only when the model GENERATES TEXT for the id we asked about.
+
+    The old contract was "does the backend accept an enqueue for this id", and
+    that contract cannot detect a dead model: opencode validates only that the
+    prompt JSON carries providerID and modelID, then answers HTTP 204 without
+    resolving anything. Every id in the catalog passed, /health reported full
+    coverage, and the client found out inside a 200 on its first real request.
+    So the probe waits for the turn now, and checks who answered it.
+
+    COST, stated plainly: one real generation per model per probe. A discovery
+    sweep over N candidates costs N generations rather than N accepted
+    enqueues, and a model that cannot answer burns the whole `timeout` before
+    it is refused. That is the price of an honest /v1/models, so it is the
+    default. OPENCODE_PROBE_VERIFY_REPLY=0 restores the enqueue-only probe for
+    a host whose sweep cannot afford it; the published reason then says the
+    verdict is unverified, and the probe session is retired afterwards so the
+    abandoned turn cannot queue up behind the next probe.
+
+    Probes run in _probe_session(), never the session serving live traffic, and
+    in verifying mode each one drains what it enqueued -- so a sweep costs
+    client requests nothing and leaves no backlog behind.
     """
     try:
         session_id = _probe_session()
-        _enqueue(session_id, model_id, "ok", timeout)
+        message_id = _enqueue(session_id, model_id, "ok", timeout)
     except SessionGone:
         _probe_session_cache.invalidate()
-        return False
+        return ProbeVerdict(False, "session:expired")
     except SessionUnavailable:
-        return False
-    _probe_session_cache.touch()
-    return True
+        return ProbeVerdict(False, "session:unavailable")
+
+    if not PROBE_VERIFY_REPLY:
+        # Destroy the session rather than reuse it. This turn is abandoned
+        # server-side, and reusing the session would leave it queued ahead of
+        # every later probe -- the ratchet that had one probe session holding 74
+        # turns still pending. retire(), not invalidate(): only deleting the row
+        # takes the abandoned turn with it.
+        _probe_session_cache.retire()
+        return ProbeVerdict(True, "session:enqueued_unverified")
+
+    try:
+        for messages in _poll_messages(session_id, timeout, 1.0):
+            message = _assistant_for(messages, message_id)
+            if message is None:
+                continue
+            info = message.get("info", {})
+            if info.get("error"):
+                # The session is fine and this model failed. The error body can
+                # name endpoints and upstream text, and this string reaches the
+                # client, so only the verdict leaves this module.
+                return ProbeVerdict(False, "session:model_error")
+            timing = info.get("time")
+            if not isinstance(timing, dict) or not timing.get("completed"):
+                # The same gate complete() applies before it hands a reply back,
+                # so a probe passes exactly the models the real path can serve.
+                continue
+            verdict = _reply_verdict(model_id, message)
+            if verdict:
+                _probe_session_cache.touch()
+            return verdict
+    except SessionGone:
+        _probe_session_cache.invalidate()
+        return ProbeVerdict(False, "session:expired")
+    except SessionUnreadable:
+        # Either the session stopped being readable, or -- far more often, and
+        # the case this rewrite is about -- every read succeeded and no finished
+        # assistant turn ever showed up before the budget ran out. Both mean no
+        # reply was observed, and neither may be advertised as working.
+        _probe_session_cache.invalidate()
+        return ProbeVerdict(False, "session:unanswered")
+
+    # _poll_messages yields until it has a finished turn or raises; it never
+    # returns. Present so the declared return type stays honest if that changes.
+    return ProbeVerdict(False, "session:unanswered")
 
 
 def _messages(session_id: str, timeout: float) -> List[Dict[str, Any]]:

@@ -43,8 +43,9 @@ DEFAULT_COMPLETION_TOKENS = 100
 STREAM_CHUNK_SIZE = 4096
 MODEL_DISCOVERY_INTERVAL = 300
 MODEL_PROBES = int(os.environ.get("MODEL_PROBES", "12"))
-MODEL_PROBE_BUDGET_SECONDS = float(os.environ.get("MODEL_PROBE_BUDGET_SECONDS", "120"))
+MODEL_PROBE_BUDGET_SECONDS = float(os.environ.get("MODEL_PROBE_BUDGET_SECONDS", "600"))
 MODEL_PROBE_TIMEOUT = int(os.environ.get("MODEL_PROBE_TIMEOUT", "20"))
+MODEL_PROBE_VERIFY_TIMEOUT = int(os.environ.get("MODEL_PROBE_VERIFY_TIMEOUT", "90"))
 DASHBOARD_REFRESH_INTERVAL = 3
 STARTUP_TIME = time.time()
 
@@ -978,6 +979,21 @@ def probe_model(model_id: str) -> bool:
     return verdict
 
 
+def _probe_timeout() -> int:
+    """Seconds one probe may take.
+
+    MODEL_PROBE_TIMEOUT is an *enqueue* budget: the old probe only had to get a
+    204 back, and 20s was generous. A verifying probe waits for a real
+    generation, and a free-tier model that needs longer than that is refused --
+    not because it is broken, but because it was not allowed to finish. Scoring
+    that as a refusal empties the advertised set, so the verifying budget has
+    to be a generation budget. It falls back to the old value only when
+    verification is off, where 20s really is all an enqueue needs.
+    """
+    if zen_session.PROBE_VERIFY_REPLY:
+        return MODEL_PROBE_VERIFY_TIMEOUT
+    return MODEL_PROBE_TIMEOUT
+
 def _probe_uncached(model_id: str) -> tuple[bool, str]:
     """One real probe, with no caching. See probe_model for the cached entry."""
     served, reason = _probe_via_direct_path(model_id)
@@ -986,14 +1002,18 @@ def _probe_uncached(model_id: str) -> tuple[bool, str]:
     if not SESSION_UPSTREAM_ENABLED:
         return False, reason
     try:
-        served = zen_session.probe_model(model_id, timeout=MODEL_PROBE_TIMEOUT)
+        verdict = zen_session.probe_model(model_id, timeout=_probe_timeout())
     except Exception as exc:
         log.warning("Session probe for '%s' failed: %s: %s", model_id, type(exc).__name__, exc)
         return False, reason
-    if not served:
-        return False, reason
+    if not verdict:
+        # The probe's own reason is the measured one. `reason` here is whatever
+        # the direct path said, which is stale the moment the direct path is not
+        # the thing being asked -- publishing it would hide the difference
+        # between "the model errored" and "the session never answered".
+        return False, verdict.reason or reason
     log.info("Model '%s' is not served directly but is reachable via session upstream.", model_id)
-    return True, "session:reachable"
+    return True, verdict.reason or "session:reachable"
 
 
 
