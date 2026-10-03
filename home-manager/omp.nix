@@ -102,66 +102,24 @@
             input: [text, image]
             contextWindow: 1048576
             maxTokens: 4096
-      # rotator-vm: was the dual-VM proxy (VM A :18023, VM B :18024) reached over
-      # an ssh -L tunnel ("host ssh -L 18024 -p 2224"). Those tunnels are dead --
-      # opencode.nix has said so since 2026-09-29 -- so nothing listens on
-      # either port and every rotator-vm request died instantly (curl 000 in
-      # ~5ms on both).
-      #
-      # Repointed at the stellar-local ip-rotator proxy, matching the fix
-      # opencode.nix already applied to the same dead tunnel. The provider NAME
-      # is kept because `hermes --provider rotator-vm` depends on it; only the
-      # endpoint moves.
-      #
-      # The "(anthropic compat, server.py:1454, verified 200)" claim below was
-      # recorded 2026-10-02 and has since DECAYED. Re-measured 2026-10-03
-      # 02:45: /v1/messages -> 401 for every model tried (mimo-v2.5-free,
-      # big-pickle). The endpoint still exists and still answers; what fails is
-      # the credential, because that path forwards the client's key upstream.
-      # So this provider is currently BROKEN, exactly as my-opencode was.
-      #
-      # NOT repointed to the openai route the way my-opencode was, because
-      # `hermes --provider rotator-vm` is an external consumer whose expected
-      # wire format I cannot verify from here, and guessing wrong would break a
-      # working-by-name integration. Recorded rather than changed:
-      #   bd my-little-flake-65er.
-      # Also note its 4 models are now a strict subset of my-opencode's
-      # (mimo-v2.5-free, muse-spark-1.2/1.3-contributor-free,
-      # ling-3.0-flash-fin-free), over the same baseUrl -- so it currently adds
-      # duplicate ids and no unique capability, which is the same shadowing
-      # hazard that got builder-proxy deleted. Collapse it once hermes is
-      # checked.
-      #
-      # The local proxy takes no auth, hence the dummy key -- MY_API_KEY is an
-      # env var that is not set on stellar.
-      rotator-vm:
-        baseUrl: http://127.0.0.1:8000/v1
-        api: anthropic-messages
-        apiKey: rotator-local-dummy
-        models:
-          - id: mimo-v2.5-free
-            name: mimo-v2.5-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 200000
-            maxTokens: 4096
-          - id: muse-spark-1.3-contributor-free
-            name: muse-spark-1.3-contributor-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1048576
-            maxTokens: 4096
-          - id: muse-spark-1.2-contributor-free
-            name: muse-spark-1.2-contributor-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1048576
-            maxTokens: 4096
-          - id: ling-3.0-flash-fin-free
-            name: ling-3.0-flash-fin-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
+      # rotator-vm was removed 2026-10-03. It was the fourth duplicate of this
+      # provider on this host, and every copy was broken differently:
+      #   - this one: pointed at the local proxy on the anthropic wire format,
+      #     which returns 401 for EVERY model (checked 2026-10-03: mimo-v2.5-free,
+      #     big-pickle, space-bunny-free all 401 -- not model-specific).
+      #   - its 4 models were a strict subset of local-proxy's, same baseUrl,
+      #     so it shadowed working ids for no added capability.
+      #   - the reason recorded for keeping it was FALSE. The old comment said
+      #     "kept because `hermes --provider rotator-vm` depends on it", but
+      #     hermes never reads this file: grep for `models\.yml` across
+      #     hermes-agent-0.21.1/site-packages returns zero matches. hermes
+      #     resolves providers from its own ~/.hermes/config.yaml.
+      # Duplicated ids are not cosmetic -- with them, an unqualified model name
+      # can resolve to whichever provider the parser picks first, and the
+      # shadowed one may be the broken one. That is what got builder-proxy
+      # deleted on 2026-10-02, for the same reason.
+      # Verified before removal: 0 live omp processes pin a rotator-vm model.
+      #   bd my-little-flake-65er, my-little-flake-5jvl.
       # builder-proxy was removed 2026-10-02. It pointed at the remote nix
       # builder c2r19s1 (100.64.0.18:8000 over Tailscale) and declared a model
       # list byte-identical to local-proxy below. That combination was a trap:
