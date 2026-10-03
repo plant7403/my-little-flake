@@ -531,7 +531,8 @@ def _assistant_for(messages: List[Dict[str, Any]], message_id: str) -> Optional[
     Then apply the rest of the exit condition, or the caller is handed a step
     that is about to be superseded. None keeps it polling.
     """
-    last: Optional[Dict[str, Any]] = None
+
+    matches: List[Dict[str, Any]] = []
     for message in messages:
         if not isinstance(message, dict):
             continue
@@ -542,9 +543,25 @@ def _assistant_for(messages: List[Dict[str, Any]], message_id: str) -> Optional[
             continue
         if not isinstance(message.get("parts"), list):
             continue
-        last = message
-    if last is None:
+        matches.append(message)
+
+    # Walk back over trailing stubs before deciding. opencode sometimes appends
+    # an assistant message with the same parentID, finish=None and no parts
+    # after a turn has already finished -- observed live as
+    # `finish=None parts=0 parentID=msg_proxy...`. Taking that as "the last
+    # match" made the exit condition below return None and the caller poll to
+    # its whole deadline with the finished answer one position earlier and
+    # already readable.
+    #
+    # Only EMPTY stubs are skipped. A turn that is genuinely mid-flight also
+    # lacks a finish but does carry parts, and returning the finished step
+    # before it would hand the caller a truncated reply presented as a complete
+    # one -- the exact mistake the "take the last match" rule exists to prevent.
+    while matches and _is_empty_stub(matches[-1]):
+        matches.pop()
+    if not matches:
         return None
+    last = matches[-1]
 
     info = last["info"]
     if info.get("error"):
@@ -561,6 +578,22 @@ def _assistant_for(messages: List[Dict[str, Any]], message_id: str) -> Optional[
         if not isinstance(state, dict) or state.get("status") != "completed":
             return None
     return last
+
+
+def _is_empty_stub(message: Dict[str, Any]) -> bool:
+    """True for an assistant message that is neither a step nor an answer.
+
+    No error, no finish, and no parts at all: the shape opencode leaves behind
+    once a turn has already been answered. It carries no text a client could
+    use, so it cannot be the reply, and treating it as a step still in progress
+    is what made a finished answer unreachable.
+    """
+    info = message.get("info")
+    if not isinstance(info, dict) or info.get("error"):
+        return False
+    if info.get("finish"):
+        return False
+    return not message.get("parts")
 
 
 def _text_of(message: Dict[str, Any]) -> str:
