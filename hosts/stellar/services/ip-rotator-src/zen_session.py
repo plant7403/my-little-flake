@@ -13,9 +13,64 @@ Verified on this host: longcat-2.5-preview-free, muse-spark-1.3-contributor-free
 and nemotron-3-ultra-free all return 403 direct, and all three generate real text
 through POST /session/{id}/message.
 
-Session lifetime is deliberately short-lived and reused. Creating a session per
-request is wasteful, and leaking one per request grows the server's session list
-without bound.
+Every prompt here goes through the SYNCHRONOUS POST /session/{id}/message, and
+through prompt_async not at all. prompt_async forks prompt() and answers 204
+immediately; when the session's runner is already Running, the forked fiber
+parks on the running turn and the new message's loop never runs
+(anomalyco/opencode#46842). The message is still persisted, so the caller sees
+a success with no answer. Measured on this host: 206 of 333 client turns came
+back with no assistant message at all, every one of them behind an HTTP 204.
+The blocking POST runs the same loop and returns the assistant message it
+finished on, so an accepted request either answers or fails -- never neither.
+
+Session lifetime: LIVE TRAFFIC GETS A FRESH SESSION PER REQUEST AND DELETES IT
+WHEN THAT REQUEST ENDS.
+
+NOT because reuse corrupts a context chain. The persisted chain is flat --
+user.parentID is null and assistant.parentID points into the session, measured
+over 100 live sessions and 700 messages -- so an orphaned prompt is still a
+first-class node a listing returns. Reuse is dropped because it buys one local
+row insert and sells a shared failure surface instead: one wedged or half-dead
+row is then every client's row, and "is this session still healthy" becomes a
+question with a cache and a TTL in it. A per-request session's whole life is
+one request's, so there is nothing left to decide.
+
+What that costs per request, on top of the generation the request was going to
+pay anyway, measured on this host rather than assumed:
+
+  Session creation is one row insert into opencode's own SQLite store. No
+  provider call, no model resolution, no generation.
+    * log-derived bracket, createdAt to the session.created span, n=2390 with
+      zero negative skew: p50 32.0ms, p90 278.0ms, p99 26.3s, max 44.4s. The
+      tail is event-loop contention and otel emit, not create cost -- the insert
+      is durable before createdAt is stamped.
+    * the INSERT+COMMIT alone on a throwaway clone, n=300: p50 0.165ms,
+      p90 0.214ms, p99 0.363ms, max 24.09ms.
+    * no provider work: of 2389 session.created events, 301 were followed by no
+      api_request and no stream event at all, and only 6 saw any provider call
+      within 100ms.
+  Scale is not an objection either: the live store holds 108 sessions, 759
+  messages and 23.1MB in total, and per-request sessions across the observed
+  297 prompts add fewer than 200 rows.
+
+So the extra cost is two loopback round trips against a generation measured in
+seconds, against a p50 insert of 0.165ms.
+
+  * POST /session -- the insert measured above.
+  * DELETE /session/{id} -- local, best effort, bounded at
+    SESSION_DELETE_TIMEOUT, and issued on EVERY exit: the timeout, the broken
+    transport and the success alike. Deleting is what takes an abandoned turn
+    with it -- opencode keeps generating for a caller that walked away, and
+    turns were measured still running four hours later.
+
+The row count does not grow either: every row opened is closed inside the
+request that opened it, which was the objection reuse was defending against.
+
+Probes keep ONE cached session (_probe_session_cache), because each already
+costs a full generation, so there the saved insert is worth keeping. The rule
+is unchanged for it: a turn that produced no verdict retires its row instead
+of handing it on, and a row that is gone or wedged is replaced rather than
+reused. See _SessionCache.get and _SessionCache.give_back.
 """
 
 from __future__ import annotations
@@ -26,7 +81,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import requests
 
@@ -46,13 +101,32 @@ SESSION_BUILD_TIMEOUT = float(os.environ.get("OPENCODE_SESSION_BUILD_TIMEOUT", "
 # while the backend is down each take their own full POST timeout in turn.
 SESSION_RETRY_SECONDS = float(os.environ.get("OPENCODE_SESSION_RETRY_SECONDS", "5"))
 
+# How long a cached session may stay busy before it is treated as wedged and
+# its row deleted. DERIVED FROM THE REQUEST BUDGET, not picked: no call
+# through this module waits longer than REQUEST_TIMEOUT for a turn, so a
+# session busy for longer than that cannot be carrying a turn any request of
+# ours is still waiting on. Anything shorter is a caller of ours inside a
+# legitimate generation, and killing that is not this cache's call.
+SESSION_WEDGED_SECONDS = float(
+    os.environ.get("OPENCODE_SESSION_WEDGED_SECONDS") or REQUEST_TIMEOUT
+)
+# Budget for the one liveness read that gates a cached hand-out. Deliberately
+# small: it runs on the request's path, so a slow backend here must not eat
+# the budget the generation needs.
+SESSION_LIVENESS_TIMEOUT = float(
+    os.environ.get("OPENCODE_SESSION_LIVENESS_TIMEOUT", "10")
+)
+# Bound on the best-effort DELETE that retires a row. Nothing waits on it.
+SESSION_DELETE_TIMEOUT = float(os.environ.get("OPENCODE_SESSION_DELETE_TIMEOUT", "10"))
+
 # Finishes the agent loop does not treat as an answer. Anything else (or a
 # missing finish) means the step is still in flight.
 _UNFINISHED_FINISH = ("tool-calls", "unknown")
-# Consecutive failed reads of one session before it is declared unusable. An
-# idle session legitimately misses a poll; a session that cannot be read at
-# all does not recover, and polling it on pins a worker for REQUEST_TIMEOUT.
-MESSAGES_FAILURE_LIMIT = int(os.environ.get("OPENCODE_SESSION_POLL_FAILURES", "3"))
+# Budget for the one reconciliation read a synchronous reply can trigger. It
+# runs only after POST /message has already answered, so it never waits on a
+# generation -- it exists to settle which of a multi-step turn's assistant
+# messages is the final one.
+MESSAGE_READ_TIMEOUT = float(os.environ.get("OPENCODE_SESSION_MESSAGE_READ_TIMEOUT", "30"))
 # Does a probe wait for the model to actually answer, or settle for an
 # accepted enqueue? Verification is the default and enqueue-only is the
 # fallback, because a verifying probe costs one real generation per model per
@@ -76,8 +150,221 @@ class SessionGone(SessionUnavailable):
     """
 
 
+class SessionTimeout(SessionUnavailable):
+    """The caller's budget ran out before opencode answered.
+
+    Its own type because it is a third fact, not a flavour of the other two.
+    A broken transport says nothing about any model; a refused model says the
+    link was fine and the answer was "no". A timeout says neither: the link was
+    fine, the session accepted the turn, and the model simply had not finished
+    when we stopped waiting. Publishing that as a refusal empties the
+    advertised set over a model that works, and publishing it as an
+    unavailable backend blames opencode for our own budget.
+    """
+
 class SessionUnreadable(SessionUnavailable):
     """The session could not be read at all, so the cached id must be dropped."""
+
+
+# What one liveness read can establish about a cached session.
+_LIVENESS_FREE = "free"          # the row is there and nothing is running in it
+_LIVENESS_BUSY = "busy"          # a turn is attached to it right now
+_LIVENESS_GONE = "gone"          # the row is not there any more
+_LIVENESS_UNKNOWN = "unknown"    # could not tell; never a reason to evict
+
+# Envelope text that means the provider does not offer this model. A refusal,
+# always -- and checked FIRST, because it outranks every transient marker
+# below. The decisive case is ProviderModelNotFoundError: the same id under two
+# providers measured 85.5% lost and 0% lost on this host, so it is the PROVIDER
+# that is unroutable and not the model, and grading it as transient would
+# advertise an unroutable provider for ever. That is the defect _refusal_reason
+# exists not to introduce, and it is why the ordering there is not negotiable.
+_MODEL_ABSENT_MARKERS = (
+    "providermodelnotfounderror",
+    "model not found",
+    "unknown model",
+    "no such model",
+    "model does not exist",
+    "unsupported model",
+)
+
+# Errors that are a fact about the ACCOUNT or the MOMENT, not about the model.
+# Scoring any of these session:model_error publishes a verdict about a model
+# that said nothing, and the verdict sticks until the idle window expires --
+# one exhausted free tier empties the advertised set for every model it touches.
+# These return session:unavailable instead, which server.py already treats as
+# inconclusive: never a refusal, never cached as a dead model, retried later.
+#
+# Keys observed on opencode's AssistantMessage.error, which the /doc schema
+# types as a closed union of eight names over {name, data} with data carrying
+# message/statusCode/isRetryable/responseHeaders/responseBody/metadata. Nothing
+# in that union is a quota error by NAME, so the signals are structural: an
+# upstream status, a retryable flag, a retry/rate-limit header, or the message
+# text. `action.reason` is also checked because newer opencode builds tag the
+# cause explicitly (free_tier_limit) and the schema does not describe them.
+_TRANSIENT_STATUS = frozenset({401, 403, 429, 500, 502, 503, 504})
+_TRANSIENT_REASONS = frozenset({
+    "free_tier_limit", "rate_limit", "rate_limit_exceeded", "usage_limit",
+    "quota_exceeded", "overloaded", "capacity", "server_error",
+})
+_TRANSIENT_HEADERS = frozenset({
+    "retry-after", "ratelimit-remaining", "x-ratelimit-remaining",
+    "x-ratelimit-reset", "ratelimit-reset",
+})
+# Substring match, so it has to be phrased around signals that cannot plausibly
+# appear in a genuine model refusal. "endpoint is unavailable" and "upstream
+# request failed" are not speculative: every one of the 12 errors in the live
+# message store is APIError carrying exactly that text at statusCode 400 -- a
+# provider that is down, told to the client as a dead model.
+#
+# The union of everything this repo has ever graded on, so no reader has to
+# know which lane wrote which line: the quota and free-tier literals, the
+# transport failures, and opencode's OWN transient markers copied out of the
+# installed 1.18.21 binary (the 7 case-insensitive patterns it applies to
+# error.data.message and error.data.responseBody). Taking them from the thing
+# being classified is what stops this list drifting away from it.
+#
+# Every spelling variant opencode accepts is spelled out, because the separators
+# differ per provider: it matches service_unavailable, service-unavailable and
+# service unavailable alike, and only the spaced form was here.
+_TRANSIENT_TEXT = (
+    # Quota and free tier, including the literals opencode sniffs a provider
+    # body for before it synthesises the /session/status retry action.
+    "free usage", "free tier", "free_tier_limit", "free usage exceeded",
+    "freetiererror", "freeusagelimiterror", "gousagelimiterror", "gousagelimit",
+    "subscribe to go", "usage limit", "plan limit", "quota", "quota exceeded",
+    "insufficient", "insufficient_quota", "rate limit", "rate_limit",
+    "rate increased too quickly", "too many requests",
+    # Capacity and upstream health.
+    "overloaded", "service unavailable", "service_unavailable",
+    "service-unavailable", "endpoint is unavailable", "temporarily unavailable",
+    "upstream request failed", "internal server error", "internal_server_error",
+    "internal-server-error", "internal error", "server error", "server_error",
+    "server-error", "provider returned error", "provider_returned_error",
+    "provider-returned-error", "bad gateway", "gateway timeout",
+    "resource exhausted", "resource_exhausted", "at capacity",
+    # Transport. A connection that died mid-turn says nothing about the model,
+    # and opencode's own markers for it are spelled with every separator.
+    "fetch failed", "failed to fetch", "network error", "network_error",
+    "network-error", "upstream connect", "connection error", "connection reset",
+    "connection refused", "connection lost", "reset before headers",
+    "socket hang up", "socket connection was closed", "getaddrinfo", "enotfound",
+    "eai_again", "econnrefused", "econnreset", "etimedout", "terminated",
+    # Timeout, but only with a word boundary in front: opencode anchors its own
+    # to request|response|connection|network|stream|read, and a bare "time out"
+    # also matches "sometime outdoors".
+    "timed out", " timeout", " time out",
+    # Retry advice, from the provider or from opencode's own envelope.
+    "try again later", "try your request again", "retry your request",
+    # A credential or route gate the provider put in prose rather than in
+    # statusCode. All 12 live bodies carried statusCode, so this closes a shape
+    # not observed here -- but the cost of leaving it open is a working model
+    # blacklisted for 600s on a body phrase, and the cost of closing it is
+    # that a genuine model refusal would have to use one of four gateway words
+    # to be misread. _MODEL_ABSENT_MARKERS still runs first, so a
+    # model-not-found carrying any of these stays a refusal.
+    "unauthorized", "forbidden", "invalid api key", "bad credentials",
+)
+# An aborted turn was cut short by opencode or by us. It says nothing at all
+# about whether the model works, and scoring it a refusal would retire a
+# perfectly good model for a cancellation.
+_TRANSIENT_NAMES = frozenset({"MessageAbortedError"})
+
+
+def _delete_session(session_id: Optional[str]) -> None:
+    """Delete a session row, best effort. Nothing waits on the answer.
+
+    The only thing that stops opencode generating into a session nobody is
+    reading any more. Dropping the id alone leaves the row and its running
+    turn behind: turns were measured still pending hours later, and 74 of them
+    on one session.
+
+    TOTAL by contract, and that is load-bearing rather than tidy. Every caller
+    is a `finally`, so anything raised here would replace the exception the
+    caller was already handling with a confusing one, and would skip the delete
+    on every path after it -- leaking exactly the row this exists to close.
+    requests.RequestException covers the transport, but not every way a bad URL
+    or a header can fail to be built, so the whole Exception surface is caught
+    here and nowhere else in the module.
+    """
+    if session_id is None:
+        return
+    try:
+        requests.delete(
+            f"{SESSION_BASE}/session/{session_id}",
+            headers={"accept": "application/json"},
+            timeout=SESSION_DELETE_TIMEOUT,
+        )
+    except Exception:
+        pass
+
+
+def _create_session() -> str:
+    """POST /session and return the new id, or say why there is none."""
+    response = _post("/session", {})
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise SessionUnavailable("session backend returned a non-JSON body") from exc
+    session_id = data.get("id") if isinstance(data, dict) else None
+    if not isinstance(session_id, str) or not session_id:
+        raise SessionUnavailable("session backend returned no session id")
+    return session_id
+
+
+def _liveness(session_id: str, timeout: float) -> str:
+    """Does the row still exist, and is a turn running inside it?
+
+    Two GETs, once per cached id, never a poll loop: the answer gates a
+    hand-out that has to happen now, so waiting for a better one would only
+    add load to a backend that is already refusing work. They answer two
+    different questions and neither answers the other, which is why both.
+
+      GET /session/{id}     does the row exist at all. opencode's DELETE
+                            removes the row but NOT its entry in
+                            /session/status, so a dead session keeps reporting
+                            busy forever -- measured on this host: two deleted
+                            rows still listed busy in 1680 of 1680 polls over
+                            420s. "Busy" alone therefore cannot mean "still
+                            running", and a cache that believed it would hand
+                            out a row that can absorb nothing.
+
+      GET /session/status   is a turn attached to it NOW. The map holds only
+                            sessions with work in flight (busy, or a provider
+                            retry with a `next` epoch), so a missing key means
+                            nothing is running and any key present means
+                            something is.
+
+    Anything short of a clean answer is _LIVENESS_UNKNOWN, which callers
+    treat as "carry on". Only a positive fact evicts a session.
+    """
+    headers = {"accept": "application/json"}
+    try:
+        response = requests.get(
+            f"{SESSION_BASE}/session/{session_id}", headers=headers, timeout=timeout
+        )
+    except requests.RequestException:
+        return _LIVENESS_UNKNOWN
+    if response.status_code == 404:
+        return _LIVENESS_GONE
+    if response.status_code >= 400:
+        return _LIVENESS_UNKNOWN
+
+    try:
+        response = requests.get(
+            f"{SESSION_BASE}/session/status", headers=headers, timeout=timeout
+        )
+    except requests.RequestException:
+        return _LIVENESS_UNKNOWN
+    if response.status_code >= 400:
+        return _LIVENESS_UNKNOWN
+    try:
+        status = response.json()
+    except ValueError:
+        return _LIVENESS_UNKNOWN
+    if not isinstance(status, dict):
+        return _LIVENESS_UNKNOWN
+    return _LIVENESS_BUSY if session_id in status else _LIVENESS_FREE
 
 
 class _SessionCache:
@@ -90,14 +377,32 @@ class _SessionCache:
 
     So the lock guards only the cache, and exactly one thread builds a
     replacement while the others wait for that result instead of starting their
-    own. Live traffic and probes get separate caches, so neither can stall the
-    other at all.
+    own.
+
+    A cache that hands ids out without asking is worse than no cache, and that
+    is what this one was. A busy session answers a new prompt with the
+    PREVIOUS turn's message -- ensureRunning's Running branch awaits the run
+    already in flight -- and a deleted one goes on reporting busy forever
+    because opencode's DELETE does not clear its /session/status entry. Either
+    way the id absorbs nothing and every request that touches it is lost. So a
+    hand-out is gated on one liveness read (see _liveness): a gone row is
+    evicted, a row busy past the budget is deleted and replaced, a row with a
+    turn in it is never handed out, and only a positive fact evicts anything.
+
+    One cache, for probes. Live traffic does not come through here at all: it
+    opens a session per request and deletes it (see the module docstring), so a
+    cached live session would be a shared failure surface with no remaining
+    caller to justify it.
     """
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._id: Optional[str] = None
         self._touched: float = 0.0
+        # When the cached id was FIRST seen busy. Zero means "not known busy",
+        # and it is the clock the wedged test runs on: opencode's own status
+        # entry carries no timestamp of its own.
+        self._busy_since: float = 0.0
         self._building = False
         self._published = threading.Event()
         self._published.set()
@@ -105,10 +410,6 @@ class _SessionCache:
         # publish its id afterwards.
         self._epoch = 0
         self._retry_after: float = 0.0
-
-    def touch(self) -> None:
-        with self._lock:
-            self._touched = time.monotonic()
 
     def invalidate(self) -> None:
         """Forget the id so the next call builds a fresh one.
@@ -121,47 +422,80 @@ class _SessionCache:
             self._epoch += 1
             self._id = None
             self._touched = 0.0
+            self._busy_since = 0.0
             self._retry_after = 0.0
 
-    def retire(self) -> None:
-        """Forget the id AND delete the row behind it.
+    def give_back(self, session_id: str, keep: bool) -> None:
+        """Hand a session back to the cache, or destroy it.
 
-        invalidate() only forgets, which is right while the row is still wanted
-        and wrong whenever abandoning the row is the point. opencode keeps
-        processing an enqueued prompt long after the caller walks away from it,
-        so a merely-forgotten id leaves a live turn queued with nothing left
-        that could ever clean it up -- and _build's own retirement cannot help,
-        because a forgotten id is not passed to it as `retired`. That is how
-        one probe session ended up holding 74 turns still pending.
+        keep=True: the turn finished and was graded, so a session still in the
+        cache stays there for the next caller. One that was replaced while
+        this caller was inside it is deleted instead -- nothing else knows it
+        exists any more, and leaving it would add a row to opencode's list for
+        every concurrent probe.
+
+        keep=False: the turn produced no verdict, so the row is NOT handed on.
+        Deleting it is the only thing that takes an abandoned generation with
+        it: a merely-forgotten id leaves a turn running for hours with nothing
+        left that could ever stop it, which is how one probe session ended up
+        holding 74 turns still pending. Handing the row on would also make the
+        next caller's answer depend on a turn this one never saw finish.
         """
         with self._lock:
-            stale = self._id
+            if self._id == session_id:
+                if keep:
+                    self._touched = time.monotonic()
+                    self._busy_since = 0.0
+                    return
+                self._epoch += 1
+                self._id = None
+                self._touched = 0.0
+                self._busy_since = 0.0
+                self._retry_after = 0.0
+        _delete_session(session_id)
+
+    def _drop(self, session_id: str) -> None:
+        """Stop handing this id out, if it is still the cached one.
+
+        Named on purpose. A blind reset would evict whatever arrived in the
+        cache meanwhile, and deleting that would destroy a session another
+        caller is legitimately inside.
+        """
+        with self._lock:
+            if self._id != session_id:
+                return
             self._epoch += 1
             self._id = None
             self._touched = 0.0
-            self._retry_after = 0.0
-        if stale is None:
-            return
-        try:
-            requests.delete(
-                f"{SESSION_BASE}/session/{stale}",
-                headers={"accept": "application/json"},
-                timeout=10,
-            )
-        except requests.RequestException:
-            pass
+            self._busy_since = 0.0
 
     def get(self) -> str:
+        """A session id safe to hand out, or a fresh one built here.
+
+        Never returns a session known to be busy or known to be gone, and never
+        waits for one to stop being either: the answer is needed now, so this
+        is one read and not a wait.
+        """
         while True:
             with self._lock:
-                if self._id is not None and (
+                cached = self._id
+                fresh = cached is not None and (
                     time.monotonic() - self._touched < SESSION_IDLE_SECONDS
-                ):
-                    return self._id
+                )
+            if cached is not None and fresh and not self._usable(cached):
+                # Already dropped or retired; build a replacement this round.
+                continue
+            with self._lock:
+                # Re-checked under the lock: a concurrent caller may have
+                # retired it while the liveness read was out on the wire.
+                if cached is not None and fresh and self._id == cached:
+                    return cached
                 if self._retry_after > time.monotonic():
                     raise SessionUnavailable(
                         "session backend unavailable on the last attempt"
                     )
+                retired: Optional[str] = None
+                epoch = self._epoch
                 if self._building:
                     # Someone is already replacing it. Wait for their result
                     # rather than opening a second identical session.
@@ -171,7 +505,6 @@ class _SessionCache:
                     self._building = True
                     self._published.clear()
                     retired = self._id
-                    epoch = self._epoch
                     self._id = None
                     waiting = False
 
@@ -181,31 +514,58 @@ class _SessionCache:
 
             return self._build(retired, epoch)
 
+    def _usable(self, session_id: str) -> bool:
+        """May this cached id be handed to the caller right now?"""
+        state = _liveness(session_id, SESSION_LIVENESS_TIMEOUT)
+        if state == _LIVENESS_FREE:
+            with self._lock:
+                if self._id == session_id:
+                    self._busy_since = 0.0
+            return True
+        if state == _LIVENESS_GONE:
+            # No row left to keep and none to delete -- only an id that would
+            # absorb nothing. Forget it and let the replacement be built.
+            self._drop(session_id)
+            return False
+        if state != _LIVENESS_BUSY:
+            # Could not tell. Not a reason to evict: a status endpoint that
+            # hiccupped says nothing about the session, and throwing a working
+            # one away over that costs more than carrying it.
+            return True
+        with self._lock:
+            now = time.monotonic()
+            if self._id != session_id:
+                return False
+            if not self._busy_since:
+                self._busy_since = now
+            busy_for = now - self._busy_since
+        if busy_for >= SESSION_WEDGED_SECONDS:
+            # Wedged. No request of ours waits that long, so nothing is ever
+            # coming back for this turn -- and deleting the row is the only
+            # thing that stops the generation behind it.
+            self._drop(session_id)
+            _delete_session(session_id)
+            return False
+        # Busy but inside the budget, so a caller of ours is legitimately
+        # inside this turn. Not ours to hand out and not ours to kill --
+        # give_back() collects the row when that caller finishes. Dropped from
+        # the cache so this caller gets a session of its own instead of
+        # joining a busy one, which is what silently answers it with somebody
+        # else's turn.
+        self._drop(session_id)
+        return False
+
     def _build(self, retired: Optional[str], epoch: int) -> str:
         try:
             # Create the replacement BEFORE retiring the old one. Retiring first
             # means a create that then fails has destroyed a working session for
             # nothing and left the caller with none at all.
-            response = _post("/session", {})
-            try:
-                data = response.json()
-            except ValueError as exc:
-                raise SessionUnavailable("session backend returned a non-JSON body") from exc
-            session_id = data.get("id")
-            if not session_id:
-                raise SessionUnavailable("session backend returned no session id")
+            session_id = _create_session()
 
             if retired is not None and retired != session_id:
                 # Retire the old session so opencode's list does not grow
                 # forever. Best effort; the idle sweep would catch it anyway.
-                try:
-                    requests.delete(
-                        f"{SESSION_BASE}/session/{retired}",
-                        headers={"accept": "application/json"},
-                        timeout=10,
-                    )
-                except requests.RequestException:
-                    pass
+                _delete_session(retired)
         except Exception:
             with self._lock:
                 self._building = False
@@ -218,7 +578,7 @@ class _SessionCache:
             if not stale:
                 self._id = session_id
                 self._touched = time.monotonic()
-                self._retry_after = 0.0
+                self._busy_since = 0.0
             self._building = False
             self._published.set()
 
@@ -228,19 +588,11 @@ class _SessionCache:
             # publishing it would resurrect exactly what was asked to be dropped
             # -- and keep it "fresh" for the whole idle window. Retire it too,
             # or every abandoned build leaks a session into opencode's list.
-            try:
-                requests.delete(
-                    f"{SESSION_BASE}/session/{session_id}",
-                    headers={"accept": "application/json"},
-                    timeout=10,
-                )
-            except requests.RequestException:
-                pass
+            _delete_session(session_id)
             raise SessionUnavailable("session invalidated while building")
         return session_id
 
 
-_live_session_cache = _SessionCache()
 _probe_session_cache = _SessionCache()
 
 
@@ -257,6 +609,12 @@ def _post(path: str, payload: Optional[Dict[str, Any]] = None,
     headers = {"content-type": "application/json", "accept": accept}
     try:
         response = requests.post(url, json=payload, headers=headers, timeout=timeout)
+    except requests.Timeout as exc:
+        # Checked before RequestException, which it subclasses. The synchronous
+        # POST holds the connection for a whole generation, so running out of
+        # budget here is ordinary -- and it is a fact about our deadline, not
+        # about the link or the model.
+        raise SessionTimeout("session backend did not answer in time") from exc
     except requests.RequestException as exc:
         raise SessionUnavailable("session backend unreachable") from exc
     if response.status_code == 404 and "/session/" in path:
@@ -271,36 +629,31 @@ def _post(path: str, payload: Optional[Dict[str, Any]] = None,
     return response
 
 
-def get_session_id(create: bool = True) -> str:
-    """Return the cached live session id, creating one if needed.
-
-    Several uvicorn threads can call this at once and opencode accumulates stray
-    sessions, so creation is deduplicated -- but the slow part happens outside
-    the cache lock, so a caller never waits on another caller's network round
-    trips.
-    """
-    return _live_session_cache.get()
-
-
 def reset_session() -> None:
-    """Drop both cached sessions so the next call creates fresh ones."""
-    _live_session_cache.invalidate()
+    """Drop the cached probe session so the next probe creates a fresh one."""
     _probe_session_cache.invalidate()
 
 
 def _probe_session() -> str:
-    """A dedicated session for probes, kept separate from live traffic.
+    """The one cached session probes run in.
 
-    The two are separate _SessionCache objects, so live requests resolve
-    through get_session_id() -> _live_session_cache and probes resolve here.
-    Neither can stall the other, and -- the reason it must stay that way -- a
-    probe can never queue ahead of a client request.
+    There is no longer a live cache to be isolated from: live traffic opens a
+    session per request and deletes it (see the module docstring). That
+    separation is now structural rather than a matter of two cache objects --
+    a probe can never queue ahead of a client request, because there is no
+    client session left for it to join.
 
-    That mattered most when probes were enqueue-only and walked away from an
-    in-flight turn: 221 such turns were left queued against the probe session,
-    one of them holding 74 still pending. Isolated here, that backlog can only
-    ever delay other probes. Verifying probes drain what they enqueue, so they
-    leave nothing behind either.
+    Isolation is what keeps a probe's cost off a client's session. The cost is
+    one real generation, and a generation is long: without a separate cache, a
+    discovery sweep over N candidates would be running N turns inside the
+    session serving live traffic -- each one competing with, and now blocking,
+    whatever the proxy is answering at the time. Sharing the session was only
+    ever defensible because probes were cheap; they are not any more, and
+    under prompt_async they were worse than cheap, since a probe that walked
+    away left its turn queued behind every later one (221 such turns, 74 of
+    them still pending on one session). Verifying probes now hold the
+    connection until the turn is over, so a probe leaves nothing running
+    behind it.
     """
     return _probe_session_cache.get()
 
@@ -354,6 +707,94 @@ def _reply_verdict(model_id: str, message: Dict[str, Any]) -> ProbeVerdict:
     return ProbeVerdict(True, "session:verified")
 
 
+def _refusal_reason(error: Any) -> str:
+    """Grade an error the model returned. Which verdict it deserves, not what it said.
+
+    An assistant message carrying info.error is not automatically the model's
+    fault, and calling it one is the failure this exists to prevent: the
+    verdict is published to the client and cached, so every quota window or
+    provider outage that reaches here announces specific models as dead until
+    the idle window expires. An exhausted free tier takes out every model it
+    touches, and none of them did anything. The measured cost on this host: 12
+    of 46 answered turns carried a non-retryable APIError reading "Upstream
+    request failed: Endpoint is unavailable" at statusCode 400 -- a provider
+    that was down, told to the client as a dead model.
+
+        session:model_error  the model answered, and the answer was no
+        session:unavailable  the account, the provider or the moment said no
+
+    Both are already inconclusive-safe on the probe side and the second is the
+    token server.py already lists as inconclusive, so no new reason is minted
+    and the nine stay as they were. The DEFAULT is the refusal, deliberately:
+    an error this has never seen is more likely to be a real one, and a
+    genuine model-not-found -- the case that must stay a refusal -- needs no
+    special handling precisely because it falls through.
+
+    The order below is opencode's own precedence, so it cannot drift from the
+    thing being classified: isRetryable OR a status class OR a marker, with the
+    markers last. The model-absent check runs ahead of all of them because it
+    is the one signal that argues the other way.
+
+    Nothing here reads /session/status, which is where opencode publishes
+    free_tier_limit and its retry epoch: a probe that graded only the session
+    leg would never see a quota at all.
+
+    The shape is measured, not assumed -- every error opencode persisted on an
+    assistant message here is {name, data}, 12 of 12, all of them "APIError",
+    with data carrying message, statusCode, isRetryable, responseHeaders,
+    responseBody and metadata. The markers are matched against the class name
+    AND both free-text fields, because which half carries one depends on the
+    class: the literals opencode sniffs a provider body for arrive in
+    responseBody, not in the message it humanises them into.
+
+    The error body never leaves this module. It can name upstream endpoints and
+    quote provider text, and the reason string goes to the client.
+    """
+    if not isinstance(error, dict):
+        return "session:model_error"
+    name = error.get("name")
+    parts = [name] if isinstance(name, str) else []
+    data = error.get("data")
+    if not isinstance(data, dict):
+        data = {}
+    for key in ("message", "responseBody"):
+        value = data.get(key)
+        if isinstance(value, str):
+            parts.append(value)
+    haystack = " ".join(parts).lower()
+    # A body naming a model that does not exist is a refusal whatever else the
+    # sentence carries -- see _MODEL_ABSENT_MARKERS for why this one wins.
+    if any(marker in haystack for marker in _MODEL_ABSENT_MARKERS):
+        return "session:model_error"
+    if name in _TRANSIENT_NAMES:
+        return "session:unavailable"
+    if data.get("isRetryable") is True:
+        # opencode's own word for it: try again, later, same model.
+        return "session:unavailable"
+    status = data.get("statusCode")
+    # 429 is a rate limit on this proxy's egress, 401/403 a credential or route
+    # gate, and 5xx upstream failing: the same classes
+    # server.py:_probe_direct_transient already treats as inconclusive on the
+    # direct path, so the two legs cannot disagree about the same status. The
+    # upper bound is open rather than enumerated because 502/503/504 are a
+    # list, not a class.
+    if status in _TRANSIENT_STATUS or (isinstance(status, int) and status >= 500):
+        return "session:unavailable"
+    # Newer builds tag the cause explicitly; the /doc schema does not have it.
+    for carrier in (data, error):
+        action = carrier.get("action")
+        if isinstance(action, dict) and action.get("reason") in _TRANSIENT_REASONS:
+            return "session:unavailable"
+    headers = data.get("responseHeaders")
+    if isinstance(headers, dict) and any(
+        header.lower() in _TRANSIENT_HEADERS for header in headers
+    ):
+        return "session:unavailable"
+    if any(signal in haystack for signal in _TRANSIENT_TEXT):
+        return "session:unavailable"
+    return "session:model_error"
+
+
 def probe_model(model_id: str, timeout: float = 30.0) -> ProbeVerdict:
     """True only when the model GENERATES TEXT for the id we asked about.
 
@@ -362,24 +803,55 @@ def probe_model(model_id: str, timeout: float = 30.0) -> ProbeVerdict:
     prompt JSON carries providerID and modelID, then answers HTTP 204 without
     resolving anything. Every id in the catalog passed, /health reported full
     coverage, and the client found out inside a 200 on its first real request.
-    So the probe waits for the turn now, and checks who answered it.
+    So the probe asks synchronously and checks who answered.
 
-    COST, stated plainly: one real generation per model per probe. A discovery
-    sweep over N candidates costs N generations rather than N accepted
-    enqueues, and a model that cannot answer burns the whole `timeout` before
-    it is refused. That is the price of an honest /v1/models, so it is the
-    default. OPENCODE_PROBE_VERIFY_REPLY=0 restores the enqueue-only probe for
-    a host whose sweep cannot afford it; the published reason then says the
-    verdict is unverified, and the probe session is retired afterwards so the
-    abandoned turn cannot queue up behind the next probe.
+    WHY ASYNC IS NOT AN OPTION HERE: prompt_async on a busy session persists
+    the message and never schedules its turn (opencode#46842), so a probe
+    built on it cannot tell a working model from a dropped one -- it reads the
+    204 and calls the model served. The one place prompt_async survives is
+    OPENCODE_PROBE_VERIFY_REPLY=0, where the verdict is published as
+    unverified and the session is retired immediately so the abandoned turn
+    cannot queue up behind the next probe.
 
-    Probes run in _probe_session(), never the session serving live traffic, and
-    in verifying mode each one drains what it enqueued -- so a sweep costs
-    client requests nothing and leaves no backlog behind.
+    COST, stated plainly: one real generation per model per probe, and the
+    request now stays open for all of it. A discovery sweep over N candidates
+    costs N generations rather than N accepted enqueues, and a model that
+    cannot answer burns the whole `timeout` before it is refused. That is the
+    price of an honest /v1/models, so it is the default.
+
+    The reason tokens separate three facts the caller must not confuse, and
+    the exception order below is what keeps them apart:
+
+        session:model_error  the link was fine and the MODEL itself answered
+                             "no" -- a ProviderModelNotFoundError, or an
+                             envelope with no availability fault in it
+        session:unanswered   the link was fine, the turn was accepted, and no
+                             finished answer came back inside the budget
+        session:unavailable  no verdict about this model from opencode at all
+                             -- refused, unreachable, the session could not be
+                             made, or upstream declined to answer for a quota
+                             or availability reason
+
+    Only the first is evidence about the model, and server.py publishes
+    whichever token it is given, so neither a backend blip nor an exhausted
+    free tier may be scored as a dead model. Both are the sharp case: the model
+    is routable and the condition clears by itself, so reading either as a
+    refusal blacklists a working model for the whole negative-cache window --
+    and because /v1/models is computed from these verdicts, that is how one
+    account running out turns into "only one model works". The envelope is
+    graded, not collapsed; see _refusal_reason.
+
+    Every exit hands its session back explicitly. keep=True returns a session
+    whose turn was graded; keep=False retires the row, because a turn nobody
+    observed an answer for may not be left running with nothing left that
+    could ever stop it. See _SessionCache.give_back.
+
+    Probes run in the one cached _probe_session_cache session, and in verifying
+    mode each probe waits out its own turn -- so a sweep costs client requests
+    nothing and leaves nothing running behind it.
     """
     try:
         session_id = _probe_session()
-        message_id = _enqueue(session_id, model_id, "ok", timeout)
     except SessionGone:
         _probe_session_cache.invalidate()
         return ProbeVerdict(False, "session:expired")
@@ -387,63 +859,85 @@ def probe_model(model_id: str, timeout: float = 30.0) -> ProbeVerdict:
         return ProbeVerdict(False, "session:unavailable")
 
     if not PROBE_VERIFY_REPLY:
+        try:
+            _enqueue(session_id, model_id, "ok", timeout)
+        except SessionGone:
+            _probe_session_cache.give_back(session_id, keep=False)
+            return ProbeVerdict(False, "session:expired")
+        except SessionUnavailable:
+            _probe_session_cache.give_back(session_id, keep=False)
+            return ProbeVerdict(False, "session:unavailable")
         # Destroy the session rather than reuse it. This turn is abandoned
         # server-side, and reusing the session would leave it queued ahead of
         # every later probe -- the ratchet that had one probe session holding 74
-        # turns still pending. retire(), not invalidate(): only deleting the row
+        # turns still pending. keep=False, which deletes the row: only that
         # takes the abandoned turn with it.
-        _probe_session_cache.retire()
+        _probe_session_cache.give_back(session_id, keep=False)
         return ProbeVerdict(True, "session:enqueued_unverified")
 
     try:
-        for messages in _poll_messages(session_id, timeout, 1.0):
-            message = _assistant_for(messages, message_id)
-            if message is None:
-                continue
-            info = message.get("info", {})
-            if info.get("error"):
-                # The session is fine and this model failed. The error body can
-                # name endpoints and upstream text, and this string reaches the
-                # client, so only the verdict leaves this module.
-                return ProbeVerdict(False, "session:model_error")
-            timing = info.get("time")
-            if not isinstance(timing, dict) or not timing.get("completed"):
-                # The same gate complete() applies before it hands a reply back,
-                # so a probe passes exactly the models the real path can serve.
-                continue
-            verdict = _reply_verdict(model_id, message)
-            if verdict:
-                _probe_session_cache.touch()
-            return verdict
+        message_id, envelope = _send(session_id, model_id, "ok", timeout)
+        message = _finished_reply(session_id, message_id, envelope, timeout)
     except SessionGone:
-        _probe_session_cache.invalidate()
+        _probe_session_cache.give_back(session_id, keep=False)
         return ProbeVerdict(False, "session:expired")
-    except SessionUnreadable:
-        # Either the session stopped being readable, or -- far more often, and
-        # the case this rewrite is about -- every read succeeded and no finished
-        # assistant turn ever showed up before the budget ran out. Both mean no
-        # reply was observed, and neither may be advertised as working.
-        _probe_session_cache.invalidate()
+    except SessionTimeout:
+        # Our budget ran out with the turn still going. The session is fine and
+        # so may well be the model, so this is not a refusal -- but no answer
+        # was observed either, and it may not be advertised as working.
+        #
+        # keep=False, which retires the row instead of forgetting the id: the
+        # turn is still generating server-side and will keep burning the
+        # account long after we stop watching. Forgetting it leaves it running
+        # with nothing left that could ever stop it -- turns were measured
+        # running for 4 hours.
+        _probe_session_cache.give_back(session_id, keep=False)
         return ProbeVerdict(False, "session:unanswered")
+    except SessionUnreadable:
+        # The session stopped being readable, or the synchronous reply did not
+        # settle on a finished assistant turn. Both mean no reply was observed,
+        # and neither may be advertised as working. Same as above: an unreadable
+        # turn is still an abandoned one.
+        _probe_session_cache.give_back(session_id, keep=False)
+        return ProbeVerdict(False, "session:unanswered")
+    except SessionUnavailable:
+        # opencode was unreachable or refused the request. That is a fact about
+        # the backend, not about this model, and it must not be scored as one --
+        # nor handed on: the POST may have landed with the turn running behind
+        # it, and nothing observed an answer for that turn.
+        _probe_session_cache.give_back(session_id, keep=False)
+        return ProbeVerdict(False, "session:unavailable")
 
-    # _poll_messages yields until it has a finished turn or raises; it never
-    # returns. Present so the declared return type stays honest if that changes.
-    return ProbeVerdict(False, "session:unanswered")
+    info = message.get("info", {})
+    if info.get("error"):
+        # The turn finished, so the session is intact -- but whether the session
+        # survives it depends on the envelope: a refusal is a real answer and
+        # the next probe may reuse the row, while a link-level fault leaves a
+        # turn this caller never saw finish and whatever retry opencode
+        # scheduled on its own, and neither may be handed on.
+        reason = _refusal_reason(info["error"])
+        _probe_session_cache.give_back(session_id, keep=reason == "session:model_error")
+        return ProbeVerdict(False, reason)
+    timing = info.get("time")
+    if not isinstance(timing, dict) or not timing.get("completed"):
+        # The same gate complete() applies before it hands a reply back, so a
+        # probe passes exactly the models the real path can serve.
+        _probe_session_cache.give_back(session_id, keep=False)
+        return ProbeVerdict(False, "session:unanswered")
+    verdict = _reply_verdict(model_id, message)
+    _probe_session_cache.give_back(session_id, keep=True)
+    return verdict
 
 
 def _messages(session_id: str, timeout: float) -> List[Dict[str, Any]]:
     """Read a session's message list, or say why it could not be read.
 
-    This used to swallow every error and return []. A dead session was then
-    indistinguishable from a reply that had not arrived yet: the poll loop ran
-    to the full REQUEST_TIMEOUT -- 600s, pinning an executor thread the whole
-    way -- and the dead id stayed cached for the whole idle window, so every
-    later request was answered from it. Failing loudly is what lets the caller
-    drop the id and rebuild.
+    The reply now arrives on the POST that asked for it; this read exists only
+    to settle which of a turn's assistant messages is the final one. It still
+    fails loudly rather than returning [], because a dead session and an empty
+    one are different facts and a silent [] reads exactly like the second.
 
-    A 404 is terminal. Any other failure may be transient, which is why the
-    caller counts them against MESSAGES_FAILURE_LIMIT rather than giving up on
-    the first one.
+    A 404 is terminal. Any other failure is a read failure, not a verdict.
     """
     try:
         response = requests.get(
@@ -463,44 +957,13 @@ def _messages(session_id: str, timeout: float) -> List[Dict[str, Any]]:
         raise SessionUnreadable(f"GET /message -> non-JSON: {exc}") from exc
     if not isinstance(data, list):
         # A 200 that is not a message list is a protocol violation, not an
-        # empty session. Iterating it matches nothing, which reads exactly like
-        # "still generating" and pins the poll loop to the deadline.
+        # empty session. Treating it as an empty one silently discards the
+        # turn that was just generated.
         raise SessionUnreadable(
             f"GET /message -> {type(data).__name__}, expected a list"
         )
     return data
 
-
-def _poll_messages(
-    session_id: str, timeout: float, interval: float
-) -> Iterator[List[Dict[str, Any]]]:
-    """Yield each successful read of the session until the reply completes.
-
-    Transient read failures are counted rather than propagated -- an idle
-    session can miss a poll and the next is a second away. Once
-    MESSAGES_FAILURE_LIMIT consecutive reads have failed the session is
-    unusable and that IS propagated, because carrying on would hold this
-    worker for the whole timeout serving a session that answers nothing.
-    """
-    failures = 0
-    deadline = time.monotonic() + timeout
-    while True:
-        try:
-            messages = _messages(
-                session_id,
-                timeout=min(30.0, max(1.0, deadline - time.monotonic())),
-            )
-            failures = 0
-            yield messages
-        except SessionGone:
-            raise
-        except SessionUnreadable as exc:
-            failures += 1
-            if failures >= MESSAGES_FAILURE_LIMIT:
-                raise SessionUnreadable(str(exc)) from exc
-        if time.monotonic() >= deadline:
-            raise SessionUnreadable(f"session unreadable for {timeout:.0f}s")
-        time.sleep(interval)
 
 def _assistant_for(messages: List[Dict[str, Any]], message_id: str) -> Optional[Dict[str, Any]]:
     """The finished assistant reply for message_id, or None while it is running.
@@ -529,7 +992,7 @@ def _assistant_for(messages: List[Dict[str, Any]], message_id: str) -> Optional[
     step.
 
     Then apply the rest of the exit condition, or the caller is handed a step
-    that is about to be superseded. None keeps it polling.
+    that is about to be superseded. None means no finished answer to hand back.
     """
 
     matches: List[Dict[str, Any]] = []
@@ -549,9 +1012,8 @@ def _assistant_for(messages: List[Dict[str, Any]], message_id: str) -> Optional[
     # an assistant message with the same parentID, finish=None and no parts
     # after a turn has already finished -- observed live as
     # `finish=None parts=0 parentID=msg_proxy...`. Taking that as "the last
-    # match" made the exit condition below return None and the caller poll to
-    # its whole deadline with the finished answer one position earlier and
-    # already readable.
+    # match" made the exit condition below return None with the finished answer
+    # one position earlier and already readable.
     #
     # Only EMPTY stubs are skipped. A turn that is genuinely mid-flight also
     # lacks a finish but does carry parts, and returning the finished step
@@ -566,8 +1028,9 @@ def _assistant_for(messages: List[Dict[str, Any]], message_id: str) -> Optional[
     info = last["info"]
     if info.get("error"):
         # An errored turn is terminal whatever its finish says, and no later
-        # step will replace it. Treating it as "still running" would poll a
-        # dead session for the whole request timeout.
+        # step will replace it. Treating it as "still running" would withhold a
+        # dead session's verdict and let the caller conclude nothing went
+        # wrong, which is the one thing that did.
         return last
     if not info.get("finish") or info.get("finish") in _UNFINISHED_FINISH:
         return None
@@ -619,8 +1082,120 @@ def _text_of(message: Dict[str, Any]) -> str:
     )
 
 
+def _send(session_id: str, model_id: str, prompt: str, timeout: float
+          ) -> Tuple[str, Dict[str, Any]]:
+    """POST one prompt and wait for its turn. Returns (message id, envelope).
+
+    The synchronous POST /session/{id}/message. The request body is the same
+    one prompt_async takes -- same messageID, same model, same parts -- but
+    opencode runs the agent loop before answering and returns the assistant
+    message it finished on. That is the entire point: under prompt_async a
+    request that arrives while the session is busy is persisted and its loop
+    never runs (opencode#46842), so the caller gets a 204 and no answer.
+
+    `timeout` is the caller's own budget, passed straight through. The old
+    enqueue capped its POST at 60s because the POST returned almost
+    immediately; this one is open for the whole generation, so capping it
+    would refuse every reply longer than a minute.
+
+    The body below is byte-for-byte what _enqueue sent, and has to stay so:
+    both routes consume the identical payload schema, so messageID, model and
+    parts are what select the model. A body that drifted between the two would
+    silently change which model answers.
+    """
+    message_id = f"msg_proxy{uuid.uuid4().hex[:16]}"
+    response = _post(
+        f"/session/{session_id}/message",
+        {
+            "messageID": message_id,
+            "model": {"providerID": SESSION_PROVIDER, "modelID": model_id},
+            "parts": [{"type": "text", "text": prompt}],
+        },
+        timeout=timeout,
+    )
+    try:
+        envelope = response.json()
+    except ValueError as exc:
+        raise SessionUnreadable("POST /message -> non-JSON body") from exc
+    if not isinstance(envelope, dict) or not isinstance(envelope.get("info"), dict):
+        # A 200 that is not {info, parts} is a protocol violation. Reading past
+        # it would grade a reply that is not there.
+        raise SessionUnreadable(
+            f"POST /message -> {type(envelope).__name__}, expected an assistant message"
+        )
+    if envelope["info"].get("role") != "assistant":
+        # The route's declared success type is not checked at runtime: the
+        # handler stringifies whatever came back. Send noReply:true and
+        # SessionPrompt.prompt returns the persisted USER message instead of an
+        # assistant one, and this is a 200 carrying our own question back at us.
+        # Nothing here sends noReply, so this is a shape assertion, not a branch:
+        # it exists so that if that ever changes, the reply is refused instead of
+        # being graded as the model's answer.
+        raise SessionUnreadable(
+            f"POST /message -> info.role is {envelope['info'].get('role')!r}, "
+            "expected 'assistant'"
+        )
+    return message_id, envelope
+
+
+def _finished_reply(session_id: str, message_id: str, envelope: Dict[str, Any],
+                    timeout: float) -> Dict[str, Any]:
+    """The finished assistant turn this prompt produced, or say there is none.
+
+    THE FIRST THING THIS CHECKS IS WHOSE TURN THE ANSWER IS. The synchronous
+    endpoint does not refuse a busy session -- it blocks, which is honest --
+    but SessionRunState.ensureRunning's busy branch answers `case "Running"`
+    with `await(m.run.done)`, the completion of the turn ALREADY RUNNING. The
+    body that comes back is therefore a well-formed {info, parts} for a
+    DIFFERENT prompt: same model, same session, previous user message. A 200
+    on its own proves nothing about whether this prompt ran, and grading the
+    envelope without asking whose it is answers one prompt with another
+    prompt's text under a success status -- prompt_async's silent misroute,
+    one round trip later, and much harder to notice.
+
+    So the envelope's info.parentID must be the messageID this function sent.
+    Anything else is refused outright rather than graded: no verdict, no
+    text, and no retry loop pretending a foreign turn was ours. That is the
+    existing "we never observed a reply to THIS request" verdict, not a new
+    one.
+
+    _assistant_for then decides, unchanged: same parentID correlation, same
+    trailing-stub skip, same finish and tool-state gates. It just reads the
+    envelope the POST returned instead of a list scraped from a poll loop.
+
+    One reconciliation read backs it up, and only for our OWN unsettled turn.
+    A turn that takes a tool call or two reasoning steps emits one assistant
+    message per step, all carrying that same parentID, and only the last one is
+    the answer; if the envelope is an earlier step, or a stub, the settled
+    message is one position back in the stored log. One read, not a poll loop:
+    the POST has already returned, so there is nothing left to wait for, and a
+    bounded MESSAGE_READ_TIMEOUT is enough.
+    """
+    if envelope.get("info", {}).get("parentID") != message_id:
+        raise SessionUnreadable("POST /message -> reply is for another turn")
+
+    message = _assistant_for([envelope], message_id)
+    if message is not None:
+        return message
+    message = _assistant_for(
+        _messages(session_id, timeout=min(MESSAGE_READ_TIMEOUT, max(1.0, timeout))),
+        message_id,
+    )
+    if message is None:
+        raise SessionUnreadable("POST /message -> no finished assistant turn")
+    return message
+
+
 def _enqueue(session_id: str, model_id: str, prompt: str, timeout: float) -> str:
-    """Enqueue one prompt and return the message id to correlate its reply on."""
+    """Enqueue one prompt and return the message id to correlate its reply on.
+
+    LEGACY, and reachable only from probe_model's
+    OPENCODE_PROBE_VERIFY_REPLY=0 branch. Client traffic must not come through
+    here: prompt_async persists the message and returns 204 without any promise
+    that a turn will run, and on a busy session that promise is false -- see
+    the module docstring. Nothing waits for the reply either, so this caller
+    retires the session the moment the 204 lands.
+    """
     message_id = f"msg_proxy{uuid.uuid4().hex[:16]}"
     _post(
         f"/session/{session_id}/prompt_async",
@@ -637,116 +1212,97 @@ def _enqueue(session_id: str, model_id: str, prompt: str, timeout: float) -> str
 def complete(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> str:
     """Run one prompt to completion and return the assistant's text.
 
-    Uses the async enqueue plus a poll loop rather than the blocking
-    /message POST: the blocking form runs the full agent loop and can hold the
-    connection for minutes, which no client of this proxy should wait on.
+    One blocking POST /session/{id}/message. The request stays open for the
+    whole agent loop, which is the price of an answer that is actually there:
+    the async enqueue this replaced returned 204 whether or not a turn ever
+    ran, and a busy session never ran one (opencode#46842).
+
+    The session belongs to this call alone and is deleted on the way out of
+    every exit, the success included. What that costs is measured in the module
+    docstring; what it buys is that no client can inherit another's row.
+
+    Every failure is a raised SessionUnavailable, and none of them is silence.
+    There is no path out of here that returns without a reply the model
+    actually finished.
     """
-    session_id = get_session_id()
+    session_id = _create_session()
     try:
-        message_id = _enqueue(session_id, model_id, prompt, timeout)
+        message_id, envelope = _send(session_id, model_id, prompt, timeout)
+        message = _finished_reply(session_id, message_id, envelope, timeout)
+        info = message.get("info", {})
+        if info.get("error"):
+            # The envelope can name upstream endpoints and quote provider text,
+            # and this message reaches the client -- _post's own rule, which the
+            # f-string below used to break. Truncating it to 200 characters of
+            # JSON did not make that safe, it made it a bounded leak. The whole
+            # body goes into the chained cause instead, so it reaches the log
+            # and nothing but the condition and the model id reaches the
+            # client.
+            raise SessionUnavailable(
+                f"session turn returned an upstream error for {model_id}"
+            ) from RuntimeError(json.dumps(info["error"]))
+        timing = info.get("time")
+        if not isinstance(timing, dict) or not timing.get("completed"):
+            # Completed is completed, even with no text. A reply the loop
+            # returned without stamping it finished is a turn we cannot claim
+            # an answer from, and it must not be handed back as one.
+            raise SessionUnreadable("POST /message -> reply is not completed")
+        return _text_of(message)
     except SessionGone:
-        # The row is gone. Drop it and let the caller retry against a fresh one
-        # rather than failing for the whole idle window.
-        _live_session_cache.invalidate()
+        # The row is already gone, so the DELETE below has nothing left to do.
         raise SessionUnavailable("session expired; retry") from None
-
-
-    try:
-        for messages in _poll_messages(session_id, timeout, 1.0):
-            message = _assistant_for(messages, message_id)
-            if message is None:
-                continue
-            info = message.get("info", {})
-            if info.get("error"):
-                # The session itself is fine and this model failed. Say so
-                # without retiring a working session over one bad generation.
-                raise SessionUnavailable(
-                    f"session error: {json.dumps(info['error'])[:200]}"
-                )
-            if info.get("time", {}).get("completed"):
-                # Completed is completed, even with no text: a tool-only or empty
-                # reply used to miss this branch and poll to the deadline, which
-                # at REQUEST_TIMEOUT pins an executor thread for ten minutes.
-                _live_session_cache.touch()
-                return _text_of(message)
-    except SessionGone:
-        _live_session_cache.invalidate()
-        raise SessionUnavailable("session expired; retry") from None
-    except SessionUnreadable:
-        # Keeping an unreadable id cached reports this model unusable for the
-        # whole idle window, for a session that is answering nothing.
-        _live_session_cache.invalidate()
-        raise
-
-    raise SessionUnavailable(f"session did not complete within {timeout:.0f}s")
+    finally:
+        # Not on the error paths only. A turn nobody observed an answer for
+        # keeps generating server-side long after this call returns, and turns
+        # were measured still running four hours later; only deleting the row
+        # takes that work with it.
+        _delete_session(session_id)
 
 
 def stream(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> Iterator[str]:
-    """Yield text deltas as they arrive.
+    """Yield the assistant's text, once it is final.
 
-    opencode's message endpoint does not expose an OpenAI-style delta stream, so
-    this polls and yields only newly appended text. The chunking is therefore
-    synthetic rather than token-exact -- callers must not depend on chunk
-    boundaries, only on the concatenation being correct.
+    Same synchronous POST complete() uses, so the reply is already settled when
+    this starts yielding and there is no intermediate state to stream: the
+    whole answer arrives as one chunk. Callers must still treat the boundaries
+    as meaningless -- only the concatenation is a contract.
+
+    What that buys is the end of the mid-stream revision this used to have to
+    detect. Bytes only leave after the loop has finished the turn, so there is
+    no window in which opencode can still change its mind about the answer.
     """
-    session_id = get_session_id()
+    session_id = _create_session()
     try:
-        message_id = _enqueue(session_id, model_id, prompt, timeout)
+        message_id, envelope = _send(session_id, model_id, prompt, timeout)
+        message = _finished_reply(session_id, message_id, envelope, timeout)
+        info = message.get("info", {})
+        if info.get("error"):
+            # As complete(): the body is the log's, never the client's.
+            raise SessionUnavailable(
+                f"session turn returned an upstream error for {model_id}"
+            ) from RuntimeError(json.dumps(info["error"]))
+        timing = info.get("time")
+        if not isinstance(timing, dict) or not timing.get("completed"):
+            raise SessionUnreadable("POST /message -> reply is not completed")
+        text = _text_of(message)
     except SessionGone:
-        _live_session_cache.invalidate()
         raise SessionUnavailable("session expired; retry") from None
-
-    emitted_text = ""
-    try:
-        for messages in _poll_messages(session_id, timeout, 0.5):
-            message = _assistant_for(messages, message_id)
-            if message is None:
-                continue
-            text = _text_of(message)
-            # Append-only. A revision that does not extend what was already sent
-            # yields nothing here: by the time the reply completes, the settled
-            # text is visible again and is compared against emitted_text once,
-            # at the only moment the final answer is known.
-            if text.startswith(emitted_text):
-                delta = text[len(emitted_text) :]
-                if delta:
-                    yield delta
-                emitted_text = text
-
-            info = message.get("info", {})
-            if info.get("error"):
-                raise SessionUnavailable(
-                    f"session error: {json.dumps(info['error'])[:200]}"
-                )
-            if info.get("time", {}).get("completed"):
-                _live_session_cache.touch()
-                if text.startswith(emitted_text):
-                    delta = text[len(emitted_text) :]
-                    if delta:
-                        yield delta
-                elif text != emitted_text:
-                    # opencode revised the reply after bytes were already on the
-                    # wire. A delta can only append, so the client cannot be told
-                    # to drop what it holds; appending here would deliver
-                    # 'old' + 'new'. Fail loudly instead and let the caller retry
-                    # -- a detectable error frame beats silently wrong content
-                    # the client will act on.
-                    raise SessionUnavailable("reply was revised mid-stream")
-                return
-    except SessionGone:
-        _live_session_cache.invalidate()
-        raise SessionUnavailable("session expired; retry") from None
-    except SessionUnreadable:
-        _live_session_cache.invalidate()
-        raise
     except SessionUnavailable:
         raise
     except Exception as exc:
         # Callers only handle SessionUnavailable; anything else escaping here
         # aborts the consumer's stream mid-flight.
-        _live_session_cache.invalidate()
         raise SessionUnavailable(
             f"session stream failed: {type(exc).__name__}: {exc}"
         ) from exc
+    finally:
+        # Ahead of the yield, never after it. A generator left suspended
+        # mid-stream must not still be holding a session row, and the turn is
+        # already finished, so there is nothing to wait for.
+        _delete_session(session_id)
 
-    raise SessionUnavailable(f"session did not complete within {timeout:.0f}s")
+    # Outside the try: an exception thrown into a generator mid-yield would be
+    # caught by it and rewritten into a session failure the consumer cannot
+    # distinguish from the model's own.
+    if text:
+        yield text

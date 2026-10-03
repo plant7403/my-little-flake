@@ -12,7 +12,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from typing import Any, AsyncGenerator, Dict, List, NamedTuple, Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as UrlRequest, urlopen
 
@@ -807,6 +807,25 @@ TARGET_ZEN_RESPONSES_URL = f"{TARGET_ZEN_BASE}/responses"
 # The session path reaches the rest. Set to 0 to restore direct-only behaviour.
 SESSION_UPSTREAM_ENABLED = os.environ.get("SESSION_UPSTREAM_ENABLED", "1") not in ("0", "false", "no")
 
+# THE ATTEMPT BOUND for one client request, and the only one there is.
+#
+# All three upstream handlers -- /v1/chat/completions, /v1/messages,
+# /v1/responses -- drive their retries from `for attempt in range(1,
+# MAX_RETRIES_ON_429 + 1)`, so no single request can issue more than this many
+# upstream attempts, and every `continue` in those loops advances that counter
+# rather than restarting it. Nothing else retries: a 429 and a 401 are
+# returned to the client outright, and a free-tier refusal runs one session
+# fallback per attempt (`session_fallback_response`, a single blocking
+# generation) before the attempt either serves or ends. So the worst case per
+# request is MAX_RETRIES_ON_429 direct attempts plus MAX_RETRIES_ON_429 session
+# fallbacks, and there is no retry loop anywhere on the path that is not driven
+# by this constant.
+#
+# Despite the name, 429s never reach this loop -- they return immediately. What
+# it bounds is 5xx retries and empty-stream retries. The deployed value is 3
+# (ip-rotator-proxy.nix): the old default of 8 outlasted every client timeout
+# on hopeless 5xx and burned ~129s of backoff before the 503. The name is kept
+# because the unit and the nix module both set it.
 MAX_RETRIES_ON_429 = int(os.environ.get("MAX_RETRIES_ON_429", "8"))
 INITIAL_BACKOFF = float(os.environ.get("INITIAL_BACKOFF", "1"))
 WARP_ROTATOR_URL = os.environ.get("WARP_ROTATOR_URL", "http://127.0.0.1:8001").rstrip("/")
@@ -828,23 +847,71 @@ metrics = {
     # model_probe_cycles == 0 is the honest state during the first cycle, and
     # /health reads it as unhealthy instead of quietly reporting healthy.
     "model_probe_candidates": 0,
+    "model_probe_measured": [],
     "model_probe_refused": [],
     "model_probe_refused_reasons": {},
     "model_probe_unprobed": [],
+    "model_probe_unprobed_reasons": {},
+    # Ids the upstream registry offered that the connected provider does not
+    # serve, so they were never probed. Kept apart from `refused` because
+    # refused means measured-and-negative and its count drives /health's
+    # ladder: an id no provider offers is a fact about the registry, and
+    # charging it to the model would report a coverage collapse that did not
+    # happen. See _resolve_probe_candidates.
+    "model_probe_unroutable": [],
+    "model_probe_unroutable_reasons": {},
     "model_probe_cycle_at": None,
     "model_probe_cycles": 0,
     "model_probe_cycles_failed": 0,
     "model_probe_error": None,
 }
 
-# Candidate ids to probe when the upstream catalog is unavailable. These are never
-# advertised: an id reaches /v1/models only after a probe got a 200 for it.
+# Ids deliberately removed from the candidate list, and why each was removed.
+# They are published in /health rather than left in a comment, because two of
+# them are offered by no registry at all and so would never be re-reported by
+# anything downstream -- and a catalogue that silently loses seven of its
+# fifteen ids is exactly what that endpoint exists to make visible.
+#
+# Each cost a real probe slot every cycle to learn something the local
+# registry already answers for free.
+RETIRED_CANDIDATE_MODELS = {
+    "deepseek-v4-flash-free":
+        "served only by rotator-vm, this proxy's own upstream; routing a session "
+        "through it is circular, so it is dropped rather than rerouted",
+    "mimo-v2.5-free":
+        "served only by rotator-vm, this proxy's own upstream; routing a session "
+        "through it is circular, so it is dropped rather than rerouted",
+    "muse-spark-1.2-contributor-free":
+        "served only by rotator-vm, this proxy's own upstream; routing a session "
+        "through it is circular, so it is dropped rather than rerouted",
+    "qwen3.6-plus-free":
+        "no connected provider serves it; nearest real id is qwen/qwen3.6-plus",
+    "minimax-m3-free":
+        "no connected provider serves it; nearest real id is minimax-m3",
+    "jev-1.13-free":
+        "no connected provider serves it and it has no near-equivalent id",
+    "ling-3.1-flash-free":
+        "no connected provider serves it; nearest real id is "
+        "inclusionai/ling-3.1-flash-free",
+}
+
+# Candidate ids to probe, and the fallback when the upstream catalog is
+# unavailable. These are never advertised: an id reaches /v1/models only after
+# a probe got a 200 for it.
+#
+# Every id below is listed by the one provider the session path ever names
+# (zen_session.SESSION_PROVIDER, "opencode"). That is the entire routability
+# test, because the proxy builds exactly one model dict and nothing in it
+# chooses a provider -- see _routable_model_ids.
 PROBE_CANDIDATE_MODELS = [
-    {"id": "deepseek-v4-flash-free", "name": "DeepSeek V4 Flash Free"},
-    {"id": "mimo-v2.5-free", "name": "MiMo V2.5 Free"},
-    {"id": "qwen3.6-plus-free", "name": "Qwen 3.6 Plus Free"},
-    {"id": "minimax-m3-free", "name": "MiniMax M3 Free"},
+    {"id": "fledge-alpha-free", "name": "Fledge Alpha Free"},
+    {"id": "ling-3.0-flash-fin-free", "name": "Ling 3.0 Flash Fin Free"},
+    {"id": "longcat-2.5-preview-free", "name": "LongCat 2.5 Preview Free"},
+    {"id": "mimo-v2.6-flash-free", "name": "MiMo V2.6 Flash Free"},
+    {"id": "muse-spark-1.3-contributor-free", "name": "Muse Spark 1.3 Contributor Free"},
     {"id": "nemotron-3-ultra-free", "name": "Nemotron 3 Ultra Free"},
+    {"id": "nemotron-3.5-lightning-free", "name": "Nemotron 3.5 Lightning Free"},
+    {"id": "space-bunny-free", "name": "Space Bunny Free"},
 ]
 
 # The advertised set: only ids a probe has confirmed with a 200. Empty until the
@@ -858,6 +925,72 @@ _discovery_lock = threading.Lock()
 _probe_cache: Dict[str, tuple] = {}
 MODEL_PROBE_TTL_SECONDS = float(os.environ.get("MODEL_PROBE_TTL_SECONDS", "1800"))
 MODEL_PROBE_RETRY_SECONDS = float(os.environ.get("MODEL_PROBE_RETRY_SECONDS", "600"))
+
+# Verdict reasons that say nothing about the model. zen_session already draws
+# this line and the server threw it away by reading the verdict as a bool.
+#
+# "No reply arrived" is a fact about the session backend and the clock, not
+# about the model's ability to generate. It used to be scored identically to
+# "answered with an error", which is not a harmless conflation here: p90
+# generation latency is ~75s against a 90s verify timeout, so a real share of
+# perfectly healthy models time out -- and a model confirmed by an earlier
+# cycle was deleted from /v1/models because its re-probe happened to be slow.
+# It is also the exact shape opencode returns when it persists a prompt and
+# never runs the turn, so a busy probe session false-refused the entire
+# catalogue at once.
+#
+# Only these are inconclusive. A refusal is evidence about the model; the
+# rest of the taxonomy below is what a probe observes about the *link*.
+INCONCLUSIVE_PROBE_REASONS = frozenset({
+    "session:unanswered",
+    "session:expired",
+    "session:unavailable",
+})
+
+
+def _probe_reason_is_inconclusive(reason: str) -> bool:
+    """True when a failed probe observed nothing at all about the model."""
+    return reason in INCONCLUSIVE_PROBE_REASONS
+
+
+# The existing token for "the provider returned no verdict about this model",
+# reused by the direct path for its transport and availability faults. No new
+# reason string was minted for that class of failure: this one already sits in
+# the set above, so `_probe_reason_is_inconclusive` covers it by construction
+# and /health keeps publishing a single vocabulary instead of a second one
+# that only the direct leg ever emits.
+#
+# MAPPING, recorded because it is otherwise invisible: on the session path
+# `session:unavailable` means opencode could not be reached or refused; on the
+# direct path it means curl_cffi raised, or upstream answered with a 5xx, a
+# 429, a 401/403, or an error envelope whose text names an availability fault
+# (see _probe_direct_transient). Both are "nobody told us about this model",
+# which is the one thing that must never mint a negative verdict.
+PROBE_UPSTREAM_UNANSWERED = "session:unavailable"
+assert PROBE_UPSTREAM_UNANSWERED in INCONCLUSIVE_PROBE_REASONS
+
+
+_PROBE_CACHE_MISS = (None, 0.0, "")
+
+
+def _probe_cache_entry(model_id: str) -> tuple:
+    """The cached (verdict, stamped, reason) for `model_id`, or a miss record.
+
+    One atomic dict read, and the only supported way to read this cache. The
+    two-step `_probe_cache.get(...)` followed by `_probe_cache[model_id]` it
+    replaces could land in the window between the lookup and the read, because
+    a live request whose session fallback failed calls `_probe_cache.clear()`
+    from another thread. That raised KeyError inside the discovery cycle and
+    aborted it, so a routine cache invalidation silently froze /health's
+    coverage numbers on whatever the previous cycle had measured.
+
+    Deliberately lock-free. `_discovery_lock` guards `confirmed_models` and
+    `metrics` and is only ever held for short reads; taking it here would make
+    every live request's cache invalidation wait on discovery bookkeeping, and
+    a lock held across a probe would serialise the whole catalogue behind one
+    network call. `dict.get` cannot interleave, so it does not need one.
+    """
+    return _probe_cache.get(model_id, _PROBE_CACHE_MISS)
 
 LOG_FORMAT = os.environ.get("LOG_FORMAT", "text").lower()
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
@@ -904,8 +1037,14 @@ def _model_display_name(model_id: str) -> str:
 def _fetch_model_catalog() -> List[str]:
     """Ids the upstream catalog offers that look like free-tier models.
 
-    This is a candidate list, not an answer: a substring match says nothing
-    about whether upstream will actually serve the id.
+    This is a candidate list, not an answer, and it is the WIDEST thing in this
+    module: it is opencode.ai's public registry, not the local one, so it
+    cheerfully lists ids no provider this host can reach has ever heard of
+    (jev-1.13-free, ling-3.1-flash-free) and ids that only exist under
+    providers this proxy must not route through (deepseek-v4-flash-free under
+    rotator-vm, which is this proxy's own upstream and would be circular).
+    _resolve_probe_candidates intersects it with what the local registry can
+    actually serve.
     """
     req = UrlRequest(
         f"{TARGET_ZEN_BASE}/models",
@@ -920,6 +1059,400 @@ def _fetch_model_catalog() -> List[str]:
     ]
 
 
+def _routable_model_ids() -> Dict[str, List[str]]:
+    """Ids the connected providers serve, and which providers those are.
+
+    GET {SESSION_BASE}/provider is the local opencode's own registry: the only
+    place that knows which provider an id can actually be reached through. It
+    is also where the circularity question gets answered -- rotator-vm lists
+    three of the free ids, and routing the session path at rotator-vm would
+    send this proxy's traffic back through itself, so those ids are reported
+    under that provider name and dropped by the caller rather than used.
+
+    `connected` is the load-bearing field and not a nicety: `.all` also lists
+    providers that are registered but have no credentials here (opencode-go on
+    this host), and an id served only by one of those is exactly as unusable
+    as one served by nobody. Reading `.all` would have resolved
+    space-bunny-free to a provider that cannot answer.
+
+    Returns {model id: [providers that serve it]}, for connected providers
+    only. Raises if opencode cannot be asked; the caller degrades.
+    """
+    req = UrlRequest(
+        f"{zen_session.SESSION_BASE}/provider",
+        headers={"accept": "application/json", "User-Agent": "Mozilla/5.0"},
+    )
+    with urlopen(req, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    connected = set(data.get("connected") or ())
+    if not connected:
+        # No connected providers is not a catalogue, it is a broken answer.
+        # Treating it as "nothing is routable" would empty /v1/models on one
+        # bad read, so it is refused instead and the caller falls back.
+        raise ValueError("opencode reports no connected providers")
+    served: Dict[str, List[str]] = {}
+    for entry in data.get("all") or ():
+        provider_id = entry.get("id")
+        if provider_id not in connected:
+            continue
+        for model_id in (entry.get("models") or {}):
+            served.setdefault(model_id, []).append(provider_id)
+    return served
+
+
+def _resolve_probe_candidates() -> tuple[List[str], Dict[str, str]]:
+    """Candidate ids worth probing this cycle, and why each dropped id is not.
+
+    Two lists are offered up: the seeds above, and whatever opencode.ai's
+    public registry advertises. Neither is trusted on its own. The seeds are a
+    snapshot of one point in time and the public registry is a superset of what
+    this host can reach, so a candidate is only probed when the connected
+    local registry says some connected provider serves it.
+
+    That intersection is the whole point. Seven of the fifteen ids the old
+    cycle measured could not be served by any route this proxy has, and each
+    one cost a real generation per cycle to be told so. Four were guaranteed
+    to fail with ProviderModelNotFoundError on every sweep; three could only
+    have been reached by routing back through this proxy's own upstream.
+
+    Degradation, which is the part that has to be honest in both directions:
+    when the registry cannot be read, NOTHING is filtered. Emptied to zero
+    instead, a single failed GET would retire every confirmed model on the next
+    cycle and advertise an empty /v1/models -- a far worse lie than a few
+    guaranteed-fail probes, and one that a reader could not detect.
+    """
+    offered = list(dict.fromkeys(
+        [m["id"] for m in PROBE_CANDIDATE_MODELS] + _fetch_model_catalog()
+    ))
+    try:
+        served = _routable_model_ids()
+    except Exception as exc:
+        log.warning(
+            "Could not read the local provider registry (%s: %s); probing all %d "
+            "offered candidate(s) unrouted rather than retiring the advertised set.",
+            type(exc).__name__, exc, len(offered),
+        )
+        return offered, {}
+
+    routable_provider = zen_session.SESSION_PROVIDER
+    candidates: List[str] = []
+    unroutable: Dict[str, str] = {}
+    for model_id in offered:
+        providers = served.get(model_id) or []
+        if routable_provider in providers:
+            candidates.append(model_id)
+        elif not providers:
+            unroutable[model_id] = f"no connected provider serves {model_id!r}"
+        else:
+            unroutable[model_id] = (
+                f"{model_id!r} is served only by {', '.join(sorted(providers))}, "
+                f"not by {routable_provider!r}; "
+                f"{routable_provider!r} is the only provider this proxy can route a session through"
+            )
+    return candidates, unroutable
+
+
+
+
+# Error-envelope text that means the provider does not offer this model. A
+# refusal, always: the request reached a provider that looked the id up and
+# did not have it. ProviderModelNotFoundError is the measured case (2156 of
+# them in this host's journal) and it is the decisive one -- `oplire/big-
+# pickle` is 85.5% lost while `opencode/big-pickle` is 0% lost, the same model
+# id under two providers, so it is the PROVIDER that is unroutable and not the
+# model. Classifying this family as transient would advertise every unroutable
+# provider for ever, which is the opposite of the fix.
+_PROBE_MODEL_ABSENT_MARKERS = (
+    "providermodelnotfounderror",
+    "model not found",
+    "unknown model",
+    "no such model",
+    "model does not exist",
+    "unsupported model",
+)
+
+# Error-envelope text that means upstream declined to answer right now. None of
+# it is evidence about the model: the measured case is a non-retryable
+# `APIError` reading "Error from provider (Console): Upstream request failed:
+# Endpoint is unavailable.", which took 12 of 46 answered turns and was cached
+# as a NEGATIVE verdict for 600s -- a ten-minute advertising blackout of a
+# working model, produced by a momentary upstream fault. It arrives as HTTP
+# 400 with isRetryable=false, so status alone would call it a refusal and the
+# status is the wrong thing to decide on.
+#
+# PROVENANCE, and a deliberate divergence. Everything below is opencode 1.18.21's
+# own transient vocabulary (its retry classifier, verbatim) except the two
+# phrases marked ADDED. Those two are additions because opencode misses both by
+# one word: it matches "upstream connect" and "service unavailable" where the
+# measured body says "Upstream request failed" and "Endpoint is unavailable",
+# so opencode classifies the single most common fault on this host as
+# non-retryable, does not retry it, and surfaces it on the message (exactly
+# what the live DB shows: APIError, finish=null). Nothing here can retry it
+# except us, so the rotator must not mint a negative verdict from it. Every
+# other phrase is opencode's, carried over rather than invented, so the two
+# retry classifiers agree on everything else.
+#
+# Deliberately NOT here, and this is the whole point: none of this text is
+# evidence that a model cannot generate. A transport fault, a 5xx, a rate limit
+# and a rejected gateway credential are all facts about the moment or the
+# account, and they hold for every model at once.
+def _marker_variants(*phrases: str) -> tuple[str, ...]:
+    """Each phrase plus its underscore and hyphen spellings.
+
+    Servers emit all three -- opencode's own list carries every multi-word
+    phrase in all three forms -- and _probe_refusal_text lower-cases JSON, so a
+    spaced literal silently misses {"type": "service_unavailable"}. Deriving the
+    forms instead of listing them keeps the two from drifting apart again.
+    """
+    spellings = []
+    for phrase in phrases:
+        spellings.extend((phrase, phrase.replace(" ", "_"), phrase.replace(" ", "-")))
+    return tuple(dict.fromkeys(spellings))
+
+
+_PROBE_TRANSIENT_MARKERS = _marker_variants(
+    # ADDED: the measured fault, which opencode's list misses by one word.
+    "upstream request failed",
+    "endpoint is unavailable",
+    # Availability and load.
+    "service unavailable",
+    "temporarily unavailable",
+    "currently at capacity",
+    "try again later",
+    "try your request again",
+    "retry your request",
+    "resource exhausted",
+    "internal server error",
+    "internal error",
+    "server error",
+    "provider returned error",
+    "overloaded",
+    "bad gateway",
+    "gateway timeout",
+    "terminated",
+    # Transport, as it arrives in an envelope rather than as a raised exception.
+    "connection reset",
+    "connection refused",
+    "connection error",
+    "connection lost",
+    "socket hang up",
+    "socket connection was closed",
+    "reset before headers",
+    "network error",
+    "upstream connect",
+    "fetch failed",
+    "failed to fetch",
+    "request timeout",
+    "read timeout",
+    "getaddrinfo",
+    "eai_again",
+    "econnrefused",
+    "econnreset",
+    "etimedout",
+    # Rate limiting, for this proxy's egress as much as the provider's.
+    "rate limit",
+    "too many requests",
+    "rate increased too quickly",
+)
+
+
+def _probe_refusal_text(response) -> str:
+    """Lower-cased text of a failed direct response's error envelope.
+
+    Bounded to the envelope for the reason _error_envelope gives: searching the
+    whole payload once made ordinary assistant prose a route verdict. With no
+    envelope at all, the four top-level discriminator fields are read instead,
+    so an opencode-shaped {"name": "ProviderModelNotFoundError"} is still
+    legible without recursing into message content.
+    """
+    body = _refusal_body(response)
+    if body is None:
+        return ""
+    envelope = _error_envelope(body)
+    if envelope:
+        return json.dumps(envelope).lower()
+    scalars = {
+        key: body[key]
+        for key in ("type", "name", "code", "message")
+        if isinstance(body.get(key), (str, int, float))
+    }
+    return json.dumps(scalars).lower()
+
+
+def _probe_direct_transient(response) -> bool:
+    """True when a failed direct response is upstream declining to answer.
+
+    A refusal has to be evidence *about this model*: someone upstream looked the
+    id up and said no. Everything else is a fact about the link, and the link is
+    shared by the whole catalogue -- so grading it as a refusal is how one
+    momentary fault empties /v1/models.
+
+    Decided body-first, then by status class:
+
+      * the model-absent markers win over everything, including the status
+        class, so an unavailable provider still refuses (see
+        _PROBE_MODEL_ABSENT_MARKERS);
+
+      * an availability/transport marker in the envelope is inconclusive even
+        on a status that would otherwise refuse -- upstream naming the fault is
+        better evidence than the status alone;
+      * 429 is a rate limit on this proxy's egress, 5xx is upstream failing,
+        and 401/403 is a credential or route gate. All three hold for every
+        model at once, so none of them is evidence about one.
+
+    That first rule is a DELIBERATE divergence from upstream, recorded here so
+    nobody "fixes" it back. Opencode 1.18.21 grades a failed request transient
+    iff isRetryable OR statusCode >= 500 OR a fault marker hits, with no
+    absent-marker precedence -- so opencode calls a ProviderModelNotFoundError
+    on a 503 transient and retries it, and the same is true of the added
+    upstream-fault markers in _PROBE_TRANSIENT_MARKERS.
+
+    Both divergences follow from one rule: this verdict answers "is this model
+    id permanently unroutable", not "should this one request be retried".
+    Opencode wants the optimistic answer because a retry costs it nothing;
+    here a retryable-looking answer costs the whole catalogue, because an
+    inconclusive never removes an id while a refusal caches the removal for the
+    retry TTL. Optimising for retryability is what re-advertised every
+    unroutable provider forever. The measurement agrees: oplire/big-pickle lost
+    85.5% of its turns with 395 ProviderModelNotFoundError, while
+    opencode/big-pickle -- the SAME model id on a routable provider -- lost
+    none and logged none. The provider was the unroutable thing, so the id must
+    come down with it.
+
+    The rest -- 404 and the remaining 4xx -- stays a refusal, which is also the
+    pre-existing behaviour. Inconclusive never advertises an id; it only
+    declines to *un*-advertise a previously confirmed one, so the cost of a
+    wrong call here is one more cycle of a stale entry, not a live model
+    deleted from /v1/models for ten minutes.
+    """
+    text = _probe_refusal_text(response)
+    # Terminal, and it has to be checked BEFORE the status class rather than
+    # alongside it. A body that positively names a missing model is the
+    # provider saying it looked the id up and does not have it; letting a 5xx
+    # status override that re-advertises every unroutable provider for ever,
+    # which is the exact inversion this split exists to prevent. (It did: a
+    # ProviderModelNotFoundError arriving on a 503 graded inconclusive while
+    # the same body on a 404 graded as a refusal.)
+    if _probe_text_names_a_missing_model(text):
+        return False
+    if _probe_text_says_nothing_about_the_model(text):
+        return True
+    status = response.status_code
+    return status == 429 or status >= 500 or status in (401, 403)
+
+
+def _probe_text_names_a_missing_model(text: str) -> bool:
+    """True when the body positively says the provider has no such model.
+
+    Split out of _probe_text_says_nothing_about_the_model so both readings of
+    the same text can be asked for: "the body names a missing model" and "the
+    body says nothing about this model" are different questions, and only the
+    first one is terminal. The marker vocabulary stays in exactly one place.
+    """
+    lowered = (text or "").lower()
+    return any(marker in lowered for marker in _PROBE_MODEL_ABSENT_MARKERS)
+
+
+# The single reason every failed session probe comes back with. zen_session
+# surfaces a session error as an assistant turn carrying info.error, and
+# ProbeVerdict exposes only ok and reason -- so the envelope that says WHY is
+# dropped at that boundary and every failure collapses into this one string.
+# Named here because the whole point of the quota handling below is that it is
+# NOT always a statement about the model, and a reader hitting this token
+# deserves to be told so.
+SESSION_PROBE_MODEL_ERROR = "session:model_error"
+
+
+
+
+# Text in an upstream error envelope that reports a SPENT ALLOWANCE rather than
+# a broken model. The measured case is `action.reason=free_tier_limit` reading
+# "Free usage exceeded, subscribe to Go", with a retry scheduled hours out --
+# on a model opencode's registry still lists as active and zero-cost.
+#
+# Why this needs its own family: a free tier is an ACCOUNT, not a model. It
+# runs out for every free id at once, recovers on a timer, and says nothing
+# about whether the id exists. Grading it as a refusal is how a working model
+# gets a 600s negative verdict and disappears from /v1/models, and -- because
+# a refusal also cleared the whole probe cache -- how one exhausted account
+# then takes every other model down with it.
+_QUOTA_EXHAUSTED_MARKERS = (
+    "free_tier_limit",
+    "free usage exceeded",
+    "subscribe to go",
+    "usage limit",
+    "insufficient_quota",
+    "quota exceeded",
+    "exceeded your current quota",
+    "plan limit",
+    "rate limit",
+    "too many requests",
+)
+
+# How long a spent allowance is believed to still be spent. Upstream schedules
+# the retry itself and nowhere states it in the error, so this is a window and
+# not a truth: it is refreshed by every new quota fault and expires on its own,
+# after which the model is probed normally again.
+SESSION_QUOTA_TTL_SECONDS = float(os.environ.get("SESSION_QUOTA_TTL_SECONDS", "900"))
+
+# model id -> monotonic time at which the observation stops being believed.
+_quota_exhausted: Dict[str, float] = {}
+
+
+def _text_is_quota_fault(text: str) -> bool:
+    """True when an error body reports a spent allowance.
+
+    Narrower than _probe_text_says_nothing_about_the_model on purpose: a quota
+    is worth remembering per model, because it is also the one fault that says
+    the model is FINE and must stay advertised once the window lapses. A
+    dropped connection says nothing worth keeping.
+    """
+    lowered = (text or "").lower()
+    if any(marker in lowered for marker in _PROBE_MODEL_ABSENT_MARKERS):
+        return False
+    return any(marker in lowered for marker in _QUOTA_EXHAUSTED_MARKERS)
+
+
+def _probe_text_says_nothing_about_the_model(text: str) -> bool:
+    """True when an error body reports a fault that is not about this model.
+
+    The single definition of "inconclusive" for error *text*, shared by the two
+    places that read it: _probe_direct_transient, which has an HTTP body, and
+    session_unavailable, which has an exception message. They were different
+    questions, which is how a fault that spared the whole catalogue on one
+    path could still wipe every verdict on the other.
+
+    Model-absent markers win outright, in both directions. A body naming
+    ProviderModelNotFoundError is a refusal whatever else the sentence
+    contains, and grading that as transient would advertise every unroutable
+    model for ever -- the opposite of the fix.
+
+    Everything else has to name the fault to count. The direct path also gets
+    a second reading from the status class, which a bare body cannot offer.
+    """
+    if _probe_text_names_a_missing_model(text):
+        return False
+    lowered = (text or "").lower()
+    return (
+        any(marker in lowered for marker in _QUOTA_EXHAUSTED_MARKERS)
+        or any(marker in lowered for marker in _PROBE_TRANSIENT_MARKERS)
+    )
+
+
+def _note_quota_exhaustion(model_id: str) -> None:
+    """Record that this model's allowance is spent, for one window."""
+    _quota_exhausted[model_id] = time.monotonic() + SESSION_QUOTA_TTL_SECONDS
+
+
+def _quota_exhaustion_active(model_id: str) -> bool:
+    """True while a recorded quota fault for this model is still believed."""
+    until = _quota_exhausted.get(model_id)
+    if until is None:
+        return False
+    if time.monotonic() < until:
+        return True
+    _quota_exhausted.pop(model_id, None)
+    return False
 
 
 def _probe_via_direct_path(model_id: str) -> tuple[bool, str]:
@@ -928,7 +1461,35 @@ def _probe_via_direct_path(model_id: str) -> tuple[bool, str]:
     Returns (served, reason). The reason is what turns "14 models are dead"
     into an answer: a bare boolean made every refusal indistinguishable from
     every other refusal, so /health could only ever say how many and never why.
+
+    DIALS THROUGH THE SAME ROTATING EGRESS AS EVERY LIVE REQUEST, via the same
+    helper (`get_next_outbound_proxy`, the one the three request handlers call
+    before each upstream POST). This probe used to omit `proxies=`, so it
+    verified models from the host's own address while the traffic it was
+    certifying went out through the pool -- and whenever what made a model work
+    was that some particular WARP exit could reach its provider, the probe was
+    measuring an exit no user ever gets. Parity with the request path is the
+    whole fix; there is no second rotation mechanism here by design.
+
+    A failure to *obtain* an egress is therefore inconclusive rather than a
+    refusal: the probe learned nothing about the model, and
+    PROBE_UPSTREAM_UNANSWERED says exactly that. None from `get_next_outbound_proxy`
+    means no egress rotation is configured at all, which is also true of the
+    request path, so the probe is still measuring what a client would get.
     """
+    try:
+        proxies = get_next_outbound_proxy()
+    except Exception as exc:
+        log.warning(
+            "Direct probe for '%s' could not obtain an egress (%s: %s); observed nothing "
+            "about the model.", model_id, type(exc).__name__, exc,
+        )
+        return False, PROBE_UPSTREAM_UNANSWERED
+    if proxies is None:
+        log.debug(
+            "Direct probe for '%s' has no rotating egress configured; probing the way the "
+            "request path would serve this model.", model_id,
+        )
     try:
         response = cffi_requests.post(
             TARGET_ZEN_URL,
@@ -940,18 +1501,39 @@ def _probe_via_direct_path(model_id: str) -> tuple[bool, str]:
             },
             headers=get_realistic_headers(),
             impersonate="chrome124",
+            proxies=proxies,
             timeout=MODEL_PROBE_TIMEOUT,
         )
     except Exception as exc:
-        log.warning("Direct probe for '%s' failed: %s: %s", model_id, type(exc).__name__, exc)
-        return False, f"direct:exception:{type(exc).__name__}"
+        # A dial failure, a reset mid-body, a timeout: the transport, not the
+        # model. It used to become `direct:exception:<Type>`, which is not in
+        # INCONCLUSIVE_PROBE_REASONS, so every one of them minted a 600s
+        # negative verdict and un-advertised the id.
+        log.warning(
+            "Direct probe for '%s' could not reach upstream: %s: %s", model_id,
+            type(exc).__name__, exc,
+        )
+        return False, PROBE_UPSTREAM_UNANSWERED
     if response.status_code == 200:
         return True, "direct:http_200"
+    if _probe_direct_transient(response):
+        log.warning(
+            "Direct probe for '%s' got upstream HTTP %s, which declines to say whether the "
+            "model exists; treating it as inconclusive and leaving its verdict alone.",
+            model_id, response.status_code,
+        )
+        return False, PROBE_UPSTREAM_UNANSWERED
     return False, f"direct:http_{response.status_code}"
 
 
-def probe_model(model_id: str) -> bool:
-    """Cached wrapper around the real probe.
+def _probe_model_detailed(model_id: str) -> tuple[bool, str]:
+    """Cached probe returning (served, reason). See probe_model.
+
+    The reason is returned rather than swallowed because it is load-bearing:
+    `served=False` means two completely different things depending on why,
+    and the caller has to be able to tell them apart. It used to get a bool,
+    so "the model errored" and "the reply never came" were the same value,
+    and a busy or slow session backend could delete working models.
 
     Discovery runs every MODEL_DISCOVERY_INTERVAL seconds and would otherwise
     re-probe the whole candidate set each time. For session-reachable models
@@ -961,22 +1543,47 @@ def probe_model(model_id: str) -> bool:
     MODEL_PROBE_TTL_SECONDS; negatives are retried sooner, since a refusal is
     the one verdict that can become wrong again.
 
-    Cache entries are (verdict, stamped, reason). Only the first two are ever
-    consulted for a verdict; the third is carried so the last completed
-    discovery cycle can publish why an id was refused without re-probing it.
+    An inconclusive failure is cached as nothing at all. Writing it would mint
+    a MODEL_PROBE_RETRY_SECONDS-long negative verdict out of a reply nobody
+    ever saw, and the id would sit out the whole TTL before anyone looked at
+    it again. Dropping the entry instead is what makes it eligible for the very
+    next cycle.
     """
     cached = _probe_cache.get(model_id)
     if cached is not None:
-        verdict, stamped = cached[0], cached[1]
-        ttl = MODEL_PROBE_TTL_SECONDS if verdict else MODEL_PROBE_RETRY_SECONDS
-        if time.monotonic() - stamped < ttl:
-            return verdict
+        verdict, stamped, reason = cached
+        fresh = time.monotonic() - stamped
+        if verdict and fresh < MODEL_PROBE_TTL_SECONDS:
+            return verdict, reason
+        # The `not _probe_reason_is_inconclusive(...)` is belt-and-braces: no
+        # inconclusive entry is written in the first place, but a one written
+        # by an older build must not be honoured either.
+        if (not verdict and fresh < MODEL_PROBE_RETRY_SECONDS
+                and not _probe_reason_is_inconclusive(reason)):
+            return verdict, reason
 
     verdict, reason = _probe_uncached(model_id)
+    if not verdict and _probe_reason_is_inconclusive(reason):
+        stale = _probe_cache.get(model_id)
+        # Only ever evict an inconclusive entry. A measured verdict written
+        # concurrently is somebody else's measurement and is not ours to drop.
+        if stale is None or _probe_reason_is_inconclusive(stale[2]):
+            _probe_cache.pop(model_id, None)
+        return False, reason
     # Stamped after the probe, not before: a probe can take tens of seconds and
     # that time is not evidence the verdict is still fresh.
     _probe_cache[model_id] = (verdict, time.monotonic(), reason)
-    return verdict
+    return verdict, reason
+
+
+def probe_model(model_id: str) -> bool:
+    """Whether `model_id` may be advertised, per the cached probe.
+
+    The boolean form, for callers that genuinely do not care why. Discovery
+    uses `_probe_model_detailed`: it has to keep "refused" and "inconclusive"
+    apart, and a bool erases the difference.
+    """
+    return _probe_model_detailed(model_id)[0]
 
 
 def _probe_timeout() -> int:
@@ -994,8 +1601,79 @@ def _probe_timeout() -> int:
         return MODEL_PROBE_VERIFY_TIMEOUT
     return MODEL_PROBE_TIMEOUT
 
+
+def _probe_worst_case_seconds() -> float:
+    """Longest one probe can take, summed from the two legs it actually has.
+
+    Every probe first spends up to MODEL_PROBE_TIMEOUT on the direct path and,
+    when that refuses, a further `_probe_timeout()` waiting for a real session
+    generation. Neither leg can overrun its own timeout, so the sum is a hard
+    ceiling -- 110s in the shipped configuration (20 + 90).
+
+    The budget used to be a flat 600s, which is not a bound on anything: 600
+    divided by the ~95s a dead model actually costs is 6 probes, against a
+    15-model catalogue. Every cycle re-measured the six never-confirmed
+    candidates, the nine real models were never reached, and their cached
+    positives could never expire. One model advertised, indefinitely.
+    """
+    return float(MODEL_PROBE_TIMEOUT) + float(_probe_timeout())
+
+
+def _probe_sweep_budget_seconds(n_candidates: int) -> float:
+    """Wall-clock one sweep may take, derived from the work it has to do.
+
+    A cycle is only allowed to end early when it ran out of time it did not
+    have, so the budget is sized to let every candidate be measured once.
+    MODEL_PROBE_BUDGET_SECONDS survives as an operator floor -- for a host
+    that genuinely wants a shorter cycle -- but it can raise this, never cap
+    it. Capping it is what turned a configurable budget into a silent one.
+    """
+    return max(MODEL_PROBE_BUDGET_SECONDS, n_candidates * _probe_worst_case_seconds())
+
+
+def _probe_sweep_limit(n_candidates: int) -> int:
+    """How many ids one cycle may probe. Never fewer than the whole sweep.
+
+    MODEL_PROBES defaulted to 12 against a 15-model catalogue, so even with an
+    unbounded clock the last three candidates would never be queued. Same
+    floor-not-ceiling contract as the time budget.
+    """
+    return max(MODEL_PROBES, n_candidates)
+
+
+class _ProbeCycle(NamedTuple):
+    """What one discovery cycle established, and how it established it.
+
+    `confirmed` is what may be advertised. `measured` is the much smaller set
+    this cycle actually obtained a verdict about. The two used to be the same
+    list, which is how an id the budget never even reached ended up reported as
+    confirmed coverage and pushed coverage_ratio to 1.0.
+
+    `refused` is measured-and-negative, reason included; an inconclusive probe
+    appears in neither, because it observed nothing to report.
+
+    `unprobed` is everything else, with why. Refusals and unroutable ids each
+    publish a per-id reason, and unprobed was the one bucket on /health that
+    published a bare id list -- so a model silently stopped being checked and
+    the only way to tell "the budget ran out" from "the probe learned nothing"
+    was to read the service log. It was invented to keep a shrinking catalogue
+    reading as a fact rather than as a failure, and it could not do that from a
+    list of names.
+    """
+    confirmed: List[Dict[str, str]]
+    measured: frozenset
+    refused: Dict[str, str]
+    unprobed: Dict[str, str]
+
+
 def _probe_uncached(model_id: str) -> tuple[bool, str]:
-    """One real probe, with no caching. See probe_model for the cached entry."""
+    """One real probe, with no caching. See _probe_model_detailed.
+
+    The returned reason is load-bearing, not decoration: the caller sorts
+    failures into "refused" and "inconclusive" by it, and an inconclusive
+    failure keeps a working model advertised. So the session probe's own
+    reason is passed through verbatim whenever it produced one.
+    """
     served, reason = _probe_via_direct_path(model_id)
     if served:
         return True, reason
@@ -1011,15 +1689,48 @@ def _probe_uncached(model_id: str) -> tuple[bool, str]:
         # the direct path said, which is stale the moment the direct path is not
         # the thing being asked -- publishing it would hide the difference
         # between "the model errored" and "the session never answered".
-        return False, verdict.reason or reason
+        session_reason = verdict.reason or reason
+        # A model whose allowance is known to be spent reports as a plain model
+        # error, because the probe carries the failure out as a 200 whose body
+        # names it and the reason collapses to one string. It is not one. Where
+        # the live path has already seen the account run out -- the only place
+        # the envelope is still readable -- regrade that to inconclusive, so a
+        # spent tier stops being re-reported as a dead model once per cycle
+        # until the window lapses.
+        #
+        # The direct path's own verdict is the tie-breaker and is never
+        # overridden: only an inconclusive one may be regraded. A genuine
+        # refusal means the provider looked the id up and did not have it, and
+        # that stays a refusal whatever the account is doing. Leniency must
+        # not become the new leniency bug.
+        if (
+            session_reason == SESSION_PROBE_MODEL_ERROR
+            and _probe_reason_is_inconclusive(reason)
+            and _quota_exhaustion_active(model_id)
+        ):
+            log.info(
+                "Probe for '%s' reported a model error while its allowance is known to be "
+                "spent; treating it as inconclusive for %ds rather than as a dead model.",
+                model_id, SESSION_QUOTA_TTL_SECONDS,
+            )
+            return False, PROBE_UPSTREAM_UNANSWERED
+        return False, session_reason
     log.info("Model '%s' is not served directly but is reachable via session upstream.", model_id)
     return True, verdict.reason or "session:reachable"
 
 
 
 
-def confirm_models(candidate_ids: List[str], previously_confirmed: List[Dict[str, str]]) -> List[Dict[str, str]]:
-    """Return the ids that may be advertised, having probed them within budget.
+def confirm_models(candidate_ids: List[str],
+                   previously_confirmed: List[Dict[str, str]]) -> "_ProbeCycle":
+    """Probe the candidates within budget; return what to advertise and what
+    was actually measured. See _ProbeCycle.
+
+    The sweep's budget and count cap are derived from the work, not read from
+    a constant that can silently under-provision it -- see
+    _probe_sweep_budget_seconds. A cycle may therefore end early only because
+    the operator asked for a shorter one, never because the candidate list grew
+    past a hard-coded 12 ids and a hard-coded 600s.
 
     Unconfirmed candidates are probed first. The candidate order is otherwise
     fixed (seed ids, then catalog), so truncating it would starve the tail
@@ -1033,38 +1744,75 @@ def confirm_models(candidate_ids: List[str], previously_confirmed: List[Dict[str
     confirmed id eventually gets a second look.
 
     A truncated cycle keeps what was confirmed before, so a short budget never
-    shrinks the advertised set to whatever happened to fit. An id that *was*
-    probed and refused is dropped -- that is the whole point of measuring. So
-    is one that has vanished from the candidate list entirely: re-adding it
+    shrinks the advertised set to whatever happened to fit. So does an
+    *inconclusive* probe: "no reply arrived" is not evidence the model is
+    broken, and deleting a model on it is how nine working models collapsed to
+    one. An id only leaves the advertised set when it was measured and refused,
+    or when it has vanished from the candidate list entirely: re-adding it
     unconditionally kept retired ids advertised forever.
+
+    Those three cases -- carried forward, measured, inconclusive -- are kept
+    apart here precisely because conflating them is what let /health publish
+    full coverage for ids nobody had looked at.
     """
     confirmed: List[Dict[str, str]] = []
     probed: List[str] = []
-    deadline = time.monotonic() + MODEL_PROBE_BUDGET_SECONDS
+    measured: set = set()
+    refused: Dict[str, str] = {}
+    previous_by_id = {m["id"]: m for m in previously_confirmed}
 
-    already_confirmed = {m["id"] for m in previously_confirmed}
-    queue = [m for m in candidate_ids if m not in already_confirmed]
+    n_candidates = len(candidate_ids)
+    budget_seconds = _probe_sweep_budget_seconds(n_candidates)
+    probe_limit = _probe_sweep_limit(n_candidates)
+    deadline = time.monotonic() + budget_seconds
+
+    queue = [m for m in candidate_ids if m not in previous_by_id]
     queue += sorted(
-        (m for m in candidate_ids if m in already_confirmed),
-        key=lambda m: _probe_cache.get(m, (None, 0.0))[1],
+        (m for m in candidate_ids if m in previous_by_id),
+        key=lambda m: _probe_cache_entry(m)[1],
     )
 
+    unprobed_reasons: Dict[str, str] = {}
+
     for model_id in queue:
-        if len(probed) >= MODEL_PROBES:
+        if len(probed) >= probe_limit:
             log.warning(
-                "Model probe budget reached after %d id(s); %d candidate(s) left unprobed this cycle.",
-                len(probed), len(candidate_ids) - len(probed),
+                "Model probe count budget of %d reached after %d id(s) for %d candidate(s); "
+                "%d candidate(s) left unprobed this cycle.",
+                probe_limit, len(probed), n_candidates, n_candidates - len(probed),
             )
             break
         if time.monotonic() >= deadline:
             log.warning(
-                "Model probe time budget of %.0fs reached after %d id(s); %d candidate(s) left unprobed this cycle.",
-                MODEL_PROBE_BUDGET_SECONDS, len(probed), len(candidate_ids) - len(probed),
+                "Model probe time budget of %.0fs reached after %d id(s); "
+                "%d candidate(s) left unprobed this cycle.",
+                budget_seconds, len(probed), n_candidates - len(probed),
             )
             break
         probed.append(model_id)
-        if probe_model(model_id):
+        served, reason = _probe_model_detailed(model_id)
+        if served:
+            measured.add(model_id)
             confirmed.append({"id": model_id, "name": _model_display_name(model_id)})
+        elif _probe_reason_is_inconclusive(reason):
+            # Recorded so /health can say why this id is unprobed rather than
+            # leaving the reader to infer it from a bare name. Deliberately not
+            # added to `measured`: the probe observed nothing, so this id is
+            # exactly as unverified as one the budget never reached. Counting it
+            # would let a session backend that stopped answering manufacture a
+            # healthy-looking coverage_ratio out of nothing, which is the
+            # failure this whole distinction exists to prevent.
+            unprobed_reasons[model_id] = reason
+            log.warning(
+                "Probe for '%s' was inconclusive (%s); keeping its previous verdict and "
+                "re-probing it next cycle.", model_id, reason,
+            )
+            carried = previous_by_id.get(model_id)
+            if carried is not None:
+                confirmed.append(dict(carried))
+        else:
+            measured.add(model_id)
+            refused[model_id] = reason
 
     # Carry over what was confirmed before but not re-probed this cycle -- but
     # only while it is still offered upstream. Re-adding unconditionally kept a
@@ -1075,68 +1823,110 @@ def confirm_models(candidate_ids: List[str], previously_confirmed: List[Dict[str
         m for m in previously_confirmed
         if m["id"] not in probed_set and m["id"] in set(candidate_ids)
     )
-    return confirmed
+    for model_id in [m for m in candidate_ids if m not in probed_set]:
+        unprobed_reasons.setdefault(model_id, "probe budget spent before this id")
+    return _ProbeCycle(confirmed=confirmed, measured=frozenset(measured), refused=refused,
+                       unprobed=unprobed_reasons)
 
 
 def run_discovery_cycle() -> None:
     """One discovery + probe cycle. Raises on failure; the caller logs it.
 
-    Records what this cycle actually measured -- candidates, confirmed,
+    Records what this cycle actually measured -- candidates, measured,
     refused and unprobed, plus why each refusal happened -- because /health
     used to publish only the successes. "1 of 15" and "15 of 15" produced the
     same green.
+
+    "Measured" is the load-bearing word. Every number below comes from the
+    cycle's own record of what it asked about, not from re-reading the probe
+    cache afterwards: the cache also holds ids this cycle never touched, and
+    it is cleared wholesale by any live request whose session fallback found
+    the session backend itself unable to answer.
     """
     global confirmed_models, models_last_probe_ok
-    candidates = list(dict.fromkeys(
-        [m["id"] for m in PROBE_CANDIDATE_MODELS] + _fetch_model_catalog()
-    ))
+    candidates, unroutable = _resolve_probe_candidates()
     # The cache is keyed by upstream-controlled ids that are only ever read,
     # never evicted, so catalog churn grew it without bound. Drop anything the
     # current catalog no longer offers.
-    stale = [m for m in _probe_cache if m not in set(candidates)]
-    for model_id in stale:
-        del _probe_cache[model_id]
+    #
+    # One snapshot of the keys, taken once and reused for both the eviction and
+    # the set test. Iterating the live dict raised "dictionary changed size
+    # during iteration" whenever a live request cleared it in between -- which
+    # aborted the cycle and left /health publishing the previous one for ever.
+    # pop(key, None) over the snapshot is the same eviction with the race
+    # removed, and it is why this must not become a `del`.
+    cached_ids = list(_probe_cache)
+    candidate_set = set(candidates)
+    for model_id in [m for m in cached_ids if m not in candidate_set]:
+        _probe_cache.pop(model_id, None)
 
     with _discovery_lock:
         previous = list(confirmed_models)
-    cycle_started = time.monotonic()
-    newly_confirmed = confirm_models(candidates, previous)
+    cycle = confirm_models(candidates, previous)
 
-    # What this cycle refused, taken from the probe cache entries it just
-    # wrote. The timestamp comparison is what separates "measured this cycle
-    # and refused" from "cached refusal still inside its retry TTL": the second
-    # would otherwise be reported as a dead model on a cycle that never looked.
-    refused = sorted(
-        mid for mid in candidates
-        if _probe_cache.get(mid, (None, 0.0, ""))[0] is False
-        and _probe_cache[mid][1] >= cycle_started
-    )
-    refused_reasons = {mid: _probe_cache[mid][2] for mid in refused}
-    confirmed_ids = {m["id"] for m in newly_confirmed}
-    # Not confirmed and not measured: the budget stopped short. A different
-    # fact from a refusal, and kept apart from it on purpose.
-    unprobed = sorted(set(candidates) - confirmed_ids - set(refused))
+    refused_reasons = dict(cycle.refused)
+    refused = sorted(refused_reasons)
+    measured_ids = set(cycle.measured)
+    # Everything else is unmeasured, and the two reasons for that are kept
+    # distinct in the log even though they land in the same bucket: the budget
+    # stopped short, or the probe came back inconclusive. Neither is a refusal
+    # and neither may be counted as coverage.
+    unprobed = sorted(set(candidates) - measured_ids)
+    unprobed_reasons = dict(cycle.unprobed)
 
     with _discovery_lock:
-        confirmed_models = newly_confirmed
+        confirmed_models = cycle.confirmed
         # Tightened meaning, and the whole point of the change: a cycle that
         # measured failures is not a successful probe. This flag used to be
         # True after any cycle that did not raise, which is why it read True
-        # while 14 of 15 models were refused.
-        models_last_probe_ok = not refused
-        metrics["discovered_models_count"] = len(newly_confirmed)
+        # while 14 of 15 models were refused. A cycle that measured *nothing*
+        # -- a session backend that stopped answering entirely -- is not a
+        # clean result either, so it does not read True here.
+        models_last_probe_ok = not refused and (not candidates or bool(measured_ids))
+        metrics["discovered_models_count"] = len(cycle.confirmed)
         metrics["model_probe_candidates"] = len(candidates)
+        metrics["model_probe_measured"] = sorted(measured_ids)
         metrics["model_probe_refused"] = refused
         metrics["model_probe_refused_reasons"] = refused_reasons
         metrics["model_probe_unprobed"] = unprobed
+        # The per-id why, matching the two contracts above it. Without this the
+        # unprobed bucket was the only one on /health that named models while
+        # saying nothing about them, so a model that had quietly stopped being
+        # checked was indistinguishable from one the sweep never reached.
+        metrics["model_probe_unprobed_reasons"] = dict(unprobed_reasons)
+        # Not counted as refused and not part of the coverage denominator:
+        # these ids were never measured, and no probe slot was spent on them.
+        # /health prints them with the reason so a shrinking catalogue reads as
+        # a registry fact rather than as a model quietly going bad.
+        metrics["model_probe_unroutable"] = sorted(unroutable)
+        metrics["model_probe_unroutable_reasons"] = unroutable
         metrics["model_probe_cycle_at"] = time.time()
         metrics["model_probe_error"] = None
         metrics["model_probe_cycles"] = metrics.get("model_probe_cycles", 0) + 1
-    log.info(
-        "Model discovery: %d candidate(s) offered, %d confirmed and advertised, "
-        "%d refused, %d left unprobed this cycle.",
-        len(candidates), len(newly_confirmed), len(refused), len(unprobed),
-    )
+    # "routable through <provider>" is a claim the resolver verified, and only
+    # it may make it. When _routable_model_ids raises, _resolve_probe_candidates
+    # takes its degrade branch and hands back every offered id unfiltered --
+    # nothing was checked, so asserting routability here would claim a filter
+    # that never ran, on the exact path whose docstring says it must degrade
+    # honestly in both directions.
+    if unroutable:
+        log.info(
+            "Model discovery: %d candidate(s) offered, %d offered id(s) this "
+            "proxy cannot route a session through (no connected provider, or a "
+            "provider that is this proxy's own upstream), %d confirmed and "
+            "advertised (%d verified this cycle), %d refused, %d left "
+            "unmeasured this cycle.",
+            len(candidates) + len(unroutable), len(unroutable),
+            len(cycle.confirmed), len(measured_ids), len(refused), len(unprobed),
+        )
+    else:
+        log.info(
+            "Model discovery: %d candidate(s) offered, all routable through %s, "
+            "%d confirmed and advertised (%d verified this cycle), %d refused, "
+            "%d left unmeasured this cycle.",
+            len(candidates), zen_session.SESSION_PROVIDER,
+            len(cycle.confirmed), len(measured_ids), len(refused), len(unprobed),
+        )
 
 
 def _publish_model_health() -> None:
@@ -1151,12 +1941,19 @@ def _publish_model_health() -> None:
     """
     with _discovery_lock:
         candidates = int(metrics.get("model_probe_candidates", 0))
-        confirmed = len(confirmed_models)
+        confirmed_ids = [m["id"] for m in confirmed_models]
+        measured = set(metrics.get("model_probe_measured", []))
         refused = list(metrics.get("model_probe_refused", []))
         unprobed = list(metrics.get("model_probe_unprobed", []))
         reasons = dict(metrics.get("model_probe_refused_reasons", {}))
 
-    coverage = (confirmed / candidates) if candidates else 0.0
+    confirmed = len(confirmed_ids)
+    # Coverage is earned by measurement. An advertised id this cycle never
+    # looked at is not evidence the model works -- it is evidence the budget
+    # ran out, and folding it in is how a cycle that probed 12 of 15 ids
+    # published a coverage_ratio of 1.0.
+    verified = len(set(confirmed_ids) & measured)
+    coverage = (verified / candidates) if candidates else 0.0
     prom_models_confirmed.set(confirmed)
     prom_model_coverage.set(round(coverage, 4))
     for mid, reason in reasons.items():
@@ -1167,21 +1964,22 @@ def _publish_model_health() -> None:
         # Nothing lost. Report the recovery once, not on every quiet cycle.
         if _coverage_alert.should_emit("recovered"):
             log.info(
-                "Model coverage restored: %d of %d candidate(s) confirmed and advertised; none refused.",
-                confirmed, candidates,
+                "Model coverage restored: %d of %d candidate(s) verified and advertised; none refused.",
+                verified, candidates,
             )
         return
 
-    signature = f"lost:{confirmed}/{candidates}:" + ",".join(refused[:MODEL_HEALTH_MAX_IDS])
+    signature = f"lost:{verified}/{candidates}:" + ",".join(refused[:MODEL_HEALTH_MAX_IDS])
     if not _coverage_alert.should_emit(signature):
         return
     status = "unhealthy" if confirmed == 0 else "degraded"
     prom_coverage_alert_total.labels(status=status).inc()
     log.error(
-        "MODEL COVERAGE %s: %d of %d candidate(s) probed and refused, %d still advertised "
-        "(coverage %.0f%%), %d unprobed. /v1/models advertises %d model(s); /health reports %s. "
-        "Refused: %s. Reasons: %s.",
-        status.upper(), lost, candidates, confirmed, coverage * 100, len(unprobed),
+        "MODEL COVERAGE %s: %d of %d candidate(s) probed and refused, %d verified and advertised "
+        "(coverage %.0f%%), %d still advertised but unverified, %d unmeasured. "
+        "/v1/models advertises %d model(s); /health reports %s. Refused: %s. Reasons: %s.",
+        status.upper(), lost, candidates, verified, coverage * 100,
+        confirmed - verified, len(unprobed),
         confirmed, status,
         ", ".join(refused[:MODEL_HEALTH_MAX_IDS]) or "-",
         redact_for_log({mid: reasons.get(mid, "unknown") for mid in refused[:MODEL_HEALTH_MAX_IDS]}),
@@ -1886,11 +2684,63 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
         log.info("Served '%s' via session upstream after a direct-path refusal.", model_name)
 
     def session_unavailable(reason: str):
-        # The session backend is unhealthy, so every cached probe verdict was
-        # derived from it and is now suspect. Left in place they would keep
-        # reporting "unusable" for the rest of their TTL after a restart.
-        log.error("Session fallback unavailable for '%s': %s", model_name, reason)
-        _probe_cache.clear()
+        # This used to end in `_probe_cache.clear()`, and that single line is
+        # the root cause of the symptom this whole change set exists to fix.
+        # A request that could not get an answer from the session backend knows
+        # nothing about any model: it never observed a verdict, and clearing
+        # every cached one meant one exhausted free tier -- or one request that
+        # arrived while opencode was refusing connections -- wiped the evidence
+        # for the whole catalogue. The next cycle re-probed all of them and
+        # usually re-refused most, so coverage swung between 1 of 15 and 5 of 15
+        # on an unchanged catalogue. Measured on this host: 12 of 46 answered
+        # turns carried a non-retryable upstream fault, each minting a 600s
+        # negative verdict against a healthy model.
+        #
+        # A verdict is per model, so the remedy has to be per model too. The
+        # two facts a failed request can actually establish:
+        #
+        #   * the fault names a missing model -- that is evidence about THIS
+        #     model, so its cached verdict is dropped and nothing else is;
+        #   * the fault names anything else -- an exhausted tier, a dead
+        #     upstream, an unreachable or busy backend, a reply with no words
+        #     in it. That is evidence about the account, the provider or the
+        #     moment. Every cached verdict stands.
+        #
+        # The cache is never emptied from a request path. Entries carry a TTL
+        # and the discovery cycle re-probes, so staleness expires on its own
+        # schedule; a mass invalidation has no schedule at all, which is how one
+        # request came to decide the advertised set.
+        #
+        # Matching on the upstream PROSE was the previous attempt and it does
+        # not work on this path: every message the migrated synchronous
+        # transport raises is one this file wrote ("session backend refused the
+        # request", "session backend unreachable", "session turn returned an
+        # upstream error for <id>"), because the error body now travels in a
+        # chained cause rather than in str(exc). A message naming nothing was
+        # being read as a fact about the model, and it cleared the cache 15
+        # times out of 15. The class of the fault, not its wording, is what
+        # decides.
+        if _probe_text_names_a_missing_model(reason):
+            # Our own observation of this model, so it may retire this model's
+            # verdict -- and nothing else. model_absent outranks the transient
+            # markers here for the same reason it does in _refusal_reason:
+            # grading it as inconclusive would advertise every unroutable
+            # provider for ever.
+            _probe_cache.pop(model_name, None)
+            log.error(
+                "Session fallback unavailable for '%s': %s -- the provider does not "
+                "serve this model; its cached verdict was dropped, every other "
+                "model's left intact.",
+                model_name, reason,
+            )
+            return
+        if _text_is_quota_fault(reason):
+            _note_quota_exhaustion(model_name)
+        log.warning(
+            "Session fallback for '%s' failed: %s -- this says nothing about any "
+            "model, so every cached verdict was left intact.",
+            model_name, reason,
+        )
 
     shape = _wire_shape(wire, model_name)
 
@@ -1949,6 +2799,20 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
         return None
     except Exception as exc:
         log.error("Session fallback error for '%s': %s: %s", model_name, type(exc).__name__, exc)
+        return None
+
+    if not text or not str(text).strip():
+        # A reply with no words in it is not a completion, and handing the
+        # client a 200 whose body says nothing is indistinguishable from a
+        # model that works -- which is the one thing this path cannot promise
+        # and never checked. The streaming branch already rejects exactly this
+        # shape (a stream that ends without producing content), so this is the
+        # same fault treated the same way: the session is marked unavailable,
+        # which also drops the probe verdicts derived from it, and None sends
+        # the caller back to reporting the real upstream error. Inventing a
+        # status code here would have made the two paths disagree about what
+        # "the session could not answer this" looks like.
+        session_unavailable("the session reply carried no usable content")
         return None
 
     credit()
@@ -2417,16 +3281,29 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     broken" by making it not run at all. Callers read `status`.
     """
     with _discovery_lock:
-        confirmed = len(confirmed_models)
+        confirmed_ids = [m["id"] for m in confirmed_models]
         probe_ok = models_last_probe_ok
         candidates = int(metrics.get("model_probe_candidates", 0))
+        measured_ids = set(metrics.get("model_probe_measured", []))
         refused = list(metrics.get("model_probe_refused", []))
         unprobed = list(metrics.get("model_probe_unprobed", []))
+        unprobed_why = dict(metrics.get("model_probe_unprobed_reasons", {}))
         reasons = dict(metrics.get("model_probe_refused_reasons", {}))
+        unroutable = list(metrics.get("model_probe_unroutable", []))
+        unroutable_why = dict(metrics.get("model_probe_unroutable_reasons", {}))
         cycles = int(metrics.get("model_probe_cycles", 0))
         cycle_failed = int(metrics.get("model_probe_cycles_failed", 0))
         cycle_at = metrics.get("model_probe_cycle_at")
         error = metrics.get("model_probe_error")
+
+    confirmed = len(confirmed_ids)
+    # Advertised is not verified. An id carried forward because the budget
+    # never reached it says something about the sweep, not about the model, so
+    # coverage counts only ids the last cycle actually obtained a verdict for.
+    # Both fields are published: `confirmed` is what a client can actually
+    # call, `verified` is what this proxy has evidence for, and conflating them
+    # is how a 12-of-15 cycle reported coverage_ratio 1.0.
+    verified = len(set(confirmed_ids) & measured_ids)
 
     # No cycle has completed yet, and nothing is advertised. That is not a
     # healthy proxy, it is a proxy that has not measured anything, and it is
@@ -2485,6 +3362,44 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         reasons_out.append(f"last discovery cycle error: {error}")
     if cycle_failed:
         reasons_out.append(f"{cycle_failed} discovery cycle(s) have failed")
+    # One field, two provenances. RETIRED_CANDIDATE_MODELS was decided when the
+    # candidate list was written and covers ids no registry offers any more, so
+    # nothing downstream would ever re-report them; the metric covers ids this
+    # cycle caught the upstream catalogue advertising with no connected
+    # provider to serve them. Either way the reader asked the same question.
+    unroutable = sorted(set(unroutable) | set(RETIRED_CANDIDATE_MODELS))
+    unroutable_why = dict(unroutable_why)
+    for _retired_id in RETIRED_CANDIDATE_MODELS:
+        unroutable_why.setdefault(_retired_id, RETIRED_CANDIDATE_MODELS[_retired_id])
+
+    if unroutable:
+        # Reported, never graded. An id no connected provider serves is a fact
+        # about the registry, not a fault in the service, and folding it into
+        # the ladder would report a coverage collapse that never happened --
+        # the same error as counting it as a refusal. It is published because a
+        # catalogue that silently loses seven of its fifteen ids is exactly
+        # what this endpoint exists to make visible.
+        # Two distinct reasons are in that set and one sentence must not
+        # flatten them. An id no connected provider serves is absent because
+        # nobody has it. An id served only by rotator-vm is absent because a
+        # provider DOES serve it -- this proxy's own upstream, which routing a
+        # session through would be circular. The per-id map is exact; this
+        # roll-up is what dashboards read, so it may not claim otherwise.
+        circular = sum(1 for _m in unroutable if "rotator-vm" in unroutable_why.get(_m, ""))
+        absent = len(unroutable) - circular
+        _parts = []
+        if absent:
+            _parts.append(f"{absent} are served by no connected provider")
+        if circular:
+            _parts.append(
+                f"{circular} are served only by rotator-vm, this proxy's own "
+                f"upstream, which a session cannot be routed through"
+            )
+        reasons_out.append(
+            f"{len(unroutable)} offered id(s) are absent from /v1/models -- "
+            + "; ".join(_parts)
+            + "; none were probed and none are counted as coverage"
+        )
 
     auth = _direct_auth.snapshot()
     if auth["unauthorized"]:
@@ -2497,7 +3412,7 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             f"last {auth['last_reason']}; requests are being served through the session path instead"
         )
 
-    coverage = (confirmed / candidates) if candidates else 0.0
+    coverage = (verified / candidates) if candidates else 0.0
     return {
         "status": status,
         "status_reasons": reasons_out,
@@ -2509,9 +3424,13 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "models_last_probe_ok": probe_ok,
         "model_coverage": {
             "confirmed": confirmed,
+            "verified": verified,
+            "measured": len(measured_ids),
             "candidates": candidates,
             "refused": len(refused),
             "unprobed": len(unprobed),
+            "offered": candidates + len(unroutable),
+            "unroutable": len(unroutable),
             "coverage_ratio": round(coverage, 4),
             "probe_cycles": cycles,
             "probe_cycles_failed": cycle_failed,
@@ -2522,6 +3441,9 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "models_refused": refused[:MODEL_HEALTH_MAX_IDS],
         "models_refused_reasons": reasons or {},
         "models_unprobed": unprobed[:MODEL_HEALTH_MAX_IDS],
+        "models_unprobed_reasons": unprobed_why or {},
+        "models_unroutable": unroutable[:MODEL_HEALTH_MAX_IDS],
+        "models_unroutable_reasons": unroutable_why or {},
         "upstream_auth": auth,
         "warp_quality": dict(warp_quality_stats),
     }
