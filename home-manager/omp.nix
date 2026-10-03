@@ -49,9 +49,27 @@
   # reachable; it was 000/dead at :8080).
   home.file.".omp/agent/models.yml".text = ''
     providers:
+      # my-opencode: same stellar-local ip-rotator proxy, OPENAI wire format.
+      # Repointed 2026-10-03. It was `api: anthropic-messages`, and that route
+      # returns 401 for every model -- the proxy forwards the CLIENT's api key
+      # upstream instead of the rotator's own credential:
+      #   POST /v1/messages + big-pickle -> 401 AuthError "Invalid API key"
+      #   proxy log: "Upstream HTTP 401 for model 'big-pickle' on
+      #                anthropic_messages using the client's original key"
+      # The same model on the openai route returns 200 with real streamed
+      # content, so the MODEL was never the problem, the ROUTE was. Verified
+      # streaming on the openai route, SSE deltas parsed:
+      #   big-pickle                      200 STREAMS-OK 'OK'
+      #   ling-3.0-flash-fin-free         200 STREAMS-OK 'OK'
+      # This stranded pid 5679 (omp --resume on pts/4), pinned to
+      # my-opencode/big-pickle, sitting at an empty prompt for 23.5h with 0
+      # assistant turns -- it could not do any work in its configured state.
+      # See bd my-little-flake-65er. Root cause of the 401 is separate and
+      # belongs to the ip-rotator lane: bd my-little-flake-erh5 (a 401 does
+      # not rotate egress, so every retry fails identically).
       my-opencode:
         baseUrl: http://127.0.0.1:8000/v1
-        api: anthropic-messages
+        api: openai-completions
         apiKey: rotator-local-dummy
         models:
           - id: big-pickle
@@ -93,9 +111,26 @@
       # Repointed at the stellar-local ip-rotator proxy, matching the fix
       # opencode.nix already applied to the same dead tunnel. The provider NAME
       # is kept because `hermes --provider rotator-vm` depends on it; only the
-      # endpoint moves. :8000 serves both /v1/chat/completions (openai) and
-      # /v1/messages (anthropic compat, server.py:1454, verified 200), so the
-      # anthropic-messages client below works unchanged against it.
+      # endpoint moves.
+      #
+      # The "(anthropic compat, server.py:1454, verified 200)" claim below was
+      # recorded 2026-10-02 and has since DECAYED. Re-measured 2026-10-03
+      # 02:45: /v1/messages -> 401 for every model tried (mimo-v2.5-free,
+      # big-pickle). The endpoint still exists and still answers; what fails is
+      # the credential, because that path forwards the client's key upstream.
+      # So this provider is currently BROKEN, exactly as my-opencode was.
+      #
+      # NOT repointed to the openai route the way my-opencode was, because
+      # `hermes --provider rotator-vm` is an external consumer whose expected
+      # wire format I cannot verify from here, and guessing wrong would break a
+      # working-by-name integration. Recorded rather than changed:
+      #   bd my-little-flake-65er.
+      # Also note its 4 models are now a strict subset of my-opencode's
+      # (mimo-v2.5-free, muse-spark-1.2/1.3-contributor-free,
+      # ling-3.0-flash-fin-free), over the same baseUrl -- so it currently adds
+      # duplicate ids and no unique capability, which is the same shadowing
+      # hazard that got builder-proxy deleted. Collapse it once hermes is
+      # checked.
       #
       # The local proxy takes no auth, hence the dummy key -- MY_API_KEY is an
       # env var that is not set on stellar.
