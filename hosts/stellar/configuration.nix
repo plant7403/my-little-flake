@@ -342,7 +342,13 @@
   # CloudflareWARP daemon"), the rotator skips all 4 rotation attempts, and the
   # proxy reports `degraded` with last_success=None. Preserving the directory
   # means a restart rebinds the same path instead of orphaning it.
-  systemd.services.cloudflare-warp.RuntimeDirectoryPreserve = true;
+  # NOTE: this MUST go through serviceConfig — NixOS exposes no
+  # `systemd.services.<name>.RuntimeDirectoryPreserve` option (a bare
+  # assignment like that fails flake eval for the WHOLE system). serviceConfig
+  # is the freeform passthrough that emits the real systemd unit directive
+  # `RuntimeDirectoryPreserve=yes` in the [Service] section. systemd accepts
+  # no/yes/restart; "yes" keeps the directory across a stop/start.
+  systemd.services.cloudflare-warp.serviceConfig.RuntimeDirectoryPreserve = "yes";
   # Deploy the failure-notify script to /etc
   environment.etc."failure-notify.sh" = {
     source = ./failure-notify.sh;
