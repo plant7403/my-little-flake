@@ -332,6 +332,17 @@
   services.cloudflare-warp.enable = true;
 
   services.cloudflare-warp.openFirewall = true;
+
+  # `/run/cloudflare-warp` is created by systemd (RuntimeDirectory=) and the
+  # daemon binds its control socket at `/run/cloudflare-warp/warp_service`.
+  # systemd removes a RuntimeDirectory when the unit stops, so any restart of
+  # cloudflare-warp.service can delete the socket path while warp-svc still
+  # holds it -- leaving a LISTEN socket on a deleted inode and no directory.
+  # Every `warp-cli` call then fails ENOENT ("Unable to connect to the
+  # CloudflareWARP daemon"), the rotator skips all 4 rotation attempts, and the
+  # proxy reports `degraded` with last_success=None. Preserving the directory
+  # means a restart rebinds the same path instead of orphaning it.
+  systemd.services.cloudflare-warp.RuntimeDirectoryPreserve = true;
   # Deploy the failure-notify script to /etc
   environment.etc."failure-notify.sh" = {
     source = ./failure-notify.sh;
