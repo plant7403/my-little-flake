@@ -59,6 +59,15 @@ in
     ];
     files = [
       ".config/sops/age/keys.txt"
+
+      # Second age identity, used ONLY by the sops-mcp MCP server
+      # (public half hardcoded in home-manager/opencode.nix:6). sops-mcp
+      # reads the private half from the SOPS_AGE_KEY env var, never from
+      # a path, so this file is the human escrow copy. It is not a
+      # recipient in .sops.yaml, but losing it while the public key stays
+      # in git leaves a silently dead MCP identity that can only be
+      # revived by regenerating a keypair and rebuilding.
+      ".config/sops-mcp-age-key.txt"
     ];
   };
 }

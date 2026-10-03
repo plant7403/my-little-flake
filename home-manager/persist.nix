@@ -96,6 +96,12 @@
       # btrfs rollback (same pattern as .pi above).
       ".omp"
 
+      # claude (Claude Code) agent state (history.jsonl, projects/,
+      # sessions/, file-history/, backups/, plugins/). Config is a real
+      # file, not declarative, so the directory persists for the same
+      # reason as .pi/.omp above: session history is unrecoverable work.
+      ".claude"
+
       # power-tier-switch recorded tier (battery-profiles todo 8/12:
       # helper writes ~/.local/state/power-tier-switch/tier on every
       # tier apply/cycle; .local/state is NOT blanket-persisted — only
