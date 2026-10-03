@@ -247,6 +247,35 @@
             input: [text, image]
             contextWindow: 262144
             maxTokens: 4096
+          # Re-measured 2026-10-03 02:30 with the recipe above (stream:true,
+          # -m 60, SSE deltas parsed rather than just the HTTP code): the three
+          # ids removed above as "403, a policy refusal that will not clear on
+          # its own" now all stream real content, 200, no error in the stream:
+          #   longcat-2.5-preview-free     200  STREAMS-OK  "Hey. What do you need?"
+          #   nemotron-3-ultra-free        200  STREAMS-OK  "Hey. What do you need?"
+          #   nemotron-3.5-lightning-free  200  STREAMS-OK  "OK"
+          # The 2026-10-02 403s were transient policy refusals that have since
+          # cleared, so the removal reason no longer holds. Re-added to give the
+          # fleet a fallback tier that is not merely rate-limited: as of this
+          # edit FOUR ids complete a streaming turn instead of one.
+          - id: longcat-2.5-preview-free
+            name: longcat-2.5-preview-free
+            reasoning: true
+            input: [text, image]
+            contextWindow: 262144
+            maxTokens: 4096
+          - id: nemotron-3-ultra-free
+            name: nemotron-3-ultra-free
+            reasoning: true
+            input: [text, image]
+            contextWindow: 262144
+            maxTokens: 4096
+          - id: nemotron-3.5-lightning-free
+            name: nemotron-3.5-lightning-free
+            reasoning: true
+            input: [text, image]
+            contextWindow: 262144
+            maxTokens: 4096
   '';
 
   # omp agent state (~/.omp sessions, config.yml rewrites, agent.db)
