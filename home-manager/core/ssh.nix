@@ -31,6 +31,7 @@
     "git.disroot.org" = lib.hm.dag.entryAfter [ "*" ] {
       User = "git";
       IdentityFile = "~/.ssh/git";
+      IdentitiesOnly = "yes";
     };
     "vogsphere-v2.42madrid.com" = lib.hm.dag.entryAfter [ "git.disroot.org" ] {
       IdentityFile = "~/.ssh/id_ed25519";
