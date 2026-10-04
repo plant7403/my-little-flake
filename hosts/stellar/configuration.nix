@@ -99,7 +99,6 @@
       "cloudmanic/herdr-plus"
       "zenbu-labs/terminal-browser/herdr-plugin"
       "zenbu-labs/terminal-code/herdr-plugin"
-      "furkankly/zoetrope/herdr-plugin"
       "nelsonPires5/herdr-board"
       "yuk1ty/herdr-spreader"
       "devashish2203/herdr-worktrunk"
@@ -111,10 +110,8 @@
       "persiyanov/herdr-reviewr"
       "jhochenbaum/herdr-hunk-diff"
       "plannotator/herdr-annotate"
-      "eugenioenko/ttt/herdr-plugin"
       "ChmaraX/herdr-nvim"
       "paulbkim-dev/vim-herdr-navigation"
-      "openclaw/crabbox/plugins/herdr"
       # Tier 1 — eye-candy + orchestration (radar, lantern, swarm DAG,
       # transcript search, workflows, auth, coordinator, titles, gh TUI)
       "hhdebb/herdr-radar"
@@ -137,6 +134,16 @@
       # `sh build.sh`, so it needs pkgs.go on the installer PATH — already
       # listed in modules/nixos/herdr.nix for herdr-auto-title.
       "Poor-Plebs/herdr-remote-panes"
+      # BLOCKED — declared plugins that can never install here, so they are
+      # NOT in the list above. Each one costs two failed clones + a 5s retry
+      # on every activation and emits a WARN, for a plugin that has never
+      # once installed. Uncomment a line once its prerequisite exists:
+      #   "furkankly/zoetrope/herdr-plugin"  needs `zoetrope` CLI on PATH
+      #     (cargo install zoetrope / brew; NOT in nixpkgs — checked 2026-10-04)
+      #   "eugenioenko/ttt/herdr-plugin"     upstream release URL returns
+      #     curl (22) 403; asset is gone or gated, not a local PATH problem
+      #   "openclaw/crabbox/plugins/herdr"   needs a `crabbox` executable on
+      #     PATH (https://crabbox.sh); NOT in nixpkgs — checked 2026-10-04
     ];
   };
 
