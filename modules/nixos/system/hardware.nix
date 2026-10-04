@@ -184,6 +184,17 @@ in
           # reason the wifi stick rule above pins "hotplug" explicitly).
           allow id 2109:0817
           allow id 2109:2817
+          # Pixel 3a XL (bonito, serial 92PAX020NE) for ROM flashing.
+          # Wildcard on the Google vendor id, pinned by serial. The handset
+          # presents a DIFFERENT pid depending on mode, and enumerating them
+          # one by one loses the race: 4ee7 adb, 4ee0 bootloader fastboot,
+          # d001 fastbootd (userspace). A per-pid rule meant the phone got
+          # blocked the moment it switched modes mid-flash. Vendor+serial
+          # covers every mode of THIS handset and nothing else.
+          # Deliberately NO hash/parent-hash/via-port: it re-enumerates with a
+          # fresh hash on every replug, so pinning breaks each time (same
+          # lesson as the wifi stick and disk rules above).
+          allow id 18d1:* serial "92PAX020NE" with-connect-type "hotplug"
           USBGUARD_EOF
           chmod 0600 /var/lib/usbguard/rules.conf
           fi

@@ -47,6 +47,16 @@ in
       type = lib.types.bool;
       default = false;
     };
+    # Desktop/laptop-shaped config: MOTD, fwupd, bluetooth, xdg portal
+    # paths, android-tools, and the Realtek/Intel wifi hardware workarounds.
+    # Gated because the ungated block below is shared by EVERY host, so
+    # headless boxes (pluto) inherited all of it. On a headless host rust-motd
+    # built for aarch64 from source under qemu-user and cost ~5h with no
+    # console to show the MOTD on (my-little-flake-1c8o).
+    desktop = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+    };
     info = {
       platform = lib.mkOption {
         type = lib.types.str;
@@ -72,13 +82,15 @@ in
       time.timeZone = "Europe/Madrid";
       i18n.defaultLocale = "es_ES.UTF-8";
 
+      # android-tools is phone pairing — desktop only. Appended as a list
+      # because `lib.optional` inside the list yields a nested list, which
+      # `environment.systemPackages` (type `package`) rejects.
       environment.systemPackages = [
         pkgs.wget
         pkgs.git
         pkgs.nano
         pkgs.openssl
         pkgs.git-crypt
-        pkgs.android-tools
         pkgs.net-tools
         pkgs.nix-converter
         pkgs.nurl
@@ -86,15 +98,20 @@ in
         pkgs.nix-tree
         pkgs.tree
         pkgs.nixd
-      ];
+      ]
+      ++ lib.optionals cfg.desktop [ pkgs.android-tools ];
 
-      environment.pathsToLink = [
+      # Desktop/laptop-only (1c8o): a headless host has no portal or .desktop
+      # consumers, but still linked both into /run/current-system/sw.
+      environment.pathsToLink = lib.mkIf cfg.desktop [
         "/share/xdg-desktop-portal"
         "/share/applications"
       ];
 
       boot.plymouth.enable = lib.mkForce false; # mkForce: hosts/stellar/configuration.nix sets true; keep splash off for faster boot
-      services.fwupd = {
+      # fwupd flashes laptop firmware over UEFI capsule; a Pi has no capsules
+      # to update, and the daemon is pure overhead there (1c8o).
+      services.fwupd = lib.mkIf cfg.desktop {
         enable = true;
         daemonSettings.EspLocation = config.boot.loader.efi.efiSysMountPoint;
       };
@@ -104,19 +121,23 @@ in
         RuntimeMaxUse = "50M";
         SystemMaxFileSize = "50M";
       };
-      hardware.bluetooth.enable = true;
+      # Bluetooth radios belong to the laptop's desktop session (1c8o).
+      hardware.bluetooth.enable = lib.mkIf cfg.desktop true;
       # Battery saver: radio available on demand, not powered at boot.
-      hardware.bluetooth.powerOnBoot = false;
-      # hardware.bluetooth.settings.General."Experimental" = true;
+      hardware.bluetooth.powerOnBoot = lib.mkIf cfg.desktop false;
 
       systemd.settings.Manager = {
         DefaultLimitNOFILE = "1024:1048576";
       };
 
-      users.motd = lib.mkForce "";
-      users.motdFile = lib.mkForce null;
+      # rust-motd prints to an interactive console. On a headless host nothing
+      # ever displayed it, yet `enable = true` alone dragged a full Rust build
+      # into the closure — emulated from source on aarch64 it cost ~5h (1c8o).
+      # Gating `enable` is sufficient: settings without it have no effect.
+      users.motd = lib.mkIf cfg.desktop (lib.mkForce "");
+      users.motdFile = lib.mkIf cfg.desktop (lib.mkForce null);
 
-      programs.rust-motd.enable = true;
+      programs.rust-motd.enable = lib.mkIf cfg.desktop true;
       programs.rust-motd.settings = {
         banner = {
           color = "light_magenta";
@@ -209,7 +230,8 @@ in
       # NixOS option — NOT the [device-*] key that NM 1.58 rejects, see the
       # rtw88 note below). TLP WIFI_PWR_* is off in power.nix and the
       # iwlwifi modprobe line stays commented — never stack more than one.
-      networking.networkmanager.wifi.powersave = true;
+      # Battery-only: headless hosts have no radio to save (1c8o).
+      networking.networkmanager.wifi.powersave = lib.mkIf cfg.desktop true;
       # Persist wifi credentials across impermanence reboots (internal + USB adapters).
       environment.persistence."/persist".directories = lib.optionals config.modules.impermanence.enable [
         "/etc/NetworkManager/system-connections"
@@ -226,11 +248,16 @@ in
       # Cloned-mac preserve intent lives on the failover "Eventos" profile
       # (802-11-wireless.cloned-mac-address=preserve), not in this file.
       # See my-little-flake-k0m.
-      environment.etc."NetworkManager/conf.d/20-rtw88-no-mac-randomize.conf".text = ''
-        [device-rtw88-usb]
-        match-device=driver:rtw88_8812au
-        wifi.scan-rand-mac-address=no
-      '';
+      # `environment.etc.<name>` is a submodule, so gate the `text` VALUE
+      # rather than wrapping the whole assignment in mkIf — a bare mkIf around
+      # the submodule rejects with "not of type 'submodule'".
+      environment.etc."NetworkManager/conf.d/20-rtw88-no-mac-randomize.conf" = {
+        text = lib.mkIf cfg.desktop ''
+          [device-rtw88-usb]
+          match-device=driver:rtw88_8812au
+          wifi.scan-rand-mac-address=no
+        '';
+      };
       # Keep BOTH radios usable at once (internal wlp0s20f3 + USB
       # RTL8812AU wlp0s20f0u5 via rtw88_8812au). Upstream's shared
       # wpa_supplicant instance is needed for concurrent NM use (per-interface
@@ -250,15 +277,17 @@ in
       # stick — shared-supplicant protection beats per-device precision
       # (Gate-1 oracle sign-off 2026-09-23). The USB "Eventos" failover
       # preserve (manual connect, no default-route steal).
-      services.udev.extraRules = lib.mkMerge [
-        (lib.mkBefore ''
-          ACTION=="add|remove", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", ENV{DEVPATH}=="*/usb[0-9]/*", GOTO="skip_usb_wlan_restart"
-          ACTION=="add|remove", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", ATTRS{idVendor}=="0bda", ATTRS{idProduct}=="8812", GOTO="skip_usb_wlan_restart"
-        '')
-        (lib.mkAfter ''
-          LABEL="skip_usb_wlan_restart"
-        '')
-      ];
+      services.udev.extraRules = lib.mkIf cfg.desktop (
+        lib.mkMerge [
+          (lib.mkBefore ''
+            ACTION=="add|remove", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", ENV{DEVPATH}=="*/usb[0-9]/*", GOTO="skip_usb_wlan_restart"
+            ACTION=="add|remove", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", ATTRS{idVendor}=="0bda", ATTRS{idProduct}=="8812", GOTO="skip_usb_wlan_restart"
+          '')
+          (lib.mkAfter ''
+            LABEL="skip_usb_wlan_restart"
+          '')
+        ]
+      );
       # NOTE: if the USB wifi profile ("Eventos") is ever recreated imperatively,
       # it must use 802-11-wireless.cloned-mac-address=preserve and
       # connection.autoconnect=no (or priority -100) so it never steals the

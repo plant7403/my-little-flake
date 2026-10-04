@@ -98,20 +98,18 @@ in
       set -g status-interval 5
       set -g history-limit 50000
 
-      # Fix aoe "couldn't consume pane" - aoe creates panes via `exec bash <env-file>`
-      # and waits for the file to be deleted. When default-shell is xonsh,
-      # xonsh's exec blocks consumption -> "Pane did not consume its protected
-      # launch script" (src/tmux/session.rs:556). Keep POSIX shell for pane
-      # spawn, keep xonsh as interactive shell via default-command.
+      # Pane spawn must be POSIX: some session managers create panes via
+      # `exec bash <env-file>` and wait for the file to be deleted. When
+      # default-shell is xonsh, xonsh's exec blocks consumption. Keep POSIX
+      # shell for pane spawn, keep xonsh as interactive shell via
+      # default-command.
       set -g default-shell "${pkgs.bash}/bin/bash"
       set -g default-command "${pkgs.xonsh}/bin/xonsh"
-      # aoe expects pane-base-index 0 but baseIndex=1 sets it to 1 -> race
-      # where it targets ^.0 before per-session override. Keep window at 1,
-      # force pane to 0.
+      # Pane indexing: keep window at 1, force pane to 0 (some tooling
+      # targets ^.0 before per-session overrides).
       set -g pane-base-index 0
 
-      # AoE tmux status bar: shows waiting/running counts + current session
-      set -g status-right "#[fg=#cba6f7,bg=#1e1e2e] #(aoe tmux status) #[fg=#585b70,bg=#1e1e2e] %H:%M "
+      set -g status-right "#[fg=#585b70,bg=#1e1e2e] %H:%M "
       set -g status-right-length 120
     '';
     plugins = with pkgs; [

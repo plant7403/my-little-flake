@@ -92,16 +92,53 @@ in
           documentation = [ "https://github.com/nix-community/nh" ];
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
-          # nh shells out to nix/git — must be on the unit PATH (fails with util.rs:210 otherwise)
+          # nh shells out to nix/git — must be on the unit PATH (fails with util.rs:210 otherwise).
+          # openssh + cloudflared are needed for the builder health probe below
+          # (root ssh honours the nix-builder Host block from programs.ssh.extraConfig).
           path = with pkgs; [
             nix
             git
+            openssh
+            cloudflared
           ];
           serviceConfig = {
             Type = "oneshot";
             # Use nixos-rebuild directly (nh 4.x refuses to run as root).
             # Flake path from config.programs.nh.flake (still the source of truth).
-            ExecStart = "${lib.getExe pkgs.nixos-rebuild} switch --flake ${config.programs.nh.flake}";
+            # Best-effort builder: probe the optional remote builder and only
+            # pass --build-host when it answers. Missing key, dead tunnel or
+            # rotated URL all degrade to a plain local build, never a failure.
+            ExecStart =
+              let
+                rebuild = "${lib.getExe pkgs.nixos-rebuild} switch --flake ${config.programs.nh.flake}";
+              in
+              pkgs.writeShellScript "nixos-rebuild-agent-start" ''
+                set -u
+                build_args=()
+                if probe_out=$(ssh -o BatchMode=yes -o ConnectTimeout=15 nix-builder-native true 2>&1); then
+                  echo "builder nix-builder-native (c2r19s1 host) reachable: offloading with --build-host" >&2
+                  build_args+=(--build-host egkuznet@nix-builder-native)
+                else
+                  echo "builder unreachable (tailscale + cloudflare): building locally" >&2
+                  echo "probe detail: $probe_out" >&2
+                fi
+                # -s (--substitute-on-destination): the builder pulls
+                # substitutable paths from ITS caches over its own link
+                # instead of receiving them over our DERP-relayed tailnet.
+                # Graceful degradation: falls back to upload when the
+                # destination cannot substitute. Biggest available transfer
+                # win for --build-host (single-stream `nix copy`, no
+                # parallel-copy knob exists in Nix 2.34).
+                # shellcheck disable=SC2086
+                ${rebuild} -s ''${build_args[@]}
+                rc=$?
+                if [ $rc -eq 0 ]; then
+                  echo "rebuild done (exit 0), disconnecting from nix-builder" >&2
+                else
+                  echo "rebuild FAILED (exit $rc)" >&2
+                fi
+                exit $rc
+              '';
             # Moderate hardening - rebuild needs nix-daemon socket, activation scripts, etc.
             # NOTE 2026-09-03 (fpe): PrivateTmp/Protect* BREAK nix sandbox
             # userns creation inside this unit (systemd 261 + cachyos 7.2.2:

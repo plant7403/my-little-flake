@@ -10,5 +10,8 @@
     ./grafana-dash.nix
     ./grafana-logs.nix
     ./grafana-metrics.nix
+    ./dashy.nix
+    ./ip-rotator-proxy.nix
+    ./ip-warp-rotator.nix
   ];
 }

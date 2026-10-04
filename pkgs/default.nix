@@ -6,7 +6,6 @@ let
 in
 {
   synatudor = pkgs.callPackage ./synatudor { };
-  aoe = pkgs.callPackage ./aoe { craneLib = pkgs.craneLib; };
   beadstui = pkgs.callPackage ./beadstui { };
   beads-dashboard = pkgs.callPackage ./beads-dashboard { };
   passless = pkgs.callPackage ./passless { };
@@ -18,24 +17,11 @@ in
     nym-vpnd-polkit-policy
     ;
 
-  # -- T0 prebuilt trio (3bw) --
+  # Kept agent UX (slim-the-build 2026-10-01)
   skillreaper = pkgs.callPackage ./skillreaper.nix { };
-  showagent = pkgs.callPackage ./showagent.nix { };
   tmuxlet = pkgs.callPackage ./tmuxlet.nix { };
-
-  # -- T1a fleet (1od) --
   agentty = pkgs.callPackage ./agentty.nix { };
-  gridbash = pkgs.callPackage ./gridbash.nix { };
-  wt = pkgs.callPackage ./wt.nix { };
-  tu = pkgs.callPackage ./tu.nix { };
   contextzip = pkgs.callPackage ./contextzip.nix { };
-  schliff = pkgs.callPackage ./schliff.nix { };
-  agentdiff = pkgs.callPackage ./agentdiff.nix { };
-
-  # -- T2 heavy UX (buj) --
-  jcode = pkgs.callPackage ./jcode.nix { };
-  codewhale = pkgs.callPackage ./codewhale.nix { };
-  hax = pkgs.callPackage ./hax.nix { };
 
   # -- herdr + data pkgs (c0p) --
   herdr = pkgs.callPackage ./herdr.nix { };
@@ -45,15 +31,14 @@ in
   # -- additional packages --
   agent-manager = pkgs.callPackage ./agent-manager.nix { };
   hermes-agent = pkgs.callPackage ./hermes-agent.nix { };
-  dvalincode = pkgs.callPackage ./dvalincode.nix { };
-  hcom = pkgs.callPackage ./hcom.nix { };
   nh-eval-profile = pkgs.callPackage ./nh-eval-profile.nix { };
-  ntm = pkgs.callPackage ./ntm.nix { };
-  openharness = pkgs.callPackage ./openharness.nix { };
-  zap = pkgs.callPackage ./zap.nix { };
   sops-mcp = pkgs.callPackage ./sops-mcp.nix { };
   bitwig-6 = pkgs.callPackage ./bitwig-6 { };
   noctalia-wallpaperctl = pkgs.callPackage ./noctalia-wallpaperctl.nix { };
   niri-wallpaper-watcher = pkgs.callPackage ./niri-wallpaper-watcher.nix { };
   power-tier-switch = pkgs.callPackage ./power-tier-switch.nix { };
 }
+# ARCHIVED 2026-10-01 (slim-the-build, owner: unused): aoe (pkgs/aoe
+# deleted), showagent, gridbash, wt, tu, schliff, agentdiff, jcode,
+# codewhale, hax, dvalincode, hcom, ntm, openharness, zap. Sources stay
+# in git history (git log -- pkgs/<name>); re-add one line above to revive.

@@ -4,6 +4,7 @@
   fetchzip,
   sops,
   age,
+  age-plugin-yubikey,
   makeWrapper,
 }:
 python3.pkgs.buildPythonApplication {
@@ -31,6 +32,9 @@ python3.pkgs.buildPythonApplication {
         lib.makeBinPath [
           sops
           age
+          # q4bd.3: age plugin must resolve inside the agent-facing sops
+          # path too, or edits break once the user identity is plugin-backed.
+          age-plugin-yubikey
         ]
       }
   '';

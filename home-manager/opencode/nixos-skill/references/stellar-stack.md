@@ -25,17 +25,17 @@ module flag consumed in `hosts/stellar/configuration.nix`.
 | noctalia / noctalia-greeter | `github:noctalia-dev/noctalia` (+ `/cachix`) | https://noctalia.dev/ · https://github.com/noctalia-dev/noctalia-docs | `programs.noctalia.*`, `services.displayManager.noctalia-greeter.*` (greetd greeter); `modifications` overlay patches noctalia border color |
 | nvf | `github:notashelf/nvf` | https://nvf.notashelf.dev/ | `programs.nvf.settings.vim.*` (alias `programs.neovim-flake`) |
 | musnix | `github:musnix/musnix` | https://github.com/musnix/musnix/blob/master/README.md | `musnix.enable`, `musnix.kernel.realtime`, `musnix.rtirq.*`; x86_64-linux only; currently commented out in `flake.nix` |
-| crane | `github:ipetkov/crane` | https://github.com/ipetkov/crane | `crane.mkLib pkgs` → `craneLib.buildPackage` + `buildDepsOnly` (`cargoArtifacts`); used by `pkgs/aoe` |
+| crane | `github:ipetkov/crane` | https://github.com/ipetkov/crane | No current consumers (aoe removed 2026-10-01); candidate for the vc1s stale-input prune |
 | rust-overlay | `https://github.com/oxalica/rust-overlay` | https://github.com/oxalica/rust-overlay | `pkgs.rust-bin.<channel>.latest.*`; pair with crane/`buildRustPackage` |
 | nix-ld | `github:Mic92/nix-ld` | https://nixos.wiki/wiki/Nix-ld | Built into nixpkgs: `programs.nix-ld.enable`, `programs.nix-ld.libraries` (`hosts/common/nix_ld.nix`, large lib list) |
-| chaotic-nyx | `github:chaotic-cx/nyx` (`nyxpkgs-unstable`) | https://www.nyx.chaotic.cx/ | `chaotic.nyx.cache.enable`, `chaotic.mesa-git.enable`; `chaotic.nixosModules.default` in `flake.nix` |
+| nix-cachyos-kernel | `github:xddxdd/nix-cachyos-kernel` (`release`) | https://github.com/xddxdd/nix-cachyos-kernel | `nix-cachyos-kernel.overlays.pinned` → `pkgs.cachyosKernels.linuxPackages-cachyos-latest-lto`; lantian Attic cache in `hosts/stellar/configuration.nix` (replaced archived chaotic-nyx 2026-10-01) |
 | pinpam | `github:razelighter777/pinpam` | https://github.com/RazeLighter777/pinpam#readme | `security.pinpam.*` (TPM2-backed PAM; `security.pinpam.auth.enable` on stellar) |
 | direnv-instant | `github:Mic92/direnv-instant` | https://github.com/Mic92/direnv-instant | `programs.direnv-instant` (`home-manager/core/direnv.nix:11`) alongside `programs.direnv` + `nix-direnv` |
 | firefox-addons | `gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons` | https://nur.nix-community.org/repos/rycee/ | `nur.repos.rycee.firefox-addons.<name>` → `programs.firefox.profiles.<name>.extensions` |
 | workmux | `github:raine/workmux` | https://raine.github.io/workmux/ | Package only (`overlays/additions`); `xdg.configFile."workmux/config.yaml"` |
 | cheatbind | `github:Xhelliom/cheatbind` | https://github.com/Xhelliom/cheatbind#readme | Package only; GTK4 + layer-shell; early-stage |
 | systems | `github:nix-systems/default` | https://github.com/nix-systems/nix-systems | No options — pure system-list utility consumed in `flake.nix` outputs |
-| Commented out | `deploy-rs`, `nix-cachyos-kernel`, `nixos-facter-modules` | Upstream READMEs | deploy node config still in `flake.nix`; facter modules upstreamed to nixpkgs (`hardware.facter.reportPath`) |
+| Commented out | `deploy-rs`, `nixos-facter-modules` | Upstream READMEs | deploy node config still in `flake.nix`; facter modules upstreamed to nixpkgs (`hardware.facter.reportPath`) |
 
 ## NixOS services on stellar → option paths
 
@@ -106,7 +106,7 @@ pitfall, beads `7vu`) · `programs.fuzzel` · `services.mako` ·
 
 ## Custom packages (`pkgs/`) → builder pattern
 
-`aoe` = crane (`craneLib.buildPackage` + `buildDepsOnly`) · `passless` = `rustPlatform.buildRustPackage` (cargoHash/cargoLock — never leave
+`passless` = `rustPlatform.buildRustPackage` (cargoHash/cargoLock — never leave
 `sha256-AAAA…`; use `nurl` + `nix build .#<pkg> | grep got:`; `git add` new
 files before `nix flake check`) · `beadstui` = `buildGoModule` ·
 `beads-dashboard`, `deskmat` = `buildPythonApplication` · `bitwig-5.2/6`
@@ -155,6 +155,6 @@ VCS: git + git-crypt; radicle mirror via `git push rad main`.
   https://nix-community.github.io/home-manager/options.html
 - Raw READMEs/docs: `https://raw.githubusercontent.com/<owner>/<repo>/master/README.md`
   (stylix book, lanzaboote book, noctalia docs, nvf manual, crane, disko docs/
-  INDEX.md, chaotic-nyx site, pinpam, direnv-instant, workmux site).
+  INDEX.md, pinpam, direnv-instant, workmux site).
 - mcp-nixos MCP (`["mcp-nixos"]`) answers live package/option/channel queries —
   prefer it over training-data guesses; training lags nixpkgs by months.

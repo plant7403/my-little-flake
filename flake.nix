@@ -340,5 +340,16 @@
         lib.mapAttrs (_: modules: mkVm modules) vmDefs
       );
 
+      # Standalone home-manager for the remote build user egkuznet@c2r19s1
+      # (Ubuntu + nix-portable, no NixOS). Build the activation package with
+      #   nix build .#homeConfigurations.builder.activationPackage
+      # and activate it ON the builder (see home-manager/builder.nix header).
+      # Kept out of nixosConfigurations: stellar never evaluates this.
+      homeConfigurations.builder = home-manager.lib.homeManagerConfiguration {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        extraSpecialArgs = { inherit inputs outputs; };
+        modules = [ ./home-manager/builder.nix ];
+      };
+
     };
 }

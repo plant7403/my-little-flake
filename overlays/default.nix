@@ -6,15 +6,13 @@
   # nixpkgs-unstable when `unstablePkgs` is accessed. Do NOT "eagerly"
   # pre-evaluate these (e.g. builtins.attrValues) for "warmth".
   # This one brings our custom packages from the 'pkgs' directory
-  # Inject craneLib for packages that need it (aoe) so NixOS eval doesn't break
+  # NOTE: no craneLib injection (slim-the-build 2026-10-01 removed aoe, the
+  # only crane consumer). Re-add `final // { craneLib = inputs.crane.mkLib
+  # final; }` if a crane-built package returns. `crane` input stays for the
+  # vc1s stale-input prune to decide.
   additions =
     final: _prev:
-    (import ../pkgs (
-      final
-      // {
-        craneLib = inputs.crane.mkLib final;
-      }
-    ))
+    (import ../pkgs final)
     // {
       workmux = inputs.workmux.packages.${final.stdenv.hostPlatform.system}.default;
       sops-mcp = final.callPackage ../pkgs/sops-mcp { };
@@ -46,41 +44,10 @@
       ) old.nativeBuildInputs;
     });
 
-    noctalia = prev.noctalia.overrideAttrs (oldAttrs: {
-      # doCheck=false (2026-10-01): upstream meson suite fails 2/116 in the
-      # sandbox (icon_resolver needs an icon theme, ipc_service needs a
-      # session D-Bus) — environment failures, 114 pass incl. all widgets.
-      # Re-enable if upstream makes those tests hermetic.
-      doCheck = false;
-      postPatch = (oldAttrs.postPatch or "") + ''
-        # Match bar border (secondary, 3px) for panels / menus / popups / OSD / notifications
-        #  - bar: [bar.main] border="secondary" border_width=3.0 in home-manager/config/settings.toml
-        #  - panels/cards/popups default to Outline/1px; patch to secondary/3px
-        substituteInPlace src/ui/style.h \
-          --replace-fail "inline constexpr float borderWidth = 1.0F;" "inline constexpr float borderWidth = 3.0F;"
-
-        # Box / Flex card & panel styles
-        substituteInPlace src/ui/controls/box.cpp \
-          --replace-fail "colorSpecFromRole(ColorRole::Outline)" "colorSpecFromRole(ColorRole::Secondary)"
-        substituteInPlace src/ui/controls/flex.cpp \
-          --replace-fail "colorSpecFromRole(ColorRole::Outline)" "colorSpecFromRole(ColorRole::Secondary)"
-
-        # Attached/floating panel backgrounds (panel_manager + persistent host)
-        substituteInPlace src/shell/panel/panel_manager.cpp \
-          --replace-fail "colorSpecFromRole(ColorRole::Outline" "colorSpecFromRole(ColorRole::Secondary"
-        substituteInPlace src/shell/panel/persistent_panel_host.cpp \
-          --replace-fail "colorSpecFromRole(ColorRole::Outline" "colorSpecFromRole(ColorRole::Secondary"
-
-        # OSD popup card (outline -> secondary, width already patched via style.h)
-        substituteInPlace src/shell/osd/osd_overlay.cpp \
-          --replace-fail "colorSpecFromRole(ColorRole::Outline)" "colorSpecFromRole(ColorRole::Secondary)"
-
-        # Notification toast: keep Error for critical, map normal Outline -> secondary
-        substituteInPlace src/shell/notification/notification_toast.cpp \
-          --replace-fail "ColorRole::Outline), borderWidth" "ColorRole::Secondary), borderWidth"
-      '';
-    });
-
+    # NOTE: noctalia override removed 2026-10-01 (slim-the-build): the border
+    # postPatch never applied to the flake (cachix) package we actually run,
+    # and overrideAttrs broke the cache for the pkgs.noctalia copy used by
+    # niri-wallpaper-watcher. Stock nixpkgs noctalia is binary-cached again.
     # NOTE: libfprint-tod / fprintd-tod overrides removed (unused, kept in git history)
   };
 

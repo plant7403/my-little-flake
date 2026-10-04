@@ -2,6 +2,7 @@
 {
   config,
   pkgs,
+  lib,
   systemSettings,
   userSettings,
   ...
@@ -67,7 +68,12 @@
   # failure-notify. RestartSec slows the cycle; StartLimit stops it after
   # 5 failures in 5 minutes so the failure stays visible instead of
   # scrolling the journal at 96k lines/boot.
+  # On-demand 2026-10-01 (slim-the-build): no auto-start. Grafana needs
+  # victoriametrics + victorialogs for data. Start everything with:
+  #   sudo systemctl start victorialogs victoriametrics grafana
+  # Stop with: sudo systemctl stop grafana victoriametrics victorialogs
   systemd.services.grafana = {
+    wantedBy = lib.mkForce [ ];
     unitConfig = {
       StartLimitIntervalSec = 300;
       StartLimitBurst = 5;

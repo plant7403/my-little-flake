@@ -148,6 +148,7 @@
     autoupdate = true;
     cleanup = true;
     hardening = true;
+    desktop = true;
     info = {
       hostname = "stellar";
       user = "inti";
