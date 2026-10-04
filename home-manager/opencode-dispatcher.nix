@@ -62,6 +62,12 @@
               nix
               nixfmt-tree
 
+              # awk: is_screen_locked() (opencode-dispatcher.sh:48) pipes
+              # loginctl through awk; without gawk every run died with
+              # "awk: orden no encontrada" plus a broken-pipe failure,
+              # and the LockedHint check was a no-op.
+              gawk
+
               # System inspection
               systemd
               upower
@@ -87,8 +93,22 @@
       ];
     };
 
-    Install = {
-      WantedBy = [ "graphical-session.target" ];
-    };
+    # No [Install] section on purpose.
+    #
+    # This unit is NOT a login-time service. Its only trigger is
+    # lock-hook.sh, which runs under session-lock.target and starts it
+    # explicitly (`systemctl --user start opencode-background.service`).
+    #
+    # It used to carry WantedBy = [ "graphical-session.target" ], so every
+    # login fired it with no guard file present. It then logged
+    # "No guard file found — defaulting to full run", took a systemd idle
+    # inhibitor, and only bailed on its own LockedHint check:
+    #   [02:27:57] Starting Background opencode dispatcher (lock-triggered)...
+    #   [02:27:58] Acquired idle inhibitor (PID: 7491)
+    #   [02:27:58] Screen already unlocked — aborting
+    # The screen-unlocked abort is the safety net, not the trigger contract.
+    # Without [Install] the unit stays startable by name and simply never
+    # joins a target; home-manager activation removes the stale
+    # graphical-session.target.wants symlink on the next rebuild.
   };
 }
