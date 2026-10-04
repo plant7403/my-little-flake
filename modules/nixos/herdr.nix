@@ -63,7 +63,21 @@ let
     new_cwd = "follow"
 
     [session]
-    resume_agents_on_restore = true
+    # Upstream default is true; set explicitly to false because it costs
+    # real work at every login for no result. On boot herdr restores
+    # session.json panes and starts `omp --resume=<path>` in each pane with
+    # an agent_session ref. Four stale Oct-2 sessions cold-booted 12s after
+    # the server came up:
+    #   02:27:19 omp 5972 -> 01a0fcfc (-Downloads, 517 rows)   81 TTSR rules
+    #   02:27:19 omp 5977 -> 01a0fdcc  02:27:19 omp 5981 -> 01a0fa57
+    #   02:27:19 omp 5982
+    #   02:28:55-02:29:11 all four: "Session exit recorded ... dispose"
+    # Each cold boot spends ~4s registering 54-81 TTSR rules plus MCP
+    # prompt-command refresh, and every one was torn down ~90s later when
+    # the pane was replaced -- so the whole cost bought nothing. Panes
+    # still come back as shells in their saved cwd; only the automatic
+    # agent restart is dropped. Set true to get conversation resume back.
+    resume_agents_on_restore = false
 
     [worktrees]
     directory = "~/.herdr/worktrees"
@@ -255,11 +269,21 @@ in
         ConditionUser = "inti";
       };
       after = [ "graphical-session-pre.target" ];
-      wants = [ "graphical-session-pre.target" ];
       # default.target too so herdr runs on TTY/SSH without a graphical session.
       wantedBy = [
         "graphical-session.target"
         "default.target"
+      ];
+      # Pull the plugin installer in WITHOUT ordering this server behind it.
+      # Wants= (not Before=) means herdr comes up immediately and the
+      # installer runs alongside it; the installer itself is
+      # After=herdr.service, so it still waits for the server socket that
+      # `herdr plugin install` talks to. Removing wantedBy from the
+      # installer (it no longer blocks login) needs this to keep installs
+      # happening at all.
+      wants = [
+        "graphical-session-pre.target"
+        "herdr-install-plugins.service"
       ];
       # Config change reloads (no session loss); binary change restarts.
       reloadTriggers = [ herdrConfig ];
@@ -297,14 +321,17 @@ in
       unitConfig = {
         ConditionUser = "inti";
       };
-      after = [ "herdr.service" ];
-      wants = [ "herdr.service" ];
-      # default.target too so plugins install on TTY/SSH without a session.
-      wantedBy = [
-        "graphical-session.target"
-        "default.target"
-      ];
-      # Re-run installs when the plugin list changes.
+      # NOT wantedBy default.target / graphical-session.target.
+      # wantedBy implies Before= on those targets, so this oneshot sat on
+      # the login critical path: `systemd-analyze --user blame` put it at
+      # 47.2s of the 49.4s "Startup finished", delaying every later unit.
+      # The work is a network clone + cargo/go build per plugin, and one
+      # unreachable plugin (zoetrope: "Could not resolve host:
+      # github.com") still burned its retries inside that window.
+      # `restartTriggers = [ pluginsFile ]` plus the herdr.service Wants
+      # below is what actually starts it: a plugin-list edit restarts it,
+      # and a fresh login starts it in parallel with the rest of the
+      # session instead of ahead of it.
       restartTriggers = [ pluginsFile ];
       # Plugins build from source at install time, and the unit PATH is
       # otherwise minimal, so every toolchain a plugin's build command
@@ -332,6 +359,22 @@ in
         cfg.package
       ];
       script = ''
+        # `herdr plugin install` clones into ~/.config/herdr/plugins/
+        # .tmp-install-<pid>-<ms> and only removes that directory when the
+        # plugin's build command SUCCEEDS. Every failed build or failed
+        # clone leaves it behind forever: 38 orphaned dirs, 981 MB, oldest
+        # from Sep 19, inside a 3.5 GB plugins tree on a 78%-full volume.
+        # Reclaim them before installing. `-mmin +60` cannot race a live
+        # install -- our own run just started, so nothing we create is an
+        # hour old yet.
+        stale=$(find "$HOME/.config/herdr/plugins" -maxdepth 1 \
+          -type d -name '.tmp-install-*' -mmin +60 2>/dev/null || true)
+        if [ -n "$stale" ]; then
+          echo "$stale" | while IFS= read -r dir; do
+            echo "PURGE stale install dir: $dir"
+            rm -rf "$dir" || echo "WARN: could not remove $dir"
+          done
+        fi
         # Every herdr invocation is `|| true`-guarded: unit scripts run
         # under `set -e`, and a single failed plugin must NEVER fail the
         # unit (a failed user unit fails the whole system switch, exit 4).
