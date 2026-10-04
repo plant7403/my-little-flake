@@ -6,12 +6,12 @@
 # so models.yml ships as a home.file here — same split as pi.nix (settings.json
 # managed, auth.json user state).
 #
-# Provider mirrors home-manager/pi.nix extra-providers.ts: loopback proxy
-# over anthropic-messages, key resolved from $MY_API_KEY (exports it at
-# runtime; models.yml apiKey uses env-name-or-literal semantics so the
-# literal "MY_API_KEY" reads the env first). 6 ids are the working set
-# (big-pickle first, nemotron-3.5 excluded: 500s via proxy; jev-1.13-free
-# excluded: Decisions-API only chat-unusable) — mirrors pi.nix + opencode.nix.
+# Provider is local-proxy only (single provider, 2026-10-04): the 7 ids are
+# exactly the proxy's advertised set, contextWindow per id measured from the
+# local opencode registry (GET 127.0.0.1:3000/provider, limit.context) --
+# neither /v1/models nor the upstream registry carries lengths. Default role
+# is local-proxy/space-bunny-free (verified-200 streaming). See the
+# local-proxy block for the matrix and bd my-little-flake-6goz.
 { pkgs, inputs, ... }:
 {
   imports = [ inputs.omp.homeManagerModules.default ];
@@ -19,6 +19,12 @@
   programs.omp = {
     enable = true;
     settings = {
+      # Every role the harness actually references. Before this, only
+      # `default` was declared: scout/sonic (`@smol`), reviewer (`@slow`),
+      # task.md (`@task`), cycleOrder [smol default slow], and the
+      # --smol/--slow/--plan flags all fell back to default silently --
+      # meaning scouting runs burned the 1M primary instead of a fast
+      # flash model. Assignments below are all served ids (see matrix).
       modelRoles = {
         # Was "my-opencode/big-pickle" -- a local opencode instance on :8080 that
         # nothing binds (curl 000 in ~10ms, no listener). So the DEFAULT role
@@ -27,81 +33,45 @@
         # provider with a verified-200 model today. See the local-proxy block
         # for the measured matrix and bd my-little-flake-6goz.
         default = "local-proxy/space-bunny-free";
+        # Fast path: scout + sonic agents, Ctrl+P cycle, --smol. Flash tier,
+        # smallest window (200k) -- fits short scouting turns, never the
+        # model you want holding a 500k session.
+        smol = "local-proxy/mimo-v2.6-flash-free";
+        # Depth path: reviewer agent, Ctrl+P cycle, --slow. 1M window holds
+        # the whole diff under review.
+        slow = "local-proxy/muse-spark-1.3-contributor-free";
+        # Architecture: --plan / --plan-yolo. Same 1M reasoning model as
+        # slow; planning is review-shaped work.
+        plan = "local-proxy/muse-spark-1.3-contributor-free";
+        # General worker (task.md `model: @task`, task.* overrides): same
+        # class as default, deliberately -- a worker that can't hold the
+        # session context it was spawned from is a silent downgrade.
+        task = "local-proxy/space-bunny-free";
+        # `omp commit`: diff summarization, low-context by construction.
+        commit = "local-proxy/mimo-v2.6-flash-free";
       };
       enabledModels = [
-        "my-opencode/*"
         "local-proxy/*"
       ];
       startup.quiet = true;
     };
   };
 
-  # Custom provider (see header). apiKey is env-var-name-or-literal, resolved
-  # at request time -- but MY_API_KEY is NOT set on stellar, so the old
-  # `apiKey: MY_API_KEY` resolved to nothing.
+  # Custom provider (see header). The proxy takes no auth, hence the dummy
+  # key below rather than the unset MY_API_KEY (apiKey is
+  # env-var-name-or-literal, resolved at request time).
   #
-  # my-opencode was a local opencode instance on :8080. Nothing binds that port
-  # any more, so every request died instantly (000). Repointed at the local
-  # ip-rotator proxy, the same fix opencode.nix applied to its rotator-vm. The
-  # provider NAME is kept because configs and scripts select it by name. The
-  # proxy takes no auth, hence the dummy key rather than the unset MY_API_KEY.
-  # big-pickle IS routed by the proxy (429 right now -- rate limited, but
-  # reachable; it was 000/dead at :8080).
+  # my-opencode was removed 2026-10-04. It pointed at the same stellar-local
+  # ip-rotator proxy as local-proxy, with 5 ids duplicating local-proxy's --
+  # 4 of them with DIVERGENT contextWindow values (sparks 1048576 here vs
+  # 262144 there, mimo-v2.5 200000 vs 262144). Omp fuzzy-matches unqualified
+  # names across providers, so the window governing a session depended on
+  # resolution order: overstuff risk one way, premature compaction the other,
+  # both silent. One provider, one value per id. Its 401-on-anthropic-route
+  # history (bd my-little-flake-65er, my-little-flake-erh5) is moot: the
+  # provider is gone, and local-proxy always used the openai route.
   home.file.".omp/agent/models.yml".text = ''
     providers:
-      # my-opencode: same stellar-local ip-rotator proxy, OPENAI wire format.
-      # Repointed 2026-10-03. It was `api: anthropic-messages`, and that route
-      # returns 401 for every model -- the proxy forwards the CLIENT's api key
-      # upstream instead of the rotator's own credential:
-      #   POST /v1/messages + big-pickle -> 401 AuthError "Invalid API key"
-      #   proxy log: "Upstream HTTP 401 for model 'big-pickle' on
-      #                anthropic_messages using the client's original key"
-      # The same model on the openai route returns 200 with real streamed
-      # content, so the MODEL was never the problem, the ROUTE was. Verified
-      # streaming on the openai route, SSE deltas parsed:
-      #   big-pickle                      200 STREAMS-OK 'OK'
-      #   ling-3.0-flash-fin-free         200 STREAMS-OK 'OK'
-      # This stranded pid 5679 (omp --resume on pts/4), pinned to
-      # my-opencode/big-pickle, sitting at an empty prompt for 23.5h with 0
-      # assistant turns -- it could not do any work in its configured state.
-      # See bd my-little-flake-65er. Root cause of the 401 is separate and
-      # belongs to the ip-rotator lane: bd my-little-flake-erh5 (a 401 does
-      # not rotate egress, so every retry fails identically).
-      my-opencode:
-        baseUrl: http://127.0.0.1:8000/v1
-        api: openai-completions
-        apiKey: rotator-local-dummy
-        models:
-          - id: big-pickle
-            name: big-pickle
-            reasoning: true
-            input: [text, image]
-            contextWindow: 200000
-            maxTokens: 4096
-          - id: ling-3.0-flash-fin-free
-            name: ling-3.0-flash-fin-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: mimo-v2.5-free
-            name: mimo-v2.5-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 200000
-            maxTokens: 4096
-          - id: muse-spark-1.2-contributor-free
-            name: muse-spark-1.2-contributor-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1048576
-            maxTokens: 4096
-          - id: muse-spark-1.3-contributor-free
-            name: muse-spark-1.3-contributor-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1048576
-            maxTokens: 4096
       # rotator-vm was removed 2026-10-03. It was the fourth duplicate of this
       # provider on this host, and every copy was broken differently:
       #   - this one: pointed at the local proxy on the anthropic wire format,
@@ -143,55 +113,37 @@
       # local-proxy: stellar-native ip-rotator pair (ip-rotator-proxy.nix,
       # 127.0.0.1:8000, same fork as the builder).
       #
-      # Advertise ONLY ids that work on the STREAMING path, because omp always
-      # streams. Measured 2026-10-02 with curl -m 45 stream:true against
-      # 127.0.0.1:8000, for all 11 previously-listed ids:
+      # Advertise ONLY ids the proxy serves, with windows from the ONLY source
+      # that knows them: GET 127.0.0.1:3000/provider (local opencode registry,
+      # connected providers), limit.context per id. Neither /v1/models nor the
+      # upstream public registry (opencode.ai/zen/v1/models) carries lengths --
+      # ids only -- so every window below is registry-measured, none guessed.
+      # Measured 2026-10-04:
       #
-      #   space-bunny-free                   200   8.9s
-      #   muse-spark-1.2-contributor-free    429   0.9s
-      #   ling-3.0-flash-fin-free            429   0.7s
-      #   deepseek-v4-flash-free             429   3.4s
-      #   mimo-v2.6-flash-free               429   4.6s
-      #   mimo-v2.5-free                     429
-      #   muse-spark-1.3-contributor-free    429
-      #   longcat-2.5-preview-free           403
-      #   nemotron-3-ultra-free              403
-      #   nemotron-3.5-lightning-free        403
-      #   jev-1.13-free                      000 / 503
+      #   space-bunny-free                   1048576
+      #   muse-spark-1.3-contributor-free    1048576
+      #   longcat-2.5-preview-free           1000000
+      #   nemotron-3-ultra-free              1000000
+      #   nemotron-3.5-lightning-free          262144
+      #   ling-3.1-flash-free                  262144
+      #   mimo-v2.6-flash-free                 200000
       #
-      # A previous version of this comment claimed the proxy "re-serves Zen
-      # free-tier refusals through a local opencode session (zen_session.py)",
-      # so all 11 ids could be listed again. That is FALSE for streaming --
-      # re-tested after the builder-proxy removal, longcat-2.5-preview-free
-      # with stream:true still returns 403. The fallback does not cover the
-      # streaming route, which is the only route omp uses. That false premise
-      # is what left 9 of 11 advertised ids unusable.
+      # Corrections this implies over the previous list: the sparks were
+      # 262144 (4x UNDER the true 1048576 -- every spark session compacted
+      # prematurely); longcat and nemotron-3-ultra likewise 262144 vs a true
+      # 1000000; mimo-v2.6 was 262144 vs a true 200000 (overstuff risk).
+      # Dropped ids are not served at all: big-pickle, mimo-v2.5-free,
+      # deepseek-v4-flash-free, muse-spark-1.2-contributor-free,
+      # ling-3.0-flash-fin-free (superseded by ling-3.1-flash-free -- rename
+      # confirmed: 3.0 absent from /v1/models, 3.1 advertised). A session
+      # landing on a dropped id gets an opaque provider error at the prompt.
       #
-      # Removed here, because each fails PERSISTENTLY and silently:
-      #   longcat-2.5-preview-free, nemotron-3-ultra-free,
-      #   nemotron-3.5-lightning-free  -> 403, a policy refusal that will not
-      #     clear on its own. A session landing on one shows an opaque 403 and
-      #     sits at the prompt looking dead.
-      #   jev-1.13-free -> upstream 500s. The proxy retries 3x with backoff
-      #     (2.0s -> 2.8s -> 5.2s), so one request spans ~30s and the CLIENT
-      #     times out before the proxy's 503 lands. Worst case of the three:
-      #     it does not even fail visibly.
-      #
-      # The 429 ids are KEPT deliberately. Rate limits are transient, they
-      # fail fast (0.6-4.6s) and loudly, and they are the only real fallback
-      # for the fleet when space-bunny-free saturates. A fast visible error is
-      # strictly better than a 30s silent hang.
-      #
-      # CONSEQUENCE, stated plainly: as of this edit exactly ONE of the eleven
-      # ids (space-bunny-free) actually completes a streaming turn. The six
-      # 429 ids are down to rate-limit rather than policy, so this list is a
-      # genuine fallback tier -- but the fleet has no working primary beyond
-      # space-bunny-free. Re-measure before re-adding anything:
-      #   for m in <id>; do curl -s -o /dev/null -w "$m %{http_code}\n" -m 45 \
-      #     -X POST http://127.0.0.1:8000/v1/chat/completions \
-      #     -H 'Content-Type: application/json' \
-      #     -d "{\"model\":\"$m\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":5}"; done
-      #
+      # Streaming history, kept because it recurs: the 2026-10-02 403s on
+      # longcat/nemotron-ultra/nemotron-lightning were transient policy
+      # refusals, cleared by 2026-10-03 (all three streamed 200, SSE deltas
+      # parsed). 429s are transient rate limits that fail fast and loudly --
+      # kept as the fallback tier. jev-1.13-free upstream-500s (proxy retries
+      # 3x, ~30s, client times out first) stay excluded.
       # See bd my-little-flake-6goz.
       local-proxy:
         baseUrl: http://127.0.0.1:8000/v1
@@ -204,20 +156,8 @@
             input: [text, image]
             contextWindow: 1048576
             maxTokens: 4096
-          - id: deepseek-v4-flash-free
-            name: deepseek-v4-flash-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: ling-3.0-flash-fin-free
-            name: ling-3.0-flash-fin-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: mimo-v2.5-free
-            name: mimo-v2.5-free
+          - id: ling-3.1-flash-free
+            name: ling-3.1-flash-free
             reasoning: true
             input: [text, image]
             contextWindow: 262144
@@ -226,42 +166,25 @@
             name: mimo-v2.6-flash-free
             reasoning: true
             input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: muse-spark-1.2-contributor-free
-            name: muse-spark-1.2-contributor-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
+            contextWindow: 200000
             maxTokens: 4096
           - id: muse-spark-1.3-contributor-free
             name: muse-spark-1.3-contributor-free
             reasoning: true
             input: [text, image]
-            contextWindow: 262144
+            contextWindow: 1048576
             maxTokens: 4096
-          # Re-measured 2026-10-03 02:30 with the recipe above (stream:true,
-          # -m 60, SSE deltas parsed rather than just the HTTP code): the three
-          # ids removed above as "403, a policy refusal that will not clear on
-          # its own" now all stream real content, 200, no error in the stream:
-          #   longcat-2.5-preview-free     200  STREAMS-OK  "Hey. What do you need?"
-          #   nemotron-3-ultra-free        200  STREAMS-OK  "Hey. What do you need?"
-          #   nemotron-3.5-lightning-free  200  STREAMS-OK  "OK"
-          # The 2026-10-02 403s were transient policy refusals that have since
-          # cleared, so the removal reason no longer holds. Re-added to give the
-          # fleet a fallback tier that is not merely rate-limited: as of this
-          # edit FOUR ids complete a streaming turn instead of one.
           - id: longcat-2.5-preview-free
             name: longcat-2.5-preview-free
             reasoning: true
             input: [text, image]
-            contextWindow: 262144
+            contextWindow: 1000000
             maxTokens: 4096
           - id: nemotron-3-ultra-free
             name: nemotron-3-ultra-free
             reasoning: true
             input: [text, image]
-            contextWindow: 262144
+            contextWindow: 1000000
             maxTokens: 4096
           - id: nemotron-3.5-lightning-free
             name: nemotron-3.5-lightning-free
@@ -274,4 +197,47 @@
   # omp agent state (~/.omp sessions, config.yml rewrites, agent.db)
   # persists via home-manager/persist.nix aggregator (same pattern as .pi),
   # not here — keeps the single-home persist convention.
+
+  # User-level MCP servers (~/.omp/agent/mcp.json). MCP server *definitions*
+  # live ONLY in mcp.json (project .omp/mcp.json or this user file) -- there
+  # is no `mcp.servers` config.yml key, only behavior keys
+  # (mcp.enableProjectConfig/notifications/renderMarkdownResults). Mirrors
+  # ~/.config/mcp/mcp.json, the set pi already runs daily: mcp-nixos (nix
+  # options/packages, on PATH), context7 + playwright + lemma (npx-pinned),
+  # sops-mcp (public age key only -- no secret). Playwright needs a CDP
+  # listener on :9222 or its tools fail at call time, not at startup.
+  home.file.".omp/agent/mcp.json".text = ''
+    {
+      "mcpServers": {
+        "mcp-nixos": {
+          "command": "mcp-nixos"
+        },
+        "context7": {
+          "command": "npx",
+          "args": ["-y", "@upstash/context7-mcp@4.0.4"]
+        },
+        "playwright": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "@playwright/mcp@0.0.82",
+            "--browser",
+            "chromium",
+            "--cdp-endpoint",
+            "http://localhost:9222"
+          ]
+        },
+        "lemma": {
+          "command": "npx",
+          "args": ["-y", "lemma-mcp@0.20.0"]
+        },
+        "sops-mcp": {
+          "command": "sops-mcp",
+          "env": {
+            "SOPS_MCP_AGE_PUBLIC_KEY": "age1e7cxv78jqty3v8rxv7uzerz7eef0fyqj9wafg30thm20xa8lpyaq9sr3us"
+          }
+        }
+      }
+    }
+  '';
 }
