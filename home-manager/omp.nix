@@ -38,18 +38,339 @@
         # model you want holding a 500k session.
         smol = "local-proxy/mimo-v2.6-flash-free";
         # Depth path: reviewer agent, Ctrl+P cycle, --slow. 1M window holds
-        # the whole diff under review.
-        slow = "local-proxy/muse-spark-1.3-contributor-free";
+        # the whole diff under review. :high keeps review depth while the
+        # session default drops to medium (see defaultThinkingLevel).
+        slow = "local-proxy/muse-spark-1.3-contributor-free:high";
         # Architecture: --plan / --plan-yolo. Same 1M reasoning model as
         # slow; planning is review-shaped work.
-        plan = "local-proxy/muse-spark-1.3-contributor-free";
-        # General worker (task.md `model: @task`, task.* overrides): same
-        # class as default, deliberately -- a worker that can't hold the
-        # session context it was spawned from is a silent downgrade.
+        plan = "local-proxy/muse-spark-1.3-contributor-free:high";
+        # General worker (bundled `task` agent is `model: "@task"`, spawns *,
+        # so EVERY delegated worker resolves through this): same class as
+        # default, deliberately -- a worker that can't hold the session
+        # context it was spawned from is a silent downgrade.
         task = "local-proxy/space-bunny-free";
         # `omp commit`: diff summarization, low-context by construction.
-        commit = "local-proxy/mimo-v2.6-flash-free";
+        commit = "local-proxy/mimo-v2.6-flash-free:low";
+        # Vision analysis (`read screenshot.png?q=...`): needs image input,
+        # which every local-proxy model declares -- so this is a context
+        # choice, not a capability one. 1M like default.
+        vision = "local-proxy/space-bunny-free";
+        # Background titles/autolearn: cheapest flash id. `memory` resolves
+        # through `@tiny` when unset; both pinned explicit so the Roles view
+        # shows the full set instead of half-inherited aliases.
+        tiny = "local-proxy/mimo-v2.6-flash-free";
+        memory = "local-proxy/mimo-v2.6-flash-free";
+        # Passive per-turn reviewer (--advisor / advisor.enabled=true below):
+        # a second model call every turn. Review-shaped, hence spark:high.
+        advisor = "local-proxy/muse-spark-1.3-contributor-free:high";
       };
+      # Pin the Ctrl+P order (matches the built-in default): fast -> main ->
+      # deep. Declared so an upstream default change can't silently reorder
+      # the cycle onto a 200k model mid-session.
+      cycleOrder = [
+        "smol"
+        "default"
+        "slow"
+      ];
+      # Per-role 429 failover (retry.modelFallback=true, maxRetries=10).
+      # Chains stay inside the role's window class: a 1M session failing
+      # over to a 200k model is a silent truncation, worse than the 429.
+      # 1M class: space-bunny <-> spark <-> longcat <-> nemotron-ultra.
+      # Flash class: mimo-2.6 (200k) -> ling-3.1 / nemotron-lightning (262k).
+      retry.fallbackChains = {
+        default = [
+          "local-proxy/longcat-2.5-preview-free"
+          "local-proxy/nemotron-3-ultra-free"
+          "local-proxy/muse-spark-1.3-contributor-free"
+        ];
+        task = [
+          "local-proxy/longcat-2.5-preview-free"
+          "local-proxy/nemotron-3-ultra-free"
+          "local-proxy/muse-spark-1.3-contributor-free"
+        ];
+        slow = [
+          "local-proxy/space-bunny-free"
+          "local-proxy/longcat-2.5-preview-free"
+          "local-proxy/nemotron-3-ultra-free"
+        ];
+        plan = [
+          "local-proxy/space-bunny-free"
+          "local-proxy/longcat-2.5-preview-free"
+          "local-proxy/nemotron-3-ultra-free"
+        ];
+        smol = [
+          "local-proxy/ling-3.1-flash-free"
+          "local-proxy/nemotron-3.5-lightning-free"
+        ];
+        commit = [
+          "local-proxy/ling-3.1-flash-free"
+          "local-proxy/nemotron-3.5-lightning-free"
+        ];
+        tiny = [
+          "local-proxy/ling-3.1-flash-free"
+          "local-proxy/nemotron-3.5-lightning-free"
+        ];
+        memory = [
+          "local-proxy/ling-3.1-flash-free"
+          "local-proxy/nemotron-3.5-lightning-free"
+        ];
+        advisor = [ "local-proxy/space-bunny-free" ];
+      };
+      # Full-power: "high" every turn (built-in default). Owner override
+      # 2026-10-04: stop economizing, maximum reasoning depth session-wide;
+      # slow/plan/commit carry explicit :high/:high/:low suffixes regardless.
+      defaultThinkingLevel = "high";
+      # Cost observability: per-turn tokens + wall time in the status line.
+      display.showTokenUsage = true;
+      display.showTurnTime = true;
+      # Subagent model resolution: which subagent runs on which model, and the
+      # badge proving it. Frontmatter already pins scout/sonic (@smol),
+      # reviewer (@slow), task (@task); agentModelOverrides covers what
+      # frontmatter does NOT: security-reviewer ships with NO model (inherits
+      # default = the 1M primary). Security review is review-shaped work, so
+      # pin it to slow explicitly -- otherwise it silently burns the primary
+      # on a job the flash tier was never meant to hold, or vice versa.
+      # showResolvedModelBadge makes the resolved id visible per spawn, same
+      # observability rationale as showTokenUsage above.
+      # (maxConcurrency=32, maxRecursionDepth=2, batch=true kept: batch=true
+      # is already the MC-DAG-shaped fan-out -- one call, { context,
+      # tasks[] }, one subagent per item -- and 32-way matches the no-cap
+      # lane convention.)
+      task.agentModelOverrides = {
+        security-reviewer = "local-proxy/muse-spark-1.3-contributor-free:high";
+      };
+      task.showResolvedModelBadge = true;
+      # Full-power delegation (owner override 2026-10-04, tokens no object):
+      #   enableLsp: subagents get the lsp tool (definitions/references/
+      #     diagnostics/rename) instead of grepping blind.
+      #   enableEffort: expose per-spawn effort override on the task tool.
+      #   eager=always: push delegable work to subagents at every opportunity
+      #     (accepted by live omp -- throwaway-profile verified).
+      #   prewalk: bundled `task` workers plan+start on their resolved model,
+      #     then hand off to @smol at first edit (strong plans, cheap types).
+      task.enableLsp = true;
+      task.enableEffort = true;
+      task.eager = "always";
+      task.prewalk = true;
+      # Plan persistence: the .omo/plans migration target. plan.mode itself
+      # is native (enabled by default); autosave=false by default means
+      # approved plans evaporate with the session. true + this dir lands them
+      # in the same .omo/plans/ the OMO boulder workflow reads, so existing
+      # plans stay addressable while new ones stop depending on the OMO
+      # plugin. Cwd-relative resolves per project. defaultOnStartup stays
+      # false: plan mode on demand, not forced.
+      plan.autosave = true;
+      plan.autosaveDir = ".omo/plans";
+      # Rewind: checkpoint/rewind tools off by default. Cheap (no per-turn
+      # cost, tools only) and the only native answer to "that turn went
+      # sideways, take it back". Enabled.
+      checkpoint.enabled = true;
+      # Full-power session pipeline (owner override 2026-10-04):
+      #   prewalk: strong model plans, commits todos, starts implementation,
+      #     hands off to @smol at first edit. task.prewalk arms the bundled
+      #     generic worker the same way (see task block).
+      #   advisor: second model reviews every turn (role carries :high).
+      #   compaction.experimentalContextManagement: persistent notes +
+      #     searchable raw history across windows (midTurn/async/dropUseless
+      #     already on by default, kept).
+      #   lsp: diagnostics on edit + format on write, servers eager
+      #     (lazy=false starts at session boot, not first use).
+      #   approvalMode=yolo pinned explicit: all tiers auto-approved
+      #     (built-in default, stated so the posture is visible).
+      prewalk.enabled = true;
+      advisor.enabled = true;
+      # Advisor full-power: syncBacklog=1 (tightest catch-up -- pause main up
+      # to 30s rather than let advice go stale; enum is off/1/3/5),
+      # maxNotesPerUpdate 4->8 (accepts 1-32). immuneTurns stays 3: lowering
+      # it multiplies interruptions, which is nagging, not power.
+      advisor.syncBacklog = "1";
+      advisor.maxNotesPerUpdate = 8;
+      compaction.experimentalContextManagement = true;
+      # Compaction full-power: enabled + methodOrder pinned explicit
+      # (remote -> snapcompact -> handoff -> shake -> soft: model call first,
+      # mechanical elision last -- already the default order, stated so a
+      # default change can't silently reorder it). idleEnabled=true with a
+      # 400k threshold (not the 200k default: on 1M windows 200k compacts
+      # early); handoff docs persist to disk; 40k recent tokens kept verbatim
+      # (not 20k). Thresholds stay auto (-1): they resolve from the measured
+      # registry windows, which is exactly right. midTurn/async/dropUseless/
+      # autoContinue/supersedeReads pinned explicit (all default-true).
+      compaction.enabled = true;
+      compaction.methodOrder = [
+        "remote"
+        "snapcompact"
+        "handoff"
+        "shake"
+        "soft"
+      ];
+      compaction.idleEnabled = true;
+      compaction.idleThresholdTokens = 400000;
+      compaction.handoffSaveToDisk = true;
+      compaction.keepRecentTokens = 40000;
+      compaction.midTurnEnabled = true;
+      compaction.dropUseless = true;
+      compaction.asyncEnabled = true;
+      compaction.autoContinue = true;
+      compaction.supersedeReads = true;
+      lsp.diagnosticsOnEdit = true;
+      lsp.formatOnWrite = true;
+      lsp.lazy = false;
+      tools.approvalMode = "yolo";
+      # Agent-side tracking: todo.* + goal.* defaults are already the beads
+      # replacement (todo.enabled, todo.reminders, goal.enabled,
+      # goal.continuationModes=[interactive] all true out of the box) -- no
+      # pins needed. Session todos + reminders replace beads todos;
+      # memories.enabled=true below (rollout summarizer alongside mnemopi).
+      # Repo-level bd issues (AGENTS.md
+      # mandate) are NOT migrated here -- separate owner decision.
+      # Worktree base: where task-isolation copies, `github pr_checkout`, and
+      # `omp worktree` checkouts live (MC worktree replacement). Unset =
+      # ~/.omp/wt; pinned to the existing lane dir so agent trees land where
+      # the repo already looks for them. Absolute (relative ignored).
+      # OMP_WORKTREE_DIR env still overrides.
+      worktree.base = "/home/inti/my-little-flake-worktrees";
+      # Skill bridge: omp scans ~/.agents/skills (lemma, terminal-browser --
+      # already live via enableAgentsUser) + project .agents/skills + pi dirs,
+      # but NOT ~/.config/opencode/skills. customDirectories is the zero-copy
+      # bridge: all 13 opencode skills (SKILL.md layout verified 2026-10-04)
+      # load natively in omp, same open format, no copies to drift.
+      # enableSkillCommands=true (default) registers each as /skill:name.
+      skills.customDirectories = [ "/home/inti/.config/opencode/skills" ];
+      # Command bridge: repo ships opencode commands to
+      # ~/.config/opencode/command/ (singular); omp reads
+      # ~/.config/opencode/commands/ (plural) when this is true. Currently a
+      # no-op (plural dir absent -- verified) and harmless for it: the day the
+      # files land in the plural path they light up as /commands with no
+      # further config. Project .opencode/commands/ already loads by default.
+      commands.enableOpencodeUser = true;
+      # Browser: the playwright-MCP replacement on the omp side. browser.*
+      # is the scripted-Chromium prelude (Puppeteer), enabled by default;
+      # cdpUrl attaches it to the existing chromium-cdp listener on :9222
+      # instead of launching a browser (same endpoint the opencode playwright
+      # MCP uses). No new infrastructure.
+      browser.cdpUrl = "http://127.0.0.1:9222";
+      # Tool surface, on-purpose enables (all verified present in 18.2.7):
+      #   github: gh 2.97.0 on PATH; op-based repo/issue/PR/diff/push dispatch
+      #     replaces MC/gh-imperative flows. Off by default, enabled.
+      #   ast_grep: structural search for codemods; text grep stays for bytes.
+      #     Off by default, enabled (ast_edit already on).
+      #   find: natural-language file search, judged by the judge role
+      #     (falls back to default). On-demand tool call only, no per-turn
+      #     cost; the local answer before reaching for librarian. Off by
+      #     default, enabled.
+      # Deliberately NOT enabled: eval.* already on (default); fetch,
+      # web_search, exa already on (default -- exa needs EXA_API_KEY in the
+      # omp process env, same key the opencode :3000 serve gets from
+      # web.environmentFile); lsp on+lazy (default -- nix server mapping
+      # unverified, harmless); ttsr on (default).
+      github.enabled = true;
+      astGrep.enabled = true;
+      find.enabled = true;
+      # Memory subsystem: FULL native stack (owner override 2026-10-04 --
+      # tokens no object, most advanced setup; supersedes the backend=off pin).
+      # backend=mnemopi: SQLite + embeddings, autoRecall/autoRetain on
+      # (defaults), enhancedRecall (tiered query cache) + polyphonicRecall
+      # (4-voice RRF fusion) + proactiveLinking (episodic-graph ingest at
+      # store time). llmMode stays smol (default): memory-side synthesis runs
+      # on the flash tier, which is tiering, not economizing. hindsight NOT
+      # selected: needs a server on localhost:8888 that isn't running (would
+      # be inert). Lemma MCP + bd stay as the cross-session complement, not
+      # the replacement.
+      memory.backend = "mnemopi";
+      mnemopi.enhancedRecall = true;
+      mnemopi.polyphonicRecall = true;
+      mnemopi.proactiveLinking = true;
+      # Full-power recall/retain shape (owner override 2026-10-04, tokens no
+      # object): per-project-tagged = project-local writes plus global recall
+      # visibility (widest). recallLimit 8->16, injection 5k->10k, retain
+      # every 2nd turn (not 4th), 5 context turns in the recall query.
+      # autoRecall/autoRetain pinned explicit (defaults true, stated so the
+      # pipeline is visible). debug=true: backend-failure logging, no model
+      # cost. llmMode stays smol (flash-tier synthesis = tiering).
+      # embeddingVariant stays en (bge-base 768d): multilingual-e5-large
+      # (1024d) rebuilds all stored embeddings on flip -- switch only if
+      # non-English recall proves weak.
+      mnemopi.scoping = "per-project-tagged";
+      mnemopi.recallLimit = 16;
+      mnemopi.injectionTokenLimit = 10000;
+      mnemopi.retainEveryNTurns = 2;
+      mnemopi.recallContextTurns = 5;
+      mnemopi.autoRecall = true;
+      mnemopi.autoRetain = true;
+      mnemopi.debug = true;
+      # Rollout summarizer alongside mnemopi: per-session pipeline whose
+      # summaries inject at startup (complements, not duplicates, the
+      # SQLite/graph store above). Full-power: injection 5k->10k shared cap,
+      # 16 concurrent extractions (not 8), 128 rollouts per startup (not 64).
+      # Time bounds untouched (30d age, 12h idle) -- recency, not economy.
+      memories.enabled = true;
+      memories.summaryInjectionTokenLimit = 10000;
+      memories.stage1Concurrency = 16;
+      memories.maxRolloutsPerStartup = 128;
+      # Learn at every stop: capture turn + manage_skill/learn tools, plus
+      # one private auto-continue capture turn (extra tokens, on purpose).
+      # Native lessons land as managed skills.
+      autolearn.enabled = true;
+      autolearn.autoContinue = true;
+      # Task fleet full-power (owner override 2026-10-04): batch/maxConcurrency
+      # 32/maxRecursionDepth 2/maxEffort max pinned explicit (all defaults,
+      # stated so the fan-out shape is visible). maxRuntimeMs=0 pinned:
+      # no wall-clock kill on subagents (hangs surface via the loop guards,
+      # not a timer). softRequestBudget 200->400: longer leash before the
+      # wrap-up steering notice. agentIdleTtl 7min->15min: warm agents stay
+      # resident longer (RAM cost, on purpose). agentPrewalk/agentAdvisor
+      # untouched: global prewalk.enabled + advisor.enabled already cover
+      # every worker; per-agent overrides add nothing. isolation stays OFF:
+      # it is a workflow mode (worktree-per-subagent + auto-merge), not a
+      # power knob -- separate owner decision.
+      task.batch = true;
+      task.maxConcurrency = 32;
+      task.maxRecursionDepth = 2;
+      task.maxEffort = "max";
+      task.maxRuntimeMs = 0;
+      task.softRequestBudget = 400;
+      task.agentIdleTtlMs = 900000;
+      # Todos full-power: eager=always (default leaves it to the model;
+      # always pushes a list after the first message -- enum
+      # default/preferred/always), remindersMax 3->5.
+      todo.eager = "always";
+      todo.remindersMax = 5;
+      # Tools full-power: speculativeExecution runs discard-safe local reads
+      # ahead of dispatch (pure latency win), 4 in flight (not 2).
+      # maxTimeout=0 pinned: no tool timeout (hangs surface, not killed).
+      # outputMaxColumns 768->2048: less ellipsis-truncation on wide lines
+      # (1M windows absorb it). approvalMode=yolo already pinned above.
+      tools.speculativeExecution.enabled = true;
+      tools.speculativeExecution.maxInFlight = 4;
+      tools.maxTimeout = 0;
+      tools.outputMaxColumns = 2048;
+      # Read inline: full results in the transcript instead of summary rows.
+      read.toolResultPreview = true;
+      # Display: cacheMissMarker shows prompt-cache misses per turn (the
+      # observability companion to showTokenUsage/showTurnTime above).
+      display.cacheMissMarker = true;
+      # Context full-power: promotion tries a larger-context model on
+      # overflow before compacting (no-op at 1M today -- no larger model
+      # configured -- but free when one appears); branchSummary captures
+      # abandoned /tree branch context; includeWorkspaceTree renders the
+      # tree in the system prompt (waived cost: busts prompt caching when
+      # files change -- owner override says don't economize).
+      contextPromotion.enabled = true;
+      branchSummary.enabled = true;
+      includeWorkspaceTree = true;
+      # Safety full-power: security native scan planning + security://
+      # namespace on; secrets redaction on (obfuscates configured secrets,
+      # redacts credential-shaped tokens before they reach providers).
+      # vault stays OFF: needs the Obsidian CLI, which isn't installed --
+      # enabling it yields a broken vault://, not more power.
+      security.enabled = true;
+      secrets.enabled = true;
+      # lsp pinned explicit (default true, stated): the tool the
+      # task.enableLsp hands to subagents.
+      lsp.enabled = true;
+      # Nix-managed binary (home-manager path): the upstream update check is
+      # network + noise per startup, never actionable here.
+      startup.checkUpdate = false;
       enabledModels = [
         "local-proxy/*"
       ];
@@ -145,6 +466,12 @@
       # kept as the fallback tier. jev-1.13-free upstream-500s (proxy retries
       # 3x, ~30s, client times out first) stay excluded.
       # See bd my-little-flake-6goz.
+      #
+      # maxTokens stays 4096 (NOT raised to registry output ceilings
+      # 32K-943K): a live POST /v1/messages with max_tokens=65536 hung 120s
+      # with zero bytes and wedged the control plane (backlog 45, journal
+      # silent 4.5min -- bd my-little-flake-hawe). 4096 is the proven-200
+      # ceiling; raise only after a large-cap probe returns 200.
       local-proxy:
         baseUrl: http://127.0.0.1:8000/v1
         api: openai-completions
