@@ -94,17 +94,16 @@
     # complete. Marketplace is unreviewed upstream — trim here + rebuild to
     # drop (removal from disk is manual: `herdr plugin uninstall <name>`).
     plugins = [
-      # Tier 0 — essentials (workspace, sidebar, browser, editor, DAG, kanban,
+      # Tier 0 — essentials (workspace, browser, editor, DAG, kanban,
       # layouts, worktrees, quota, navigator)
       "cloudmanic/herdr-plus"
-      "alexarthurs/herdr-sidebar/plugins/herdr-sidebar"
       "zenbu-labs/terminal-browser/herdr-plugin"
       "zenbu-labs/terminal-code/herdr-plugin"
       "furkankly/zoetrope/herdr-plugin"
       "nelsonPires5/herdr-board"
       "yuk1ty/herdr-spreader"
       "devashish2203/herdr-worktrunk"
-      "levi-qiao/herdr-agent-quota"
+      "levi-qiao/herdr-agent-usage"
       "thanhdat77/herdr-navigator"
       # Tier 1 — productivity (viewer, review, hunks, annotate, editor, nvim,
       # vim-nav, isolated lane runner)
@@ -128,11 +127,16 @@
       "kryptamine/herdr-auto-title"
       "osolmaz/ghzinga/plugins/herdr"
       # Tier 1 — nix-native + remote (direnv/mise worktree setup, nixos-vm
-      # pane, local+remote mirror, mobile PWA)
+      # pane, local+remote mirror, terminal onto another host, mobile PWA)
       "tdi/herdr-worktree-setup"
       "Slimydog21/herdr-nixos-vm"
       "nikok6/herdr-mirror"
       "AltanS/collie"
+      # Parity with cluster, which has this one and stellar does not
+      # (thoughts: reviews/2026-10-01-vm-proxy-cutover.md:86). Go-built via
+      # `sh build.sh`, so it needs pkgs.go on the installer PATH — already
+      # listed in modules/nixos/herdr.nix for herdr-auto-title.
+      "Poor-Plebs/herdr-remote-panes"
     ];
   };
 
