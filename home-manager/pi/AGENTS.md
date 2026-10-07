@@ -28,5 +28,11 @@ NixOS flake host `stellar`, user `inti`. Repo: `/home/inti/my-little-flake`
 
 ## Providers
 
-- Default `my-opencode` runs through the local loopback proxy (text + tools).
-  If quota 429s, wait or check the rotator tunnel (`:18024`) — never invent keys.
+- The Zen free-model pool is the local systemd **system** service `ip-rotator-proxy.service`
+  on `127.0.0.1:8000` (`hosts/stellar/services/ip-rotator-proxy.nix`). The old dual-VM
+  tunnels `:18023`/`:18024` are dead — curl to `:18024` is refused (http_code 000) — and
+  the old oplire `:8080` has no listener. Never point config at those.
+- Health: `GET :8000/v1/models` is **not** a health signal (static 200 fallback on upstream
+  error). Gate on a real `POST :8000/v1/messages` round-trip, model `mimo-v2.6-flash-free`,
+  which returns a literal `PONG`. The rotator's own status is `:8001` `/status` + `/health`.
+- If quota 429s on a direct provider, fail over to the pool — never invent keys.

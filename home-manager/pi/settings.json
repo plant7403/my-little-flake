@@ -1,6 +1,6 @@
 {
   "defaultProvider": "my-opencode",
-  "defaultModel": "big-pickle",
+  "defaultModel": "mimo-v2.6-flash-free",
   "defaultThinkingLevel": "high",
   "theme": "stellar-stylix",
   "enabledModels": ["my-opencode/*"],

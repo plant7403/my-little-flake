@@ -87,46 +87,64 @@
       import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
       export default function (pi: ExtensionAPI) {
+        // Both provider registrations below resolve to the SAME endpoint: the
+        // local systemd SYSTEM service `ip-rotator-proxy.service`
+        // (hosts/stellar/services/ip-rotator-proxy.nix), bound on
+        // 127.0.0.1:8000 -- NOT a VM tunnel. The old dual-VM topology is gone:
+        // :18024 (VM B, ssh -L 18024 -p 2224) refuses connections, and :8080
+        // has no listener at all. The rotator-vm NAME survives deliberately:
+        // home-manager/hermes.nix registers the provider under that same name
+        // and home-manager/programs.nix hardcodes `hermes --provider
+        // rotator-vm`, so the name is a cross-tool contract, not a label.
+        //
+        // pi's anthropic-messages api appends `/v1/messages` to baseUrl, so
+        // baseUrl must NOT already contain `/v1` (else -> POST /v1/v1/messages
+        // = 404; journal 2026-09-08). The joined route lands on the served
+        // POST /v1/messages.
+        //
+        // Provenance, measured 2026-10-07:
+        //   ids           <- GET 127.0.0.1:8000/v1/models
+        //   contextWindow <- GET 127.0.0.1:3000/provider (the ONLY source that
+        //                    carries lengths; /v1/models is ids only), so no
+        //                    window below is guessed:
+        //
+        //   space-bunny-free                     1048576
+        //   longcat-2.5-preview-free             1000000
+        //   nemotron-3-ultra-free                1000000
+        //   nemotron-3.5-lightning-free           262144
+        //   ling-3.1-flash-free                   262144
+        //   mimo-v2.6-flash-free                  200000
+        //
+        // The served set is a DATED SNAPSHOT and it drifts: muse-spark-1.3-
+        // contributor-free was served on 2026-10-04 and is gone today. Re-check
+        // `curl -s http://127.0.0.1:8000/v1/models` before trusting this list.
+        // Ids absent from it are NOT served and fail with an opaque provider
+        // error at the prompt; that set previously advertised here included
+        // big-pickle, mimo-v2.5-free, muse-spark-1.2/1.3-contributor-free,
+        // ling-3.0-flash-fin-free, deepseek-v4-flash-free, jev-1.13-free,
+        // glm-4.5-air and glm-4.7-free. All are gone now.
+        //
+        // Health probe: /v1/models is NOT a health signal (the proxy answers
+        // 200 from a static fallback on upstream errors). Only a real round-trip
+        // proves health:
+        //   curl -X POST http://127.0.0.1:8000/v1/messages -d '{"model":
+        //   "mimo-v2.6-flash-free","max_tokens":8,"messages":[{"role":"user",
+        //   "content":"PONG"}]}'   -> 200 + PONG
+        // space-bunny-free is a reasoning model: it returns 200 with EMPTY text
+        // at max_tokens 8, so never probe with it.
+        //
+        // apiKey "dummy": the proxy enforces no auth, so a real key would only
+        // add a secret to the store. maxTokens stays 4096 (the proven-200
+        // ceiling, see home-manager/omp.nix for the hang at 65536).
         pi.registerProvider("my-opencode", {
           name: "my-opencode",
-          // pi's anthropic-messages api appends `/v1/messages` to baseUrl,
-          // so baseUrl must NOT already contain `/v1` (else -> POST
-          // /v1/v1/messages = 404; journal 2026-09-08). Joined route lands
-          // on the served POST /v1/messages.
-          baseUrl: "http://localhost:8080/",
+          baseUrl: "http://localhost:8000/",
           api: "anthropic-messages",
-          apiKey: "$MY_API_KEY",
+          apiKey: "dummy",
           models: [
             {
-              id: "big-pickle",
-              name: "big-pickle",
-              reasoning: true,
-              input: ["text", "image"],
-              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 200000,
-              maxTokens: 4096,
-            },
-            {
-              id: "ling-3.0-flash-fin-free",
-              name: "ling-3.0-flash-fin-free",
-              reasoning: true,
-              input: ["text", "image"],
-              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 262144,
-              maxTokens: 4096,
-            },
-            {
-              id: "mimo-v2.5-free",
-              name: "mimo-v2.5-free",
-              reasoning: true,
-              input: ["text", "image"],
-              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 200000,
-              maxTokens: 4096,
-            },
-            {
-              id: "muse-spark-1.2-contributor-free",
-              name: "muse-spark-1.2-contributor-free",
+              id: "space-bunny-free",
+              name: "space-bunny-free",
               reasoning: true,
               input: ["text", "image"],
               cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -134,12 +152,12 @@
               maxTokens: 4096,
             },
             {
-              id: "muse-spark-1.3-contributor-free",
-              name: "muse-spark-1.3-contributor-free",
+              id: "longcat-2.5-preview-free",
+              name: "longcat-2.5-preview-free",
               reasoning: true,
               input: ["text", "image"],
               cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 1048576,
+              contextWindow: 1000000,
               maxTokens: 4096,
             },
             {
@@ -151,58 +169,105 @@
               contextWindow: 1000000,
               maxTokens: 4096,
             },
-          ],
-        });
-        // llm.provider=opencode llm.model=mimo-v2.5-free
-        // rotator-vm: dual-VM proxy, VM B primary on :18024 (stopgap 2026-09-23)
-        // (host ssh -L 18024 -p 2224; A :18023 dead).
-        // Same shape as above;
-        // baseUrl without /v1, dummy key (proxy auth ungated). Window-verified ids only.
-        pi.registerProvider("rotator-vm", {
-          name: "rotator-vm",
-          baseUrl: "http://localhost:18024/",
-          api: "anthropic-messages",
-          apiKey: "dummy",
-          models: [
             {
-              id: "mimo-v2.5-free",
-              name: "mimo-v2.5-free",
-              reasoning: true,
-              input: ["text", "image"],
-              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 200000,
-              maxTokens: 4096,
-            },
-            {
-              id: "muse-spark-1.3-contributor-free",
-              name: "muse-spark-1.3-contributor-free",
-              reasoning: true,
-              input: ["text", "image"],
-              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 1048576,
-              maxTokens: 4096,
-            },
-            {
-              id: "muse-spark-1.2-contributor-free",
-              name: "muse-spark-1.2-contributor-free",
-              reasoning: true,
-              input: ["text", "image"],
-              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-              contextWindow: 1048576,
-              maxTokens: 4096,
-            },
-            {
-              id: "ling-3.0-flash-fin-free",
-              name: "ling-3.0-flash-fin-free",
+              id: "nemotron-3.5-lightning-free",
+              name: "nemotron-3.5-lightning-free",
               reasoning: true,
               input: ["text", "image"],
               cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
               contextWindow: 262144,
               maxTokens: 4096,
             },
+            {
+              id: "ling-3.1-flash-free",
+              name: "ling-3.1-flash-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 262144,
+              maxTokens: 4096,
+            },
+            {
+              id: "mimo-v2.6-flash-free",
+              name: "mimo-v2.6-flash-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 200000,
+              maxTokens: 4096,
+            },
           ],
         });
-        // llm.provider=rotator-vm llm.model=mimo-v2.5-free
+        // llm.provider=my-opencode llm.model=mimo-v2.6-flash-free
+        // rotator-vm: identical registration under the second name that other
+        // tooling selects. Kept separate rather than collapsed because
+        // home-manager/pi/settings.json still sets "defaultProvider":
+        // "my-opencode" with "enabledModels": ["my-opencode/*"]; deleting this
+        // one would strand every pi session on a provider that no longer
+        // exists. Same baseUrl, same served ids, same windows.
+        pi.registerProvider("rotator-vm", {
+          name: "rotator-vm",
+          baseUrl: "http://localhost:8000/",
+          api: "anthropic-messages",
+          apiKey: "dummy",
+          models: [
+            {
+              id: "space-bunny-free",
+              name: "space-bunny-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 1048576,
+              maxTokens: 4096,
+            },
+            {
+              id: "longcat-2.5-preview-free",
+              name: "longcat-2.5-preview-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 1000000,
+              maxTokens: 4096,
+            },
+            {
+              id: "nemotron-3-ultra-free",
+              name: "nemotron-3-ultra-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 1000000,
+              maxTokens: 4096,
+            },
+            {
+              id: "nemotron-3.5-lightning-free",
+              name: "nemotron-3.5-lightning-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 262144,
+              maxTokens: 4096,
+            },
+            {
+              id: "ling-3.1-flash-free",
+              name: "ling-3.1-flash-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 262144,
+              maxTokens: 4096,
+            },
+            {
+              id: "mimo-v2.6-flash-free",
+              name: "mimo-v2.6-flash-free",
+              reasoning: true,
+              input: ["text", "image"],
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              contextWindow: 200000,
+              maxTokens: 4096,
+            },
+          ],
+        });
+        // llm.provider=rotator-vm llm.model=mimo-v2.6-flash-free
       }
     '';
   };

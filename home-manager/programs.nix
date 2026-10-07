@@ -122,25 +122,26 @@
       exit "$code"
     '')
 
-    # Hermes Agent via the dual-VM rotator proxy, VM B primary on :18024 (stopgap 2026-09-23)
-    # (host ssh -L 18024 -p 2224; A :18023 dead).
+    # Hermes Agent via the local ip-rotator proxy (systemd service
+    # ip-rotator-proxy.service on 127.0.0.1:8000,
+    # hosts/stellar/services/ip-rotator-proxy.nix).
     # Model selection is config-driven via home-manager/hermes.nix provider
-    # `rotator-vm` (`default_model: mimo-v2.5-free`); --provider selects it since
-    # hermes supports the --provider flag (verified via --help).
+    # `rotator-vm` (`default_model: mimo-v2.6-flash-free`); --provider selects
+    # it since hermes supports the --provider flag (verified via --help).
     # Launches the classic REPL (`--cli`), matching hermes-zen.
     (writeShellScriptBin "hermes-zen-vm" ''
       set -euo pipefail
-      # Proxy endpoint is the VM B tunnel (ssh -L 18024:127.0.0.1:8000 -p 2224).
-      PROXY="http://127.0.0.1:18024"
+      # Proxy endpoint is the local ip-rotator proxy (ip-rotator-proxy.service).
+      PROXY="http://127.0.0.1:8000"
       # Health gate: POST the tiny PONG probe through the message path.
       # GET /v1/models is NOT a health signal — the proxy answers 200 with a
       # static fallback on any upstream error (u0sl) — so only a real
       # /v1/messages round-trip proves the pool is usable.
       if ! "${pkgs.curl}/bin/curl" -sf --max-time 60 -X POST "$PROXY/v1/messages" \
         -H 'Content-Type: application/json' \
-        -d '{"model":"mimo-v2.5-free","max_tokens":8,"messages":[{"role":"user","content":"PONG"}]}' >/dev/null; then
-        echo "ERROR: vm-rotator proxy message path unhealthy at $PROXY/v1/messages" >&2
-        echo "Check: VM B tunnel (ssh -L 18024:127.0.0.1:8000 -p 2224) is up" >&2
+        -d '{"model":"mimo-v2.6-flash-free","max_tokens":8,"messages":[{"role":"user","content":"PONG"}]}' >/dev/null; then
+        echo "ERROR: ip-rotator proxy message path unhealthy at $PROXY/v1/messages" >&2
+        echo "Check: systemctl status ip-rotator-proxy.service (local pool on :8000)" >&2
         exit 1
       fi
       if ! command -v hermes >/dev/null; then
@@ -162,23 +163,6 @@
     '')
 
   ];
-  # claude-zen model allowlist: exactly the 6 working free-model ids,
-  # verbatim and in proxy order (big-pickle first so Default resolves to it).
-  # nemotron-3.5-lightning-free excluded: 500s via proxy (r6g, mirrors
-  # home-manager/opencode.nix). Consumed
-  # via `claude --settings` in the wrapper above; full IDs with no built-in
-  # picker row appear as their own labeled /model rows (Claude Code >= 2.1.199).
-  xdg.configFile."claude-zen/allowlist.json".text = builtins.toJSON {
-    availableModels = [
-      "big-pickle"
-      "ling-3.0-flash-fin-free"
-      "mimo-v2.5-free"
-      "muse-spark-1.2-contributor-free"
-      "muse-spark-1.3-contributor-free"
-      "nemotron-3-ultra-free"
-    ];
-    enforceAvailableModels = true;
-  };
 
   programs.readline.enable = true;
 

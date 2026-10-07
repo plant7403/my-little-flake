@@ -133,6 +133,11 @@ in
         # Keep this list in step with the proxy's /v1/models: an id advertised
         # there is a promise backed by a real 200 probe, and a stale entry costs
         # an opaque 403 rather than a clear error.
+        # Re-verified 2026-10-07 against the live pool: mimo-v2.5-free
+        # (502 upstream_unauthorized), muse-spark-1.2-contributor-free and
+        # deepseek-v4-flash-free are no longer advertised by
+        # GET 127.0.0.1:8000/v1/models and do not answer the message path,
+        # so they were dropped here. The remaining three all returned 200.
         rotator-vm = {
           npm = "@ai-sdk/anthropic";
           name = "rotator-vm (local rotator proxy, text-only fallback)";
@@ -144,20 +149,11 @@ in
             "space-bunny-free" = {
               name = "space-bunny-free via rotator-vm";
             };
-            "mimo-v2.5-free" = {
-              name = "mimo-v2.5-free via rotator-vm";
-            };
-            "muse-spark-1.2-contributor-free" = {
-              name = "muse-spark-1.2-contributor-free via rotator-vm";
-            };
             "muse-spark-1.3-contributor-free" = {
               name = "muse-spark-1.3-contributor-free via rotator-vm";
             };
             "nemotron-3-ultra-free" = {
               name = "nemotron-3-ultra-free via rotator-vm";
-            };
-            "deepseek-v4-flash-free" = {
-              name = "deepseek-v4-flash-free via rotator-vm";
             };
           };
         };
@@ -507,6 +503,11 @@ in
     # (see SKILL.md + references/). Auth: EXA_API_KEY (shell envExtra for TUI,
     # web.environmentFile for serve).
     skills.build-with-exa = builtins.readFile ./opencode/build-with-exa/SKILL.md;
+
+    # omp-reflect: learning loop for omp work (sessions + .omo/bd/lemma →
+    # smallest useful asset). Ships to opencode skills; omp picks it up via
+    # the skills.customDirectories bridge as /skill:omp-reflect (zero-copy).
+    skills.omp-reflect = builtins.readFile ./opencode/omp-reflect/SKILL.md;
   };
 
   xdg.configFile."opencode/skills/nixos/references" = {
