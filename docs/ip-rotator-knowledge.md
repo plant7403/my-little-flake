@@ -37,8 +37,25 @@ systemctl show ip-rotator-proxy.service -p ExecStart --value      # what is actu
 nix eval --raw ~/my-little-flake#nixosConfigurations.stellar.config.systemd.services.ip-rotator-proxy.serviceConfig.ExecStart
 ```
 
-These two must agree before any claim about live behaviour. Measured 2026-10-07: they do **not** —
-the live process predates the flake tree.
+These two must agree before any claim about live behaviour. Measured 2026-10-07: they did **not**.
+Direction was established by diffing the files, not by guessing from the store paths:
+
+```bash
+LIVE=$(systemctl show ip-rotator-proxy.service -p ExecStart --value | tr ' ' '\n' | grep server.py)
+diff -u "$LIVE" hosts/stellar/services/ip-rotator-src/server.py | head -40
+diff -u "$LIVE" hosts/stellar/services/ip-rotator-src/zen_session.py | wc -l   # 0 = identical
+```
+
+Result: the tree is **newer** — it carries a flow-lease redesign (`MAX_FLOW_LEASES`, `flow_key`
+lease column, rewritten `acquire_flow_lease`) the live build lacks; `zen_session.py` is identical.
+
+Those tree changes were **uncommitted** at that moment — a concurrent lane was mid-edit. So:
+
+```bash
+git status --porcelain -- hosts/stellar/services/ip-rotator-src   # before rebuilding, not after
+```
+
+`M server.py` / `M rotator.py` there means a rebuild would ship another lane's unfinished work.
 
 Other flake-side traps:
 
