@@ -56,8 +56,13 @@ in
         ./opencode/instructions/karpathy-prompt.md
         ./opencode/instructions/must-never.md
       ];
-      model = "opencode/deepseek-v4-flash-free";
-      small_model = "opencode/mimo-v2.5-free";
+      # Both ids below were verified against the live proxy catalogue
+      # (GET 127.0.0.1:8000/v1/models, 2026-10-07): neither deepseek-v4-flash-free
+      # nor mimo-v2.5-free is advertised any more, and an unadvertised id draws a
+      # 502 from the proxy. Keep these in step with the served catalogue, not with
+      # the last one that worked.
+      model = "opencode/space-bunny-free";
+      small_model = "opencode/mimo-v2.6-flash-free";
       # Nix LSP: nixd (built-in opencode entry for .nix; already on PATH via
       # profile). Gives the agent diagnostics on .nix edits. `lsp` is disabled
       # by default, so an explicit block is required. nixd is preferred over

@@ -161,7 +161,7 @@ log "Starting opencode run..."
 cd "$FLAKE_DIR"
 
 # Start opencode in background
-opencode run "$RUN_PROMPT" --dir "$FLAKE_DIR" --format json --model opencode/mimo-v2.5-free &
+opencode run "$RUN_PROMPT" --dir "$FLAKE_DIR" --format json --model local-proxy/space-bunny-free &
 OPENCODE_PID=$!
 log "opencode started (PID: $OPENCODE_PID)"
 
