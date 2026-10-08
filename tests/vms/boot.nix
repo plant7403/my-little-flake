@@ -8,7 +8,7 @@
 # disko partitioning. So vm-boot is built as a disko image
 # (`disko.imageBuilder`, `imageFormat = "qcow2"`) and booted directly in
 # QEMU (full recipe in .omo/evidence/tiered-test-vms/task-3-spike.txt):
-#   nix build .#nixosConfigurations.vm-boot.config.system.build.diskoImagesScript
+#   WITH_VMS=1 nix build --impure .#nixosConfigurations.vm-boot.config.system.build.diskoImagesScript
 #   ./result --build-memory 4096 \
 #     --pre-format-files /tmp/vm-boot-luks.key /run/secrets/encryption/stellar
 # (no sudo: /dev/kvm is world-accessible; run OUTSIDE the tree, e.g.
@@ -106,7 +106,7 @@
   # pure evaluation mode"), and the file is absent in CI anyway -- so the
   # mapping is only declared once a build explicitly asks for it. This was the
   # last remaining `nix flake check` failure; see bd zqki. Build the VM with
-  #   VM_BOOT_LUKS_KEY=1 nix build .#nixosConfigurations.vm-boot.config.system.build.diskoImagesScript
+  #   WITH_VMS=1 VM_BOOT_LUKS_KEY=1 nix build --impure .#nixosConfigurations.vm-boot.config.system.build.diskoImagesScript
   # after placing the key, per the header recipe.
   boot.initrd.secrets = lib.optionalAttrs (builtins.getEnv "VM_BOOT_LUKS_KEY" != "") {
     "${config.sops.secrets."encryption/stellar".path}" = /tmp/vm-boot-luks.key;
