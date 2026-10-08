@@ -2762,12 +2762,22 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                         # Ended without text and without raising. Same fault as
                         # SessionUnavailable from the client's point of view.
                         session_unavailable("the session stream ended without producing any content")
+                        # Deliberately no closing frame. The peek below turns an
+                        # empty body into `None` for the caller; a `[DONE]` here
+                        # would read as a completed zero-length answer instead.
+                        return
                     for frame in shape.close("".join(collected)):
                         yield frame
                 except zen_session.SessionUnavailable as exc:
                     log.error("Session stream failed for '%s': %s", model_name, exc)
                     if not produced:
                         session_unavailable(f"the session stream failed before producing any content: {exc}")
+                        # No in-band error frame when nothing was produced. The
+                        # peek below reports this to the caller as "no answer",
+                        # and a caller that falls back to the real upstream
+                        # error is strictly better informed than one handed a
+                        # 200 whose whole body is an error.
+                        return
                     # Fixed client-facing text. The exception carries the
                     # internal session id and upstream port, and this body
                     # goes straight to whoever called the proxy -- for the
@@ -2782,11 +2792,54 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                     # to the client, for the same reason as above.
                     log.error("Session stream crashed for '%s': %s: %s",
                               model_name, type(exc).__name__, exc)
+                    if not produced:
+                        return
                     for frame in shape.error(SESSION_CLIENT_ERROR):
                         yield frame
 
+            # Peek the first frame before committing a status line.
+            # `StreamingResponse` emits `http.response.start` before it iterates
+            # the body, so constructing it around a generator that may still
+            # fail pins the status at 200 no matter what happens inside. When
+            # the session could not answer, the client used to receive a hollow
+            # 200 whose entire body was an in-band error frame plus `[DONE]` --
+            # 121 bytes, zero tokens, and a success to any client that gates on
+            # status alone. The direct path already solves this with
+            # `_first_stream_chunk` before its own `StreamingResponse`.
+            #
+            # `_first_stream_chunk` cannot be reused as-is: it calls
+            # `gen.__anext__()`, and `event_stream` is a *sync* generator, run
+            # in the executor exactly as `zen_session.complete` is below. So the
+            # first item is pulled by hand with `next(_gen, None)`.
+            #
+            # Returning `None` rather than synthesising a 5xx is deliberate and
+            # matches the non-stream branch: every caller treats `None` as "the
+            # session could not answer this" and falls through to report the
+            # real upstream error. A status code here would make the two paths
+            # disagree about one fault, which is what that branch's comment
+            # explicitly rules out.
+            _gen = event_stream()
+            first = await loop.run_in_executor(None, lambda: next(_gen, None))
+
+            if first is None:
+                # Nothing was produced before the generator ended: either the
+                # session refused outright, or the stream was accepted and then
+                # finished with no content. `session_unavailable` has already
+                # logged and recorded the verdict for both.
+                _gen.close()
+                return None
+
+            def _replay():
+                # Yield the frame already pulled, then the rest. Sync, to match
+                # `event_stream`; starlette wraps it in a threadpool.
+                try:
+                    yield first
+                    yield from _gen
+                finally:
+                    _gen.close()
+
             return StreamingResponse(
-                event_stream(),
+                _replay(),
                 media_type="text/event-stream",
                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
             )
