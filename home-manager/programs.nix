@@ -149,27 +149,33 @@
       # failed 5/5 consecutive runs while the pool was demonstrably healthy,
       # so hermes refused to launch. Fixing the id is the whole change.
       #
-      # The response BODY is deliberately not part of the signal, and must not
-      # be added back. space-bunny-free is a reasoning model: it returns 200
-      # with empty text at max_tokens 8, 16 and 32, because the probe budget is
-      # spent on reasoning tokens. Chasing a non-empty body would push the
-      # gate onto a session-backed id and reintroduce the ~6% failure.
+      # The response BODY is deliberately not asserted, but NOT because this
+      # id returns nothing: with the prompt "reply with PONG" it answers 200
+      # with real text and usage output_tokens=4 at max_tokens 8 AND 32
+      # (measured 2026-10-08). It returns an empty body to the bare prompt
+      # "PONG", so the body is prompt-dependent here, not a dead provider --
+      # do not "fix" this by asserting a non-empty body: that pushed an
+      # earlier attempt onto a session-backed id and reintroduced the ~6%
+      # failure this change exists to remove.
       #
-      # Why a bare 200 is still a real signal here, and unlike the /v1/models
-      # 200 rejected above: /v1/models is answered LOCALLY by a static fallback
+      # Why a bare 200 is still a real signal, unlike the /v1/models 200
+      # rejected above: /v1/models is answered LOCALLY by a static fallback
       # without ever contacting Zen, while this 200 is a completed upstream
-      # round-trip to Zen through the proxy. Same status code, completely
-      # different provenance -- the status proves the message path reached Zen.
+      # round-trip to Zen through the proxy. Same status code, different
+      # provenance -- the status alone proves the message path reached Zen.
       #
-      # Retries cover transient network/WARP failures only (the egress IP
-      # rotates every 300s), not the model. Capture the body first, then match:
-      # `curl | grep -q` would let SIGPIPE (141) surface under `set -o
-      # pipefail` and take the else branch on a perfectly good response.
+      # Retries cover transient network/WARP faults only (egress rotates every
+      # 300s), not a genuinely dead model. Do not reintroduce a
+      # `curl ... | grep -q` body check to make this stricter: under
+      # `set -o pipefail` SIGPIPE (141) can surface when grep exits early on a
+      # large body, which would take the else branch on a good response.
+      # Latent and timing-dependent, not observed on this probe; avoided
+      # structurally by not piping.
       PROBE_OK=0
       for _attempt in 1 2 3; do
         if "${pkgs.curl}/bin/curl" -sf --max-time 60 -X POST "$PROXY/v1/messages" \
           -H 'Content-Type: application/json' \
-          -d '{"model":"space-bunny-free","max_tokens":8,"messages":[{"role":"user","content":"PONG"}]}' \
+          -d '{"model":"space-bunny-free","max_tokens":8,"messages":[{"role":"user","content":"reply with PONG"}]}' \
           >/dev/null 2>&1; then
           PROBE_OK=1
           break

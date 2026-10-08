@@ -143,8 +143,11 @@ in
         # itself logs "not served directly but is reachable via session
         # upstream" for all of them, including longcat-2.5-preview-free and
         # nemotron-3.5-lightning-free. Only space-bunny-free answers on the
-        # direct path, and it is a reasoning model that returns 200 with EMPTY
-        # text, so it cannot verify a response body either.
+        # direct path. It returns an empty body to the bare prompt "PONG" but
+        # real text plus usage output_tokens with "reply with PONG" at
+        # max_tokens 8 AND 32 (measured 2026-10-08), so the body is
+        # prompt-dependent, not a dead provider -- and still not asserted, to
+        # keep the signal on route liveness.
         # That fallback served 19 requests against 294 failures over 24h, so
         # every id here is reachable but NOT dependable. The earlier "the
         # remaining three all returned 200" was measured on a healthier day

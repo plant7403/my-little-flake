@@ -42,10 +42,10 @@ NixOS flake host `stellar`, user `inti`. Repo: `/home/inti/my-little-flake`
     that fallback served 19 requests against 294 failures over 24h — ~6% (2026-10-08). A
     probe on one of those puts your check behind a coin flip.
   - The response **body is not part of the health signal**, and must not be asserted.
-    `space-bunny-free` is a reasoning model: it returns 200 with **empty** text at
-    `max_tokens` 8, 16 and 32, because the budget is spent on reasoning tokens. Chasing a
-    non-empty body would push the check onto a session-backed id and reintroduce the ~6%
-    failure. See `home-manager/pi.nix`.
+    With the prompt "reply with PONG" `space-bunny-free` answers 200 with real text
+    and usage output_tokens 4-16 at max_tokens 8 AND 32 (measured 2026-10-08). It
+    returns an empty body to the bare prompt "PONG", so the body is prompt-dependent,
+    not a dead provider -- do not "fix" this by asserting a body. See `home-manager/pi.nix`.
   - Retry the probe a few times for transient network/WARP faults (egress rotates every
     300s); do not retry to work around a model that is genuinely down.
 - If quota 429s on a direct provider, fail over to the pool — never invent keys.
