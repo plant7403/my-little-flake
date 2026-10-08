@@ -138,11 +138,20 @@ in
         # Keep this list in step with the proxy's /v1/models: an id advertised
         # there is a promise backed by a real 200 probe, and a stale entry costs
         # an opaque 403 rather than a clear error.
-        # Re-verified 2026-10-07 against the live pool: mimo-v2.5-free
-        # (502 upstream_unauthorized), muse-spark-1.2-contributor-free and
-        # deepseek-v4-flash-free are no longer advertised by
-        # GET 127.0.0.1:8000/v1/models and do not answer the message path,
-        # so they were dropped here. The remaining three all returned 200.
+        # Re-measured 2026-10-08 by POST /v1/messages, not by /v1/models. EVERY
+        # advertised id except space-bunny-free is session-backed -- the proxy
+        # itself logs "not served directly but is reachable via session
+        # upstream" for all of them, including longcat-2.5-preview-free and
+        # nemotron-3.5-lightning-free. Only space-bunny-free answers on the
+        # direct path, and it is a reasoning model that returns 200 with EMPTY
+        # text, so it cannot verify a response body either.
+        # That fallback served 19 requests against 294 failures over 24h, so
+        # every id here is reachable but NOT dependable. The earlier "the
+        # remaining three all returned 200" was measured on a healthier day
+        # (2026-10-07). Keep all three regardless: they are the only route to
+        # those models, and dropping a partially-available id would remove the
+        # failover the pool exists to provide.
+        # bd my-little-flake-tvem.
         rotator-vm = {
           npm = "@ai-sdk/anthropic";
           name = "rotator-vm (local rotator proxy, text-only fallback)";

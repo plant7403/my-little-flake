@@ -137,9 +137,46 @@
       # GET /v1/models is NOT a health signal — the proxy answers 200 with a
       # static fallback on any upstream error (u0sl) — so only a real
       # /v1/messages round-trip proves the pool is usable.
-      if ! "${pkgs.curl}/bin/curl" -sf --max-time 60 -X POST "$PROXY/v1/messages" \
-        -H 'Content-Type: application/json' \
-        -d '{"model":"mimo-v2.6-flash-free","max_tokens":8,"messages":[{"role":"user","content":"PONG"}]}' >/dev/null; then
+      # Probe space-bunny-free. Measured 2026-10-08: 8/8 HTTP 200, none of
+      # them touching the session fallback. It is the ONLY direct-path id --
+      # the proxy logs "not served directly but is reachable via session
+      # upstream" for every other advertised id, and that fallback served 19
+      # requests against 294 failures over 24h (~6%). Gating on the direct
+      # path is the point: a probe that rides the broken fallback would put
+      # hermes's launch behind a ~6% coin flip.
+      # bd my-little-flake-tvem.
+      # The gate ran on mimo-v2.6-flash-free, the worst id in the set, and
+      # failed 5/5 consecutive runs while the pool was demonstrably healthy,
+      # so hermes refused to launch. Fixing the id is the whole change.
+      #
+      # The response BODY is deliberately not part of the signal, and must not
+      # be added back. space-bunny-free is a reasoning model: it returns 200
+      # with empty text at max_tokens 8, 16 and 32, because the probe budget is
+      # spent on reasoning tokens. Chasing a non-empty body would push the
+      # gate onto a session-backed id and reintroduce the ~6% failure.
+      #
+      # Why a bare 200 is still a real signal here, and unlike the /v1/models
+      # 200 rejected above: /v1/models is answered LOCALLY by a static fallback
+      # without ever contacting Zen, while this 200 is a completed upstream
+      # round-trip to Zen through the proxy. Same status code, completely
+      # different provenance -- the status proves the message path reached Zen.
+      #
+      # Retries cover transient network/WARP failures only (the egress IP
+      # rotates every 300s), not the model. Capture the body first, then match:
+      # `curl | grep -q` would let SIGPIPE (141) surface under `set -o
+      # pipefail` and take the else branch on a perfectly good response.
+      PROBE_OK=0
+      for _attempt in 1 2 3; do
+        if "${pkgs.curl}/bin/curl" -sf --max-time 60 -X POST "$PROXY/v1/messages" \
+          -H 'Content-Type: application/json' \
+          -d '{"model":"space-bunny-free","max_tokens":8,"messages":[{"role":"user","content":"PONG"}]}' \
+          >/dev/null 2>&1; then
+          PROBE_OK=1
+          break
+        fi
+        sleep 2
+      done
+      if [ "$PROBE_OK" -ne 1 ]; then
         echo "ERROR: ip-rotator proxy message path unhealthy at $PROXY/v1/messages" >&2
         echo "Check: systemctl status ip-rotator-proxy.service (local pool on :8000)" >&2
         exit 1
