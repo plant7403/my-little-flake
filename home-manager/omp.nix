@@ -392,133 +392,156 @@
   # history (bd my-little-flake-65er, my-little-flake-erh5) is moot: the
   # provider is gone, and local-proxy always used the openai route.
   home.file.".omp/agent/models.yml".text = ''
-    providers:
-      # rotator-vm was removed 2026-10-03. It was the fourth duplicate of this
-      # provider on this host, and every copy was broken differently:
-      #   - this one: pointed at the local proxy on the anthropic wire format,
-      #     which returns 401 for EVERY model (checked 2026-10-03: mimo-v2.5-free,
-      #     big-pickle, space-bunny-free all 401 -- not model-specific).
-      #   - its 4 models were a strict subset of local-proxy's, same baseUrl,
-      #     so it shadowed working ids for no added capability.
-      #   - the reason recorded for keeping it was FALSE. The old comment said
-      #     "kept because `hermes --provider rotator-vm` depends on it", but
-      #     hermes never reads this file: grep for `models\.yml` across
-      #     hermes-agent-0.21.1/site-packages returns zero matches. hermes
-      #     resolves providers from its own ~/.hermes/config.yaml.
-      # Duplicated ids are not cosmetic -- with them, an unqualified model name
-      # can resolve to whichever provider the parser picks first, and the
-      # shadowed one may be the broken one. That is what got builder-proxy
-      # deleted on 2026-10-02, for the same reason.
-      # Verified before removal: 0 live omp processes pin a rotator-vm model.
-      #   bd my-little-flake-65er, my-little-flake-5jvl.
-      # builder-proxy was removed 2026-10-02. It pointed at the remote nix
-      # builder c2r19s1 (100.64.0.18:8000 over Tailscale) and declared a model
-      # list byte-identical to local-proxy below. That combination was a trap:
-      #
-      #  - `omp --model space-bunny-free` fuzzy-matches across providers, and
-      #    with duplicate ids it could resolve to builder-proxy. An unqualified
-      #    model name was not safe to use.
-      #  - When c2r19s1 is offline the failure is SILENT. Packets are dropped,
-      #    so the TCP connect hangs in SYN-SENT indefinitely: no HTTP status, no
-      #    errorMessage in the session jsonl, no retry counter, no timeout. The
-      #    agent just displays "Working..." forever while burning CPU. Observed
-      #    7+ minutes on a one-line prompt.
-      #  - c2r19s1 has been offline ~17h, and its models duplicate local ones,
-      #    so it bought no redundancy while guaranteeing a hang.
-      #
-      # Restore only when the host is actually reachable, and namespace the ids
-      # (e.g. builder-space-bunny-free) so they can never shadow local-proxy:
-      #   git log -p -- home-manager/omp.nix | grep -n 'builder-proxy'
-      # See bd my-little-flake-4c8b.
+        providers:
+          # rotator-vm was removed 2026-10-03. It was the fourth duplicate of this
+          # provider on this host, and every copy was broken differently:
+          #   - this one: pointed at the local proxy on the anthropic wire format,
+          #     which returns 401 for EVERY model (checked 2026-10-03: mimo-v2.5-free,
+          #     big-pickle, space-bunny-free all 401 -- not model-specific).
+          #   - its 4 models were a strict subset of local-proxy's, same baseUrl,
+          #     so it shadowed working ids for no added capability.
+          #   - the reason recorded for keeping it was FALSE. The old comment said
+          #     "kept because `hermes --provider rotator-vm` depends on it", but
+          #     hermes never reads this file: grep for `models\.yml` across
+          #     hermes-agent-0.21.1/site-packages returns zero matches. hermes
+          #     resolves providers from its own ~/.hermes/config.yaml.
+          # Duplicated ids are not cosmetic -- with them, an unqualified model name
+          # can resolve to whichever provider the parser picks first, and the
+          # shadowed one may be the broken one. That is what got builder-proxy
+          # deleted on 2026-10-02, for the same reason.
+          # Verified before removal: 0 live omp processes pin a rotator-vm model.
+          #   bd my-little-flake-65er, my-little-flake-5jvl.
+          # builder-proxy was removed 2026-10-02. It pointed at the remote nix
+          # builder c2r19s1 (100.64.0.18:8000 over Tailscale) and declared a model
+          # list byte-identical to local-proxy below. That combination was a trap:
+          #
+          #  - `omp --model space-bunny-free` fuzzy-matches across providers, and
+          #    with duplicate ids it could resolve to builder-proxy. An unqualified
+          #    model name was not safe to use.
+          #  - When c2r19s1 is offline the failure is SILENT. Packets are dropped,
+          #    so the TCP connect hangs in SYN-SENT indefinitely: no HTTP status, no
+          #    errorMessage in the session jsonl, no retry counter, no timeout. The
+          #    agent just displays "Working..." forever while burning CPU. Observed
+          #    7+ minutes on a one-line prompt.
+          #  - c2r19s1 was offline ~17h at the 2026-10-02 removal, and its models
+          #    duplicate local ones, so it bought no redundancy while guaranteeing
+          #    a hang. STILL offline when re-probed 2026-10-07 (TCP connect to
+          #    100.64.0.18:8000 times out, curl /health -> no response; silent
+          #    SYN-SENT drop; the exact condition described above), so the
+          #    restore condition below is still unmet. Do not restore on hope.
+    # Restore only when the host is actually reachable, and namespace the ids
+    # (e.g. builder-space-bunny-free) so they can never shadow local-proxy:
+    #   git log -p -- home-manager/omp.nix | grep -n 'builder-proxy'
+          # See bd my-little-flake-4c8b.
 
-      # local-proxy: stellar-native ip-rotator pair (ip-rotator-proxy.nix,
-      # 127.0.0.1:8000, same fork as the builder).
-      #
-      # Advertise ONLY ids the proxy serves, with windows from the ONLY source
-      # that knows them: GET 127.0.0.1:3000/provider (local opencode registry,
-      # connected providers), limit.context per id. Neither /v1/models nor the
-      # upstream public registry (opencode.ai/zen/v1/models) carries lengths --
-      # ids only -- so every window below is registry-measured, none guessed.
-      # Measured 2026-10-04:
-      #
-      #   space-bunny-free                   1048576
-      #   muse-spark-1.3-contributor-free    1048576
-      #   longcat-2.5-preview-free           1000000
-      #   nemotron-3-ultra-free              1000000
-      #   nemotron-3.5-lightning-free          262144
-      #   ling-3.1-flash-free                  262144
-      #   mimo-v2.6-flash-free                 200000
-      #
-      # Corrections this implies over the previous list: the sparks were
-      # 262144 (4x UNDER the true 1048576 -- every spark session compacted
-      # prematurely); longcat and nemotron-3-ultra likewise 262144 vs a true
-      # 1000000; mimo-v2.6 was 262144 vs a true 200000 (overstuff risk).
-      # Dropped ids are not served at all: big-pickle, mimo-v2.5-free,
-      # deepseek-v4-flash-free, muse-spark-1.2-contributor-free,
-      # ling-3.0-flash-fin-free (superseded by ling-3.1-flash-free -- rename
-      # confirmed: 3.0 absent from /v1/models, 3.1 advertised). A session
-      # landing on a dropped id gets an opaque provider error at the prompt.
-      #
-      # Streaming history, kept because it recurs: the 2026-10-02 403s on
-      # longcat/nemotron-ultra/nemotron-lightning were transient policy
-      # refusals, cleared by 2026-10-03 (all three streamed 200, SSE deltas
-      # parsed). 429s are transient rate limits that fail fast and loudly --
-      # kept as the fallback tier. jev-1.13-free upstream-500s (proxy retries
-      # 3x, ~30s, client times out first) stay excluded.
-      # See bd my-little-flake-6goz.
-      #
-      # maxTokens stays 4096 (NOT raised to registry output ceilings
-      # 32K-943K): a live POST /v1/messages with max_tokens=65536 hung 120s
-      # with zero bytes and wedged the control plane (backlog 45, journal
-      # silent 4.5min -- bd my-little-flake-hawe). 4096 is the proven-200
-      # ceiling; raise only after a large-cap probe returns 200.
-      local-proxy:
-        baseUrl: http://127.0.0.1:8000/v1
-        api: openai-completions
-        auth: none
-        models:
-          - id: space-bunny-free
-            name: space-bunny-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1048576
-            maxTokens: 4096
-          - id: ling-3.1-flash-free
-            name: ling-3.1-flash-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
-          - id: mimo-v2.6-flash-free
-            name: mimo-v2.6-flash-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 200000
-            maxTokens: 4096
-          - id: muse-spark-1.3-contributor-free
-            name: muse-spark-1.3-contributor-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1048576
-            maxTokens: 4096
-          - id: longcat-2.5-preview-free
-            name: longcat-2.5-preview-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1000000
-            maxTokens: 4096
-          - id: nemotron-3-ultra-free
-            name: nemotron-3-ultra-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 1000000
-            maxTokens: 4096
-          - id: nemotron-3.5-lightning-free
-            name: nemotron-3.5-lightning-free
-            reasoning: true
-            input: [text, image]
-            contextWindow: 262144
-            maxTokens: 4096
+          # local-proxy: stellar-native ip-rotator pair (ip-rotator-proxy.nix,
+          # 127.0.0.1:8000, same fork as the builder).
+          #
+          # Advertise ONLY ids the proxy serves, with windows from the ONLY source
+          # that knows them: GET 127.0.0.1:3000/provider (local opencode registry,
+          # connected providers), limit.context per id. Neither /v1/models nor the
+          # upstream public registry (opencode.ai/zen/v1/models) carries lengths --
+          # ids only -- so every window below is registry-measured, none guessed.
+          # Measured 2026-10-04:
+          #
+          #   space-bunny-free                   1048576
+          #   muse-spark-1.3-contributor-free    1048576
+          #   longcat-2.5-preview-free           1000000
+          #   nemotron-3-ultra-free              1000000
+          #   nemotron-3.5-lightning-free          262144
+          #   ling-3.1-flash-free                  262144
+          #   mimo-v2.6-flash-free                 200000
+          #
+          # Corrections this implies over the previous list: the sparks were
+          # 262144 (4x UNDER the true 1048576 -- every spark session compacted
+          # prematurely); longcat and nemotron-3-ultra likewise 262144 vs a true
+          # 1000000; mimo-v2.6 was 262144 vs a true 200000 (overstuff risk).
+          # Dropped ids are not served at all: big-pickle, mimo-v2.5-free,
+          # deepseek-v4-flash-free, muse-spark-1.2-contributor-free,
+          # ling-3.0-flash-fin-free (superseded by ling-3.1-flash-free -- rename
+          # confirmed: 3.0 absent from /v1/models, 3.1 advertised). A session
+          # landing on a dropped id gets an opaque provider error at the prompt.
+          #
+          # Streaming history, kept because it recurs: the 2026-10-02 403s on
+          # longcat/nemotron-ultra/nemotron-lightning were transient policy
+          # refusals, cleared by 2026-10-03 (all three streamed 200, SSE deltas
+          # parsed). 429s are transient rate limits that fail fast and loudly --
+          # kept as the fallback tier. jev-1.13-free upstream-500s (proxy retries
+          # 3x, ~30s, client times out first) stay excluded.
+          # See bd my-little-flake-6goz.
+          #
+          # Catalog drift check 2026-10-08: the three ids named as retired in
+          # mnry are absent from this list (the mentions above are the comment
+          # recording that removal), and all four ids mnry called missing are
+          # present. So the drift mnry reported is already resolved in this file
+          # and no edit is warranted. Measured against the live proxy, which
+          # advertised 6 of these 7 ids: muse-spark-1.3-contributor-free was
+          # absent, but /health reported it `session:unanswered` -- a transient
+          # verdict, not a retirement. Three confirmed ids (ling-3.1, mimo-v2.6,
+          # longcat-2.5) had also flipped to unprobed within minutes of each
+          # other, so the catalogue was mid-degradation when read. Deliberately
+          # NOT pruned: server.py's own session_unavailable docstring records that
+          # one transient fault must not retire a model's verdict, and pruning on
+          # a single probe would do exactly that. Re-check when /health is quiet.
+          #
+          # mnry also asked for the list to be derived from GET /provider. That is
+          # not expressible here: this module renders a static models.yml, and
+          # nothing in a NixOS/home-manager activation can curl the opencode
+          # registry. The achievable equivalent is the regeneration command
+          # documented above, not a build-time read.
+          #
+          # maxTokens stays 4096 (NOT raised to registry output ceilings
+          # 32K-943K): a live POST /v1/messages with max_tokens=65536 hung 120s
+          # with zero bytes and wedged the control plane (backlog 45, journal
+          # silent 4.5min -- bd my-little-flake-hawe). 4096 is the proven-200
+          # ceiling; raise only after a large-cap probe returns 200.
+          local-proxy:
+            baseUrl: http://127.0.0.1:8000/v1
+            api: openai-completions
+            auth: none
+            models:
+              - id: space-bunny-free
+                name: space-bunny-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 1048576
+                maxTokens: 4096
+              - id: ling-3.1-flash-free
+                name: ling-3.1-flash-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 262144
+                maxTokens: 4096
+              - id: mimo-v2.6-flash-free
+                name: mimo-v2.6-flash-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 200000
+                maxTokens: 4096
+              - id: muse-spark-1.3-contributor-free
+                name: muse-spark-1.3-contributor-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 1048576
+                maxTokens: 4096
+              - id: longcat-2.5-preview-free
+                name: longcat-2.5-preview-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 1000000
+                maxTokens: 4096
+              - id: nemotron-3-ultra-free
+                name: nemotron-3-ultra-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 1000000
+                maxTokens: 4096
+              - id: nemotron-3.5-lightning-free
+                name: nemotron-3.5-lightning-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 262144
+                maxTokens: 4096
   '';
 
   # omp agent state (~/.omp sessions, config.yml rewrites, agent.db)
