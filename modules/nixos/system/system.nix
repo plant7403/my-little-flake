@@ -476,7 +476,7 @@ in
           ];
           text = ''
             set -euo pipefail
-            export GIT_SSH_COMMAND="ssh -i /home/inti/.ssh/id_git_sync -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes"
+            export GIT_SSH_COMMAND="ssh -F /home/inti/.ssh/config -i /home/inti/.ssh/id_git_sync -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes"
             cd /home/inti/my-little-flake
             branch="$(git rev-parse --abbrev-ref HEAD)"
             if [ "$branch" != "dev" ]; then
@@ -548,7 +548,7 @@ in
             ExecStart = "${flakeGitSync}/bin/flake-git-sync";
           };
           environment = {
-            GIT_SSH_COMMAND = "ssh -i /home/inti/.ssh/id_git_sync -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes";
+            GIT_SSH_COMMAND = "ssh -F /home/inti/.ssh/config -i /home/inti/.ssh/id_git_sync -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes";
           };
         };
 
