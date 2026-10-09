@@ -156,8 +156,10 @@
       forAllSystems = nixpkgs.lib.genAttrs systems;
 
       # VM definitions — on-demand only. stellar rebuild does NOT evaluate these
-      # (WITH_VMS=1 to expose as nixosConfigurations for `nixos-rebuild build-vm`,
+      # (WITH_VMS=1 --impure to expose as nixosConfigurations for `nixos-rebuild build-vm`,
       # or `nix build .#vm-tty` / `.#vm-tty-vm` via packages).
+      # NOTE: --impure is REQUIRED for the nixosConfigurations path: flake eval is pure,
+      # so builtins.getEnv returns "" without it and WITH_VMS-gated attrs stay hidden.
       vmDefs = {
         vm-boot = [
           ./tests/vms/boot.nix

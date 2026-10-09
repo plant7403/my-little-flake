@@ -41,8 +41,11 @@ Step 1 — build the image script (repo root; out-link outside the tree so
 
 ```sh
 mkdir -p /tmp/vm-boot-img
-nix build .#nixosConfigurations.vm-boot.config.system.build.diskoImagesScript \
+WITH_VMS=1 nix build --impure .#nixosConfigurations.vm-boot.config.system.build.diskoImagesScript \
   --out-link /tmp/vm-boot-img/disko-build-script
+# NOTE: WITH_VMS=1 + --impure are BOTH required: flake.nix gates
+# nixosConfigurations VMs on builtins.getEnv "WITH_VMS"=="1", and pure eval
+# makes getEnv return "". Same applies to VM_BOOT_LUKS_KEY (boot.nix).
 ```
 
 Step 2 — run it OUTSIDE the tree (`$PWD/vm-boot.qcow2` is the artifact;
