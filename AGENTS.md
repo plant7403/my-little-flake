@@ -13,7 +13,7 @@ NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is 
 - `result` is a stale symlink into `/nix/store`; ignore it.
 
 ## Rebuild & Verification
-- Rebuild (agents, default, passless, no FIDO): `sudo /run/current-system/sw/bin/systemctl start nixos-rebuild-agent`, then watch `journalctl -u nixos-rebuild-agent` until done.
+- Rebuild (agents, default, passless, no FIDO): `systemctl start nixos-rebuild-agent` — no `sudo` (see trigger mechanism below). Run it **backgrounded**: it blocks for the whole build. Poll `journalctl -u nixos-rebuild-agent -o cat` for `rebuild done (exit 0)`.
 - Rebuild (human-only fallback, FIDO required): `sudo nixos-rebuild switch --flake /home/inti/my-little-flake`.
 - Format: `nix fmt` (nixfmt-tree).
 - `snip` (output trimmer): only for single simple commands — never for loops, conditionals, builtins, or piped output. Strip the `snip: no filter…` notice line before parsing JSON or machine-readable output. `snip` strips double quotes inside single quotes (breaks `sed 's/.*="//'` — use `awk -F'"'` forms instead) and cannot run `VAR=val cmd` env-prefixes (use `env VAR=val cmd`). Never trust `cmd | snip grep` emptiness as success — verify extractions by length/MATCH, not by absent output.
@@ -29,7 +29,7 @@ NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is 
 - If not, add the path to the appropriate persist block in the relevant module.
 - After adding, rebuild and verify the path appears in the generated persist config.
 - **Pre-seed before activating.** home-manager's bind mounts land *after* `linkGeneration`, so a brand-new persist entry first shows up as an EMPTY directory at the live path. Copy the existing content into `/persist/home/inti/<path>` (verify, then drop the old copy) *before* starting the rebuild — see the first-adoption trap noted in `home-manager/agent-manager.nix:13-15`.
-- **Rebuild trigger.** `sudo -n systemctl start nixos-rebuild-agent` fails from an agent session (`no new privileges`), so the rebuild must be started from outside; poll `journalctl -u nixos-rebuild-agent` for `rebuild done (exit 0)`.
+- **Rebuild trigger.** `sudo -n systemctl start nixos-rebuild-agent` fails from an agent session (`no new privileges`), but plain `systemctl start nixos-rebuild-agent` **does work**: `/etc/polkit-1/rules.d/10-nixos.rules` opens with `polkit.addAdminRule(function … ["unix-user:inti", "unix-group:wheel"])`, registering `inti` as a polkit admin, so `auth_admin` succeeds with no prompt and no sudo. The later explicit `org.freedesktop.systemd1.manage-units` rule requires `wheel`, which `inti` is **not** in — the admin rule is the whole mechanism. Caveat: the unit is `Type=oneshot`, so `systemctl start` blocks until the build finishes (~16 min wall on stellar); a client-side timeout is NOT a failed start. Confirm progress with `pgrep -af nixos-rebuild` instead of assuming a hang.
 
 ## VCS
 Git repo with git-crypt. `origin` is `ssh://git.disroot.org/me/my-little-flake.git`; README documents the radicle mirror workflow (`git push rad main` + `rad node start`). A `.jj` (jujutsu) repo also exists.
