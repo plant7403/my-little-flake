@@ -11,9 +11,14 @@
 # Why restic and not a tarball: a snapshot on the same disk protects against
 # nothing that matters here. The failure this exists for is losing the disk, so
 # the repository has to be somewhere else, and it has to be encrypted with a key
-# that is not on the disk. restic gives both, and the credentials already exist
-# in `secrets/common.yaml` under `restic` (`encryption`, `b2-id`, `b2-key`,
-# `s3.env`), so this adds no new secret material.
+# that is not on the disk. restic gives both. The credentials do NOT
+# exist yet: `secrets/common.yaml` has no `restic` key (verified
+# 2026-10-09) and the `repository` default is a placeholder, so this
+# module stays inert until the owner provisions a real repository and
+# adds the keys via `sops secrets/common.yaml`. Enabling it sooner
+# breaks the sops manifest build (`restic/encryption` below would
+# reference a key that does not exist -- a stray uncommitted enable
+# failed the 2026-10-09 rebuild exactly this way).
 #
 # Retention: `forget --keep-* --prune` keeps a bounded window and prunes in the
 # same run, so the repository cannot grow without bound. Pruning inside the
