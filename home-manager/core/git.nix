@@ -16,6 +16,14 @@
     signing.format = "openpgp";
     settings = {
       checkout.defaultRemote = "origin";
+      # NixOS renders /etc/ssh/ssh_config as a symlink into /nix/store whose
+      # Include targets (libvirt/systemd ssh_config.d) are owned by uid 65534,
+      # not root. OpenSSH refuses to read a config file not owned by root or
+      # the invoking user, so every git remote over ssh dies with
+      # "Bad owner or permissions on /nix/store/.../ssh_config.d/...".
+      # The store is read-only so the modes cannot be corrected; skipping the
+      # system config and reading the user-owned ~/.ssh/config is the fix.
+      core.sshCommand = "ssh -F /home/inti/.ssh/config";
       core.eol = "lf";
       #gpg.format = lib.mkForce "gpg";
       #commit.gpgsign = true;

@@ -114,4 +114,17 @@
     files = [
     ];
   };
+  # OpenSSH refuses config files not owned by root or the invoking user, but
+  # the whole /nix/store presents as uid 65534:nogroup here, so the
+  # programs.ssh store symlink is rejected ("Bad owner or permissions"). The
+  # store is read-only, so modes cannot be corrected — replace the symlink
+  # with a user-owned copy after every activation. This is what
+  # core.sshCommand (git.nix) points at via -F.
+  home.activation.materializeSshConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if [ -L "$HOME/.ssh/config" ]; then
+      $DRY_RUN_CMD cp -L "$HOME/.ssh/config" "$HOME/.ssh/config.tmp" \
+        && $DRY_RUN_CMD chmod 600 "$HOME/.ssh/config.tmp" \
+        && $DRY_RUN_CMD mv "$HOME/.ssh/config.tmp" "$HOME/.ssh/config"
+    fi
+  '';
 }
