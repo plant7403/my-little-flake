@@ -134,6 +134,16 @@
       # `sh build.sh`, so it needs pkgs.go on the installer PATH — already
       # listed in modules/nixos/herdr.nix for herdr-auto-title.
       "Poor-Plebs/herdr-remote-panes"
+      # Mobile bridge — authenticated localhost dashboard + Web Push for agent
+      # status. Node plugin with no [[build]] step, so the installer script in
+      # modules/nixos/herdr.nix runs `pnpm install` for it explicitly.
+      # Listens on 127.0.0.1:8787 and 8787 is deliberately absent from
+      # allowedTCPPorts below, so it is reachable on loopback and over
+      # tailscale0 (trustedInterfaces) but NOT from the LAN. Its LAN proxy and
+      # Web Push need an HTTPS origin — reach it via tailscale, not by opening
+      # the port. First run: `node src/launcher.js setup` in the plugin dir to
+      # mint the token/VAPID keys.
+      "victorymt/herdr-mobile-bridge"
       # BLOCKED — declared plugins that can never install here, so they are
       # NOT in the list above. Each one costs two failed clones + a 5s retry
       # on every activation and emits a WARN, for a plugin that has never

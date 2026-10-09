@@ -404,6 +404,24 @@ in
           echo "$list" | grep -qF "github:$plugin@" \
             || echo "WARN: install failed for $plugin (continuing)"
         done < ${pluginsFile}
+
+        # Some Node plugins ship a pnpm-lock.yaml but declare no [[build]] step,
+        # so herdr never installs their deps — the plugin clones successfully
+        # but crashes at runtime on missing node_modules. For every installed
+        # plugin matching that profile, run pnpm install explicitly.
+        for dir in "$HOME"/.config/herdr/plugins/github/*/; do
+          manifest=$(find "$dir" -name herdr-plugin.toml 2>/dev/null | head -1)
+          [ -n "$manifest" ] || continue
+          grep -q '\[\[build\]\]' "$manifest" && continue
+          [ -f "$dir/pnpm-lock.yaml" ] || continue
+          [ -d "$dir/node_modules" ] && continue
+          echo "pnpm install for $(basename "$dir")"
+          # cd into the plugin, never `pnpm --dir`: corepack resolves the pnpm
+          # version from the CWD's packageManager field, so --dir still runs
+          # corepack's default pnpm and pnpm then rejects the project's pinned
+          # version with ERR_PNPM_BAD_PM_VERSION.
+          ( cd "$dir" && corepack pnpm install --frozen-lockfile 2>&1 ) || true
+        done
       '';
       serviceConfig = {
         Type = "oneshot";
