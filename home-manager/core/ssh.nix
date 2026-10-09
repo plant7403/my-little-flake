@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 {
   # HM ssh client config. programs.ssh.enable=true writes ~/.ssh/config on
   # next rebuild; the previous hand-maintained file is preserved by
@@ -127,4 +127,23 @@
         && $DRY_RUN_CMD mv "$HOME/.ssh/config.tmp" "$HOME/.ssh/config"
     fi
   '';
+
+  # `bd dolt push` spawns its own ssh and ignores git's core.sshCommand, so it
+  # dies on the store-ownership gate above. Scope the -F bypass to just this
+  # one call path: a global GIT_SSH_COMMAND would also override
+  # core.sshCommand for every other git remote and force
+  # IdentityFile selection from ~/.ssh/config on hosts (github, 42school)
+  # whose keys are chosen by SecurityKeyProvider blocks there.
+  home.packages = [
+    (pkgs.writeShellApplication {
+      name = "bd-dolt-ssh";
+      runtimeInputs = [
+        pkgs.openssh
+      ];
+      text = ''
+        export GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config"
+        exec bd dolt "$@"
+      '';
+    })
+  ];
 }

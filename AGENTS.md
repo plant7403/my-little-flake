@@ -39,7 +39,7 @@ Every path under `/nix/store` on this host presents as owned by **`65534:nogroup
 
 - `/nix/store` is mounted **read-only**, so `chmod` fails with `EROFS`. There is no permissions fix, and sudo/chown is owner-gated. Do not file this as "needs a chmod".
 - Durable fix already committed (`137aa52a`): `core.sshCommand = "ssh -F /home/inti/.ssh/config"` in `home-manager/core/git.nix`, plus `home.activation.materializeSshConfig` in `home-manager/core/ssh.nix` replacing the HM symlink with a 600 user-owned copy. **Plain `git push`/`fetch`/`ls-remote` therefore work with no env var.**
-- **`bd dolt push` is the exception**: it spawns its own ssh and ignores `core.sshCommand`. Always run it as `GIT_SSH_COMMAND="ssh -F /home/inti/.ssh/config" bd dolt push`.
+- **`bd dolt push` is the exception**: it spawns its own ssh and ignores `core.sshCommand`. Use the `bd-dolt-ssh` wrapper (from `home-manager/core/ssh.nix`), which scopes the `-F` bypass to that one call path: `bd-dolt-ssh push`. A global `GIT_SSH_COMMAND`/`home.sessionVariables` would also override `core.sshCommand` for every other remote and force `IdentityFile` selection from `~/.ssh/config` on hosts whose keys come from `SecurityKeyProvider` blocks. Until the wrapper is in your PATH, the equivalent is `GIT_SSH_COMMAND="ssh -F /home/inti/.ssh/config" bd dolt push`.
 - Mode `777` on `~/.ssh/config` is a red herring — it is a symlink, and symlink modes are always 777.
 
 ### Concurrent lanes (shared repo)
