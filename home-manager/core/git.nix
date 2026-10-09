@@ -1,4 +1,9 @@
-{ pkgs, config, ... }:
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}:
 {
   sops.secrets."system/nix-token" = {
     sopsFile = ../../secrets/common.yaml;
@@ -56,6 +61,15 @@
         "!f() { token=$(cat ${
           config.sops.secrets."system/nix-token".path
         } 2>/dev/null | sed -n 's/.*github\\.com= *//p' | tr -d ' \\n'); if [ -n \"$token\" ]; then echo \"username=oauth2\"; echo \"password=$token\"; fi; }; f";
+      # Authenticated wrapper, not a plain URL rewrite: the token also has to
+      # reach `gh` and the git-lfs batch API, which read GH_TOKEN (see
+      # home.packages below). Git aliases, not shell aliases, because xonsh is
+      # the login shell and its alias block lives in modules/nixos/xonsh.nix.
+      alias = {
+        ghp = "!git-gh pull";
+        ghf = "!git-gh fetch";
+        ghc = "!git-gh clone";
+      };
     };
   };
   programs.jujutsu = {
@@ -177,10 +191,50 @@
       };
     };
   };
+  # Authenticated GitHub wrapper.
+  #
+  # Git's own https transport is not REST-quota'd, but git-lfs batch requests,
+  # submodule fetches and `gh` all call api.github.com. Anonymous that is
+  # 60 req/h per egress IP and stellar shares 104.28.224.82 with other hosts —
+  # measured 60/60 exhausted, while the same request with this token returns
+  # 5000/5000. Same sops PAT as nix extra-access-tokens
+  # (modules/nixos/system/frameworks.nix:167) and the credential helper above.
+  #
+  # The token is read from the decrypted secret at runtime and passed via the
+  # environment, never argv, so `ps` cannot observe it.
+  home.packages = [
+    (pkgs.writeShellApplication {
+      name = "git-gh";
+      runtimeInputs = [ pkgs.git ];
+      text = ''
+        token_path=${lib.escapeShellArg config.sops.secrets."system/nix-token".path}
+        if [[ ! -r "$token_path" ]]; then
+          printf 'git-gh: secret %s is not readable\n' "$token_path" >&2
+          exit 1
+        fi
+        token=$(sed -n 's/.*github\.com= *//p' "$token_path" | tr -d ' \n')
+        if [[ -z "$token" ]]; then
+          printf 'git-gh: no github.com token in %s\n' "$token_path" >&2
+          exit 1
+        fi
+        # Covers `gh` and the git-lfs batch API, which read these directly.
+        export GH_TOKEN="$token"
+        export GITHUB_TOKEN="$token"
+        # An unauthenticated interactive fallback would just burn the 60/h
+        # ceiling again and look like a hang.
+        export GIT_TERMINAL_PROMPT=0
+        # Drop ambient helpers first so nothing answers before ours; scope the
+        # replacement to github.com so other remotes never see the token.
+        exec git \
+          -c credential.helper= \
+          -c "credential.https://github.com.helper=!f() { echo username=oauth2; echo password=\$GH_TOKEN; }; f" \
+          "$@"
+      '';
+    })
+  ];
+
   home.persistence."/persist" = {
-    directories = [
-    ];
-    files = [
-    ];
+    directories = [ ];
+    files = [ ];
   };
 }
