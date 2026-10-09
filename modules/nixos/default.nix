@@ -25,6 +25,7 @@
   power = import ./power.nix;
   searx = import ./searx.nix;
   session-sandbox = import ./session-sandbox.nix;
+  persist-backup = import ./persist-backup.nix;
 
   system = import ./system/system.nix;
   hardware = import ./system/hardware.nix;
