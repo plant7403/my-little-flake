@@ -34,6 +34,14 @@ NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is 
 ## VCS
 Git repo with git-crypt. `origin` is `ssh://git.disroot.org/me/my-little-flake.git`; README documents the radicle mirror workflow (`git push rad main` + `rad node start`). A `.jj` (jujutsu) repo also exists.
 
+### SSH config ownership gate (read before any push)
+Every path under `/nix/store` on this host presents as owned by **`65534:nogroup`**, not `root` — verified on `/nix/store` itself, `/nix`, and unrelated store paths; `/proc/self/uid_map` is identity, so this is not a namespace artifact. NixOS renders `/etc/ssh/ssh_config` as a store symlink whose `Include` targets (libvirt/systemd `ssh_config.d`) are therefore also 65534-owned. OpenSSH refuses any config file not owned by root or the invoking user, so **plain `ssh` and `git push` both die** with `Bad owner or permissions on /nix/store/.../ssh_config.d/...`.
+
+- `/nix/store` is mounted **read-only**, so `chmod` fails with `EROFS`. There is no permissions fix, and sudo/chown is owner-gated. Do not file this as "needs a chmod".
+- Durable fix already committed (`137aa52a`): `core.sshCommand = "ssh -F /home/inti/.ssh/config"` in `home-manager/core/git.nix`, plus `home.activation.materializeSshConfig` in `home-manager/core/ssh.nix` replacing the HM symlink with a 600 user-owned copy. **Plain `git push`/`fetch`/`ls-remote` therefore work with no env var.**
+- **`bd dolt push` is the exception**: it spawns its own ssh and ignores `core.sshCommand`. Always run it as `GIT_SSH_COMMAND="ssh -F /home/inti/.ssh/config" bd dolt push`.
+- Mode `777` on `~/.ssh/config` is a red herring — it is a symlink, and symlink modes are always 777.
+
 ### Concurrent lanes (shared repo)
 - Never run bare `git commit` in a shared tree with parallel writers — it commits the whole index including other lanes' staged work. Always commit with an explicit pathspec of only your lane's files.
 - Verify specialist completion claims independently (git status/diff + the relevant check, e.g. `nix flake check`) before closing beads issues — do not trust terminal summaries alone.
