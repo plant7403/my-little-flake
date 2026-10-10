@@ -45,6 +45,32 @@ with lib;
 
     programs.xonsh = {
       config = ''
+        # sshd runs every `exec` request through "$SHELL -c", so any remote
+        # command lands in xonsh's subprocess mode. Xonsh has no `command`
+        # builtin and no xontrib supplies one, so tools that probe for helpers
+        # with `command -v foo` get an external-lookup failure instead of a
+        # path. The alias answers the query forms and really execs otherwise
+        # (bash semantics) -- a print-only stand-in would silently break
+        # `command prog args` in every bashisms-era script.
+        # Return None on success: xonsh aborts a subprocess-mode chain on a
+        # non-zero alias return, which would break `command x || true`.
+        import shutil as _cmd_shutil, subprocess as _cmd_sp
+        def _command_alias(args, stdin=None, stdout=None, stderr=None, spec=None, stack=None):
+            if args and args[0] in ('-v', '-V', '-p'):
+                for _n in args[1:]:
+                    _p = _cmd_shutil.which(_n)
+                    if _p:
+                        print(_p, file=stdout)
+                return 0
+            if not args:
+                return 0
+            try:
+                _rc = _cmd_sp.call(args, stdout=stdout, stderr=stderr)
+            except OSError:
+                print('command not found: ' + args[0], file=stderr)
+                _rc = 127
+            return None if _rc else 0
+        aliases['command'] = _command_alias
         # Task 2 (top guard): scrub inherited history state FIRST, before
         # any xontrib load. UPDATE_OS_ENVIRON detypes the backend class to
         # "<class '...SearchEngineHistory'>" into os.environ (poisoning every
@@ -69,12 +95,17 @@ with lib;
         # Best-effort motd: rust-motd may not have written the file yet
         # (early boot / impermanence) and xonsh-cat may be absent when this
         # rc is read by an unwrapped xonsh. Never fail startup here.
-        import shutil as _shutil
+        # Gated on interactivity: sshd execs every request through
+        # "$SHELL -c", and xonsh-cat writes the banner to STDOUT. Under a
+        # non-tty stdin (ssh exec, pipe, CI) that pollutes the command's
+        # stdout, which breaks every tool framing the channel (NDJSON, etc.).
+        # A pty keeps the banner, so interactive startup is unchanged.
+        import shutil as _shutil, sys as _sys
         from pathlib import Path as _Path
         _motd_file = _Path("/var/lib/rust-motd/motd")
-        if _shutil.which("xonsh-cat") and _motd_file.is_file():
+        if _sys.stdin.isatty() and _shutil.which("xonsh-cat") and _motd_file.is_file():
             xonsh-cat /var/lib/rust-motd/motd
-        del _shutil, _Path, _motd_file
+        del _sys, _shutil, _Path, _motd_file
 
         xontrib load coreutils
 
