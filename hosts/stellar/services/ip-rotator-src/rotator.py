@@ -18,6 +18,10 @@ from urllib.request import Request, urlopen
 # -----------------------------------------------------------------------------
 # Configuration
 # -----------------------------------------------------------------------------
+#
+# This file is a vendored snapshot of opencode-ip-rotator at rev
+# 7119447/4e53cd8 (cluster fork, no remote). Changes must be landed upstream
+# or they will be silently lost on the next re-pull from the cluster.
 CHECK_ENDPOINT = os.environ.get("WARP_CHECK_ENDPOINT", "https://opencode.ai")
 CHECK_INTERVAL = int(os.environ.get("WARP_CHECK_INTERVAL", "15"))
 PERIODIC_ROTATION_INTERVAL = int(os.environ.get("WARP_ROTATION_INTERVAL", "300"))
@@ -196,7 +200,41 @@ def is_distinct_egress(new_ip: Optional[str], old_ip: Optional[str]) -> bool:
 
 
 def get_public_ip() -> Optional[str]:
-    """Fetches current public IP using Chrome TLS impersonation."""
+    """Fetches current public IP using Chrome TLS impersonation.
+
+    When the environment variable ``WARP_SOCKS5_PROXY`` is set (e.g.
+    ``socks5://127.0.0.1:40000``), the public IP is fetched through that
+    SOCKS5 proxy so that the rotator's egress identity reflects the WARP
+    tunnel IP rather than the host's IP.  This is critical when WARP is run
+    in ``proxy`` mode: without this switch, ``get_public_ip()`` would always
+    return the host's IP and every rotation would fail the distinct-egress
+    check.
+
+    When ``WARP_SOCKS5_PROXY`` is not set or empty, the function falls back
+    to the original direct-probe behaviour (api.ipify.org / ifconfig.me).
+    When it IS set and both SOCKS probes fail, the function returns None
+    (fail closed) and never falls through to the direct probe.
+    """
+    warp_proxy = os.environ.get("WARP_SOCKS5_PROXY", "").strip()
+    if warp_proxy:
+        try:
+            from curl_cffi import requests
+            resp = requests.get("https://api.ipify.org?format=json", impersonate="chrome124", timeout=10, proxies={"http": warp_proxy, "https": warp_proxy})
+            if resp.status_code == 200:
+                return resp.json().get("ip")
+        except Exception:
+            pass
+        try:
+            from curl_cffi import requests
+            resp = requests.get("https://ifconfig.me/ip", impersonate="chrome124", timeout=10, proxies={"http": warp_proxy, "https": warp_proxy})
+            if resp.status_code == 200:
+                return resp.text.strip()
+        except Exception:
+            pass
+        # Fail closed: never fall through to the direct probe when SOCKS is
+        # configured, otherwise rotation bookkeeping compares WARP IP against
+        # host IP and books phantom rotations.
+        return None
     try:
         from curl_cffi import requests
         resp = requests.get("https://api.ipify.org?format=json", impersonate="chrome124", timeout=5)

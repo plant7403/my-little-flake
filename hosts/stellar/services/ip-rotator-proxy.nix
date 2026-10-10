@@ -9,10 +9,12 @@
 # commits unpushed) — no fetchFromGitHub hash exists for it. Re-pull on
 # cluster changes; long-term fix is pushing the fork to a remote + pinning.
 #
-# Pair with ./ip-warp-rotator.nix (rotation every 300s). Owner accepted the
-# WARP-identity churn on 2026-09-30 (bd my-little-flake-1u2p): rotation does
-# `disconnect, registration delete/new, connect` on the HOST identity, so
-# ALL stellar egress changes IP every 5 min. No Docker anywhere.
+# Pair with ./ip-warp-rotator.nix (rotation every 300s). WARP runs in proxy
+# mode (SOCKS5 127.0.0.1:40000): rotation does `disconnect, registration
+# delete/new, connect` on the SOCKS identity only, so host egress is
+# unchanged. Previously (until proxy-mode switch) rotation churned the HOST
+# identity — owner had accepted that 2026-09-30 (bd my-little-flake-1u2p).
+# No Docker anywhere.
 #
 # Binds 0.0.0.0:8000. Owner opened it to the LAN + tailnet on 2026-10-02
 # (firewall 8000 in hosts/stellar/configuration.nix; tailscale0 is trusted
@@ -20,7 +22,12 @@
 # whole access control: reachable == spendable Zen quota over the rotating
 # WARP identity. Restore the loopback bind + drop the firewall port to
 # re-close it.
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Vendored fork files (./ip-rotator-src): server.py resolves templates via
   # Path(__file__).parent and imports rotator.py/rate_limits.py from its own
@@ -44,6 +51,9 @@ let
     p.requests
   ]);
   stateDir = "/var/lib/opencode-ip-rotator";
+  # Already null-or-string via the option type -- `// null` would fail, since
+  # `//` needs a set on the right and the default IS null.
+  rotateToken = config.services.ip-rotator-proxy.rotateToken;
   proxyEnv = {
     METRICS_DB_PATH = "${stateDir}/metrics.db";
     PROXY_LIST_FILE = "${stateDir}/proxies.txt";
@@ -53,6 +63,11 @@ let
     # /status, /api/rotate triggers rotation. Proxy tolerates its absence
     # (∼4s /status timeout, /api/rotate 503) during early boot.
     WARP_ROTATOR_URL = "http://127.0.0.1:8001";
+    CUSTOM_OUTBOUND_PROXY = "socks5://127.0.0.1:40000";
+    # server.py imports get_public_ip from rotator for the dashboard's
+    # verified_public_ip: point it at the same WARP SOCKS5 so the dashboard
+    # reports the WARP egress, not the host IP.
+    WARP_SOCKS5_PROXY = "socks5://127.0.0.1:40000";
     # Session upstream: on a Zen free-tier refusal, server.py re-serves the
     # request through a local `opencode serve` session. The gate is about the
     # route, not the model -- the same id that 403s on the direct HTTP path
@@ -64,10 +79,29 @@ let
     # timeout on hopeless 500s; 3 fails fast into a 503 (~10-12s). 429s
     # pass through immediately either way — this knob never touches them.
     MAX_RETRIES_ON_429 = "3";
+    # Rotate token: when set, /api/rotate requires this credential (unset = fail closed).
+    # The unit binds 0.0.0.0:8000; an operator who wants the dashboard button
+    # must set services.ip-rotator-proxy.rotateToken to a non-null value.
+    IP_ROTATOR_ROTATE_TOKEN = (if rotateToken != null then rotateToken else "");
   };
 in
 {
-  systemd.services.ip-rotator-proxy = {
+  options.services.ip-rotator-proxy = {
+    rotateToken = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "s3cret-rotate-token";
+      description = ''
+        Credential that `/api/rotate` requires, sent as the `x-api-key`
+        header. The unit binds 0.0.0.0:8000, so leaving this null makes the
+        endpoint refuse every caller -- that is deliberate (fail closed), not
+        an oversight. Set a value to re-enable manual rotation and the
+        dashboard's Rotate IP button; the dashboard reads the same value.
+      '';
+    };
+  };
+
+  config.systemd.services.ip-rotator-proxy = {
     description = "opencode-ip-rotator proxy server (0.0.0.0:8000, rotates via ip-warp-rotator)";
     wantedBy = [ "multi-user.target" ];
     after = [

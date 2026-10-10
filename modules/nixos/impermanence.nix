@@ -48,6 +48,7 @@ in
             "/var/lib/upower"
             "/var/lib/libvirt"
             "/var/lib/opencode-ip-rotator"
+            "/var/lib/cloudflare-warp"
             "/var/spool"
             "/var/log/journal"
             "/srv"

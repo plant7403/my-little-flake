@@ -90,6 +90,10 @@
 
   services.herdr = {
     enable = true;
+    # Reopen what the previous boot was working on, as labelled tabs. Run
+    # `herdr-resume --dry-run` first; it is deliberately not wired to a boot
+    # timer (see modules/nixos/herdr-resume.nix).
+    resume.enable = true;
     # Fancy plugin set (research 2026-09-19): Tier 0 essentials + Tier 1
     # complete. Marketplace is unreviewed upstream — trim here + rebuild to
     # drop (removal from disk is manual: `herdr plugin uninstall <name>`).
@@ -370,7 +374,18 @@
   # is the freeform passthrough that emits the real systemd unit directive
   # `RuntimeDirectoryPreserve=yes` in the [Service] section. systemd accepts
   # no/yes/restart; "yes" keeps the directory across a stop/start.
-  systemd.services.cloudflare-warp.serviceConfig.RuntimeDirectoryPreserve = "yes";
+  systemd.services.cloudflare-warp.serviceConfig = {
+    RuntimeDirectoryPreserve = "yes";
+    # After the daemon starts, switch to proxy mode so WARP provides a local
+    # SOCKS5 listener (127.0.0.1:40000) instead of capturing host routing.
+    # This keeps the host's egress IP unchanged while giving ip-rotator its own
+    # rotating WARP identity. The --accept-tos flag avoids the non-interactive
+    # TOS prompt that would otherwise block the oneshot.
+    # Tolerant by design: retries for the daemon socket (same ENOENT race the
+    # RuntimeDirectoryPreserve comment above documents) and always exits 0 so
+    # a transient warp-cli failure never fails the unit into a Restart loop.
+    ExecStartPost = "${pkgs.bash}/bin/bash -c 'for i in 1 2 3 4 5 6; do ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos mode proxy && exit 0; sleep 5; done; exit 0'";
+  };
   # Deploy the failure-notify script to /etc
   environment.etc."failure-notify.sh" = {
     source = ./failure-notify.sh;

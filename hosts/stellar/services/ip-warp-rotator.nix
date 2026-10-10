@@ -4,8 +4,10 @@
 # so warp-cli can drive the host daemon — the native equivalent of
 # privileged + NET_ADMIN + /dev/net/tun in the container.
 #
-# Rotation (every WARP_ROTATION_INTERVAL, default 300s) churns the HOST WARP
-# identity — owner accepted 2026-09-30 (bd my-little-flake-1u2p). Rotations
+# Rotation (every WARP_ROTATION_INTERVAL, default 300s) churns the WARP
+# SOCKS5 identity (proxy mode, 127.0.0.1:40000) — host egress is unchanged.
+# Previously the HOST identity churned (owner accepted 2026-09-30,
+# bd my-little-flake-1u2p). Rotations
 # defer past active stream leases (shared metrics.db, written by the proxy)
 # and force after sustained deferral. proxies.txt is empty → WARP-only
 # rotation, same as the cluster.
@@ -55,6 +57,7 @@ in
       # manager.py is a docker-compose recycle hook — absent natively, and the
       # default threshold (50 rotations ≈ 4h) would exec it. Neutralized.
       AUTO_RECYCLE_THRESHOLD = "999999999";
+      WARP_SOCKS5_PROXY = "socks5://127.0.0.1:40000";
     };
     serviceConfig = {
       Type = "simple";
