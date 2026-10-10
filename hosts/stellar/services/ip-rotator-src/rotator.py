@@ -219,14 +219,14 @@ def get_public_ip() -> Optional[str]:
     if warp_proxy:
         try:
             from curl_cffi import requests
-            resp = requests.get("https://api.ipify.org?format=json", impersonate="chrome124", timeout=10, proxies={"http": warp_proxy, "https": warp_proxy})
+            resp = requests.get("https://api.ipify.org?format=json", impersonate="chrome124", timeout=5, proxies={"http": warp_proxy, "https": warp_proxy})
             if resp.status_code == 200:
                 return resp.json().get("ip")
         except Exception:
             pass
         try:
             from curl_cffi import requests
-            resp = requests.get("https://ifconfig.me/ip", impersonate="chrome124", timeout=10, proxies={"http": warp_proxy, "https": warp_proxy})
+            resp = requests.get("https://ifconfig.me/ip", impersonate="chrome124", timeout=5, proxies={"http": warp_proxy, "https": warp_proxy})
             if resp.status_code == 200:
                 return resp.text.strip()
         except Exception:
@@ -394,7 +394,7 @@ def get_warp_bin() -> str:
 
 _warp_step_timeout = int(os.environ.get("WARP_STEP_TIMEOUT_SECONDS", "30"))
 _warp_ready_timeout = int(os.environ.get("WARP_READY_TIMEOUT_SECONDS", "45"))
-_warp_ip_probe_timeout = float(os.environ.get("WARP_IP_PROBE_TIMEOUT_SECONDS", "20"))
+_warp_ip_probe_timeout = float(os.environ.get("WARP_IP_PROBE_TIMEOUT_SECONDS", "45"))
 
 _last_warp_error = None  # Last CLI/daemon failure, surfaced on /health.
 
@@ -550,6 +550,13 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
                             if res is not None:
                                 if not _wait_for_warp_connected(warp_bin):
                                     raise RuntimeError(_last_warp_error or "WARP did not connect")
+                                # WARP reports "Connected" when the tunnel
+                                # handshake completes, but the SOCKS5 proxy
+                                # needs a few more seconds to start carrying
+                                # traffic. Without this delay the first
+                                # get_public_ip() probe fires into a
+                                # non-forwarding proxy and times out.
+                                time.sleep(5)
                                 new_ip = _wait_for_egress_ip(old_ip)
                             else:
                                 new_ip = None
