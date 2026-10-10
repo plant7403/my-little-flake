@@ -108,8 +108,20 @@
   # last remaining `nix flake check` failure; see bd zqki. Build the VM with
   #   WITH_VMS=1 VM_BOOT_LUKS_KEY=1 nix build --impure .#nixosConfigurations.vm-boot.config.system.build.diskoImagesScript
   # after placing the key, per the header recipe.
+  # `builtins.path` (not a bare literal) so the key gets COPIED INTO THE STORE
+  # and becomes an input of the append-initrd-secrets derivation. A bare
+  # `/tmp/...` literal is accepted by `types.nullOr types.path`, but
+  # stage-1.nix's appender does `toString source`, which stringifies it into
+  # the generated bash with NO store context — so the derivation gets zero
+  # inputDrvs and the `cp -a /tmp/vm-boot-luks.key` inside the build sandbox
+  # silently finds nothing. Measured: 2156-entry initrd, 0 matches for
+  # run/secrets/encryption/stellar, guest would drop to a passphrase prompt.
+  # With store context the sandboxed cp reads the REAL copy.
   boot.initrd.secrets = lib.optionalAttrs (builtins.getEnv "VM_BOOT_LUKS_KEY" != "") {
-    "${config.sops.secrets."encryption/stellar".path}" = /tmp/vm-boot-luks.key;
+    "${config.sops.secrets."encryption/stellar".path}" = builtins.path {
+      path = /tmp/vm-boot-luks.key;
+      name = "vm-boot-luks.key";
+    };
   };
 
   # --- Iron-bit masking (VM layer only; each with a why) ---
