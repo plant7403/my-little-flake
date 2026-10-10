@@ -462,7 +462,14 @@ def _wait_for_warp_connected(warp_bin: str, timeout: Optional[int] = None) -> bo
                 if "Status update:" in line:
                     status_line = line.strip()
                     break
-            if "Disconnected" not in status_line:
+            # Require a positively connected state. The old predicate only
+            # rejected the literal "Disconnected", so "Status update:
+            # Connecting" passed it and the caller probed egress while the
+            # tunnel was still handshaking -- every rotation attempt failed
+            # the distinct-egress check and booked a failure. Note
+            # "Disconnected" does NOT contain "Connected" (capital C), so
+            # this correctly rejects it too.
+            if "Connected" in status_line:
                 return True
         if time.monotonic() >= deadline:
             log.error("WARP did not report a connected tunnel within %ss.", _warp_ready_timeout)
