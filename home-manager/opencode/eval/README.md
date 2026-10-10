@@ -43,8 +43,9 @@ plugin (plus any required support files). Restart opencode after enabling.
 
 Approved plugins (currently in `settings.plugin` in `home-manager/opencode.nix`):
 ignore, handoff (joshuadavidthomas), subtask2, plan-manager, opentmux, beads,
-plus the pre-existing deps (simple-notify, direnv, log-sanitizer,
-session-switch, oh-my-openagent stack). Parked/dropped, trial history only:
+plus the pre-existing deps (direnv, log-sanitizer, session-switch,
+oh-my-openagent stack). simple-notify was removed 2026-10-10 (owner asked
+for no desktop notifications; TUI `attention` is off too). Parked/dropped, trial history only:
 tokenscope, autotitle (1yc6 Phase-2); unmoji, superpowers (Phase-1); ascii
 (per user request); token-monitor (superseded); snip (not in settings.plugin).
 

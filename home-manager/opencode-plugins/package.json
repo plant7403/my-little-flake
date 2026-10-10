@@ -4,7 +4,6 @@
     "zod": "^3.23.0",
     "@opencode-ai/plugin": "1.18.26",
     "@opencode-ai/sdk": "1.18.26",
-    "opencode-simple-notify": "1.0.0",
     "@simonwjackson/opencode-direnv": "2025.1211.9",
     "@ramtinj95/opencode-tokenscope": "1.8.1",
     "opencode-log-sanitizer": "1.0.0",

@@ -131,7 +131,7 @@ directly — it is a nix-store symlink; edit the repo sources and rebuild.
 librarian/explore `big-pickle`). Role models migrated from the
 retired slim config (removed 2026-09-19 — oh-my-openagent@4.19.4 discovery
 never loaded the slim filename).
-Plugins (15): simple-notify, direnv, tokenscope, snip, log-sanitizer, ignore,
+Plugins (14): direnv, tokenscope, snip, log-sanitizer, ignore,
 autotitle, handoff, session-switch, subtask2 (`replace_generic=true`),
 plan-manager, beads, opentmux, oh-my-openagent@4.19.4, agents-sidebar,
 plugin-otel; TUI plugin `./herdr-tui-session.js`. MCPs: `mcp-nixos`

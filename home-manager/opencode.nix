@@ -176,7 +176,6 @@ in
         };
       };
       plugin = [
-        "opencode-simple-notify@1.0.0" # native dbus notifications (freedesktop); replaces ntfy.sh
         "@simonwjackson/opencode-direnv@2025.1211.9"
         # "@ramtinj95/opencode-tokenscope@1.8.1" # 1yc6 Phase-2 drop (audit: 0 hooks, count-only); re-add if /tokenscope needed
         "opencode-log-sanitizer@1.0.0" # strips nix build log noise
@@ -329,6 +328,16 @@ in
         "./herdr-tui-session.js"
         "./session-number-switch.js"
       ];
+      # Desktop notifications + attention sounds: explicitly off. The docs
+      # default (attention.enabled = false) already covers this, but stating it
+      # keeps the intent declarative if a future default flips. NOT a
+      # replacement for removing the notifier plugin above — that one pings
+      # dbus directly and ignores TUI config entirely.
+      attention = {
+        enabled = false;
+        notifications = false;
+        sound = false;
+      };
     };
 
     skills.nixos = ''
