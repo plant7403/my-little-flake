@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import random
+import secrets
 import signal
 import sqlite3
 import threading
@@ -806,6 +807,11 @@ TARGET_ZEN_RESPONSES_URL = f"{TARGET_ZEN_BASE}/responses"
 # space-bunny-free, so without this the proxy can only ever serve one model.
 # The session path reaches the rest. Set to 0 to restore direct-only behaviour.
 SESSION_UPSTREAM_ENABLED = os.environ.get("SESSION_UPSTREAM_ENABLED", "1") not in ("0", "false", "no")
+
+# Read once at import; the module attribute (not the env var) is what
+# /api/rotate checks. An unset token must fail closed: until
+# IP_ROTATOR_ROTATE_TOKEN is set, every caller of /api/rotate gets 401.
+ROTATE_TOKEN = os.environ.get("IP_ROTATOR_ROTATE_TOKEN", "")
 
 # THE ATTEMPT BOUND for one client request, and the only one there is.
 #
@@ -2179,6 +2185,28 @@ def _client_supplied_credential(raw_request: Request) -> bool:
     return False
 
 
+def _rotate_presented_credential(request: Request) -> str:
+    """The credential a caller presented for /api/rotate, or ``''``.
+
+    Reads the same way ``_client_supplied_credential`` does —
+    ``headers.get`` with the lower-case name — so the handler behaves
+    identically whether it is driven by a real Starlette request or a
+    stub.  ``x-api-key`` is what the dashboard sends; ``authorization:
+    Bearer <token>`` is the fallback for callers that already hold a
+    bearer token.
+
+    The return value is ``str`` (possibly empty); it is the plaintext
+    credential with surrounding whitespace stripped.
+    """
+    presented = request.headers.get("x-api-key")
+    if not presented:
+        authorization = request.headers.get("authorization")
+        if authorization:
+            scheme, _, credential = authorization.strip().partition(" ")
+            presented = credential if scheme.lower() == "bearer" else ""
+    return presented.strip() if presented else ""
+
+
 # Which SDK's wire format an endpoint speaks. Defined here rather than beside
 # the serialisers because they are used as default arguments above.
 WIRE_CHAT = "chat"
@@ -3192,14 +3220,28 @@ async def stream_response(response, model_name: str, session=None) -> AsyncGener
 
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard(request: Request):
-    return _templates.TemplateResponse(request=request, name="dashboard.html")
+    return _templates.TemplateResponse(request=request, name="dashboard.html", context={"rotate_token": ROTATE_TOKEN})
 
 @app.get("/metrics-prometheus")
 async def metrics_prometheus():
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 @app.post("/api/rotate")
-async def manual_rotate():
+async def manual_rotate(request: Request):
+    # Auth guard: a refused caller must leave no trace -- not the rotation
+    # gate, not a metrics row. /api/rotate is reachable by everything that
+    # can route to this unit's 0.0.0.0:8000 bind.
+    token = ROTATE_TOKEN
+    presented = _rotate_presented_credential(request)
+    # ``public`` is this proxy's own stand-in for an absent credential, not one.
+    authorized = (
+        bool(token)
+        and bool(presented)
+        and presented.lower() != "public"
+        and secrets.compare_digest(presented, token)
+    )
+    if not authorized:
+        raise HTTPException(status_code=401, detail="Unauthorized")
     signal_rotation_start()
     try:
         started = time.monotonic()
