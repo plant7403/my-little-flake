@@ -139,7 +139,7 @@ All installable via `opencode.json: "plugin": [...]`.
 | Name | URL | What |
 |------|-----|------|
 | Notify | https://github.com/kdcokenny/opencode-notify | native OS notifications |
-| Simple Notify | https://github.com/Yusuzhan/opencode-simple-notify | near-zero-dep notifier |
+| ~~Simple Notify~~ | https://github.com/Yusuzhan/opencode-simple-notify | near-zero-dep notifier; **removed 2026-10-10** (owner asked for no desktop notifications) |
 | ntfy.sh | https://github.com/lannuttia/opencode-ntfy.sh | push via ntfy.sh |
 | Slack Notifier | https://github.com/Wangmerlyn/vibe-coding-slack-notifier | Slack DMs |
 | ul-event | https://gitee.com/ulthon/ul-opencode-event | SMTP/DingTalk/Feishu |
