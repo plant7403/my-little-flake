@@ -44,8 +44,15 @@ in
       # already-wrapped `neovim` here fails to evaluate, because the wrapper reads
       # `.lua` off the package it is given.
       package = pkgs.neovim-unwrapped;
-
       defaultEditor = true;
+
+      # This host's home.stateVersion predates the 26.05 flip, so neovim's
+      # withPython3/withRuby default to true and emit an eval warning on every
+      # rebuild. Set them explicitly. Both are false: nothing in this config is a
+      # python/ruby neovim plugin, and skipping those wrappers keeps the closure
+      # smaller.
+      withPython3 = false;
+      withRuby = false;
       viAlias = true;
       vimAlias = true;
 
