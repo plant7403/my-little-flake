@@ -131,7 +131,7 @@ let
     # the pane was replaced -- so the whole cost bought nothing. Panes
     # still come back as shells in their saved cwd; only the automatic
     # agent restart is dropped. Set true to get conversation resume back.
-    resume_agents_on_restore = false
+    resume_agents_on_restore = true
 
     [worktrees]
     directory = "~/.herdr/worktrees"
