@@ -21,6 +21,7 @@
   passless = import ./passless.nix;
   nix-builder-client = import ./nix-builder-client.nix;
   herdr = import ./herdr.nix;
+  herdr-resume = import ./herdr-resume.nix;
   stylix = import ./stylix.nix;
   power = import ./power.nix;
   searx = import ./searx.nix;
