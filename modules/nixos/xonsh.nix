@@ -52,16 +52,24 @@ with lib;
         # path. The alias answers the query forms and really execs otherwise
         # (bash semantics) -- a print-only stand-in would silently break
         # `command prog args` in every bashisms-era script.
-        # Return None on success: xonsh aborts a subprocess-mode chain on a
-        # non-zero alias return, which would break `command x || true`.
+        # Exit status must be the CHILD's status. Measured against xonsh
+        # 0.19: a callable alias returning None reports SUCCESS to the
+        # pipeline, so `return None if _rc else 0` made every failed
+        # `command` look successful and `cmd || fallback` never ran the
+        # fallback. Returning the real status propagates correctly.
         import shutil as _cmd_shutil, subprocess as _cmd_sp
         def _command_alias(args, stdin=None, stdout=None, stderr=None, spec=None, stack=None):
             if args and args[0] in ('-v', '-V', '-p'):
+                # bash exits non-zero when any requested name is not found,
+                # which is what makes `if command -v foo; then` guards work.
+                _rc = 0
                 for _n in args[1:]:
                     _p = _cmd_shutil.which(_n)
                     if _p:
                         print(_p, file=stdout)
-                return 0
+                    else:
+                        _rc = 1
+                return _rc
             if not args:
                 return 0
             try:
@@ -69,7 +77,7 @@ with lib;
             except OSError:
                 print('command not found: ' + args[0], file=stderr)
                 _rc = 127
-            return None if _rc else 0
+            return _rc
         aliases['command'] = _command_alias
         # Task 2 (top guard): scrub inherited history state FIRST, before
         # any xontrib load. UPDATE_OS_ENVIRON detypes the backend class to
