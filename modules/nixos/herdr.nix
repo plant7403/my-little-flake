@@ -480,6 +480,10 @@ in
           # corepack's default pnpm and pnpm then rejects the project's pinned
           # version with ERR_PNPM_BAD_PM_VERSION.
           ( cd "$dir" && corepack pnpm install --frozen-lockfile 2>&1 ) || true
+          if [ ! -d "$dir/node_modules" ]; then
+            echo "RETRY plain pnpm install for $(basename "$dir")"
+            ( cd "$dir" && corepack pnpm install 2>&1 ) || true
+          fi
           [ -d "$dir/node_modules" ] \
             || echo "WARN: pnpm install left no node_modules for $(basename "$dir") (continuing)"
         done
