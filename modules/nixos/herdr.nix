@@ -117,11 +117,14 @@ let
     new_cwd = "follow"
 
     [session]
-    # Upstream default is true; set explicitly to false because it costs
-    # real work at every login for no result. On boot herdr restores
-    # session.json panes and starts `omp --resume=<path>` in each pane with
-    # an agent_session ref. Four stale Oct-2 sessions cold-booted 12s after
-    # the server came up:
+    # Upstream default is true; kept true as of 2026-10-10 (owner asked to
+    # get conversation resume back). It costs real work at every login, so
+    # it was explicitly false until then -- see the Oct-2 evidence below,
+    # which is why it was ever turned off and what to watch for again.
+    #
+    # On boot herdr restores session.json panes and starts
+    # `omp --resume=<path>` in each pane with an agent_session ref. Four
+    # stale Oct-2 sessions cold-booted 12s after the server came up:
     #   02:27:19 omp 5972 -> 01a0fcfc (-Downloads, 517 rows)   81 TTSR rules
     #   02:27:19 omp 5977 -> 01a0fdcc  02:27:19 omp 5981 -> 01a0fa57
     #   02:27:19 omp 5982
@@ -129,8 +132,14 @@ let
     # Each cold boot spends ~4s registering 54-81 TTSR rules plus MCP
     # prompt-command refresh, and every one was torn down ~90s later when
     # the pane was replaced -- so the whole cost bought nothing. Panes
-    # still come back as shells in their saved cwd; only the automatic
-    # agent restart is dropped. Set true to get conversation resume back.
+    # still come back as shells in their saved cwd.
+    #
+    # That failure mode was stale panes, not resume itself: restoring
+    # yesterday's sessions is the point, and the panes that got replaced
+    # within 90s were the ones you did not want back anyway.
+    # services.herdr.resume.enable is the deliberate counterpart -- it
+    # reopens the previous boot's sessions on demand (`herdr-resume`,
+    # --dry-run first) instead of blindly on every boot.
     resume_agents_on_restore = true
 
     [worktrees]
