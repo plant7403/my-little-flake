@@ -32,6 +32,60 @@ let
   # One shorthand per line; consumed by herdr-install-plugins.service.
   # restartTriggers on this file re-runs installs when the list changes.
   pluginsFile = pkgs.writeText "herdr-plugins.txt" (concatStringsSep "\n" cfg.plugins + "\n");
+  # The mobile bridge refuses to bind anything but loopback (upstream
+  # `assertBridgeHost`); its only off-box reachability is the separate
+  # forwarding listener selected by lanProxyHost in bridge.json.
+  #
+  # `tailscale serve` is NOT an option on this host: the control server is
+  # headscale, which does not implement the endpoint serve needs.
+  # `tailscale serve --bg http://127.0.0.1:8787` fails with "error enabling
+  # https feature: error 404 Not Found" and leaves no config; `tailscale cert`
+  # fails with "500 invalid domain". Declaring services.tailscale.serve would
+  # land a tailscale-serve unit that fails on every boot, so don't.
+  #
+  # Hence the forwarding listener, with the tailnet IPv4 resolved per start
+  # rather than hardcoded: a stale address leaves the proxy bound to an
+  # interface that no longer exists, and the phone with nothing to connect to.
+  bridgeLanProxy = pkgs.writeShellScript "herdr-bridge-lan-proxy" ''
+    set -u
+    cfgdir="$HOME/.config/herdr/plugins/config/herdr.mobile-bridge"
+    statedir="$HOME/.local/state/herdr/plugins/herdr.mobile-bridge"
+    mkdir -p "$cfgdir"
+    ip=$(tailscale ip -4 2>/dev/null | head -n1)
+    if [ -z "$ip" ]; then
+      # Not fatal: tailscaled may still be logging in. Keeping the previous
+      # bridge.json beats writing an empty lanProxyHost, which upstream
+      # rejects outright and which would take the gateway down.
+      echo "herdr-bridge: no tailscale IPv4 yet, leaving bridge.json untouched"
+      exit 0
+    fi
+    # 100.64.0.0/10 is the whole tailscale CGNAT range, so the ACL admits
+    # tailnet peers only. 18787 never appears in allowedTCPPorts:
+    # networking.firewall.trustedInterfaces = [ "tailscale0" ]
+    # (modules/nixos/tailscale.nix) accepts that interface regardless of port,
+    # so the listener stays off the LAN and off the open firewall.
+    want=$(printf '{"lanProxyHost":"%s","lanProxyPort":18787,"lanProxyAllowedCidrs":["100.64.0.0/10"],"allowedOrigin":"http://%s:18787"}\n' "$ip" "$ip")
+    if [ -f "$cfgdir/bridge.json" ] && [ "$(cat "$cfgdir/bridge.json")" = "$want" ]; then
+      exit 0
+    fi
+    echo "herdr-bridge: writing bridge.json for tailscale IP $ip"
+    printf '%s\n' "$want" > "$cfgdir/bridge.json.tmp"
+    chmod 600 "$cfgdir/bridge.json.tmp"
+    mv "$cfgdir/bridge.json.tmp" "$cfgdir/bridge.json"
+    # Any change here changes the gateway's config fingerprint, and the
+    # launcher then refuses to reuse the running process (restartRequired)
+    # instead of silently keeping stale settings. Stop it so the plugin's own
+    # [[startup]] ensure starts a child matching the new config.
+    plugin=$(find "$HOME/.config/herdr/plugins/github" -maxdepth 1 \
+      -name 'herdr.mobile-bridge-*' -print -quit 2>/dev/null || true)
+    if [ -n "$plugin" ] && [ -f "$plugin/src/launcher.js" ]; then
+      (
+        cd "$plugin" &&
+          ${pkgs.nodejs}/bin/node src/launcher.js stop \
+          --config-dir "$cfgdir" --state-dir "$statedir" >/dev/null 2>&1 || true
+      )
+    fi
+  '';
 
   # Build the herdr config.toml declaratively.
   # Keys verified against herdr v0.8.2 docs: https://herdr.dev/docs/configuration/
@@ -290,9 +344,14 @@ in
       restartTriggers = [ cfg.package ];
       # curl: manifest_check + version_check shell out to curl; the user
       # service PATH is otherwise minimal (log showed ENOENT on every check).
-      path = [ pkgs.curl ];
+      # tailscale: bridgeLanProxy resolves the tailnet IPv4 for bridge.json.
+      path = [
+        pkgs.curl
+        pkgs.tailscale
+      ];
       serviceConfig = {
         Type = "simple";
+        ExecStartPre = "${bridgeLanProxy}";
         ExecStart = "${cfg.package}/bin/herdr server";
         ExecReload = "${cfg.package}/bin/herdr server reload-config";
         Restart = "always";
@@ -421,6 +480,8 @@ in
           # corepack's default pnpm and pnpm then rejects the project's pinned
           # version with ERR_PNPM_BAD_PM_VERSION.
           ( cd "$dir" && corepack pnpm install --frozen-lockfile 2>&1 ) || true
+          [ -d "$dir/node_modules" ] \
+            || echo "WARN: pnpm install left no node_modules for $(basename "$dir") (continuing)"
         done
       '';
       serviceConfig = {
