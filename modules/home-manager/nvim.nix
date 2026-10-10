@@ -10,85 +10,104 @@ in
 {
   options = {
     modules.nvim = {
-      enable = lib.mkEnableOption "neovim configuration";
+      enable = lib.mkEnableOption "neovim configuration (programs.neovim + hand-written Lua)";
     };
   };
 
+  # Hand-rolled programs.neovim instead of nvf (the previous approach here): nvf
+  # pulls a large module graph and its binding defaults are deliberately unusual,
+  # which fights the "normal editor muscle memory" goal. Neovim is 0.12 here, so
+  # native `vim.lsp.enable` covers C and Python without lspconfig or null-ls.
+  #
+  # NB: this home-manager version exposes the option as `programs.neovim`;
+  # `programs.nvim` no longer exists.
   config = lib.mkIf cfg.enable {
-    # --- Why hand-rolled `programs.nvim` + Lua instead of nvf ---
-    # nvf pulls a large module graph into the build/store and its binding
-    # defaults are deliberately unusual, which conflicts with the "normal/human
-    # workflow" requirement. This lightweight setup uses native vim.lsp.enable
-    # and minimal nixpkgs attrs only.
-    home.packages = with pkgs; [
+    home.packages = [
       pkgs.gram
-      pkgs.plenary.nvim
-      pkgs.telescope.nvim
-      pkgs.nvim-tree-lua
-      pkgs.gitsigns.nvim
-      pkgs.which-key.nvim
-      pkgs.comment.nvim
-      pkgs.bufferline.nvim
-      pkgs.lualine.nvim
-      pkgs.nvim-catppuccin
-      pkgs.nvim-treesitter
+      # C language server. There is no `pkgs.clangd` and no
+      # `pkgs.llvmPackages.clangd` in this nixpkgs — clangd ships inside the
+      # clang-tools wrapper, verified on this host: the live
+      # /etc/profiles/per-user/inti/bin/clangd resolves to
+      # ...-clang-tools-21.1.8/bin/clangd.
+      pkgs.clang-tools
+      # Python server + linter + formatter in one small Rust binary. Chosen over
+      # pyright/basedpyright precisely because it does not drag nodejs into the
+      # closure.
+      pkgs.ruff
     ];
 
-    programs.nvim = {
+    programs.neovim = {
       enable = true;
-      package = pkgs.neovim;
+
+      # MUST be the unwrapped package: home-manager applies its own wrapper to
+      # splice in the plugins and treesitter parsers below. Passing the
+      # already-wrapped `neovim` here fails to evaluate, because the wrapper reads
+      # `.lua` off the package it is given.
+      package = pkgs.neovim-unwrapped;
+
+      defaultEditor = true;
       viAlias = true;
       vimAlias = true;
-      defaultEditor = true;
-    };
 
-    programs.nvim.extraPackages = pkgs.vim-treesitter.withPlugins (ps: [
-      ps.c
-      ps.python
-      ps.vim
-    ]);
+      # Plugin list. All from the nixpkgs binary cache, so nothing is built here.
+      #
+      # Everything that must be visible on the runtimepath belongs HERE, not in
+      # extraPackages: extraPackages only extends PATH/LUA_PATH.
+      plugins = with pkgs.vimPlugins; [
+        plenary-nvim
+        telescope-nvim
+        nvim-tree-lua
+        nvim-web-devicons
+        gitsigns-nvim
+        which-key-nvim
+        comment-nvim
+        bufferline-nvim
+        lualine-nvim
+        catppuccin-nvim
+        nvim-treesitter
 
-    # Ship the Lua config directory with exactly this:
-    xdg.configFile."nvim" = {
-      source = ./nvim;
-      recursive = true;
-    };
+        # Treesitter PARSERS. These MUST be the `grammarPlugins.*` wrappers,
+        # which emit `parser/<lang>.so` exactly where Neovim looks. Two
+        # alternatives were measured and rejected on this host:
+        #   * `nvim-treesitter.withPlugins` is a verified no-op in this nixpkgs —
+        #     it returns the bare plugin path, so no parser ever arrives.
+        #   * `tree-sitter-grammars.*` names its parser `parser`, not
+        #     `parser/<lang>.so`, so Neovim never finds it.
+        nvim-treesitter.grammarPlugins.c
+        nvim-treesitter.grammarPlugins.python
+        nvim-treesitter.grammarPlugins.vim
 
-    # Neovim native LSP — clangd for C, ruff-lsp for Python.
-    # Requires neovim ≥ 0.11 (nixpkgs 2026 unstable provides 0.12+).
-    # No lspconfig/null-ls; native vim.lsp.enable only.
-    vim.lsp = {
-      enable = true;
-      clangd = {
-        enable = true;
-        cmd = [ "${pkgs.clangd}/bin/clangd" ];
-      };
-      ruff_lsp = {
-        enable = true;
-        cmd = [ "${pkgs.ruff_lsp}/bin/ruff-lsp" ];
-      };
-    };
-
-    # Treesitter — only the parsers we need; no unnecessary builds.
-    # Parsers are supplied by Lane C via vim-treesitter.withPlugins (no runtime download).
-    vim.treesitter = {
-      enable = true;
-      ensure_installed = [
-        "c"
-        "python"
-        "nix"
-        "vim"
-        "vimdoc"
-        "markdown"
+        # Treesitter highlight QUERIES (queries/<lang>/highlights.scm).
+        #
+        # The grammar plugins above are necessary but NOT sufficient: each ships
+        # only parser/<lang>.so with no queries, so highlighting would silently do
+        # nothing. tree-sitter-grammars is the package that carries the queries.
+        #
+        # Only python needs this: neovim-unwrapped already bundles parser/c.so and
+        # parser/vim.so together with its own queries, verified on this host.
+        #
+        # tree-sitter-grammars exposes `queries/` at the package root, but Neovim
+        # expects queries under queries/<lang>/, so a linkFarm puts them at the
+        # path Neovim actually looks for.
+        (pkgs.linkFarm "nvim-treesitter-queries-python" {
+          "queries/python/highlights.scm" =
+            "${pkgs.tree-sitter-grammars.tree-sitter-python}/queries/highlights.scm";
+          "queries/python/tags.scm" = "${pkgs.tree-sitter-grammars.tree-sitter-python}/queries/tags.scm";
+        })
       ];
     };
 
-    # Human-friendly keymaps are configured in Lua (Lane B init.lua).
-    # Here we only enable which-key discoverability.
-    vim.binds = {
-      which_key = {
-        enable = true;
-      };
+    # `force` so a hand-created ~/.config/nvim from an earlier experiment cannot
+    # shadow the declarative config after a rebuild.
+    #
+    # NOTE: the previous ~/.config/nvim on this host was already broken (it aborted
+    # on `colorscheme catppuccin-mocha`, E185) and is not referenced anywhere in
+    # this repo. A copy was preserved at
+    # ~/Documents/Notes/nvim-config-backup-2026-10-09 before this replaced it.
+    xdg.configFile."nvim" = {
+      source = ./nvim;
+      recursive = true;
+      force = true;
     };
   };
 }
