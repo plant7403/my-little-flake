@@ -96,12 +96,17 @@
       # btrfs rollback (same pattern as .pi above).
       ".omp"
 
-      # cross-harness agent skills (~/.agents/skills). Most entries are
-      # Nix-rendered store symlinks that regenerate, but two are NOT:
-      # `lemma` is a live dir written by lemma's own updater, and
-      # `terminal-browser` symlinks into ~/.local/share/terminal-browser.
-      # Persisting the directory keeps both across a btrfs rollback.
-      ".agents"
+      # `lemma` only — NOT all of ~/.agents. Persisting the whole ~/.agents
+      # dir makes it a bind-mount, which shadows ~/.agents/skills/<name> and
+      # silently defeats home-manager/skills.nix: HM renders those skills into
+      # the store but cannot write through the mount, so omp sees none of them
+      # (verified 2026-10-11: all 14 absent while present in
+      # home-manager-files). Narrow the mount to the one path HM does not
+      # manage — lemma's live dir, written by lemma's own updater — so it
+      # survives a btrfs rollback without shadowing the Nix-managed skills.
+      # terminal-browser is a symlink into ~/.local/share/terminal-browser and
+      # is re-created by that tool's installer, so it needs no persist entry.
+      ".agents/skills/lemma"
 
       # claude (Claude Code) agent state (history.jsonl, projects/,
       # sessions/, file-history/, backups/, plugins/). Config is a real
