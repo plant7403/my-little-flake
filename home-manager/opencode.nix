@@ -287,7 +287,7 @@ in
         };
         # lemma: persistent cross-session memory (MCP server lemma-mcp, MIT).
         # Skill text lives at /home/inti/.agents/skills/lemma (outside the repo,
-        # symlinked in by home.activation.lemmaSkill below so its own updater keeps working).
+        # symlinked by its own updater, never redeployed here.
         # State (~/.lemma/lemma.db) is persisted via home-manager/persist.nix.
         lemma = {
           type = "local";

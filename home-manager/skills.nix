@@ -17,9 +17,9 @@
 # opencode.nix / opencode-orphans.nix no longer ship any skill.
 #
 # NOT deployed here, deliberately:
-#   lemma            -- real dir at ~/.agents/skills/lemma, owned by its own
-#                       updater (home.activation.lemmaSkill in opencode.nix
-#                       points opencode AT it). Clobbering it would break it.
+#   lemma            -- real dir at ~/.agents/skills/lemma, owned and refreshed
+#                       by lemma's own updater. Clobbering it would break it, so
+#                       it is not redeployed from here.
 #   terminal-browser -- symlink into ~/.local/share/terminal-browser, managed
 #                       by that tool's installer.
 #
