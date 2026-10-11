@@ -1,5 +1,20 @@
 # Agent Context
 
+## Agent Harnesses
+
+- **omp (oh-my-positron) is the daily driver.** Interactive sessions — and this file's actual audience.
+  - Config: `home-manager/omp.nix`. Session transcripts: `~/.omp/agent/sessions/<project-slug>/<ISO-UTC>_<uuid>.jsonl`.
+  - Session todo: the native `todo` tool (`todo.eager=always`, `todo.remindersMax=5`) — **session-scoped**; see the split in "Issue Tracking with bd" below.
+  - Plans: native `plan.autosave`, landing under `.omp/plans/`.
+  - Memory: native `recall` / `reflect` (backend `mnemopi`, DB `~/.omp/agent/agent.db`) **plus** the lemma MCP (`~/.lemma/lemma.db`) — complementary, both in use.
+  - Skills: `~/.agents/skills/`, plus omp's native managed skills in `~/.omp/agent/managed-skills`.
+  - Worktrees: native (`worktree.base`).
+  - Also native: `github`, `ast_grep`, `find`, `lsp`, `browser`, and `hub`/`task` delegation.
+- **opencode is NOT gone — it is the headless daemon, and it must stay.** `opencode serve --port 3000` is the session-fallback upstream that `ip-rotator-proxy.service` depends on (`OPENCODE_SESSION_BASE=http://127.0.0.1:3000`, `SESSION_UPSTREAM_ENABLED=1`).
+  - **NEVER stop, disable, uninstall, or remove that daemon.** Doing so breaks proxy session fallback.
+- **bd (beads) is not omp-native.** The beads plugin was an opencode plugin; under omp there is no beads plugin, so `bd prime` is **not** auto-injected — invoke `bd` explicitly when you want it.
+- **Stale opencode-plugin continuity state is archived and must be ignored.** Old plan/evidence/ledger/notepad trees moved to the archive and are not read by anything anymore; omp's live continuity is `.omp/plans/` for plans and `.omp/evidence/<plan>/` for degraded/blocked notes, plus its own memory/worktree stores.
+
 ## Repository Layout
 NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is the primary shell.
 
@@ -18,7 +33,7 @@ NixOS flake for the `stellar` host (x86_64-linux). Single user `inti`. Xonsh is 
 - Format: `nix fmt` (nixfmt-tree).
 - `snip` (output trimmer): only for single simple commands — never for loops, conditionals, builtins, or piped output. Strip the `snip: no filter…` notice line before parsing JSON or machine-readable output. `snip` strips double quotes inside single quotes (breaks `sed 's/.*="//'` — use `awk -F'"'` forms instead) and cannot run `VAR=val cmd` env-prefixes (use `env VAR=val cmd`). Never trust `cmd | snip grep` emptiness as success — verify extractions by length/MATCH, not by absent output.
 - When delegating to `@fixer`, scope edits to files explicitly listed in the phase task; never touch unrelated files even if they appear broken.
-- File tools (`read`/`write`/`edit`) are workspace-scoped — edits under `~/.config/opencode/` (commands, agents, skills) must use bash heredoc or `python3`, not the file tools.
+- File tools (`read`/`write`/`edit`) are workspace-scoped — edits outside the repo (e.g. `~/.config/opencode/`, `~/.omp/agent/`, `~/.agents/skills/`) must use bash heredoc or `python3`, not the file tools.
 
 ## Hash Management
 - For any `fetchFromGitHub`/`fetchurl`/`fetchzip` use `nurl https://github.com/<owner>/<repo> <rev> 2>&1` to obtain `sha256-...`; for `cargoHash`/`vendorHash` run `nix build .#<pkg> 2>&1 | grep got:` - never leave `sha256-AAAA...` placeholder. New `pkgs/`/`modules/` files must be `git add`ed before `nix flake check` will see them.
@@ -119,7 +134,14 @@ Working implementation in `modules/nixos/xonsh.nix` ~lines 333-379 (the `xontrib
 <!-- BEGIN BEADS INTEGRATION v:1 profile:full hash:f65d5d33 -->
 ## Issue Tracking with bd (beads)
 
-**IMPORTANT**: This project uses **bd (beads)** for ALL issue tracking. Do NOT use markdown TODOs, task lists, or other tracking methods.
+**IMPORTANT**: This project tracks work at **two tiers, and they are not interchangeable.**
+
+- **Session-scoped work** → omp's native `todo` tool. Use it freely for in-session planning, phase breakdowns, and checklists. It is not durable: if it matters after the session ends, it does not belong here.
+- **Durable, cross-session work** → **bd (beads)**. Anything that must outlive this session, or be shared across machines and agents, is a bead. State lives in `.beads/` (Dolt).
+- **Never markdown TODO lists** as a substitute for either. A checklist in a plan file, a chat reply, or a scratch file is not tracking: it is invisible to the next session and to every other machine.
+- **Never open a second durable tracker** (GitHub issues, a `TODO.md`, a dedicated linear clone) alongside `bd` — duplicate tracking systems are how work gets lost.
+
+`bd prime` is **not** auto-injected under omp: the beads plugin was an opencode plugin, and omp does not load it. Run `bd prime` yourself if you want the full workflow context and command reference.
 
 ### Why bd?
 
@@ -196,16 +218,16 @@ bd close bd-42 --reason "Completed" --json
 bd automatically syncs via Dolt:
 
 - Each write auto-commits to Dolt history
-- Use `bd dolt push`/`bd dolt pull` for remote sync
+- Use `bd dolt push`/`bd dolt pull` for remote sync — via the `bd-dolt-ssh` wrapper where the SSH ownership gate applies (see *SSH config ownership gate*)
 - No manual export/import needed!
 
 ### Important Rules
 
-- ✅ Use bd for ALL task tracking
+- ✅ Use bd for all DURABLE task tracking; use omp's `todo` tool for session-scoped work
 - ✅ Always use `--json` flag for programmatic use
 - ✅ Link discovered work with `discovered-from` dependencies
 - ✅ Check `bd ready` before asking "what should I work on?"
-- ❌ Do NOT create markdown TODO lists
+- ❌ Do NOT create markdown TODO lists as a tracking system (a plan/notes checklist is fine; it is just not tracking)
 - ❌ Do NOT use external issue trackers
 - ❌ Do NOT duplicate tracking systems
 
@@ -222,12 +244,13 @@ For more details, see README.md and docs/QUICKSTART.md.
 3. **Update issue status** - Close finished work, update in-progress items
 4. **PUSH TO REMOTE** - This is MANDATORY:
    ```bash
-   git pull --rebase
-   bd dolt push
+   git fetch origin
+   bd-dolt-ssh push   # bd dolt push, routed around the ssh_config ownership gate
    git push
    git status  # MUST show "up to date with origin"
    ```
-5. **Clean up** - Clear stashes, prune remote branches
+   **NEVER attempt a rebase or `git stash` in the shared tree** — other lanes have uncommitted work that a rebase or stash sweep will destroy. `git fetch` + `git rebase <upstream-branch>` is only safe on a dedicated worktree (see *Concurrent lanes* and *SSH config ownership gate* above).
+5. **Clean up** - Prune stale remote branches. Do NOT clear stashes: in a shared tree, `git stash` belongs to other lanes.
 6. **Verify** - All changes committed AND pushed
 7. **Hand off** - Provide context for next session
 8. **Agent notes write-back** - Append ONE dated summary entry per finished task to `~/Documents/Notes/Agent-Knowledge.md` (`## YYYY-MM-DD HH:MM — <title>` + what was delivered and how to use it, 3-6 lines, newest at end). Long research/reference writeups go in their OWN note file + a 3-line pointer here.
@@ -242,38 +265,32 @@ For more details, see README.md and docs/QUICKSTART.md.
 
 ## Session Start
 
-**When starting a work session**, you MUST restore context before asking the user anything. A fresh session following this block restores bd issues + lemma memory + active .omo plan summary + inbox with zero interview.
+**When starting a work session**, you MUST restore context before asking the user anything. A fresh session following this block restores bd issues + omp memory + lemma memory + the active omp plan + inbox with zero interview.
+
+omp has no session-start hook, so the convention block in this file **IS** the mechanism — nothing else will run it for you.
 
 **MANDATORY WORKFLOW:**
 
-1. **Beads issues** - Restore issue context:
+1. **Beads issues (durable)** - Restore issue context:
    ```bash
-   bd prime
    bd ready --json
    ```
-   (`bd prime` is also auto-injected by the opencode-beads plugin on the first user message; run it manually if the injection is missing.)
-2. **Lemma memory** - Recall persistent knowledge via `memory_read` (never re-derive saved facts; lemma recall is opt-in, so this step is on you).
-3. **Continuity layer** - Read the active work state:
-   ```bash
-   cat .omo/boulder.json
-   ```
-   Then read the active plan `.omo/plans/*.md` (path from boulder.json), the ledger tail (`tail .omo/start-work/ledger.jsonl`), and the active notepads under `.omo/notepads/`.
-4. **Agent inbox** - If `~/Documents/Notes/Agent-Inbox.md` exists, parse unchecked items into `bd create` (archive with bd IDs so re-runs never duplicate); if absent, skip without error (the inbox file is created by a follow-up task — this wording is forward-compatible). `Agent-Inbox.md` is the ONLY agent inbox — never create another inbox file. Privacy: the only two agent-readable notes are `Agent-Inbox.md` and `Agent-Knowledge.md` — never `ls`, glob, or read any other file under `~/Documents/Notes/` (other notes are the user's, not the agent's).
-5. **Summarize** - State back the ready work + active plan + any inbox items in one short brief, then start. Zero interview questions about anything covered above.
-
-**AUTO-LOAD MECHANISM (explicit):**
-- Opencode has NO SessionStart hook config surface (unlike Claude Code, where `.claude/settings.json` fires `bd prime` on SessionStart — Claude-Code-only, never fires in the opencode TUI). Neither the repo `opencode.json` nor the global `~/.config/opencode/opencode.json` supports a `hooks` key, so no hook config was added.
-- Best-available auto-load is therefore: (a) the opencode-beads plugin auto-injects `bd prime` via its `chat.message` event (plus re-injection on `session.compacted`), and (b) this AGENTS.md block — auto-loaded via `instructions` in `opencode.json` — covers lemma recall, the .omo continuity layer, and the inbox. The convention block IS the mechanism.
+   `bd prime` is **not** auto-injected under omp: the beads plugin that used to inject it was an opencode plugin and omp does not load it. Run `bd prime` yourself if you want the full workflow context and command reference.
+2. **omp native memory** - Recall persistent knowledge via omp's `recall` (specific facts) and `reflect` (synthesis across memories); backend `mnemopi`, DB `~/.omp/agent/agent.db`. Never re-derive a saved fact.
+3. **Lemma memory** - Complement (do not replace) omp's native memory with the lemma MCP via `memory_read` — cross-session DB at `~/.lemma/lemma.db`, declared in `~/.omp/agent/mcp.json`. Never re-derive a saved fact; lemma recall is opt-in, so this step is on you.
+4. **Active plan** - Read the active plan under `.omp/plans/` (omp's `plan.autosave` target). If the directory is empty or absent, there is no active plan — note it and continue.
+5. **Agent inbox** - If `~/Documents/Notes/Agent-Inbox.md` exists, parse unchecked items into `bd create` (archive with bd IDs so re-runs never duplicate); if absent, skip without error (the inbox file is created by a follow-up task — this wording is forward-compatible). `Agent-Inbox.md` is the ONLY agent inbox — never create another inbox file. Privacy: the only two agent-readable notes are `Agent-Inbox.md` and `Agent-Knowledge.md` — never `ls`, glob, or read any other file under `~/Documents/Notes/` (other notes are the user's, not the agent's).
+6. **Summarize** - State back the ready work + active plan + any inbox items in one short brief, then start. Zero interview questions about anything covered above.
 
 **CRITICAL RULES:**
 - Restore FIRST, ask later — never interview the user for context this block recovers.
-- If a step's source is missing (no boulder.json, empty notepads, no inbox file), note it and move on — never block on absent state.
-- NEVER skip the lemma recall — unsaved-looking "new" questions are usually already-answered memories.
+- If a step's source is missing (no plan under `.omp/plans/`, empty `.beads/`, no inbox file), note it and move on — never block on absent state.
+- NEVER skip the memory recall (omp `recall`/`reflect` plus lemma `memory_read`) — unsaved-looking "new" questions are usually already-answered memories.
 
 ## Delegation & Commit Hygiene (learned 2026-09-08)
 - Parallel fan-out (owner order 2026-09-16, lane discipline removed): no cap on concurrent model-heavy lanes — expect 429 bursts under free quota when lanes collide (prior evidence: 7-parallel sweep 429'd every lane at once, r6g 2026-09-14). On quota exhaustion fail over to the rotator pool (VM B tunnel :18024, mutual-watchdog pair).
 - Beads hook trap: the repo's pre-commit hook auto-stages `.beads/issues.jsonl` into worker commits. Worker commits use explicit pathspecs (`git add <files>`, never `git add .`). After EVERY commit, verify with `git show --stat HEAD`; if issues.jsonl was swept in, contain with `git reset --soft HEAD~1` + `git restore --staged .beads/issues.jsonl` + re-commit with `--no-verify` (never amend a pushed/shared commit to fix this). `--no-verify` is the containment escape for this trap only, never a routine flag.
-- `[~]` blocked-todo convention: when a plan todo is blocked (needs fork changes, an owner decision, or a dead external dependency), mark it `- [~]` (never `[x]`, never leave `[ ]` silently), write a 4-section degraded note (proven-working / blocked-why / no-in-scope-fix / follow-up-ref) under `.omo/evidence/<plan>/`, file a bd follow-up issue with acceptance criteria, and record in ledger + notepad for reviewer adjudication.
+- `[~]` blocked-todo convention: when a plan todo is blocked (needs fork changes, an owner decision, or a dead external dependency), mark it `- [~]` (never `[x]`, never leave `[ ]` silently), write a 4-section degraded note (proven-working / blocked-why / no-in-scope-fix / follow-up-ref) under `.omp/evidence/<plan>/`, file a bd follow-up issue with acceptance criteria, and update the plan itself so the next session sees it.
 - `git add` generalization: ANY new file referenced by the flake (pkgs/, modules/, home-manager/, or elsewhere) must be `git add`ed before evaluation/rebuild/flake-checks, else the flake cannot see it (applies beyond pkgs//modules/).
 - Untracked-sibling eval recipe (shared tree, Sep-17, 4 hits): a sibling lane's untracked file (e.g. `home-manager/music-beets.nix`) breaks YOUR lane's eval/rebuild even though it isn't yours. Stage it for eval only (`git add <sibling-file>`), run the eval/rebuild, then `git restore --staged <sibling-file>` before committing — and commit with an explicit pathspec of only your lane's files. Leave the worktree file in place, never commit another lane's file.
 - Never amend pushed/shared commits, and never run `bd edit` ($EDITOR blocks agents; use `bd update` / `bd create` / `bd close` with flags instead).

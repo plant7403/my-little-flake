@@ -152,15 +152,16 @@
       task.enableEffort = true;
       task.eager = "always";
       task.prewalk = true;
-      # Plan persistence: the .omo/plans migration target. plan.mode itself
-      # is native (enabled by default); autosave=false by default means
-      # approved plans evaporate with the session. true + this dir lands them
-      # in the same .omo/plans/ the OMO boulder workflow reads, so existing
-      # plans stay addressable while new ones stop depending on the OMO
-      # plugin. Cwd-relative resolves per project. defaultOnStartup stays
-      # false: plan mode on demand, not forced.
+      # Plan persistence: plan.mode itself is native (enabled by default);
+      # autosave=false by default means approved plans evaporate with the
+      # session. true + this dir lands them in .omp/plans/ -- omp's own
+      # continuity dir (moved here 2026-10-11 from the .omo/plans target the
+      # opencode plugin used: .omo/ is opencode-plugin state omp does not
+      # read). Cwd-relative resolves per project. defaultOnStartup stays
+      # false: plan mode on demand, not forced. Integrator migrates any
+      # existing .omo/plans/ files into .omp/plans/ on cutover.
       plan.autosave = true;
-      plan.autosaveDir = ".omo/plans";
+      plan.autosaveDir = ".omp/plans";
       # Rewind: checkpoint/rewind tools off by default. Cheap (no per-turn
       # cost, tools only) and the only native answer to "that turn went
       # sideways, take it back". Enabled.
@@ -229,20 +230,19 @@
       # the repo already looks for them. Absolute (relative ignored).
       # OMP_WORKTREE_DIR env still overrides.
       worktree.base = "/home/inti/my-little-flake-worktrees";
-      # Skill bridge: omp scans ~/.agents/skills (lemma, terminal-browser --
-      # already live via enableAgentsUser) + project .agents/skills + pi dirs,
-      # but NOT ~/.config/opencode/skills. customDirectories is the zero-copy
-      # bridge: all 13 opencode skills (SKILL.md layout verified 2026-10-04)
-      # load natively in omp, same open format, no copies to drift.
+      # Skills: no bridge key. omp scans ~/.agents/skills natively
+      # (skills.enableAgentsUser defaults true, verified in the 18.2.7
+      # binary), and every skill now deploys there via home-manager/skills.nix
+      # (cutover 2026-10-11). The old skills.customDirectories bridge to
+      # ~/.config/opencode/skills is gone with the opencode skill deploys.
       # enableSkillCommands=true (default) registers each as /skill:name.
-      skills.customDirectories = [ "/home/inti/.config/opencode/skills" ];
       # Command bridge: repo ships opencode commands to
       # ~/.config/opencode/command/ (singular); omp reads
-      # ~/.config/opencode/commands/ (plural) when this is true. Currently a
-      # no-op (plural dir absent -- verified) and harmless for it: the day the
-      # files land in the plural path they light up as /commands with no
-      # further config. Project .opencode/commands/ already loads by default.
-      commands.enableOpencodeUser = true;
+      # ~/.config/opencode/commands/ (plural). Dropped
+      # commands.enableOpencodeUser on this cutover (2026-10-11): measured
+      # no-op today -- repo ships the singular dir, omp reads the plural one,
+      # omp's own binary default is false, and opencode is no longer the
+      # daily driver. Project .opencode/commands/ still loads by default.
       # Browser: the playwright-MCP replacement on the omp side. browser.*
       # is the scripted-Chromium prelude (Puppeteer), enabled by default;
       # cdpUrl attaches it to the existing chromium-cdp listener on :9222

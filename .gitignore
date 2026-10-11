@@ -24,6 +24,13 @@ tests/vms/rotator-watchdog-key
 .opencode/
 .omo/
 
+# omp (the daily driver) native workspace + the pre-cutover oh-my-openagent
+# continuity state archived during the 2026-10-11 opencode->omp cutover.
+# omp writes plans here via plan.autosaveDir; .omo-archive/ holds the old
+# boulder.json / start-work ledger / notepads / evidence, which omp never read.
+.omp/
+.omo-archive/
+
 # BEGIN oh-my-opencode-slim worktrees
 .slim/worktrees/
 .slim/worktrees.json

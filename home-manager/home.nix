@@ -31,6 +31,10 @@
     ./pi.nix
     ./omp.nix
     ./hermes.nix
+    # omp-first cutover 2026-10-11: every agent skill deploy moved here,
+    # targeting ~/.agents/skills which omp scans natively (replaces the
+    # ~/.config/opencode/skills customDirectories bridge).
+    ./skills.nix
     ./opencode.nix
     ./opencode-orphans.nix
     ./opencode-agentic.nix

@@ -51,46 +51,26 @@ in
     settings = {
       autoupdate = false;
       shell = "bash";
-      instructions = [
-        "https://raw.githubusercontent.com/JRedeker/opencode-shell-strategy/trunk/shell_strategy.md"
-        ./opencode/instructions/karpathy-prompt.md
-        ./opencode/instructions/must-never.md
-      ];
-      # Both ids below were verified against the live proxy catalogue
-      # (GET 127.0.0.1:8000/v1/models, 2026-10-07): neither deepseek-v4-flash-free
-      # nor mimo-v2.5-free is advertised any more, and an unadvertised id draws a
-      # 502 from the proxy. Keep these in step with the served catalogue, not with
-      # the last one that worked.
-      model = "opencode/space-bunny-free";
+      # opencode's default and title models go through the local ip-rotator
+      # proxy, not straight to opencode's zen. Measured 2026-10-10: the direct
+      # provider produced 91,375 stream errors in this log, all
+      # providerID=opencode (rate limits, "Model is unavailable", deprecated
+      # exo-free) while the proxy served the same ids 200 -- and providerID=
+      # rotator-vm appears ZERO times, i.e. opencode was never using it.
+      #
+      # Safe to depend on the proxy: zen_session.py:92 pins SESSION_PROVIDER to
+      # the literal "opencode" and passes providerID explicitly (lines 1111,
+      # 1204), so the proxy's session upstream keeps calling zen DIRECTLY by
+      # name. Changing the default here cannot route the proxy back into itself.
+      #
+      # small_model is the title/summary model and must be an id the proxy
+      # actually serves: mimo-v2.6-flash-free 403s FreeTierError through the
+      # proxy (2/2), so it stays on the direct provider where it still answers.
+      model = "rotator-vm/space-bunny-free";
       small_model = "opencode/mimo-v2.6-flash-free";
-      # Nix LSP: nixd (built-in opencode entry for .nix; already on PATH via
-      # profile). Gives the agent diagnostics on .nix edits. `lsp` is disabled
-      # by default, so an explicit block is required. nixd is preferred over
-      # nil here because it is opencode's built-in .nix server.
-      lsp = {
-        nixd = {
-          command = [ "nixd" ];
-          initialization = {
-            nixd = {
-              nixpkgs = {
-                expr = "import <nixpkgs> { }";
-              };
-              formatting = {
-                command = [ "nixfmt" ];
-              };
-              options = {
-                nixos = {
-                  expr = "(builtins.getFlake \"/home/inti/my-little-flake\").nixosConfigurations.stellar.options";
-                };
-                home-manager = {
-                  expr = "(builtins.getFlake \"/home/inti/my-little-flake\").nixosConfigurations.stellar.options.home-manager.users.type.getSubOptions []";
-                };
-              };
-            };
-          };
-        };
-      };
       provider = {
+        # opencode serve :3000 is retained ONLY as the ip-rotator-proxy
+        # session-fallback upstream; omp is the daily driver.
         opencode = {
           # Hardening (2026-09-15): drop encrypted-reasoning passthrough so a
           # continued/forked session can never fail with
@@ -125,52 +105,82 @@ in
             };
           };
         };
-        # rotator-vm: local ip-rotator proxy on :8000 (proxy-only, no
-        # rotation; hosts/stellar/services/ip-rotator-proxy.nix). The dual-VM
-        # tunnels (:18023/:18024) are dead (fleet down since 2026-09-29), so
-        # the provider name stays `rotator-vm` (hermes `--provider rotator-vm`
-        # depends on it) but the endpoint is the local service now.
-        # These ids are advertised again because the proxy now re-serves Zen
-        # free-tier refusals through a local opencode session (zen_session.py in
-        # the vendored proxy source). The 403 that made them unusable was a
-        # verdict on the direct HTTP route, not on the models.
+        # rotator-vm: the local ip-rotator proxy on :8000
+        # (hosts/stellar/services/ip-rotator-proxy.nix). The dual-VM tunnels
+        # (:18023/:18024) are dead (fleet down since 2026-09-29), so the
+        # provider name stays `rotator-vm` (hermes `--provider rotator-vm` and
+        # pi's registerProvider both key on it) but the endpoint is the local
+        # service. hermes and pi resolve their own provider config and never
+        # read this file, so the wire format here is opencode's business only.
         #
-        # Keep this list in step with the proxy's /v1/models: an id advertised
-        # there is a promise backed by a real 200 probe, and a stale entry costs
-        # an opaque 403 rather than a clear error.
-        # Re-measured 2026-10-08 by POST /v1/messages, not by /v1/models. EVERY
-        # advertised id except space-bunny-free is session-backed -- the proxy
-        # itself logs "not served directly but is reachable via session
-        # upstream" for all of them, including longcat-2.5-preview-free and
-        # nemotron-3.5-lightning-free. Only space-bunny-free answers on the
-        # direct path. It returns an empty body to the bare prompt "PONG" but
-        # real text plus usage output_tokens with "reply with PONG" at
-        # max_tokens 8 AND 32 (measured 2026-10-08), so the body is
-        # prompt-dependent, not a dead provider -- and still not asserted, to
-        # keep the signal on route liveness.
-        # That fallback served 19 requests against 294 failures over 24h, so
-        # every id here is reachable but NOT dependable. The earlier "the
-        # remaining three all returned 200" was measured on a healthier day
-        # (2026-10-07). Keep all three regardless: they are the only route to
-        # those models, and dropping a partially-available id would remove the
-        # failover the pool exists to provide.
-        # bd my-little-flake-tvem.
+        # This provider was UNUSED until 2026-10-10 despite being configured:
+        # every stream error in the opencode log carried providerID=opencode
+        # and none carried providerID=rotator-vm. Two independent faults, both
+        # fixed in this file:
+        #   1. the default/small models named the direct provider, so nothing
+        #      ever routed here (fixed above);
+        #   2. npm was @ai-sdk/anthropic, which POSTs /v1/messages, where the
+        #      proxy forwards the client's dummy key upstream and draws a 401
+        #      for EVERY model (fixed below).
+        #
+        # Ids are kept in step with measured 200s on /v1/chat/completions, not
+        # with GET /v1/models: an advertised id is not a promise, and a stale
+        # entry costs an opaque 403 or a hang rather than a clear error.
+        # bd my-little-flake-tvem, my-little-flake-65er, my-little-flake-hawe.
+        #
+        # Wire format and the measured-id list are documented at the provider
+        # body below.
         rotator-vm = {
-          npm = "@ai-sdk/anthropic";
-          name = "rotator-vm (local rotator proxy, text-only fallback)";
+          # openai wire format, NOT anthropic. The proxy's /v1/messages handler
+          # (server.py:3745) forwards the CLIENT's x-api-key straight upstream,
+          # so a local dummy key draws an upstream 401 for every model. The
+          # openai route /v1/chat/completions takes no auth at all (verified
+          # 200 with and without a key) and is what omp's local-proxy has
+          # always used. This is the bd my-little-flake-65er 401, re-entered
+          # through a different file: omp.nix dropped its rotator-vm copy in
+          # 2026-10-03, opencode.nix kept it.
+          npm = "@ai-sdk/openai-compatible";
+          name = "rotator-vm (local ip-rotator proxy on :8000)";
           options = {
             baseURL = "http://127.0.0.1:8000/v1";
             apiKey = "rotator-local-dummy";
           };
+          # Re-measured 2026-10-10 by POST /v1/chat/completions, 3 probes each.
+          # Kept ids are the ones that actually return 200; two advertised ids
+          # were dropped because they do not:
+          #   ling-3.1-flash-free   403 x2 FreeTierError ("free tier can only be
+          #                          used from within OpenCode") -- the direct
+          #                          upstream path refuses it.
+          #   step-5-preview-free   advertised by /v1/models but hung 2/2 at a
+          #                          30s client timeout. bd my-little-flake-hawe
+          #                          already records a large-cap request wedging
+          #                          this control plane for 4.5min, so an id that
+          #                          hangs is not kept as "fallback".
+          # An advertised id is NOT a promise (see the stale-catalogue note
+          # above); only a measured 200 is.
           models = {
             "space-bunny-free" = {
               name = "space-bunny-free via rotator-vm";
-            };
-            "muse-spark-1.3-contributor-free" = {
-              name = "muse-spark-1.3-contributor-free via rotator-vm";
+              limit = {
+                context = 1048576;
+                # 4096 is the proven-200 ceiling; a large max_tokens hung this
+                # proxy for 120s with zero bytes (bd my-little-flake-hawe).
+                output = 4096;
+              };
             };
             "nemotron-3-ultra-free" = {
               name = "nemotron-3-ultra-free via rotator-vm";
+              limit = {
+                context = 1000000;
+                output = 4096;
+              };
+            };
+            "nemotron-3.5-lightning-free" = {
+              name = "nemotron-3.5-lightning-free via rotator-vm";
+              limit = {
+                context = 262144;
+                output = 4096;
+              };
             };
           };
         };
@@ -319,238 +329,11 @@ in
     # (KEY=VALUE). Supplies EXA_API_KEY to :3000 agents; TUI gets it from shell
     # envExtra instead. Nothing secret in the store — just the file path.
     web.environmentFile = "/run/secrets/opencode-web-env";
-    tui = {
-      theme = lib.mkForce "system";
-      keybinds = {
-        command_list = "ctrl+alt+p";
-      };
-      plugin = [
-        "./herdr-tui-session.js"
-        "./session-number-switch.js"
-      ];
-      # Desktop notifications + attention sounds: explicitly off. The docs
-      # default (attention.enabled = false) already covers this, but stating it
-      # keeps the intent declarative if a future default flips. NOT a
-      # replacement for removing the notifier plugin above — that one pings
-      # dbus directly and ignores TUI config entirely.
-      attention = {
-        enabled = false;
-        notifications = false;
-        sound = false;
-      };
-    };
 
-    skills.nixos = ''
-      ---
-      name: nixos
-      description: Use when the user asks about NixOS, Nix language, flakes, nixpkgs, configuration.nix, nixos-rebuild, modules, options, overlays, derivations, mkDerivation, callPackage, home-manager, nix-darwin, devenv, packaging, cross-compilation, binary caches, garbage collection, NixOS containers, networking, firewall, systemd services, filesystems, LUKS, Wayland, X11, kernel, profiles, NixOS testing or VM tests, ISO images, Docker images, Raspberry Pi, Terraform, distributed builds, remote machines, pinning nixpkgs, rollback, generations, Nix Pills, niri, noctalia, stylix, lanzaboote, disko, sops-nix, impermanence, nvf, direnv-instant, chaotic-nyx, passless, victoriametrics, victorialogs, or any topic related to configuring, packaging, deploying, or troubleshooting NixOS and the Nix ecosystem.
-      version: 0.3.0
-      ---
-
-      # NixOS Documentation
-
-      Complete reference for NixOS and the Nix ecosystem, auto-generated from official repositories:
-
-      - [nix.dev](https://nix.dev/) — tutorials, guides, best practices
-      - [NixOS Manual](https://nixos.org/manual/nixos/stable/) — from `NixOS/nixpkgs`
-      - [Nix Pills](https://nixos.org/guides/nix-pills/) — progressive learning series
-      - [Release Wiki](https://nixos.github.io/release-wiki/) — NixOS release process
-
-      The `references/` directory contains full, unmodified documentation from those sources, updated daily.
-
-      ## How to Use
-
-      1. Identify the topic from the user's question and read the matching reference file from the tables below.
-      2. Base answers on those files. If more detail is needed, fetch the latest docs from the raw GitHub URLs in Live Fetching.
-      3. Distinguish between **NixOS module options** (`services.nginx.enable = true;`) and **Nix language expressions** (`pkgs.mkDerivation { ... }`).
-      4. Show examples using current syntax (`configuration.nix` or flake-based configs). When flakes are relevant, show both the classic (channels) and flakes approach.
-      5. For packaging, prefer the `callPackage` pattern over raw `import`.
-      6. Beginners: start with `references/first-steps.md` or `references/nix-pills.md`. Troubleshooting: check `references/troubleshooting.md` and `references/faq.md` first. System issues: `references/nixos-administration.md`.
-
-      ## Reference Files
-
-      ### Getting Started
-
-      | Topic | File |
-      |-------|------|
-      | Installing Nix package manager | **`references/install-nix.md`** |
-      | NixOS installation (USB, PXE, VirtualBox, proxy, other distro) | **`references/nixos-installation.md`** |
-      | First steps (ad-hoc shells, declarative shell, reproducible scripts) | **`references/first-steps.md`** |
-      | Upgrading NixOS | **`references/nixos-upgrading.md`** |
-      | Changing NixOS configuration | **`references/nixos-changing-config.md`** |
-      | Glossary and terminology | **`references/glossary.md`** |
-      | FAQ | **`references/faq.md`** |
-
-      ### Nix Language & Concepts
-
-      | Topic | File |
-      |-------|------|
-      | Nix language tutorial | **`references/nix-language.md`** |
-      | Flakes (concept and usage) | **`references/flakes.md`** |
-      | callPackage design pattern | **`references/callpackage.md`** |
-      | Module system (basics and deep dive) | **`references/module-system.md`** |
-      | Working with local files in Nix | **`references/working-with-local-files.md`** |
-      | Pinning nixpkgs versions | **`references/pinning-nixpkgs.md`** |
-      | Nix Pills (progressive learning, 20 lessons) | **`references/nix-pills.md`** |
-
-      ### NixOS Configuration
-
-      | Topic | File |
-      |-------|------|
-      | Configuration syntax, modularity, abstractions | **`references/nixos-config-syntax.md`** |
-      | Package management (declarative, ad-hoc, custom packages) | **`references/nixos-package-mgmt.md`** |
-      | User management | **`references/nixos-user-mgmt.md`** |
-      | Networking (firewall, SSH, IPv4/6, wireless, NetworkManager) | **`references/nixos-networking.md`** |
-      | Filesystems (LUKS, SSHFS, OverlayFS) | **`references/nixos-filesystems.md`** |
-      | Display server (X11, Wayland, Xfce, GPU acceleration) | **`references/nixos-display-server.md`** |
-      | Linux kernel configuration | **`references/nixos-linux-kernel.md`** |
-      | Kubernetes | **`references/nixos-kubernetes.md`** |
-      | Configuration profiles (minimal, graphical, headless, etc.) | **`references/nixos-profiles.md`** |
-
-      ### NixOS Administration
-
-      | Topic | File |
-      |-------|------|
-      | Service management, logging, rollback, troubleshooting, boot problems | **`references/nixos-administration.md`** |
-      | Containers (declarative, imperative, networking) | **`references/nixos-containers.md`** |
-
-      ### NixOS Development
-
-      | Topic | File |
-      |-------|------|
-      | Writing NixOS modules (options, types, assertions) | **`references/nixos-writing-modules.md`** |
-      | NixOS tests (writing, running, interactive) | **`references/nixos-testing.md`** |
-      | Building NixOS images (ISO, systemd-repart) | **`references/nixos-building-images.md`** |
-
-      ### Packaging & Build
-
-      | Topic | File |
-      |-------|------|
-      | Packaging existing software for nixpkgs | **`references/packaging-tutorial.md`** |
-      | Cross-compilation | **`references/cross-compilation.md`** |
-
-      ### Tutorials
-
-      | Topic | File |
-      |-------|------|
-      | NixOS configuration on a VM | **`references/nixos-vm-tutorial.md`** |
-      | Building and running Docker images | **`references/nixos-docker-tutorial.md`** |
-      | Building a bootable ISO image | **`references/nixos-iso-tutorial.md`** |
-      | Integration testing with VMs | **`references/nixos-testing-tutorial.md`** |
-      | Deploying NixOS with Terraform | **`references/nixos-terraform-tutorial.md`** |
-      | Distributed builds setup | **`references/nixos-distributed-builds.md`** |
-      | NixOS on Raspberry Pi | **`references/nixos-raspberry-pi.md`** |
-      | Provisioning remote machines | **`references/nixos-remote-machines.md`** |
-      | Binary cache setup | **`references/nixos-binary-cache.md`** |
-
-      ### Guides & Recipes
-
-      | Topic | File |
-      |-------|------|
-      | Best practices | **`references/best-practices.md`** |
-      | Troubleshooting | **`references/troubleshooting.md`** |
-      | Recipes (direnv, CI, dependencies, Python env, binary cache, sharing deps) | **`references/recipes.md`** |
-
-      ### Release Process
-
-      | Topic | File |
-      |-------|------|
-      | NixOS release process, roles, branch-off, beta, freeze | **`references/release-process.md`** |
-
-      ### This Host Stack (stellar)
-
-      This repo is a NixOS flake for host `stellar` (x86_64-linux, user `inti`).
-      For anything in this stack, read **`references/stellar-stack.md`** first —
-      it routes each flake input, service, program, package, and overlay directly
-      to its canonical docs + exact option path + local file ref:
-
-      | Question about | Go directly to |
-      |-------|------|
-      | Any flake input (stylix, lanzaboote, disko, sops-nix, niri, noctalia, nvf, chaotic-nyx, crane, …) | stellar-stack.md "Flake inputs → docs" |
-      | Any NixOS service on stellar (nginx/authelia, tailscale, grafana/VictoriaMetrics/Logs, passless, fprintd, …) | stellar-stack.md "NixOS services on stellar" |
-      | Any Home-Manager program/service (ghostty, niri, direnv, firefox, zed, …) | stellar-stack.md "Home-Manager programs/services" |
-      | Any custom package or overlay (`pkgs/*`, `overlays/*`) | stellar-stack.md "Custom packages" |
-      | The opencode setup itself (this skill's delivery, plugins, MCPs) | stellar-stack.md "Opencode wiring" |
-      | Repo rules (rebuild, persist, hashes, xontrib template) | `AGENTS.md` at repo root |
-
-      ### Live-deploy verify (stellar)
-
-      After any rebuild, prove the switch landed (full recipe in
-      `home-manager/opencode/workflow-audit/CHECKLIST.md` item 7):
-      journal `Done. The new configuration is /nix/store/...` names the
-      deployed generation; `readlink /run/current-system` must match it
-      (booted may lag until reboot); `which` + `ls -la` spot-check binaries
-      under `/run/current-system/sw/bin`. Triage
-      `journalctl -u nixos-rebuild-agent --since '7 days ago' -p err`.
-      jsonc rule: inspect `*.jsonc` with `rg`, never `python json.load`
-      (comments break the stdlib parser). Stale-unit truth:
-      `systemctl cat` can show a stale loaded unit right after a switch —
-      the nix-store `ExecStart` path (see `modules/nixos/passless.nix`)
-      is the source of truth.
-
-      ## Live Fetching
-
-      When reference files are insufficient, fetch the latest docs from raw GitHub:
-
-      ### nix.dev
-      ```
-      https://raw.githubusercontent.com/NixOS/nix.dev/master/source/<path>.md
-      ```
-
-      ### NixOS Manual (nixpkgs)
-      ```
-      https://raw.githubusercontent.com/NixOS/nixpkgs/master/nixos/doc/manual/<section>/<file>.md
-      ```
-
-      ### Nix Pills
-      ```
-      https://raw.githubusercontent.com/NixOS/nix-pills/master/pills/<NN>-<slug>.md
-      ```
-    '';
-
-    # workflow-audit: recurring read-only health audit skill (weekly / on-demand).
-    # Body lives in a file (not inline) so SKILL.md + CHECKLIST.md stay in sync;
-    # mirrors the skills.nixos pattern, ships to skills/workflow-audit/SKILL.md.
-    # Explicitly NOT a systemd timer (owner choice: skill, not timer).
-    skills.workflow-audit = builtins.readFile ./opencode/workflow-audit/SKILL.md;
-
-    # auto-resolve: autonomy-first solver (assume defaults, zero mid-work
-    # questions, hard safety stops only). Overlays command/spec.md, never edits it.
-    skills.auto-resolve = builtins.readFile ./opencode/auto-resolve/SKILL.md;
-
-    # skill-forge: dynamic skill/agent/command scaffolder + auto-wirer.
-    skills.skill-forge = builtins.readFile ./opencode/skill-forge/SKILL.md;
-
-    # build-with-exa: Exa API canonical usage (vendored snapshot v0.2.0 from
-    # exa-labs/agent-skills via `npx skills add`, rg76). Never edit the vendored
-    # copy — re-run skills add + re-vendor to update. References ship below.
-    # Default surface for nixos-config research: /search, query +
-    # type:auto + contents:{highlights:true}; every other field is gated
-    # (see SKILL.md + references/). Auth: EXA_API_KEY (shell envExtra for TUI,
-    # web.environmentFile for serve).
-    skills.build-with-exa = builtins.readFile ./opencode/build-with-exa/SKILL.md;
-
-    # omp-reflect: learning loop for omp work (sessions + .omo/bd/lemma →
-    # smallest useful asset). Ships to opencode skills; omp picks it up via
-    # the skills.customDirectories bridge as /skill:omp-reflect (zero-copy).
-    skills.omp-reflect = builtins.readFile ./opencode/omp-reflect/SKILL.md;
-  };
-
-  xdg.configFile."opencode/skills/nixos/references" = {
-    source = ./opencode/nixos-skill/references;
-    recursive = true;
-  };
-  # Live-deploy recipe lives in CHECKLIST.md item 7 (Done/store-path,
-  # readlink booted-vs-current, which/symlinks, 7-day err, jsonc rg rule,
-  # stale-unit vs store ExecStart truth) — mirrored in skills.nixos above.
-  xdg.configFile."opencode/skills/workflow-audit/CHECKLIST.md" = {
-    source = ./opencode/workflow-audit/CHECKLIST.md;
-  };
-  # build-with-exa supporting files: SKILL.md resolves [references/*.md] relative
-  # to its skill dir, so ship them alongside (mirrors skills/nixos pattern above).
-  xdg.configFile."opencode/skills/build-with-exa/references" = {
-    source = ./opencode/build-with-exa/references;
-    recursive = true;
+    # Skill deploys were removed here (2026-10-10). omp is the daily driver and
+    # owns skills; they now live in home-manager/skills.nix, targeting
+    # ~/.agents/skills/ (omp reads that path natively). opencode retains no
+    # skills.* assignments and no xdg.configFile."opencode/skills" entries.
   };
 
   xdg.configFile."opencode/plugins/worktree/worktree.ts" = {
@@ -579,15 +362,6 @@ in
   xdg.configFile."opencode/command/review-security.md" = {
     source = ./opencode/command/review-security.md;
   };
-  # lemma skill: source lives outside the repo (/home/inti/.agents/skills/lemma,
-  # owned by its own updater), so link it at activation time instead of via the
-  # store. Idempotent; writes through the .config/opencode bind mount like the
-  # other managed symlinks.
-  home.activation.lemmaSkill = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    if [ ! -e "$HOME/.config/opencode/skills/lemma" ]; then
-      $DRY_RUN_CMD ln -s "/home/inti/.agents/skills/lemma" "$HOME/.config/opencode/skills/lemma"
-    fi
-  '';
   # oh-my-openagent role-model map (my-little-flake-xxe; roles migrated from
   # the retired slim config, removed 2026-09-19 — oh-my-openagent@4.19.4
   # discovery never loaded the slim filename, so the models live here).
