@@ -6,7 +6,7 @@
 # so models.yml ships as a home.file here — same split as pi.nix (settings.json
 # managed, auth.json user state).
 #
-# Provider is local-proxy only (single provider, 2026-10-04): the 7 ids are
+# Provider is local-proxy only (single provider, 2026-10-16): the 9 ids are
 # exactly the proxy's advertised set, contextWindow per id measured from the
 # local opencode registry (GET 127.0.0.1:3000/provider, limit.context) --
 # neither /v1/models nor the upstream registry carries lengths. Default role
@@ -75,43 +75,44 @@
       # Per-role 429 failover (retry.modelFallback=true, maxRetries=10).
       # Chains stay inside the role's window class: a 1M session failing
       # over to a 200k model is a silent truncation, worse than the 429.
-      # 1M class: space-bunny <-> spark <-> longcat <-> nemotron-ultra.
-      # Flash class: mimo-2.6 (200k) -> ling-3.1 / nemotron-lightning (262k).
+      # 1M class: space-bunny <-> spark <-> longcat <-> super-vl.
+      # Flash class: mimo-2.6 / deepseek-v4.1 / glm-5.3 (200k) ->
+      # ll-alpha / nemotron-lightning (262k).
       retry.fallbackChains = {
         default = [
           "local-proxy/longcat-2.5-preview-free"
-          "local-proxy/nemotron-3-ultra-free"
+          "local-proxy/nemotron-3.5-super-vl-free"
           "local-proxy/muse-spark-1.3-contributor-free"
         ];
         task = [
           "local-proxy/longcat-2.5-preview-free"
-          "local-proxy/nemotron-3-ultra-free"
+          "local-proxy/nemotron-3.5-super-vl-free"
           "local-proxy/muse-spark-1.3-contributor-free"
         ];
         slow = [
           "local-proxy/space-bunny-free"
           "local-proxy/longcat-2.5-preview-free"
-          "local-proxy/nemotron-3-ultra-free"
+          "local-proxy/nemotron-3.5-super-vl-free"
         ];
         plan = [
           "local-proxy/space-bunny-free"
           "local-proxy/longcat-2.5-preview-free"
-          "local-proxy/nemotron-3-ultra-free"
+          "local-proxy/nemotron-3.5-super-vl-free"
         ];
         smol = [
-          "local-proxy/ling-3.1-flash-free"
+          "local-proxy/ll-alpha-free"
           "local-proxy/nemotron-3.5-lightning-free"
         ];
         commit = [
-          "local-proxy/ling-3.1-flash-free"
+          "local-proxy/ll-alpha-free"
           "local-proxy/nemotron-3.5-lightning-free"
         ];
         tiny = [
-          "local-proxy/ling-3.1-flash-free"
+          "local-proxy/ll-alpha-free"
           "local-proxy/nemotron-3.5-lightning-free"
         ];
         memory = [
-          "local-proxy/ling-3.1-flash-free"
+          "local-proxy/ll-alpha-free"
           "local-proxy/nemotron-3.5-lightning-free"
         ];
         advisor = [ "local-proxy/space-bunny-free" ];
@@ -437,20 +438,35 @@
           # local-proxy: stellar-native ip-rotator pair (ip-rotator-proxy.nix,
           # 127.0.0.1:8000, same fork as the builder).
           #
-          # Advertise ONLY ids the proxy serves, with windows from the ONLY source
-          # that knows them: GET 127.0.0.1:3000/provider (local opencode registry,
-          # connected providers), limit.context per id. Neither /v1/models nor the
-          # upstream public registry (opencode.ai/zen/v1/models) carries lengths --
-          # ids only -- so every window below is registry-measured, none guessed.
-          # Measured 2026-10-04:
-          #
-          #   space-bunny-free                   1048576
-          #   muse-spark-1.3-contributor-free    1048576
-          #   longcat-2.5-preview-free           1000000
-          #   nemotron-3-ultra-free              1000000
-          #   nemotron-3.5-lightning-free          262144
-          #   ling-3.1-flash-free                  262144
-          #   mimo-v2.6-flash-free                 200000
+      # Advertise ONLY ids the proxy serves, with windows from the ONLY source
+      # that knows them: GET 127.0.0.1:3000/provider (local opencode registry,
+      # connected providers), limit.context per id. Neither /v1/models nor the
+      # upstream public registry (opencode.ai/zen/v1/models) carries lengths --
+      # ids only -- so every window below is registry-measured, none guessed.
+      # Measured 2026-10-16 (opencode 1.18.31 registry):
+      #
+      #   space-bunny-free                   1048576
+      #   muse-spark-1.3-contributor-free    1048576
+      #   nemotron-3.5-super-vl-free         1048576
+      #   longcat-2.5-preview-free           1000000
+      #   nemotron-3.5-lightning-free          262144
+      #   ll-alpha-free                        262144
+      #   mimo-v2.6-flash-free                 200000
+      #   deepseek-v4.1-flash-free             200000
+      #   glm-5.3-flash-free                   200000
+      #
+      # Refresh 2026-10-16: zen free catalog is 12 ids; the proxy advertises
+      # the 9 that are both offered upstream AND routable locally.
+      # Added: super-vl + deepseek-v4.1 + glm-5.3 (proxy-confirmed 200s,
+      # previously missing here) and ll-alpha (PONGed live through the proxy
+      # while discovery still had it unprobed -- servable, just unmeasured).
+      # Removed: ling-3.1-flash-free (in NO registry anymore) and
+      # nemotron-3-ultra-free (zen dropped it; session answers unanswered).
+      # Deliberately NOT added, with probe evidence: beam-free (direct 403 +
+      # session upstream 403, both paths measured), jev-1.13-free and
+      # muse-spark-1.2-contributor-free (zen offers them but no connected
+      # local provider routes them, direct path 403s). Re-probe before
+      # adding any of the three -- 403s have cleared before (Oct-02 set).
           #
           # Corrections this implies over the previous list: the sparks were
           # 262144 (4x UNDER the true 1048576 -- every spark session compacted
@@ -506,12 +522,6 @@
                 input: [text, image]
                 contextWindow: 1048576
                 maxTokens: 4096
-              - id: ling-3.1-flash-free
-                name: ling-3.1-flash-free
-                reasoning: true
-                input: [text, image]
-                contextWindow: 262144
-                maxTokens: 4096
               - id: mimo-v2.6-flash-free
                 name: mimo-v2.6-flash-free
                 reasoning: true
@@ -530,14 +540,32 @@
                 input: [text, image]
                 contextWindow: 1000000
                 maxTokens: 4096
-              - id: nemotron-3-ultra-free
-                name: nemotron-3-ultra-free
+              - id: nemotron-3.5-super-vl-free
+                name: nemotron-3.5-super-vl-free
                 reasoning: true
                 input: [text, image]
-                contextWindow: 1000000
+                contextWindow: 1048576
                 maxTokens: 4096
               - id: nemotron-3.5-lightning-free
                 name: nemotron-3.5-lightning-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 262144
+                maxTokens: 4096
+              - id: deepseek-v4.1-flash-free
+                name: deepseek-v4.1-flash-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 200000
+                maxTokens: 4096
+              - id: glm-5.3-flash-free
+                name: glm-5.3-flash-free
+                reasoning: true
+                input: [text, image]
+                contextWindow: 200000
+                maxTokens: 4096
+              - id: ll-alpha-free
+                name: ll-alpha-free
                 reasoning: true
                 input: [text, image]
                 contextWindow: 262144

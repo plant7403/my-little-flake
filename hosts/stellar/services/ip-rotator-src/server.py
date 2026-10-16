@@ -881,24 +881,42 @@ metrics = {
 # Each cost a real probe slot every cycle to learn something the local
 # registry already answers for free.
 RETIRED_CANDIDATE_MODELS = {
+    # Reasons re-measured 2026-10-16 against the zen catalog and the local
+    # registry (connected=[opencode, rotator-vm], which now serves
+    # nemotron-3-ultra/lightning/space-bunny only). A reason that names a
+    # provider is a claim about today, not history: rotator-vm's list churns,
+    # so re-measure before re-adding anything below.
     "deepseek-v4-flash-free":
-        "served only by rotator-vm, this proxy's own upstream; routing a session "
-        "through it is circular, so it is dropped rather than rerouted",
+        "offered by no registry: absent from the zen catalog and from every "
+        "connected local provider (rotator-vm no longer serves it)",
     "mimo-v2.5-free":
-        "served only by rotator-vm, this proxy's own upstream; routing a session "
-        "through it is circular, so it is dropped rather than rerouted",
+        "offered by no registry: absent from the zen catalog and from every "
+        "connected local provider (rotator-vm no longer serves it)",
     "muse-spark-1.2-contributor-free":
-        "served only by rotator-vm, this proxy's own upstream; routing a session "
-        "through it is circular, so it is dropped rather than rerouted",
+        "in the zen catalog but in no connected local provider, so the "
+        "session path cannot route it; the direct path answers 403 "
+        "FreeTierError (probed 2026-10-16, streaming + plain)",
     "qwen3.6-plus-free":
         "no connected provider serves it; nearest real id is qwen/qwen3.6-plus",
     "minimax-m3-free":
         "no connected provider serves it; nearest real id is minimax-m3",
     "jev-1.13-free":
-        "no connected provider serves it and it has no near-equivalent id",
+        "in the zen catalog but in no connected local provider, so the "
+        "session path cannot route it; the direct path answers 403 "
+        "FreeTierError (probed 2026-10-16, streaming + plain)",
     "ling-3.1-flash-free":
-        "no connected provider serves it; nearest real id is "
-        "inclusionai/ling-3.1-flash-free",
+        "offered by no registry: absent from the zen catalog and from every "
+        "connected local provider",
+    "fledge-alpha-free":
+        "absent from the zen catalog since at least 2026-10-16, so nothing "
+        "upstream can serve it; kept probing it cost a slot every cycle",
+    "ling-3.0-flash-fin-free":
+        "absent from the zen catalog since at least 2026-10-16; superseded, "
+        "not renamed -- no equivalent id exists under any provider",
+    "nemotron-3-ultra-free":
+        "zen dropped it from the catalog while the local registry still "
+        "lists it, so the session probe answers unanswered: routable to a "
+        "backend that no longer has the model",
 }
 
 # Candidate ids to probe, and the fallback when the upstream catalog is
@@ -909,14 +927,31 @@ RETIRED_CANDIDATE_MODELS = {
 # (zen_session.SESSION_PROVIDER, "opencode"). That is the entire routability
 # test, because the proxy builds exactly one model dict and nothing in it
 # chooses a provider -- see _routable_model_ids.
+#
+# Refreshed 2026-10-16 against both registries: the seeds are the intersection
+# of the zen free catalog (opencode.ai/zen/v1/models, 12 free ids) and the
+# local opencode registry (GET 127.0.0.1:3000/provider, connected=[opencode,
+# rotator-vm]). Removed: fledge-alpha-free + ling-3.0-flash-fin-free (absent
+# from the zen catalog, so unprobable) and nemotron-3-ultra-free (zen dropped
+# it; the session probe answers unanswered). Deliberately NOT seeded, with
+# measured reasons rather than assumptions: jev-1.13-free and
+# muse-spark-1.2-contributor-free are in the zen catalog but in NO connected
+# local provider, so the session path cannot route them, and the direct path
+# answers 403 FreeTierError for both (probed 2026-10-16, streaming + plain).
+# beam-free IS seeded: it is routable, and its 403s are transient upstream
+# refusals (direct FreeTierError, session upstream 403), the same shape the
+# 2026-10-02 refusals had before they cleared -- discovery re-probes it every
+# cycle and advertises it the moment upstream answers.
 PROBE_CANDIDATE_MODELS = [
-    {"id": "fledge-alpha-free", "name": "Fledge Alpha Free"},
-    {"id": "ling-3.0-flash-fin-free", "name": "Ling 3.0 Flash Fin Free"},
+    {"id": "beam-free", "name": "Beam Free"},
+    {"id": "deepseek-v4.1-flash-free", "name": "DeepSeek V4.1 Flash Free"},
+    {"id": "glm-5.3-flash-free", "name": "GLM 5.3 Flash Free"},
+    {"id": "ll-alpha-free", "name": "LL Alpha Free"},
     {"id": "longcat-2.5-preview-free", "name": "LongCat 2.5 Preview Free"},
     {"id": "mimo-v2.6-flash-free", "name": "MiMo V2.6 Flash Free"},
     {"id": "muse-spark-1.3-contributor-free", "name": "Muse Spark 1.3 Contributor Free"},
-    {"id": "nemotron-3-ultra-free", "name": "Nemotron 3 Ultra Free"},
     {"id": "nemotron-3.5-lightning-free", "name": "Nemotron 3.5 Lightning Free"},
+    {"id": "nemotron-3.5-super-vl-free", "name": "Nemotron 3.5 Super VL Free"},
     {"id": "space-bunny-free", "name": "Space Bunny Free"},
 ]
 
@@ -1056,7 +1091,10 @@ def _fetch_model_catalog() -> List[str]:
         f"{TARGET_ZEN_BASE}/models",
         headers={"Authorization": "Bearer public", "User-Agent": "Mozilla/5.0"}
     )
-    with urlopen(req, timeout=10) as resp:
+    # 30s: the catalog is fetched on the discovery thread, never per request,
+    # so slack here costs nothing and a tight timeout drops the whole upstream
+    # side of the intersection on one slow read.
+    with urlopen(req, timeout=30) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     return [
         m_id
@@ -1088,7 +1126,14 @@ def _routable_model_ids() -> Dict[str, List[str]]:
         f"{zen_session.SESSION_BASE}/provider",
         headers={"accept": "application/json", "User-Agent": "Mozilla/5.0"},
     )
-    with urlopen(req, timeout=10) as resp:
+    # 60s: the local opencode registry routinely takes >10s to answer
+    # (measured 2026-10-16: two independent reads exceeded the old 10s
+    # budget while the daemon was healthy and listening). This runs on the
+    # discovery thread, never per request, so the slack costs nothing --
+    # but a timeout here takes the degrade branch and probes every offered
+    # id unfiltered, including ones no provider serves. Slow and right beats
+    # fast and unfiltered.
+    with urlopen(req, timeout=60) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     connected = set(data.get("connected") or ())
     if not connected:
