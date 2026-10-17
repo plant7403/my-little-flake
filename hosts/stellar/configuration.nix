@@ -33,9 +33,6 @@
     enable = true;
     autologin = false;
   };
-  modules.ollama = {
-    enable = false;
-  };
   # GATED 2026-09-21: secrets/common.yaml has no top-level `searx:` key,
   # so modules.searx's sops.secrets."searx/secret_key" fails the sops manifest
   # build and blocks EVERY switch (searx never deployed: no live service,
@@ -66,6 +63,8 @@
 
   # Single-location power policy lives in modules/nixos/power.nix (todo 2).
   modules.power.enable = true;
+  modules.ultra-tty.enable = true;
+  modules.adv-tty.enable = true;
 
   # Prototype (mx2a): per-session container sandbox, own WARP egress IP.
   # Remove with the module if rejected.

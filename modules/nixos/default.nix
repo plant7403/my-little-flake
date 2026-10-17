@@ -14,7 +14,6 @@
   authelia = import ./authelia.nix;
   # kde = import ./kde.nix;
   yggdrasil = import ./yggdrasil.nix;
-  ollama = import ./ollama.nix;
   awww = import ./awww.nix;
   adb = import ./adb.nix;
   xonsh = import ./xonsh.nix;
@@ -24,6 +23,8 @@
   herdr-resume = import ./herdr-resume.nix;
   stylix = import ./stylix.nix;
   power = import ./power.nix;
+  ultra-tty = import ./ultra-tty.nix;
+  adv-tty = import ./adv-tty.nix;
   searx = import ./searx.nix;
   session-sandbox = import ./session-sandbox.nix;
   persist-backup = import ./persist-backup.nix;

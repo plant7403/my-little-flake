@@ -120,7 +120,7 @@
               - name: "Power Tiers"
                 commands:
                   - cmd: "Super+Shift+1"
-                    desc: "tier ultra-tty"
+                    desc: "tier ultra-tty (agents on-demand)"
                     example: "power-tier-switch ultra-tty"
                   - cmd: "Super+Shift+2"
                     desc: "tier adv-tty"
