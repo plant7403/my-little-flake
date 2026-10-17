@@ -77,6 +77,20 @@ in
       };
       description = "CPU/audio caps for the tty specialisation.";
     };
+
+    # ── Per-tier ultra-TTY spec (extreme battery; consumed by the ultra-tty
+    # specialisation in hosts/stellar/configuration.nix) ──
+    ultraPerfTiers = mkOption {
+      type = types.attrsOf (types.attrsOf types.anything);
+      default = {
+        ultra-tty = {
+          cpuMaxPerfOnBat = 5;
+          hwpDynBoostOnBat = 0;
+          soundPowerSaveOnAc = 1;
+        };
+      };
+      description = "CPU/audio caps for the ultra-tty specialisation (extreme battery).";
+    };
   };
 
   config = mkIf cfg.enable {
@@ -152,7 +166,7 @@ in
       # (todo 10). Turning it off on GUI tiers triple-stacks
       # powersave+EPP-power+no-boost into a latency cliff on this chip.
       CPU_HWP_DYN_BOOST_ON_AC = 1;
-      CPU_HWP_DYN_BOOST_ON_BAT = 1;
+      CPU_HWP_DYN_BOOST_ON_BAT = mkDefault 1;
 
       # ── Platform profile ──
       PLATFORM_PROFILE_ON_AC = "performance";
@@ -305,6 +319,47 @@ in
         commands = [
           {
             command = "/run/current-system/sw/bin/tlp";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+      # ── Tier-helper specialisation switches (todo 8) ──
+      # power-tier-switch (pkgs/power-tier-switch.nix) enters a tier by running
+      # switch-to-configuration from inside that specialisation's own /run tree
+      # and leaves it by re-activating the parent configuration. A
+      # specialisation has no systemd target, so these two paths are the ONLY
+      # supported entry/exit points (see
+      # nixos/modules/system/activation/specialisation.nix).
+      #
+      # Each rule is scoped to an exact absolute path (so it survives rebuilds
+      # — /nix/store/…-nixos-system-… would not) AND to the exact action
+      # argument: switch-to-configuration is a shell script, and sudo refuses to
+      # pass arguments to a script unless the sudoers entry spells them out, so
+      # the bare path would run with no action and only print usage. No bare
+      # switch-to-configuration/systemctl/ALL grant.
+      {
+        groups = [ "wheel" ];
+        commands = [
+          {
+            command = "/run/current-system/specialisation/ultra-tty/bin/switch-to-configuration test";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+      {
+        groups = [ "wheel" ];
+        commands = [
+          {
+            command = "/run/current-system/specialisation/adv-tty/bin/switch-to-configuration test";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+      {
+        groups = [ "wheel" ];
+        commands = [
+          {
+            command = "/run/current-system/bin/switch-to-configuration switch";
             options = [ "NOPASSWD" ];
           }
         ];
