@@ -73,6 +73,15 @@ in
         catppuccin-nvim
         nvim-treesitter
 
+        # Autocomplete: nvim-cmp + sources + snippet engine
+        nvim-cmp
+        cmp-nvim-lsp
+        cmp-buffer
+        cmp-path
+        cmp-cmdline
+        luasnip
+        cmp_luasnip
+
         # Treesitter PARSERS. These MUST be the `grammarPlugins.*` wrappers,
         # which emit `parser/<lang>.so` exactly where Neovim looks. Two
         # alternatives were measured and rejected on this host:

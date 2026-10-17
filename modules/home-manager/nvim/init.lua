@@ -20,6 +20,8 @@ for _, module in ipairs({
   "nvimcfg.options",
   "nvimcfg.keymaps",
   "nvimcfg.autocmds",
+  "nvimcfg.plugins.diagnostics",
+  "nvimcfg.plugins.completion",
   "nvimcfg.plugins.telescope",
   "nvimcfg.plugins.treesitter",
   "nvimcfg.plugins.lsp",
