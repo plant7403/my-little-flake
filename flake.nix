@@ -245,6 +245,18 @@
         basePkgs // vmPkgs
       );
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
+      # Hermetic checks: `nix flake check` runs them, and none of them touch
+      # live Zen, live WARP or free-tier quota. ip-rotator runs the real fork
+      # against a scriptable fake upstream inside a guest (see
+      # tests/ip-rotator/README.md). Gated to x86_64-linux like the VMs.
+      checks = forAllSystems (
+        system:
+        lib.optionalAttrs (system == "x86_64-linux") {
+          ip-rotator = import ./tests/ip-rotator/nix-test.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+          };
+        }
+      );
       overlays = import ./overlays { inherit inputs; };
       nixosModules = import ./modules/nixos;
       homeManagerModules = import ./modules/home-manager;
