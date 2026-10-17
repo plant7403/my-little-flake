@@ -893,9 +893,19 @@ RETIRED_CANDIDATE_MODELS = {
         "offered by no registry: absent from the zen catalog and from every "
         "connected local provider (rotator-vm no longer serves it)",
     "muse-spark-1.2-contributor-free":
-        "in the zen catalog but in no connected local provider, so the "
-        "session path cannot route it; the direct path answers 403 "
-        "FreeTierError (probed 2026-10-16, streaming + plain)",
+        "gone from the zen catalog as of 2026-10-17 and in no connected local "
+        "provider, so neither path can serve it; the direct path answered 403 "
+        "FreeTierError while it was still listed (probed 2026-10-16)",
+    "ll-alpha-free":
+        "zen retired it between 2026-10-16 and 2026-10-17: absent from the "
+        "catalog, and HTTP 410 Gone on two independent streaming samples. The "
+        "local registry still lists it, which is why seeding it cost a real "
+        "generation per cycle to be told 410 every time",
+    "muse-spark-1.3-contributor-free":
+        "zen retired it between 2026-10-16 and 2026-10-17: absent from the "
+        "catalog, and HTTP 410 Gone on two independent streaming samples. It "
+        "carried the whole 1M review tier in omp (slow/plan/advisor), which "
+        "now points at nemotron-3.5-super-vl-free",
     "qwen3.6-plus-free":
         "no connected provider serves it; nearest real id is qwen/qwen3.6-plus",
     "minimax-m3-free":
@@ -928,28 +938,31 @@ RETIRED_CANDIDATE_MODELS = {
 # test, because the proxy builds exactly one model dict and nothing in it
 # chooses a provider -- see _routable_model_ids.
 #
-# Refreshed 2026-10-16 against both registries: the seeds are the intersection
-# of the zen free catalog (opencode.ai/zen/v1/models, 12 free ids) and the
+# Refreshed 2026-10-17 against both registries: the seeds are the intersection
+# of the zen free catalog (opencode.ai/zen/v1/models, 9 free ids) and the
 # local opencode registry (GET 127.0.0.1:3000/provider, connected=[opencode,
-# rotator-vm]). Removed: fledge-alpha-free + ling-3.0-flash-fin-free (absent
-# from the zen catalog, so unprobable) and nemotron-3-ultra-free (zen dropped
-# it; the session probe answers unanswered). Deliberately NOT seeded, with
-# measured reasons rather than assumptions: jev-1.13-free and
-# muse-spark-1.2-contributor-free are in the zen catalog but in NO connected
-# local provider, so the session path cannot route them, and the direct path
-# answers 403 FreeTierError for both (probed 2026-10-16, streaming + plain).
-# beam-free IS seeded: it is routable, and its 403s are transient upstream
-# refusals (direct FreeTierError, session upstream 403), the same shape the
-# 2026-10-02 refusals had before they cleared -- discovery re-probes it every
-# cycle and advertises it the moment upstream answers.
+# rotator-vm]). Removed this pass: muse-spark-1.3-contributor-free and
+# ll-alpha-free -- zen retired both between 2026-10-16 and 2026-10-17 (the
+# free tier went 12 -> 9 ids), they are absent from the catalog, and both
+# answer HTTP 410 Gone on two independent streaming samples. The local
+# registry still lists them, which is why keeping them here cost a real
+# generation per cycle to be told 410 every time.
+# Deliberately NOT seeded, with measured reasons rather than assumptions:
+# muse-spark-1.2-contributor-free is gone from the zen catalog (2026-10-17)
+# and in no connected local provider; jev-1.13-free IS still in the zen
+# catalog but in no connected local provider either, so the session path
+# cannot route it, and the direct path answers 403 FreeTierError (probed
+# 2026-10-16, streaming + plain). beam-free IS seeded: it is in the catalog
+# and routable, and its 403s are transient upstream refusals (direct
+# FreeTierError, session upstream 403), the same shape the 2026-10-02
+# refusals had before they cleared -- discovery re-probes it every cycle
+# and advertises it the moment upstream answers.
 PROBE_CANDIDATE_MODELS = [
     {"id": "beam-free", "name": "Beam Free"},
     {"id": "deepseek-v4.1-flash-free", "name": "DeepSeek V4.1 Flash Free"},
     {"id": "glm-5.3-flash-free", "name": "GLM 5.3 Flash Free"},
-    {"id": "ll-alpha-free", "name": "LL Alpha Free"},
     {"id": "longcat-2.5-preview-free", "name": "LongCat 2.5 Preview Free"},
     {"id": "mimo-v2.6-flash-free", "name": "MiMo V2.6 Flash Free"},
-    {"id": "muse-spark-1.3-contributor-free", "name": "Muse Spark 1.3 Contributor Free"},
     {"id": "nemotron-3.5-lightning-free", "name": "Nemotron 3.5 Lightning Free"},
     {"id": "nemotron-3.5-super-vl-free", "name": "Nemotron 3.5 Super VL Free"},
     {"id": "space-bunny-free", "name": "Space Bunny Free"},

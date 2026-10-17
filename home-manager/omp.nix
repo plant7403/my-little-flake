@@ -40,10 +40,10 @@
         # Depth path: reviewer agent, Ctrl+P cycle, --slow. 1M window holds
         # the whole diff under review. :high keeps review depth while the
         # session default drops to medium (see defaultThinkingLevel).
-        slow = "local-proxy/muse-spark-1.3-contributor-free:high";
+        slow = "local-proxy/nemotron-3.5-super-vl-free:high";
         # Architecture: --plan / --plan-yolo. Same 1M reasoning model as
         # slow; planning is review-shaped work.
-        plan = "local-proxy/muse-spark-1.3-contributor-free:high";
+        plan = "local-proxy/nemotron-3.5-super-vl-free:high";
         # General worker (bundled `task` agent is `model: "@task"`, spawns *,
         # so EVERY delegated worker resolves through this): same class as
         # default, deliberately -- a worker that can't hold the session
@@ -62,7 +62,7 @@
         memory = "local-proxy/mimo-v2.6-flash-free";
         # Passive per-turn reviewer (--advisor / advisor.enabled=true below):
         # a second model call every turn. Review-shaped, hence spark:high.
-        advisor = "local-proxy/muse-spark-1.3-contributor-free:high";
+        advisor = "local-proxy/nemotron-3.5-super-vl-free:high";
       };
       # Pin the Ctrl+P order (matches the built-in default): fast -> main ->
       # deep. Declared so an upstream default change can't silently reorder
@@ -82,12 +82,12 @@
         default = [
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
-          "local-proxy/muse-spark-1.3-contributor-free"
+          "local-proxy/space-bunny-free"
         ];
         task = [
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
-          "local-proxy/muse-spark-1.3-contributor-free"
+          "local-proxy/space-bunny-free"
         ];
         slow = [
           "local-proxy/space-bunny-free"
@@ -100,19 +100,19 @@
           "local-proxy/nemotron-3.5-super-vl-free"
         ];
         smol = [
-          "local-proxy/ll-alpha-free"
+          "local-proxy/deepseek-v4.1-flash-free"
           "local-proxy/nemotron-3.5-lightning-free"
         ];
         commit = [
-          "local-proxy/ll-alpha-free"
+          "local-proxy/deepseek-v4.1-flash-free"
           "local-proxy/nemotron-3.5-lightning-free"
         ];
         tiny = [
-          "local-proxy/ll-alpha-free"
+          "local-proxy/deepseek-v4.1-flash-free"
           "local-proxy/nemotron-3.5-lightning-free"
         ];
         memory = [
-          "local-proxy/ll-alpha-free"
+          "local-proxy/deepseek-v4.1-flash-free"
           "local-proxy/nemotron-3.5-lightning-free"
         ];
         advisor = [ "local-proxy/space-bunny-free" ];
@@ -138,7 +138,7 @@
       # tasks[] }, one subagent per item -- and 32-way matches the no-cap
       # lane convention.)
       task.agentModelOverrides = {
-        security-reviewer = "local-proxy/muse-spark-1.3-contributor-free:high";
+        security-reviewer = "local-proxy/nemotron-3.5-super-vl-free:high";
       };
       task.showResolvedModelBadge = true;
       # Full-power delegation (owner override 2026-10-04, tokens no object):
@@ -443,25 +443,29 @@
       # connected providers), limit.context per id. Neither /v1/models nor the
       # upstream public registry (opencode.ai/zen/v1/models) carries lengths --
       # ids only -- so every window below is registry-measured, none guessed.
-      # Measured 2026-10-16 (opencode 1.18.31 registry):
+      # Measured 2026-10-17 (opencode 1.18.31 registry):
       #
       #   space-bunny-free                   1048576
-      #   muse-spark-1.3-contributor-free    1048576
       #   nemotron-3.5-super-vl-free         1048576
       #   longcat-2.5-preview-free           1000000
       #   nemotron-3.5-lightning-free          262144
-      #   ll-alpha-free                        262144
       #   mimo-v2.6-flash-free                 200000
       #   deepseek-v4.1-flash-free             200000
       #   glm-5.3-flash-free                   200000
       #
-      # Refresh 2026-10-16: zen free catalog is 12 ids; the proxy advertises
-      # the 9 that are both offered upstream AND routable locally.
-      # Added: super-vl + deepseek-v4.1 + glm-5.3 (proxy-confirmed 200s,
-      # previously missing here) and ll-alpha (PONGed live through the proxy
-      # while discovery still had it unprobed -- servable, just unmeasured).
-      # Removed: ling-3.1-flash-free (in NO registry anymore) and
-      # nemotron-3-ultra-free (zen dropped it; session answers unanswered).
+      # Refresh 2026-10-17: zen retired two of yesterday's 9 free ids overnight
+      # -- the catalog is now 9 again, not 12. muse-spark-1.3-contributor-free
+      # and ll-alpha-free are gone from opencode.ai/zen/v1/models and answer
+      # HTTP 410 Gone on two independent streaming samples, so they are removed
+      # here rather than left advertising a dead id. The 1M review roles
+      # (slow/plan/advisor/security-reviewer) move to nemotron-3.5-super-vl-free
+      # (same 1048576 window) and the flash fallbacks to deepseek-v4.1.
+      # glm-5.3-flash-free measured 200 PONG live this session and stays.
+      #
+      # Refresh 2026-10-16: added super-vl + deepseek-v4.1 + glm-5.3
+      # (proxy-confirmed 200s). Removed ling-3.1-flash-free (in NO registry
+      # anymore) and nemotron-3-ultra-free (zen dropped it; session answers
+      # unanswered).
       # Deliberately NOT added, with probe evidence: beam-free (direct 403 +
       # session upstream 403, both paths measured), jev-1.13-free and
       # muse-spark-1.2-contributor-free (zen offers them but no connected
@@ -528,12 +532,6 @@
                 input: [text, image]
                 contextWindow: 200000
                 maxTokens: 4096
-              - id: muse-spark-1.3-contributor-free
-                name: muse-spark-1.3-contributor-free
-                reasoning: true
-                input: [text, image]
-                contextWindow: 1048576
-                maxTokens: 4096
               - id: longcat-2.5-preview-free
                 name: longcat-2.5-preview-free
                 reasoning: true
@@ -563,12 +561,6 @@
                 reasoning: true
                 input: [text, image]
                 contextWindow: 200000
-                maxTokens: 4096
-              - id: ll-alpha-free
-                name: ll-alpha-free
-                reasoning: true
-                input: [text, image]
-                contextWindow: 262144
                 maxTokens: 4096
   '';
 
