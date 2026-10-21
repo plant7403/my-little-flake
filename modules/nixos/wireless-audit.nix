@@ -261,20 +261,19 @@ in
               ;;
             status) cmd_status ;;
             "" | -h | --help | help)
-              cat <<'USAGE'
-              wifi-monitor - flip the USB RTL8812AU adapter between
-              NetworkManager client mode and monitor mode.
-
-              USAGE
-                sudo wifi-monitor up [iface]     # -> monitor mode
-                sudo wifi-monitor down [iface]   # -> managed client mode
-                wifi-monitor status              # show adapters and modes
-
-              The internal Intel radio is never touched. Note that
-              `airmon-ng check kill` is deliberately NOT used here: it
-              would kill the shared wpa_supplicant and take the internal
-              radio's connection down with it.
-              USAGE
+              printf '%s\n' \
+                'wifi-monitor - flip the USB RTL8812AU adapter between' \
+                'NetworkManager client mode and monitor mode.' \
+                "" \
+                'COMMANDS' \
+                '  sudo wifi-monitor up [iface]     # -> monitor mode' \
+                '  sudo wifi-monitor down [iface]   # -> managed client mode' \
+                '  wifi-monitor status              # show adapters and modes' \
+                "" \
+                'The internal Intel radio is never touched. Note that' \
+                '`airmon-ng check kill` is deliberately NOT used here: it' \
+                'would kill the shared wpa_supplicant and take the internal' \
+                'radio connection down with it.'
               ;;
             *) die "unknown command: $1 (try: wifi-monitor --help)" ;;
           esac
