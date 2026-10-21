@@ -43,6 +43,13 @@ pkgs.testers.nixosTest {
     ];
     # rtw88_8812au and 88XXau both claim 0bda:8812; only one may win.
     boot.blacklistedKernelModules = [ "rtw88_8812au" ];
+
+    # binutils for nm (the monitor-capability assertion below), gnugrep for
+    # the glob-based file checks.
+    environment.systemPackages = [
+      pkgs.binutils
+      pkgs.gnugrep
+    ];
   };
 
   testScript = ''
@@ -67,7 +74,20 @@ pkgs.testers.nixosTest {
     # 4. the in-kernel driver is not competing for the device
     machine.fail("lsmod | grep -q '^rtw88_8812au '")
 
-    # 5. and the probe did not blow up
+    # 5. the module really is the MONITOR-CAPABLE driver, not just some
+    #    module: its cfg80211 ops table and its monitor op must be there.
+    #    cfg80211_rtw_set_monitor_channel is the op that sets the channel
+    #    of a monitor interface, and it is compiled in only when the driver
+    #    was built with monitor support. Loading a driver without it would
+    #    still pass checks 1-4 and still be useless for auditing.
+    machine.succeed(
+      "nm --defined-only /run/booted-system/kernel-modules/lib/modules/*/kernel/net/wireless/88XXau.ko | grep -q 'rtw_cfg80211_ops'"
+    )
+    machine.succeed(
+      "nm --defined-only /run/booted-system/kernel-modules/lib/modules/*/kernel/net/wireless/88XXau.ko | grep -q 'cfg80211_rtw_set_monitor_channel'"
+    )
+
+    # 6. and the probe did not blow up
     machine.fail("dmesg | grep -qiE '88XXau.*(taint|oops|BUG:)'; dmesg | grep -qi 'Call Trace'")
   '';
 }

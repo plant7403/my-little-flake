@@ -100,6 +100,24 @@ let
     #endif'
   '';
 
+  # The 6.12.y stable branch received the 3-argument set_monitor_channel
+  # API (wiphy, netdev, chandef) as a backport, but the driver picks its
+  # signature from LINUX_VERSION_CODE >= 6.13 - so on 6.12.111 it registers
+  # the 2-argument form and the kernel would call it with the netdev in the
+  # chandef slot. The kernel's own header is the only reliable oracle, so
+  # read it and pin the driver's signature to what the kernel actually
+  # expects. Without this the mismatch is a WARNING that GCC >= 14 turns
+  # into an error, and silencing that warning would ship a broken op.
+  monitorChanPatch = ''
+    KCFG="${kernel.dev}/lib/modules/${kernel.modDirVersion}/source/include/net/cfg80211.h"
+    if grep -A2 'set_monitor_channel)(struct wiphy' "$KCFG" 2>/dev/null \
+      | grep -q 'struct net_device \*dev'; then
+      substituteInPlace ./os_dep/linux/ioctl_cfg80211.c \
+        --replace-fail '#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0))' \
+          '#if 1 /* kernel uses the 3-arg set_monitor_channel API (backported into 6.12.y) */'
+    fi
+  '';
+
   # The PPPoE tag members are only defined for userspace builds of
   # <uapi/linux/if_pppox.h> now, so an in-kernel consumer sees a
   # struct pppoe_hdr without ::tag and a struct pppoe_tag without
@@ -154,14 +172,6 @@ stdenv.mkDerivation {
   # Kernel modules are not position-independent executables.
   hardeningDisable = [ "pic" ];
 
-  # GCC >= 14 turned -Wincompatible-pointer-types into an ERROR by default.
-  # This driver predates that and still assigns a few cfg80211 ops whose
-  # signature the kernel extended with a netdev argument (the kernel-side
-  # types match at runtime - the driver simply passes the same pointer in
-  # the new slot), so the warning has to be demoted back or the module does
-  # not build with a current compiler.
-  NIX_CFLAGS_COMPILE = "-Wno-incompatible-pointer-types";
-
   prePatch = ''
     substituteInPlace ./Makefile \
       --replace-fail /lib/modules/ "${kernel.dev}/lib/modules/" \
@@ -175,6 +185,7 @@ stdenv.mkDerivation {
   postPatch = ''
     ${lib.optionalString kernelAtLeast615 ccflagsPatch}
     ${pppoePatch}
+    ${monitorChanPatch}
   '';
 
   preInstall = ''
