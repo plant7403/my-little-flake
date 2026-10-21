@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, config, ... }:
 let
   # Single source for the sops-mcp age public key (git-safe public key only).
   # Mirrored into both the MCP server env below and home.sessionVariables for
@@ -180,6 +180,45 @@ in
               limit = {
                 context = 262144;
                 output = 4096;
+              };
+            };
+          };
+        };
+        # claude-gw: Claude (Pro/Max subscription) via the local omp
+        # auth-gateway. One login, shared by every agent on the host.
+        #
+        # See home-manager/omp-auth-gateway.nix for the design and the
+        # measured wire behaviour. Two details are load-bearing here:
+        #
+        #  * npm is @ai-sdk/openai-compatible, NOT @ai-sdk/anthropic.
+        #    The gateway accepts ONLY `Authorization: Bearer` (an
+        #    x-api-key-only request gets 401 {"error":"unauthorized"}),
+        #    and @ai-sdk/anthropic sends x-api-key. The openai-compatible
+        #    SDK sends Authorization: Bearer, which the gateway accepts.
+        #    Verified live: opencode -> gateway -> broker -> Anthropic
+        #    returned Anthropic's own 401 for a dummy token, i.e. the
+        #    whole chain was exercised.
+        #  * apiKey is a {file:...} reference, so the gateway bearer is
+        #    read at RUNTIME from the 0600 token file. A literal here
+        #    would land in the Nix store, which is world-readable.
+        #
+        # The model ids are NOT hardcoded: opencode has no discovery for
+        # custom providers, so the list is maintained alongside the
+        # gateway's served catalog. `omp-claude-models` prints the live
+        # ids; refresh this block when Anthropic's roster changes.
+        claude-gw = {
+          npm = "@ai-sdk/openai-compatible";
+          name = "Claude via local omp auth-gateway";
+          options = {
+            baseURL = "http://${config.programs.ompAuthGateway.gatewayBind}/v1";
+            apiKey = "{file:~/${config.programs.ompAuthGateway.tokenFile}}";
+          };
+          models = {
+            "claude-opus-4-8" = {
+              name = "claude-opus-4-8 via claude-gw";
+              limit = {
+                context = 1000000;
+                output = 128000;
               };
             };
           };

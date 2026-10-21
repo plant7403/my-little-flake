@@ -12,9 +12,21 @@
 # neither /v1/models nor the upstream registry carries lengths. Default role
 # is local-proxy/space-bunny-free (verified-200 streaming). See the
 # local-proxy block for the matrix and bd my-little-flake-6goz.
-{ pkgs, inputs, ... }:
+{
+  pkgs,
+  inputs,
+  config,
+  ...
+}:
 {
   imports = [ inputs.omp.homeManagerModules.default ];
+
+  # Shared Claude credential: the auth-broker owns the OAuth refresh token
+  # (sole writer) and the auth-gateway fronts it to every agent on the
+  # host. See home-manager/omp-auth-gateway.nix for the design and the
+  # measured wire behaviour; the "claude-gw" provider in the models.yml
+  # block below is the omp-side wiring.
+  programs.ompAuthGateway.enable = true;
 
   programs.omp = {
     enable = true;
@@ -394,6 +406,55 @@
   # provider is gone, and local-proxy always used the openai route.
   home.file.".omp/agent/models.yml".text = ''
         providers:
+          # claude-gw: Claude (Pro/Max subscription) via the local omp
+          # auth-gateway. One login, shared by every agent on the host.
+          #
+          # WHY A GATEWAY AND NOT A SHARED ~/.claude CREDENTIALS FILE: the
+          # Claude OAuth refresh token is SINGLE USE, so N agents each
+          # refreshing it invalidate one another and force repeated browser
+          # re-logins (anthropics/claude-code#24317). The auth-broker owns
+          # the refresh token and is its only writer; the auth-gateway
+          # resolves the credential per request. See
+          # home-manager/omp-auth-gateway.nix for the full design and the
+          # measured wire behaviour.
+          #
+          # apiKey via omp's own "!command" secret syntax (upstream:
+          # "Provider apiKey values ... may start with ! to read a secret
+          # from command stdout"): the gateway bearer is read at REQUEST
+          # time from the 0600 token file, so it never enters the Nix
+          # store (which is world-readable) and never lands in a file
+          # another user can read. The command runs asynchronously with a
+          # 10s timeout and its stdout is trimmed.
+          #
+          # The bearer must be an Authorization header, not x-api-key:
+          # the gateway accepts ONLY `Authorization: Bearer` (an
+          # x-api-key-only request gets 401 {"error":"unauthorized"}).
+          # omp's anthropic-messages transport already sends
+          # `Authorization: Bearer <apiKey>` -- measured against a local
+          # mock server, which also showed NO x-api-key header -- so this
+          # provider needs no extra header plumbing.
+          #
+          # models: DISCOVERED from the gateway's /v1/models (25 Anthropic
+          # ids measured with a healthy credential) rather than hardcoded.
+          # The gateway rebuilds its catalog every 15 minutes and
+          # rescans credentials every 10 seconds, so Anthropic's roster
+          # drifts; a hardcoded list here would be stale within hours --
+          # exactly the failure mode the local-proxy list below
+          # documents. Discovery also means a missing credential shows up
+          # as an empty catalog rather than a stale list of dead ids.
+          #
+          # Use the QUALIFIED id form: claude-gw/anthropic/claude-opus-4-8.
+          # A bare id also resolves, but a bare id that the gateway
+          # cannot map to a credential answers "No credential available
+          # for provider anthropic" -- a confusing error for a
+          # perfectly healthy setup.
+          claude-gw:
+            baseUrl: "http://${config.programs.ompAuthGateway.gatewayBind}"
+            api: anthropic-messages
+            apiKey: "!cat $HOME/${config.programs.ompAuthGateway.tokenFile}"
+            discovery:
+              type: openai-models-list
+
           # rotator-vm was removed 2026-10-03. It was the fourth duplicate of this
           # provider on this host, and every copy was broken differently:
           #   - this one: pointed at the local proxy on the anthropic wire format,
