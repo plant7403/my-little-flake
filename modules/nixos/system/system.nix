@@ -258,11 +258,19 @@ in
       # Cloned-mac preserve intent lives on the failover "Eventos" profile
       # (802-11-wireless.cloned-mac-address=preserve), not in this file.
       # See my-little-flake-k0m.
-      # `environment.etc.<name>` is a submodule, so gate the `text` VALUE
-      # rather than wrapping the whole assignment in mkIf — a bare mkIf around
-      # the submodule rejects with "not of type 'submodule'".
-      environment.etc."NetworkManager/conf.d/20-rtw88-no-mac-randomize.conf" = {
-        text = lib.mkIf cfg.desktop ''
+      # `environment.etc.<name>` is a submodule, and the whole entry is
+      # gated with mkIf — which is what nixpkgs itself does (see
+      # config/console.nix, security/tpm2.nix). Gating the `text` VALUE
+      # instead leaves the submodule defined but EMPTY, and the etc
+      # generator then reads `source`, which has no value:
+      #   "The option `environment.etc."NetworkManager/conf.d/20-rtw88-
+      #    no-mac-randomize.conf".source' was accessed but has no value
+      #    defined."
+      # That broke every headless/VM configuration, i.e. `nix flake check`
+      # failed (pre-existing since 559e462b; the same failure is present
+      # without the wifi-audit changes).
+      environment.etc."NetworkManager/conf.d/20-rtw88-no-mac-randomize.conf" = lib.mkIf cfg.desktop {
+        text = ''
           [device-rtw88-usb]
           match-device=driver:rtw88_8812au
           wifi.scan-rand-mac-address=no
