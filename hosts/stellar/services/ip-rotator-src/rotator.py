@@ -917,7 +917,10 @@ def main() -> None:
     def _handle_signal(signum, frame):
         log.warning(f"Received signal {signum}, shutting down rotator...")
         stop_event.set()
-        _cleanup_warp()
+        # Do NOT disconnect WARP on shutdown: cloudflare-warp owns the tunnel,
+        # and the rotator is not its custodian. Disconnecting here leaves the
+        # proxy 503ing until someone manually runs `warp-cli --accept-tos connect`.
+        # See bd my-little-flake-8jfw.
         sys.exit(0)
 
     signal.signal(signal.SIGTERM, _handle_signal)
