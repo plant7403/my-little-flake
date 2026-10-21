@@ -370,8 +370,18 @@ in
         fi
 
         echo "== gateway health =="
-        curl -s -m 5 -o /dev/null -w '  /healthz http=%{http_code}\n' \
-          "http://${cfg.gatewayBind}/healthz" || echo "  gateway NOT responding"
+        # The gateway fetches a live snapshot and builds its catalog at
+        # startup, so it needs ~13s to answer (measured 2026-10-21). Retry
+        # briefly so a freshly started service is not reported as broken.
+        gw=000
+        for _ in 1 2 3 4 5 6; do
+          gw=$(curl -s -m 5 -o /dev/null -w '%{http_code}' \
+            "http://${cfg.gatewayBind}/healthz" 2>/dev/null || echo 000)
+          [ "$gw" = "200" ] && break
+          sleep 3
+        done
+        echo "  /healthz http=$gw"
+        [ "$gw" = "200" ] || echo "  gateway NOT responding (is the unit running?)"
 
         echo "== broker health =="
         # NOT `omp auth-broker status`: that reports on a CONFIGURED
