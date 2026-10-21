@@ -44,17 +44,16 @@ in
       # ═══ CPU CLAMP ═══
       # 30% max perf, boost off, HWP dyn boost off, EPP power, low-power platform profile
       # Reads from config.modules.power.ttyPerfTiers.tty
-      # Priority 1200: wins over base (1000), loses to ultra-tty mkForce (1500)
+      # Both tiers use lib.mkForce to override base power.nix settings;
+      # adv-tty and ultra-tty are mutually exclusive specialisations
       services.tlp.settings = {
-        CPU_MAX_PERF_ON_BAT = lib.mkOverride 1200 (
-          config.modules.power.ttyPerfTiers.tty.cpuMaxPerfOnBat or 30
-        );
-        CPU_BOOST_ON_BAT = lib.mkOverride 1200 0;
-        CPU_HWP_DYN_BOOST_ON_BAT = lib.mkOverride 1200 (
+        CPU_MAX_PERF_ON_BAT = lib.mkForce (config.modules.power.ttyPerfTiers.tty.cpuMaxPerfOnBat or 30);
+        CPU_BOOST_ON_BAT = lib.mkForce 0;
+        CPU_HWP_DYN_BOOST_ON_BAT = lib.mkForce (
           config.modules.power.ttyPerfTiers.tty.hwpDynBoostOnBat or 0
         );
-        CPU_ENERGY_PERF_POLICY_ON_BAT = lib.mkOverride 1200 "power";
-        PLATFORM_PROFILE_ON_BAT = lib.mkOverride 1200 "low-power";
+        CPU_ENERGY_PERF_POLICY_ON_BAT = lib.mkForce "power";
+        PLATFORM_PROFILE_ON_BAT = lib.mkForce "low-power";
       };
 
       # ═══ AGENT HARNESSES — ON-DEMAND (INSTALLED, OFF AT BOOT) ═══
@@ -85,11 +84,11 @@ in
 
       # ═══ USB AUTOSUSPEND — AGGRESSIVE ═══
       # All USB autosuspend on (denylist in power.nix protects critical devices)
-      services.tlp.settings.USB_AUTOSUSPEND = lib.mkOverride 1200 1;
+      services.tlp.settings.USB_AUTOSUSPEND = lib.mkForce 1;
 
       # ═══ RADIOS — WIFI ONLY ═══
       # Keep wifi for remote access; disable bluetooth, wwan
-      services.tlp.settings.DEVICES_TO_DISABLE_ON_STARTUP = lib.mkOverride 1200 "bluetooth wwan";
+      services.tlp.settings.DEVICES_TO_DISABLE_ON_STARTUP = lib.mkForce "bluetooth wwan";
 
       # ═══ OPTIONAL: DISABLE NETWORKING ═══
       # If enabled, also disable NetworkManager and tailscale for maximum savings

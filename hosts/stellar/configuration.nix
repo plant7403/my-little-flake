@@ -65,6 +65,8 @@
   modules.power.enable = true;
   modules.ultra-tty.enable = true;
   modules.adv-tty.enable = true;
+  modules.basic-gui.enable = true;
+  modules.full-beautiful.enable = true;
 
   # Prototype (mx2a): per-session container sandbox, own WARP egress IP.
   # Remove with the module if rejected.

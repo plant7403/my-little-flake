@@ -359,6 +359,24 @@ in
         groups = [ "wheel" ];
         commands = [
           {
+            command = "/run/current-system/specialisation/basic-gui/bin/switch-to-configuration test";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+      {
+        groups = [ "wheel" ];
+        commands = [
+          {
+            command = "/run/current-system/specialisation/full-beautiful/bin/switch-to-configuration test";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+      {
+        groups = [ "wheel" ];
+        commands = [
+          {
             command = "/run/current-system/bin/switch-to-configuration switch";
             options = [ "NOPASSWD" ];
           }

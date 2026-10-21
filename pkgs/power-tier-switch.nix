@@ -14,14 +14,13 @@ writeShellApplication {
   ];
   text = ''
     # power-tier-switch — manual battery-profile tier switching (battery-profiles todo 8).
-    # Two of the four tiers are NixOS specialisations: ultra-tty and adv-tty are
-    # ENTERED by running switch-to-configuration from inside the specialisation's
-    # own /run tree (a specialisation has no systemd target — see
-    # nixos/modules/system/activation/specialisation.nix). That re-activates /etc
-    # from the tier's extended configuration, so its services.tlp.settings and its
-    # `wantedBy = [ ]` detach of the agent units take effect together. The other
-    # two tiers (basic-gui, full-beautiful) have NO specialisation and stay pure
-    # tlp profile switches. The tlp(8) CLI accepts bat|ac —
+    # All four tiers are NixOS specialisations: ultra-tty, adv-tty, basic-gui,
+    # and full-beautiful are each ENTERED by running switch-to-configuration
+    # from inside the specialisation's own /run tree (a specialisation has no
+    # systemd target — see nixos/modules/system/activation/specialisation.nix).
+    # That re-activates /etc from the tier's extended configuration, so its
+    # services.tlp.settings and its `wantedBy = [ ]` detach of the agent units
+    # take effect together. The tlp(8) CLI accepts bat|ac —
     # performance|balanced|power-saver are UPower/noctalia profile names, NOT tlp
     # args, and are refused with an explanatory error.
     #
@@ -48,8 +47,12 @@ writeShellApplication {
                       agent units detached from boot (then tlp bat)
       adv-tty         enter the adv-tty specialisation: 30% CPU clamp, minimal
                       GUI, agent units detached from boot (then tlp bat)
-      basic-gui       force efficient desktop mode (tlp bat — no specialisation)
-      full-beautiful  force full-performance mode (tlp ac — no specialisation)
+      basic-gui       enter the basic-gui specialisation: efficient desktop (50%
+                      CPU clamp, single display, bluetooth off, USB autosuspend,
+                      agent units detached, then tlp bat)
+      full-beautiful  enter the full-beautiful specialisation: full performance
+                      (100% CPU, dual display, bluetooth on, USB autosuspend off,
+                      agent units re-attached, then tlp ac)
       cycle           advance ultra->adv->basic->full (wraps), tracked in
                       ~/.local/state/power-tier-switch/tier
       auto            leave the tier: re-activate the PARENT configuration, then
@@ -65,8 +68,11 @@ writeShellApplication {
       effect in one go. A specialisation has no systemd target — that command
       is the only supported way in. 'tlp bat' is re-applied explicitly after the
       switch because a unit restart on activation is not guaranteed.
-      basic-gui and full-beautiful have NO specialisation: they only switch the
-      tlp profile.
+      basic-gui and full-beautiful each have their own NixOS specialisation:
+      entering one runs switch-to-configuration test from inside the tier's
+      /run tree, then 'tlp bat|ac' is re-applied. The specialisation applies the
+      CPU clamp, detaches/re-attaches agent units, and sets bluetooth/USB/radio
+      policy — all in one go.
 
     LEAVING A TIER — AND WHY A REBOOT IS THE CLEAN EXIT
       'auto' runs
@@ -144,9 +150,17 @@ writeShellApplication {
           run_tlp bat || return 1
           ;;
         basic-gui)
+          # Enter the basic-gui specialisation (rewrites /etc from its extended
+          # config: CPU clamp 50%, agents detached, bluetooth off, USB autosuspend).
+          # Then tlp bat applies the power profile. A failed switch aborts and the
+          # tier is NOT recorded.
+          run_sudo_failfast "$SPEC_ROOT/basic-gui/bin/switch-to-configuration" test || return 1
           run_tlp bat || return 1
           ;;
         full-beautiful)
+          # Enter the full-beautiful specialisation (restores full CPU, re-attaches
+          # all agent units, bluetooth on, USB autosuspend off). Then tlp ac.
+          run_sudo_failfast "$SPEC_ROOT/full-beautiful/bin/switch-to-configuration" test || return 1
           run_tlp ac || return 1
           ;;
         *)
@@ -155,7 +169,27 @@ writeShellApplication {
           ;;
       esac
       record_tier "$tier"
+      apply_display_tier "$tier"
       note "$tier applied (MANUAL mode — run 'power-tier-switch auto' to leave it)"
+    }
+
+    # Reconfigure the niri display layout to match the tier.
+    # niri may not be running (TUI-only tiers), so every call is guarded.
+    apply_display_tier() {
+      tier="$1"
+      case "$tier" in
+        basic-gui)
+          # Single internal panel: disable HDMI-A-1, reset eDP-1 position
+          command -v niri >/dev/null 2>&1 && niri msg output HDMI-A-1 disable 2>/dev/null || true
+          command -v niri >/dev/null 2>&1 && niri msg output eDP-1 position 0,0 2>/dev/null || true
+          ;;
+        full-beautiful)
+          # Restore dual-monitor layout: enable HDMI-A-1, set positions
+          command -v niri >/dev/null 2>&1 && niri msg output HDMI-A-1 enable 2>/dev/null || true
+          command -v niri >/dev/null 2>&1 && niri msg output HDMI-A-1 position 1920,0 2>/dev/null || true
+          command -v niri >/dev/null 2>&1 && niri msg output eDP-1 position 0,840 2>/dev/null || true
+          ;;
+      esac
     }
 
     do_cycle() {
@@ -193,7 +227,25 @@ writeShellApplication {
     do_status() {
       recorded="unknown"
       [ -f "$STATE_FILE" ] && recorded="$(cat "$STATE_FILE" 2>/dev/null || true)"
-      echo "recorded tier: ''${recorded:-unknown}"
+      # Visual tier indicator — the first thing status shows.
+      case "$recorded" in
+        ultra-tty)
+          echo "active tier: ▮ ultra-tty  (5% CPU, TUI only, extreme battery)"
+          ;;
+        adv-tty)
+          echo "active tier: ▱ adv-tty  (30% CPU, minimal GUI)"
+          ;;
+        basic-gui)
+          echo "active tier: △ basic-gui  (50% CPU, single display)"
+          ;;
+        full-beautiful)
+          echo "active tier: ◕ full-beautiful  (100% CPU, full display)"
+          ;;
+        *)
+          echo "active tier: ○ automatic AC/BAT switching  (no tier locked)"
+          ;;
+      esac
+      echo ""
       if command -v tlp-stat >/dev/null 2>&1; then
         tlp-stat -s 2>/dev/null | grep -iE "mode|state|tlp " || true
       else
