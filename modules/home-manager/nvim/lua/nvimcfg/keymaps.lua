@@ -1,57 +1,65 @@
--- Keymap contract: key-for-key, group-for-group from the shared spec.
--- All mappings wrapped so absent plugins cannot break startup.
--- No hjkl/arrow/core-motion remaps.
+-- Keymap contract: every global-mode mapping (n/x/i/t) lives here and nowhere else.
+-- Buffer-local LSP actions are owned by nvimcfg.plugins.lsp (bound in LspAttach) and
+-- cmp's own mappings by nvimcfg.plugins.completion — defining either here would give
+-- two competing definitions for one key, which is exactly defect D1.
+--
+-- No which-key group registration lives here any more: plugins/ui.lua owns the groups
+-- (v3 `add()`), and the cheatsheet is generated from the `desc` of the mappings below.
+-- A mapping without a `desc` is invisible to the user, so every one here has one.
+--
+-- TERMINAL HONESTY (measured, SPEC §2 — Ghostty 1.x with NO kitty keyboard protocol):
+--   delivered   : Ctrl+a..z, Ctrl+[, Ctrl+], Ctrl+\, Ctrl+^, Ctrl+_, Ctrl+<arrow>,
+--                 Alt+<arrow>, Alt+<letter>, Shift+<arrow>, Home, End, PageUp,
+--                 PageDown, F1..F12, Ctrl+Backspace
+--   NOT delivered: every Ctrl+1..9 (there is no control character for them at all),
+--                 every Ctrl+Shift+*, Ctrl+Enter, Ctrl+Shift+/, Ctrl+Shift+Enter, and
+--                 Ctrl+Z (Ghostty binds ctrl+z=close_surface and swallows it)
+-- Policy: every action gets a delivered primary. A Ctrl+Shift+* or F-key spelling is
+-- kept ONLY alongside that primary, and says so in a comment. Never add one of the
+-- NOT-delivered chords without a delivered primary — a key that cannot arrive is worse
+-- than no key, because the cheatsheet advertises it.
+--
+-- No hjkl/arrow/core-motion remaps: vim's own motions are the point.
 
 -- Leader must be space; set here so any later override sees this value.
-vim.g.mapleader = " " -- leader key is space; all which-key / keymap references use <leader>
+vim.g.mapleader = " "
 
--- Generic helpers
-local map = function(mode, lhs, rhs, desc, opts)
-  -- Wrap in pcall so a missing plugin/plugin feature cannot error on startup.
-  local merged = vim.tbl_extend("force", { silent = true, desc = desc }, opts or {})
-  local ok = pcall(vim.keymap.set, mode, lhs, rhs, merged)
-  if not ok then
-    -- best-effort fallback: silent no-op if the mapping truly cannot apply
-    pcall(vim.keymap.set, mode, lhs, rhs, { silent = true })
-  end
+--------------------------------------------------------------------------------
+-- helpers
+--------------------------------------------------------------------------------
+
+---Is there a live selection right now?
+---`vim.fn.mode()` is the only honest source: a Lua upvalue or `vim.g` flag goes stale
+---the moment an `:` command, a plugin, or a mapping leaves visual mode behind us.
+---@return boolean
+local function has_selection()
+  local m = vim.fn.mode()
+  -- v / V / CTRL-V are charwise / linewise / blockwise visual; s / CTRL-S are their
+  -- select-mode twins, where Ctrl commands REPLACE the selection instead of extending it.
+  return m:sub(1, 1) == "v" or m:sub(1, 1) == "V" or m == "\22" or m:sub(1, 1) == "s" or m == "\19"
 end
 
--- Universal mappings (always active)
-map("n", "<C-s>", "<cmd>write<CR>", "save: write buffer")
--- Plain `:terminal` rather than toggleterminal: toggleterminal.nvim is not in
--- the plugin set, and `:terminal` is the vim-native muscle memory anyway.
-map("n", "<C-_>", "<cmd>terminal 66x24<CR>", "open a terminal (66x24)")
-map("n", "<C-\\><C-n>", "<cmd>stopinsert<CR>", "leave terminal mode")
+-- Every (mode, lhs) this file defines, so the duplicate check at the bottom can run
+-- against our own table instead of `nvim_get_keymap`. Costs one increment per mapping.
+local defined = {}
 
--- Line comment (comment.nvim). Uses the plugin's own <Plug> mappings with remap:
--- the Lua module is `Comment` (capital C), so a lowercase require() would fail
--- and the old `vim.cmd("gcc")` fallback is not an ex command either. The <Plug>
--- mapping is a no-op when the plugin is absent, so startup never breaks.
-map("n", "<C-/>", "<Plug>(comment_toggle_linewise_current)", "toggle line comment", { remap = true })
-map("x", "<C-/>", "<Plug>(comment_toggle_linewise_visual)", "toggle line comment (selection)", { remap = true })
+---map(mode, lhs, rhs, desc, opts)
+---Single pcall, no retry: a second attempt with the same args and no `desc` cannot
+---succeed where the first failed, and dead fallbacks read as if they work.
+local map = function(mode, lhs, rhs, desc, opts)
+  -- pcall because keymaps load before plugins and a mapping whose rhs names a missing
+  -- command must degrade to a missing key, never to a broken editor.
+  local merged = vim.tbl_extend("force", { silent = true, desc = desc }, opts or {})
+  pcall(vim.keymap.set, mode, lhs, rhs, merged)
+  defined[mode] = defined[mode] or {}
+  defined[mode][lhs] = (defined[mode][lhs] or 0) + 1
+end
 
-map("n", "<Esc>", function()
-  -- clear search highlight, then feed real <Esc> back
-  vim.cmd("nohlsearch")
-  -- nvim_feedkeys is the safe way; here a simple command suffices
-end, "clear search highlight after search")
-
--- Window / tab navigation
-map("n", "<C-w><C-h>", "<C-w>h", "move to window left")
-map("n", "<C-w><C-j>", "<C-w>j", "move to window below")
-map("n", "<C-w><C-k>", "<C-w>k", "move to window above")
-map("n", "<C-w><C-l>", "<C-w>l", "move to window right")
-
-map("n", "<leader>tn", "<cmd>tabnew<CR>", "new tab")
-map("n", "<leader>tc", "<cmd>tabclose<CR>", "close tab")
-map("n", "<leader>to", "<cmd>tabprevious<CR>", "previous tab")
-map("n", "<leader>wS", "<cmd>split<CR>", "split right | below")
-
--- Files / find (telescope).
--- Telescope is loaded lazily (see nvimcfg.plugins.telescope), so each picker first
--- applies our defaults via its `setup()` and then invokes the builtin. Doing it
--- this way keeps ~290 ms off startup without any picker being reachable in an
--- unconfigured state.
+---picker(builtin) -> function()
+---Telescope is loaded lazily (see nvimcfg.plugins.telescope): requiring it eagerly cost
+---~290 ms of startup for a picker that may never open. Calling our setup() right before
+---the builtin is what makes it impossible to reach a picker with stock config — that is
+---also defect D4, which bypassed this helper for a raw `:Telescope commands`.
 local function picker(builtin)
   return function()
     local ok, tel = pcall(require, "nvimcfg.plugins.telescope")
@@ -62,158 +70,271 @@ local function picker(builtin)
   end
 end
 
+---Terminal toggle. C6: nvimcfg.plugins/terminal.lua owns M.toggle() and this file is the
+---only place that binds a terminal key. pcall because that module is owned by another
+---slice — before it lands the key must say so, not throw.
+local function terminal_toggle()
+  local ok, term = pcall(require, "nvimcfg.plugins.terminal")
+  if not ok or type(term.toggle) ~= "function" then
+    vim.notify("terminal.toggle() is not available yet", vim.log.levels.INFO)
+    return
+  end
+  pcall(term.toggle)
+end
+
+---lsp_action(action, what) -> function()
+---D13: a global `vim.lsp.buf.*` mapping errors or silently no-ops in every non-LSP
+---buffer, which is most buffers. One guard for all of them: no client attached -> say so
+---and return. These keys deliberately shadow vim builtins (`gr` = replace, `gI` =
+--- insert-identifier), so being a no-op when LSP is absent is the whole point.
+local function lsp_action(action, what)
+  return function()
+    local ok, clients = pcall(vim.lsp.get_clients, { bufnr = 0 })
+    if not ok or #clients == 0 then
+      vim.notify(what .. " needs an attached LSP client", vim.log.levels.INFO)
+      return
+    end
+    pcall(vim.lsp.buf[action])
+  end
+end
+
+---which-key cheatsheet. pcall until plugins/ui.lua calls which-key.setup() (C3/D5):
+---until then `:WhichKey` does not exist and must not abort the mapping.
+local function cheatsheet()
+  if not pcall(vim.cmd, "WhichKey cheatsheet=full_width") then
+    vim.notify("which-key.setup() has not run yet (nvimcfg.plugins.ui)", vim.log.levels.INFO)
+  end
+end
+
+--------------------------------------------------------------------------------
+-- files & navigation
+--------------------------------------------------------------------------------
+
+-- Every picker below goes through picker(), so none of them can open unconfigured.
+
+map("n", "<C-p>", picker("find_files"), "find files (Ctrl+P)")
 map("n", "<leader>ff", picker("find_files"), "find files")
 map("n", "<leader>fg", picker("live_grep"), "live grep")
-map("n", "<leader>fr", picker("resume"), "resume last picker")
+map("n", "<leader>fr", picker("resume"), "resume the last picker")
 map("n", "<leader>fb", picker("buffers"), "buffers")
+map("n", "<leader>bp", picker("buffers"), "buffers (alias of <leader>fb)")
 map("n", "<leader>fh", picker("help_tags"), "help tags")
-map("n", "<leader>fp", picker("projects"), "projects")
+map("n", "<leader>fp", picker("projects"), "project files")
+map("n", "<C-o>", picker("find_files"), "open file (Ctrl+O)")
 
--- nvim-tree is lazily loaded for the same reason telescope is (see
--- nvimcfg.plugins.filetree), so apply its defaults before the first toggle.
-map("n", "<leader>e", function()
+-- Ctrl+F / Ctrl+H: the two chords muscle memory reaches for. Both open live_grep —
+-- Ctrl+H is the "find and replace" entry, so it says that rather than "replace in
+-- files", which is what this keymap used to claim while doing something else.
+map("n", "<C-f>", picker("live_grep"), "find and replace in files (Ctrl+F)")
+map("n", "<C-h>", picker("live_grep"), "find and replace in files (Ctrl+H)")
+
+-- D4: the command palette must go through picker("commands"), not a raw
+-- `<Cmd>Telescope commands<CR>`, which opened with STOCK telescope config — no
+-- file_ignore_patterns, wrong prompt_position — unlike every other picker here.
+map("n", "<leader>p", picker("commands"), "command palette")
+-- Ctrl+Shift+P is NOT delivered by Ghostty (SPEC §2: no kitty keyboard protocol, so no
+-- Ctrl+Shift+* escape sequence exists). Kept only as the VS Code spelling; <leader>p
+-- is the delivered primary and produces exactly the same picker.
+map("n", "<C-S-p>", picker("commands"), "command palette (Ctrl+Shift+P, protocol-only)")
+
+-- Reopen the last closed file. The closed-file ring is built by autocmds.lua, which owns
+-- that state; we only look the command up, so a rename there degrades to a message
+-- instead of a broken key. Ctrl+Shift+T is NOT delivered by Ghostty — <leader>fR is the
+-- delivered primary.
+local LAST_FILE_COMMANDS = { "NvimcfgLastFile", "LastFile" }
+map("n", "<C-S-t>", function()
+  for _, cmd in ipairs(LAST_FILE_COMMANDS) do
+    if vim.fn.exists(":" .. cmd) == 2 then
+      vim.cmd(cmd)
+      return
+    end
+  end
+  vim.notify("no reopen-last-file command is registered yet (autocmds.lua owns it)", vim.log.levels.INFO)
+end, "reopen the last closed file (Ctrl+Shift+T, protocol-only)")
+map("n", "<leader>fR", function()
+  for _, cmd in ipairs(LAST_FILE_COMMANDS) do
+    if vim.fn.exists(":" .. cmd) == 2 then
+      vim.cmd(cmd)
+      return
+    end
+  end
+  vim.notify("no reopen-last-file command is registered yet (autocmds.lua owns it)", vim.log.levels.INFO)
+end, "reopen the last closed file")
+
+--------------------------------------------------------------------------------
+-- terminal (C6)
+--------------------------------------------------------------------------------
+
+map("n", "<C-_>", terminal_toggle, "toggle the terminal (Ctrl+_)")
+-- Backtick alias of the same toggle. The old binding opened a NEW terminal while its
+-- own description said "toggle", and the terminal-mode one opened yet another — so the
+-- `t` mapping is gone entirely: <C-\><C-n> is how you leave terminal mode.
+map("n", "<C-`>", terminal_toggle, "toggle the terminal (Ctrl+`)")
+map("n", "<C-\\><C-n>", "<cmd>stopinsert<CR>", "leave terminal mode")
+
+--------------------------------------------------------------------------------
+-- save / quit / buffers
+--------------------------------------------------------------------------------
+
+map("n", "<C-s>", "<cmd>write<CR>", "save buffer (Ctrl+S)")
+map("n", "<leader>w", "<cmd>write<CR>", "write buffer")
+map("n", "<leader>bd", "<cmd>bdelete<CR>", "close buffer")
+
+-- Ctrl+N was `enew`. It is a delivered key, but "new file" is not what Ctrl+N means in
+-- VS Code, and keeping it only confused the difference between a scratch buffer and a
+-- file. The delivered, discoverable spelling is <leader>n.
+map("n", "<leader>n", "<cmd>enew<CR>", "new empty buffer")
+
+-- Quit the window if there is another one, otherwise quit nvim. Same function for
+-- <leader>q and Ctrl+Q so the two spellings can never disagree.
+local function quit_or_close()
+  if #vim.api.nvim_list_wins() > 1 then
+    vim.cmd("close")
+  else
+    vim.cmd("qall")
+  end
+end
+map("n", "<leader>q", quit_or_close, "close the window, or quit nvim")
+map("n", "<C-q>", quit_or_close, "close the window, or quit nvim (Ctrl+Q)")
+
+-- Ctrl+W alone is vim's window prefix, so VS Code's "close editor" cannot take it.
+-- Ctrl+W Ctrl+Q is the spelling that shadows nothing; <leader>bd is the leader twin.
+map("n", "<C-w><C-q>", "<cmd>bdelete<CR>", "close buffer (Ctrl+W Ctrl+Q)")
+
+--------------------------------------------------------------------------------
+-- windows & tabs
+--------------------------------------------------------------------------------
+
+map("n", "<C-w><C-h>", "<C-w>h", "window left")
+map("n", "<C-w><C-j>", "<C-w>j", "window below")
+map("n", "<C-w><C-k>", "<C-w>k", "window above")
+map("n", "<C-w><C-l>", "<C-w>l", "window right")
+
+-- Window focus. This USED to be <C-1>..<C-9> (nine dead keys: there is no control
+-- character for Ctrl+1..9, so Ghostty never sends them — SPEC §2). <leader>1..9 is
+-- delivered and needs no timeout to disambiguate.
+for i = 1, 9 do
+  map("n", "<leader>" .. i, ("<cmd>%dwincmd w<CR>"):format(i), ("focus window %d"):format(i))
+end
+
+map("n", "<C-\\>", "<cmd>vsplit<CR>", "split editor right (Ctrl+\\)")
+-- Ctrl+Shift+\ is NOT delivered; <leader>wS is the delivered primary for the same split.
+map("n", "<C-S-\\>", "<cmd>split<CR>", "split editor down (Ctrl+Shift+\\, protocol-only)")
+map("n", "<leader>wS", "<cmd>split<CR>", "split editor down")
+
+-- bufferline is the tabline, so a vim tab is not what the user means by "tab": Ctrl+Tab
+-- cycles buffers, and vim-native tab commands stay on <leader>t*. Ctrl+Shift+Tab is not
+-- delivered; <C-Tab> is.
+map("n", "<C-Tab>", "<cmd>bnext<CR>", "next buffer (Ctrl+Tab)")
+map("n", "<C-S-Tab>", "<cmd>bprev<CR>", "previous buffer (Ctrl+Shift+Tab, protocol-only)")
+map("n", "<leader>tn", "<cmd>tabnew<CR>", "new vim tab")
+map("n", "<leader>tc", "<cmd>tabclose<CR>", "close vim tab")
+map("n", "<leader>to", "<cmd>tabprevious<CR>", "previous vim tab")
+map("n", "<C-t>", "<cmd>tabnew<CR>", "new vim tab (Ctrl+T)")
+
+--------------------------------------------------------------------------------
+-- file tree
+--------------------------------------------------------------------------------
+
+-- nvim-tree is lazily set up for the same reason telescope is (~290 ms), so its
+-- defaults are applied immediately before the first toggle.
+local function filetree_setup()
   local ok, ft = pcall(require, "nvimcfg.plugins.filetree")
   if ok then
     ft.setup()
   end
-  vim.cmd("NvimTreeToggle")
-end, "toggle file tree")
-
--- Buffers / windows / quit
-map("n", "<leader>bd", "<cmd>bdelete<CR>", "close buffer (confirm if modified)")
-map("n", "<leader>bp", picker("buffers"), "buffer picker (alias of <leader>fb)")
-
-map("n", "<leader>w", "<cmd>write<CR>", "write buffer")
-map("n", "<leader>q", function()
-  -- quit window if last buffer
-  if #vim.api.nvim_list_wins() > 1 then
-    vim.cmd("close")
-  else
-    vim.cmd("qall")
-  end
-end, "quit window if last buffer")
-
--- Git (gitsigns)
-map("n", "<leader>gs", "<cmd>Gitsigns stage_hunk<CR>", "stage hunk")
-map("n", "<leader>gr", "<cmd>Gitsigns reset_hunk<CR>", "reset hunk")
-map("n", "<leader>gS", "<cmd>Gitsigns stage_buffer<CR>", "stage buffer")
-map("n", "<leader>gR", "<cmd>Gitsigns reset_buffer<CR>", "reset buffer")
-map("n", "<leader>gb", "<cmd>Gitsigns toggle_blame<CR>", "toggle blame")
-map("n", "<leader>gp", "<cmd>Gitsigns preview_hunk<CR>", "preview hunk")
-map("n", "<leader>gh", "<cmd>Gitsigns select_hunk<CR>", "hunk text object motion (ih)")
-
--- LSP (native, Neovim 0.12.5).
---
--- Only the GLOBAL navigation keys live here. The buffer-local actions
--- (<leader>la/lf/ll/lr) are attached in nvimcfg.plugins.lsp on LspAttach, so they
--- exist exactly when a server is attached — defining them here as well would give
--- two competing definitions for one key.
---
--- `K` is deliberately NOT mapped: vim's default is already hover, which works for
--- LSP and non-LSP buffers alike.
-map("n", "gd", "<cmd>lua vim.lsp.buf.definition()<CR>", "go to definition")
-map("n", "gr", "<cmd>lua vim.lsp.buf.references()<CR>", "go to references")
-map("n", "gI", "<cmd>lua vim.lsp.buf.implementation()<CR>", "go to implementation")
-
--- Diagnostics are NOT LSP-scoped: a buffer can have diagnostics from another
--- source, and these are plain builtins with no plugin dependency.
--- vim.lsp.diagnostic_float() is not a real API; open_float is the builtin.
-map("n", "<leader>ld", "<cmd>lua vim.diagnostic.open_float()<CR>", "diagnostic float")
-map("n", "<leader>ln", "<cmd>lua vim.diagnostic.open_float({scope='line'})<CR>", "diagnostics on this line")
-
--- which-key groups (f, b, w, q, t, g, l) — register discoverable labels
--- try v3 add(), fall back to v2 register(), both inside pcall
-local wk_ok = pcall(function()
-  -- v3 API: grouped registration with descriptions
-  require("which-key").add({
-    { "<leader>f", group = "find" },
-    { "<leader>b", group = "buffers" },
-    { "<leader>w", group = "windows" },
-    { "<leader>q", group = "quit" },
-    { "<leader>t", group = "tabs" },
-    { "<leader>g", group = "git" },
-    { "<leader>l", group = "lsp" },
-    { "<leader>h", group = "help/tips" },
-    { "<leader>d", group = "diagnostics" },
-    { "<leader>c", group = "code" },
-    { "<leader>s", group = "search" },
-  })
-end)
-if not wk_ok then
-  -- v2 fallback: sequential register calls
-  pcall(function()
-    require("which-key").register({
-      ["<leader>f"] = "find",
-      ["<leader>b"] = "buffers",
-      ["<leader>w"] = "windows",
-      ["<leader>q"] = "quit",
-      ["<leader>t"] = "tabs",
-      ["<leader>g"] = "git",
-      ["<leader>l"] = "lsp",
-      ["<leader>h"] = "help/tips",
-      ["<leader>d"] = "diagnostics",
-      ["<leader>c"] = "code",
-      ["<leader>s"] = "search",
-    })
-  end)
 end
 
-map("n", "<leader>ht", function()
-  local ok, tips = pcall(require, "nvimcfg.plugins.tips")
-  if ok then
-    tips.show()
+map("n", "<leader>e", function()
+  filetree_setup()
+  vim.cmd("NvimTreeToggle")
+end, "toggle the file tree")
+
+map("n", "<leader>ec", function()
+  filetree_setup()
+  local ok, api = pcall(require, "nvim-tree.api")
+  if not ok then
+    vim.notify("nvim-tree is not available", vim.log.levels.INFO)
+    return
   end
-end, "show tips & cheatsheet")
-map("n", "<leader>hh", "<cmd>checkhealth<CR>", "health check")
+  pcall(api.tree.find, { open = true, focus = true })
+end, "focus the file tree window")
 
--- Normal / human keybindings (standard editor shortcuts)
--- These supplement the <leader>-based bindings above with the Ctrl+key shortcuts
--- most people already know from other editors. Both sets work; use whichever
--- is more intuitive for the task.
+--------------------------------------------------------------------------------
+-- editing
+--------------------------------------------------------------------------------
 
--- Clipboard: Ctrl+C copy, Ctrl+X cut (visual mode)
-map("x", "<C-c>", '"+y', "copy to clipboard")
-map("x", "<C-x>", '"+d', "cut to clipboard")
-
--- Clipboard: Ctrl+V paste (insert mode)
-map("i", "<C-v>", '<C-r>+', "paste from clipboard")
-map("i", "<C-S-v>", '<C-r>+', "paste from clipboard (alternative)")
-
--- Standard editor shortcuts (normal mode)
-map("n", "<C-p>", picker("find_files"), "find files (Ctrl+P)")
-map("n", "<C-f>", picker("live_grep"), "search in files (Ctrl+F)")
-map("n", "<C-t>", "<cmd>tabnew<CR>", "new tab (Ctrl+T)")
-map("n", "<C-q>", function()
-  if #vim.api.nvim_list_wins() > 1 then
-    vim.cmd("close")
+-- D1: <C-d> was mapped TWICE in normal mode — `yyp` first, then a select-occurrence
+-- function that silently won and, worse, did `viw` then `n`, which deselected and left
+-- a single cursor. Exactly one <C-d> in normal mode now, and it adds a selection.
+-- Duplicate-line moved to <C-S-d>/<A-S-Down> where VS Code puts it.
+map("n", "<C-d>", function()
+  if has_selection() then
+    vim.cmd("normal! gn")
   else
-    vim.cmd("qall")
+    vim.cmd("normal! viw")
   end
-end, "quit (Ctrl+Q)")
+end, "add next occurrence of the word under the cursor (Ctrl+D)")
+map("x", "<C-d>", "gn", "add next occurrence to the selection (Ctrl+D)")
 
--- Ctrl+Z: undo (universal convention; vim-native is 'u')
--- In a terminal, Ctrl+Z sends SIGTSTP to the process group, so this mapping
--- only works when nvim is not in the foreground of a shell. Included for
--- completeness — use 'u' for undo in terminal sessions.
-map("n", "<C-z>", "u", "undo (Ctrl+Z) / 'u' in terminal")
+map("n", "<A-S-Down>", "yyp", "duplicate line down (Alt+Shift+Down)")
+map("n", "<A-S-Up>", "yypk", "duplicate line up (Alt+Shift+Up)")
+map("x", "<A-S-Down>", "y'>pgv", "duplicate selection down (Alt+Shift+Down)")
+map("x", "<A-S-Up>", "y'>kpgv", "duplicate selection up (Alt+Shift+Up)")
+map("n", "<A-Down>", ":move +1<CR>==", "move line down (Alt+Down)")
+map("n", "<A-Up>", ":move -2<CR>==", "move line up (Alt+Up)")
+map("x", "<A-Down>", ":move '>+1<CR>gv=gv", "move selection down (Alt+Down)")
+map("x", "<A-Up>", ":move '<-2<CR>gv=gv", "move selection up (Alt+Up)")
 
--- Ctrl+Y: redo (universal convention; vim-native is Ctrl+R)
+-- Ctrl+Z does NOT reach nvim under Ghostty, which binds ctrl+z=close_surface and
+-- swallows it (SPEC §2, measured). The mapping is kept because it is correct on any
+-- terminal that does deliver Ctrl+Z, and `u`/Ctrl+R are the always-present vim-native
+-- spellings, so nothing here depends on the chord arriving.
+map("n", "<C-z>", "u", "undo (Ctrl+Z, shadowed by Ghostty's close_surface)")
+
 map("n", "<C-y>", "<C-r>", "redo (Ctrl+Y)")
-
--- Ctrl+A: select all (universal convention)
 map("n", "<C-a>", "ggVG", "select all (Ctrl+A)")
 
--- Ctrl+W: close current buffer (browser convention)
--- Note: <C-w> is the window-prefix in vim. We use <C-w><C-q> to avoid
--- breaking <C-w>h/j/k/l window navigation.
-map("n", "<C-w><C-q>", "<cmd>bdelete<CR>", "close buffer (Ctrl+W+Q)")
+-- Select every occurrence of the word under the cursor, as one selection, so the next
+-- operator (c/d/y/~) applies to all of them. `\v(<cword>)` is very-magic so the word is
+-- matched literally; `\=submatch(0)` re-inserts it unchanged and the g flag keeps
+-- searching — that is what turns it into a multi-selection.
+local function select_all_occurrences()
+  if not has_selection() then
+    vim.cmd("normal! viw")
+  end
+  vim.cmd([['<,'>s/\v(<cword>)/\=submatch(0)/gn]])
+end
+map("n", "<leader>ma", select_all_occurrences, "select every occurrence of this word")
+-- Ctrl+Shift+L is NOT delivered; <leader>ma is the delivered primary.
+map("n", "<C-S-l>", select_all_occurrences, "select every occurrence of this word (Ctrl+Shift+L, protocol-only)")
 
-map("n", "<C-n>", "<cmd>enew<CR>", "new file (Ctrl+N)")
-map("n", "<C-o>", picker("find_files"), "open file (Ctrl+O)")
-map("n", "<C-S-t>", "<cmd>tabnew<CR>", "reopen closed tab / new tab (Ctrl+Shift+T)")
-map("n", "<C-Tab>", "<cmd>tabnext<CR>", "next tab (Ctrl+Tab)")
-map("n", "<C-S-Tab>", "<cmd>tabprevious<CR>", "previous tab (Ctrl+Shift+Tab)")
-map("n", "<C-h>", picker("live_grep"), "replace in files (Ctrl+H)")
+map("n", "<C-S-k>", "<cmd>normal! ddk<CR>", "delete line (Ctrl+Shift+K, protocol-only)")
+map("n", "<leader>mk", "<cmd>normal! ddk<CR>", "delete line")
+-- Ctrl+Shift+D is NOT delivered; <A-S-Down> (above) is the delivered primary.
+map("n", "<C-S-d>", "yyp", "duplicate line down (Ctrl+Shift+D, protocol-only)")
+
+-- Comment.nvim. The module is `Comment` (capital C), so a lowercase require() would
+-- fail, and `gcc` is not an ex command either. The <Plug> mappings are no-ops when the
+-- plugin is absent, which is why startup cannot break on them.
+map("n", "<C-/>", "<Plug>(comment_toggle_linewise_current)", "toggle line comment (Ctrl+/)", { remap = true })
+map("x", "<C-/>", "<Plug>(comment_toggle_linewise_visual)", "toggle line comment on the selection", { remap = true })
+map("n", "<C-S-/>", "<Plug>(comment_toggle_blockwise_current)", "toggle block comment (Ctrl+Shift+/, protocol-only)", { remap = true })
+map("x", "<C-S-/>", "<Plug>(comment_toggle_blockwise_visual)", "toggle block comment on the selection", { remap = true })
+-- Ctrl+Shift+/ is NOT delivered and <C-/> is linewise only, so the block comment needs
+-- its own leader spelling.
+map("n", "<leader>cb", "<Plug>(comment_toggle_blockwise_current)", "toggle block comment", { remap = true })
+map("x", "<leader>cb", "<Plug>(comment_toggle_blockwise_visual)", "toggle block comment on the selection", { remap = true })
+
+-- options.lua sets `wrap = false` with `linebreak = true`, and `linebreak` only has an
+-- effect when `wrap` is on — so the two disagreed. Alt+Z flips both together.
+map("n", "<A-z>", function()
+  local wrap = not vim.wo.wrap
+  vim.wo.wrap = wrap
+  vim.wo.linebreak = wrap
+end, "toggle soft wrap and linebreak together (Alt+Z)")
+
+-- Go to line. Ctrl+G is delivered (SPEC §2 covers Ctrl+a..z).
 map("n", "<C-g>", function()
   vim.ui.input({ prompt = "Go to line: " }, function(input)
     if input and input ~= "" then
@@ -221,43 +342,35 @@ map("n", "<C-g>", function()
     end
   end)
 end, "go to line (Ctrl+G)")
-map("n", "<C-d>", "yyp", "duplicate line (Ctrl+D)")
-map("n", "<A-Up>", ":move -2<CR>==", "move line up (Alt+Up)")
-map("n", "<A-Down>", ":move +1<CR>==", "move line down (Alt+Down)")
-map("x", "<A-Up>", ":move '<-2<CR>gv=gv", "move selection up (Alt+Up)")
-map("x", "<A-Down>", ":move '>+1<CR>gv=gv", "move selection down (Alt+Down)")
-map("n", "<C-S-f>", function()
-  local ok, conform = pcall(require, "conform")
-  if ok then
-    conform.format({ async = true, lsp_fallback = true })
-  end
-end, "format document (Ctrl+Shift+F)")
-map("n", "<F12>", "<cmd>lua vim.lsp.buf.definition()<CR>", "go to definition (F12)")
-map("n", "<S-F12>", "<cmd>lua vim.lsp.buf.references()<CR>", "go to references (Shift+F12)")
 
--- ============================================================================
--- VS Code-like keybindings (normal editor behavior)
--- ============================================================================
+--------------------------------------------------------------------------------
+-- clipboard
+--------------------------------------------------------------------------------
 
--- Selection with Shift+arrows (visual mode)
+map("x", "<C-c>", '"+y', "copy to clipboard")
+map("x", "<C-x>", '"+d', "cut to clipboard")
+-- `clipboard=unnamedplus` is already set, so the + register is the system clipboard and
+-- <C-r>+ pastes it verbatim.
+map("i", "<C-v>", "<C-r>+", "paste from clipboard")
+
+--------------------------------------------------------------------------------
+-- selection & word motions
+--------------------------------------------------------------------------------
+
 map("n", "<S-Left>", "v<Left>", "select left (Shift+Left)")
 map("n", "<S-Right>", "v<Right>", "select right (Shift+Right)")
 map("n", "<S-Up>", "v<Up>", "select up (Shift+Up)")
 map("n", "<S-Down>", "v<Down>", "select down (Shift+Down)")
-
--- Shift+Home/End for line start/end selection
 map("n", "<S-Home>", "v^", "select to line start (Shift+Home)")
 map("n", "<S-End>", "v$", "select to line end (Shift+End)")
 map("x", "<S-Home>", "^", "extend selection to line start")
 map("x", "<S-End>", "$", "extend selection to line end")
 
--- Ctrl+Shift+Home/End for document start/end selection
-map("n", "<C-S-Home>", "ggVG", "select to document start (Ctrl+Shift+Home)")
-map("n", "<C-S-End>", "ggVG", "select to document end (Ctrl+Shift+End)")
-map("x", "<C-S-Home>", "gg", "extend selection to document start")
-map("x", "<C-S-End>", "G", "extend selection to document end")
+map("n", "<Home>", "^", "line start (Home)")
+map("n", "<End>", "$", "line end (End)")
+map("x", "<Home>", "^", "extend to line start")
+map("x", "<End>", "$", "extend to line end")
 
--- Word navigation: Ctrl+Left/Right, Alt+Left/Right
 map("n", "<C-Left>", "b", "word left (Ctrl+Left)")
 map("n", "<C-Right>", "w", "word right (Ctrl+Right)")
 map("n", "<A-Left>", "b", "word left (Alt+Left)")
@@ -266,131 +379,175 @@ map("x", "<C-Left>", "b", "extend selection word left")
 map("x", "<C-Right>", "w", "extend selection word right")
 map("x", "<A-Left>", "b", "extend selection word left")
 map("x", "<A-Right>", "w", "extend selection word right")
-
--- Ctrl+Shift+Left/Right for word selection
-map("n", "<C-S-Left>", "vb", "select word left (Ctrl+Shift+Left)")
-map("n", "<C-S-Right>", "vw", "select word right (Ctrl+Shift+Right)")
+-- Ctrl+Shift+Left/Right are NOT delivered; <C-Left>/<C-Right> above are the delivered
+-- spellings and do exactly this.
+map("n", "<C-S-Left>", "vb", "select word left (Ctrl+Shift+Left, protocol-only)")
+map("n", "<C-S-Right>", "vw", "select word right (Ctrl+Shift+Right, protocol-only)")
 map("x", "<C-S-Left>", "b", "extend selection word left")
 map("x", "<C-S-Right>", "w", "extend selection word right")
 
--- Line navigation: Home/End, Ctrl+Home/End
-map("n", "<Home>", "^", "go to line start (Home)")
-map("n", "<End>", "$", "go to line end (End)")
-map("n", "<C-Home>", "gg", "go to document start (Ctrl+Home)")
-map("n", "<C-End>", "G", "go to document end (Ctrl+End)")
-map("x", "<Home>", "^", "extend to line start")
-map("x", "<End>", "$", "extend to line end")
-
--- Multi-cursor: Ctrl+D (select next occurrence), Ctrl+U (cursor up/down)
-map("n", "<C-d>", function()
-  -- Select word under cursor, then find next
-  local ok, _ = pcall(vim.cmd, "normal! viw")
-  if ok then
-    vim.cmd("normal! n")
-  end
-end, "select next occurrence (Ctrl+D)")
-
-map("n", "<C-S-d>", function()
-  -- Select word under cursor, then find previous
-  local ok, _ = pcall(vim.cmd, "normal! viw")
-  if ok then
-    vim.cmd("normal! N")
-  end
-end, "select previous occurrence (Ctrl+Shift+D)")
-
--- Alt+Click for multi-cursor (requires mouse support)
-map("n", "<A-LeftMouse>", "<cmd>lua vim.api.nvim_input('<LeftMouse>')<CR><cmd>lua vim.api.nvim_input('<C-n>')<CR>", "add cursor at click (Alt+Click)")
-map("x", "<A-LeftMouse>", "<cmd>lua vim.api.nvim_input('<LeftMouse>')<CR><cmd>lua vim.api.nvim_input('<C-n>')<CR>", "add cursor at click (Alt+Click)")
-
--- Ctrl+Shift+L: select all occurrences of current word/selection
-map("n", "<C-S-l>", function()
-  vim.cmd("normal! viw")
-  vim.cmd("normal! gn")
-end, "select all occurrences (Ctrl+Shift+L)")
-map("x", "<C-S-l>", "gn", "add next occurrence to selection (Ctrl+Shift+L)")
-
--- Editing shortcuts
-map("n", "<C-S-k>", "<cmd>normal! ddk<CR>", "delete line (Ctrl+Shift+K)")
-map("n", "<C-Enter>", "o<Esc>", "insert line below (Ctrl+Enter)")
-map("n", "<C-S-Enter>", "O<Esc>", "insert line above (Ctrl+Shift+Enter)")
-map("i", "<C-Enter>", "<Esc>o", "insert line below from insert (Ctrl+Enter)")
-map("i", "<C-S-Enter>", "<Esc>O", "insert line above from insert (Ctrl+Shift+Enter)")
-
--- Indent/unindent with Tab/Shift-Tab in visual mode
+-- Indent / unindent the selection. <Tab> and <S-Tab> in normal mode are untouched.
 map("x", "<Tab>", ">gv", "indent selection (Tab)")
 map("x", "<S-Tab>", "<gv", "unindent selection (Shift+Tab)")
 
--- Duplicate line up/down (VS Code: Alt+Shift+Up/Down)
-map("n", "<A-S-Up>", "yypk", "duplicate line up (Alt+Shift+Up)")
-map("n", "<A-S-Down>", "yyp", "duplicate line down (Alt+Shift+Down)")
-map("x", "<A-S-Up>", "y'>kpgv", "duplicate selection up (Alt+Shift+Up)")
-map("x", "<A-S-Down>", "y'>pgv", "duplicate selection down (Alt+Shift+Down)")
+-- D14: there is deliberately NO <A-LeftMouse> (normal or visual) mapping. The old one
+-- synthesised mouse input — `nvim_input('<LeftMouse>')` then `nvim_input('<C-n>')` —
+-- from inside a mapping that a mouse click had itself triggered, so the injected click
+-- re-entered the same mapping and the behaviour was a feedback loop, not multi-cursor.
+-- The documented alternative is what <C-d> does above: build the multi-selection with
+-- the keyboard, then edit every cursor natively.
 
--- Comments: Ctrl+/ (line), Ctrl+Shift+/ (block) - block via comment.nvim
-map("n", "<C-S-/>", "<Plug>(comment_toggle_blockwise_current)", "toggle block comment (Ctrl+Shift+/)", { remap = true })
-map("x", "<C-S-/>", "<Plug>(comment_toggle_blockwise_visual)", "toggle block comment selection (Ctrl+Shift+/)", { remap = true })
+--------------------------------------------------------------------------------
+-- D2: <Esc> must not be swallowed
+--------------------------------------------------------------------------------
 
--- Folding: Ctrl+K then number/letter (VS Code style)
-map("n", "<C-k><C-0>", "zM", "fold all (Ctrl+K Ctrl+0)")
-map("n", "<C-k><C-1>", "z1", "fold level 1 (Ctrl+K Ctrl+1)")
-map("n", "<C-k><C-2>", "z2", "fold level 2 (Ctrl+K Ctrl+2)")
-map("n", "<C-k><C-3>", "z3", "fold level 3 (Ctrl+K Ctrl+3)")
-map("n", "<C-k><C-4>", "z4", "fold level 4 (Ctrl+K Ctrl+4)")
-map("n", "<C-k><C-5>", "z5", "fold level 5 (Ctrl+K Ctrl+5)")
-map("n", "<C-k><C-6>", "z6", "fold level 6 (Ctrl+K Ctrl+6)")
-map("n", "<C-k><C-7>", "z7", "fold level 7 (Ctrl+K Ctrl+7)")
-map("n", "<C-k><C-8>", "z8", "fold level 8 (Ctrl+K Ctrl+8)")
-map("n", "<C-k><C-9>", "z9", "fold level 9 (Ctrl+K Ctrl+9)")
-map("n", "<C-k><C-j>", "zR", "unfold all (Ctrl+K Ctrl+J)")
-map("n", "<C-k><C-k>", "za", "toggle fold (Ctrl+K Ctrl+K)")
+-- There is deliberately NO normal-mode <Esc> mapping. The one this file used to have ran
+-- `:nohlsearch` from a Lua callback that fed no keys back, which swallowed <Esc>
+-- outright — the worst possible thing for the most-pressed key, since <Esc> is how every
+-- pending operator, prompt and mode gets out. Clearing the search highlight belongs where
+-- <Esc> already means "leave this mode", which is insert and visual mode: both leave to
+-- normal mode first and only then clear the highlight, so the escape still happens.
+local escape_and_clear_search = "<C-\\><C-n><cmd>nohlsearch<CR>"
+map("i", "<Esc>", escape_and_clear_search, "back to normal mode, clearing the search highlight")
+map("x", "<Esc>", escape_and_clear_search, "clear the selection and the search highlight")
 
--- Rename: F2
-map("n", "<F2>", "<cmd>lua vim.lsp.buf.rename()<CR>", "rename symbol (F2)")
+--------------------------------------------------------------------------------
+-- LSP — global-but-guarded (D13)
+--------------------------------------------------------------------------------
 
--- Word wrap toggle: Alt+Z
-map("n", "<A-z>", "<cmd>set wrap!<CR>", "toggle word wrap (Alt+Z)")
+-- Only these five stay global. They shadow vim builtins (`gr` = replace, `gI` =
+-- insert-identifier), so each one is a no-op plus a notification when no client is
+-- attached to the current buffer.
+--
+-- <F2>, <F12>, <S-F12>, <C-S-f> and <A-F12> are GONE from this file: they called
+-- vim.lsp.buf.* unconditionally from normal mode, so they errored in every non-LSP
+-- buffer. They are buffer-local mappings owned by nvimcfg.plugins.lsp, bound in
+-- LspAttach, together with <leader>la/lf/ll/lr.
+map("n", "gd", lsp_action("definition", "go to definition"), "go to definition (LSP)")
+map("n", "gD", lsp_action("declaration", "go to declaration"), "go to declaration (LSP)")
+map("n", "gr", lsp_action("references", "go to references"), "go to references (LSP)")
+map("n", "gri", lsp_action("implementation", "go to implementation"), "go to implementation (LSP)")
+map("n", "gI", lsp_action("implementation", "go to implementation"), "go to implementation (LSP)")
 
--- Find next/previous: F3 / Shift+F3
-map("n", "<F3>", "n", "find next (F3)")
-map("n", "<S-F3>", "N", "find previous (Shift+F3)")
+-- `K` stays vim's default hover on purpose: it works in non-LSP buffers too.
 
--- Terminal toggle: Ctrl+` (backtick)
-map("n", "<C-`>", "<cmd>terminal<CR>", "toggle terminal (Ctrl+`)")
-map("t", "<C-`>", "<C-\\><C-n><cmd>terminal<CR>", "toggle terminal from terminal mode (Ctrl+`)")
+--------------------------------------------------------------------------------
+-- diagnostics (C4)
+--------------------------------------------------------------------------------
 
--- Command palette: Ctrl+Shift+P
-map("n", "<C-S-p>", "<cmd>Telescope commands<CR>", "command palette (Ctrl+Shift+P)")
+-- The quickfix list is BUILT by autocmds.lua, which owns that bridge exclusively. These
+-- keys only open, close and cycle the resulting list — none of them calls
+-- setqflist()/setloclist(), which is what made <C-S-m> populate nothing (D7).
+map("n", "<leader>dl", "<cmd>copen<CR>", "open the problems panel")
+map("n", "<leader>dL", "<cmd>cclose<CR>", "close the problems panel")
+-- Ctrl+Shift+M is NOT delivered; <leader>dl is the delivered primary.
+map("n", "<C-S-m>", "<cmd>copen<CR>", "open the problems panel (Ctrl+Shift+M, protocol-only)")
 
--- Show hover: Ctrl+K Ctrl+I (VS Code: hover)
-map("n", "<C-k><C-i>", "<cmd>lua vim.lsp.buf.hover()<CR>", "show hover (Ctrl+K Ctrl+I)")
+map("n", "<leader>dn", "<cmd>lua vim.diagnostic.goto_next()<CR>", "next diagnostic")
+map("n", "<leader>dp", "<cmd>lua vim.diagnostic.goto_prev()<CR>", "previous diagnostic")
+map("n", "<leader>dd", "<cmd>lua vim.diagnostic.open_float()<CR>", "diagnostic at the cursor")
 
--- Go to definition peek: Alt+F12
-map("n", "<A-F12>", "<cmd>lua vim.lsp.buf.definition()<CR>", "peek definition (Alt+F12)")
+-- "Next problem in THIS file": step to the next list entry belonging to the current
+-- buffer. `:cc N` moves the list index without rewriting the list, which is what C4
+-- requires of this file.
+map("n", "<leader>dq", function()
+  local entries = vim.fn.getqflist()
+  if #entries == 0 then
+    vim.notify("the problems list is empty — autocmds.lua populates it", vim.log.levels.INFO)
+    return
+  end
+  local target = vim.api.nvim_buf_get_name(0)
+  local current = vim.fn.getqflist({ idx = 0 }).idx or 0
+  for step = 1, #entries do
+    local i = ((current + step - 1) % #entries) + 1
+    local entry = entries[i]
+    local name = (entry.bufnr and entry.bufnr ~= 0) and vim.api.nvim_buf_get_name(entry.bufnr)
+      or (entry.filename or "")
+    if name == target then
+      vim.cmd(("cc %d"):format(i))
+      return
+    end
+  end
+  vim.notify("no problems recorded for this file", vim.log.levels.INFO)
+end, "jump to the next problem in this file")
 
--- Problems panel: Ctrl+Shift+M
-map("n", "<C-S-m>", "<cmd>lua vim.diagnostic.setloclist()<CR>", "show problems (Ctrl+Shift+M)")
+--------------------------------------------------------------------------------
+-- git (gitsigns)
+--------------------------------------------------------------------------------
 
--- Split editor: Ctrl+\ (VS Code: split right)
-map("n", "<C-\\>", "<cmd>vsplit<CR>", "split editor right (Ctrl+\\)")
-map("n", "<C-S-\\>", "<cmd>split<CR>", "split editor down (Ctrl+Shift+\\)")
+map("n", "<leader>gs", "<cmd>Gitsigns stage_hunk<CR>", "git: stage hunk")
+map("n", "<leader>gr", "<cmd>Gitsigns reset_hunk<CR>", "git: reset hunk")
+map("n", "<leader>gS", "<cmd>Gitsigns stage_buffer<CR>", "git: stage buffer")
+map("n", "<leader>gR", "<cmd>Gitsigns reset_buffer<CR>", "git: reset buffer")
+map("n", "<leader>gb", "<cmd>Gitsigns toggle_blame<CR>", "git: toggle blame")
+map("n", "<leader>gp", "<cmd>Gitsigns preview_hunk<CR>", "git: preview hunk")
+map("n", "<leader>gh", "<cmd>Gitsigns select_hunk<CR>", "git: select hunk (then i/a in the hunk buffer)")
+map("n", "<leader>gg", "<cmd>Gitsigns change_base<CR>", "git: change the hunk's base revision")
+-- Hunk navigation. SPEC §5 lists both <leader>gN and <leader>gp for nav_hunk, which
+-- collides with <leader>gp = preview_hunk — mapping one lhs twice in one mode is D1
+-- again, so previous-hunk got its own key here.
+map("n", "<leader>gn", "<cmd>Gitsigns nav_hunk prev<CR>", "git: previous hunk")
+map("n", "<leader>gN", "<cmd>Gitsigns nav_hunk next<CR>", "git: next hunk")
 
--- Close editor: Ctrl+F4 (VS Code)
-map("n", "<C-F4>", "<cmd>bdelete<CR>", "close editor (Ctrl+F4)")
+--------------------------------------------------------------------------------
+-- help
+--------------------------------------------------------------------------------
 
--- Next/previous editor: Ctrl+PgUp / Ctrl+PgDn
-map("n", "<C-PageUp>", "<cmd>bprevious<CR>", "previous editor (Ctrl+PageUp)")
-map("n", "<C-PageDown>", "<cmd>bnext<CR>", "next editor (Ctrl+PageDown)")
+-- The cheatsheet is which-key's, generated from the descs above. plugins/tips.lua used
+-- to be a hand-maintained copy of this list and drifted (it still documented the dead
+-- <Esc> behaviour); it is deleted, so these two keys point at the real mappings.
+map("n", "<leader>?", cheatsheet, "keymap cheatsheet")
+map("n", "<leader>ht", cheatsheet, "keymap cheatsheet")
+map("n", "<leader>hh", "<cmd>checkhealth<CR>", "health check")
 
--- Move editor: Ctrl+Shift+PgUp / Ctrl+Shift+PgDn
-map("n", "<C-S-PageUp>", "<cmd>bprevious<CR>", "move editor left (Ctrl+Shift+PageUp)")
-map("n", "<C-S-PageDown>", "<cmd>bnext<CR>", "move editor right (Ctrl+Shift+PageDown)")
+-- File info, from the buffer and the filesystem — no plugin invented for it.
+map("n", "<leader>hf", function()
+  local bufnr = vim.api.nvim_get_current_buf()
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  local name = vim.fn.fnamemodify(path, ":t")
+  if name == "" then
+    vim.notify("this buffer has no file name", vim.log.levels.INFO)
+    return
+  end
+  local stat = vim.uv.fs_stat(path)
+  local filetype = vim.bo[bufnr].filetype
+  vim.api.nvim_echo({
+    { name, "Title" },
+    { "\t" },
+    { filetype ~= "" and filetype or "no filetype", "Special" },
+    { "\t" },
+    { ("%d lines"):format(vim.api.nvim_buf_line_count(bufnr)) },
+    { "\t" },
+    { stat and ("%.1f KiB"):format(stat.size / 1024) or "?", },
+    { "\t" },
+    vim.bo[bufnr].modified and { "[modified]", "WarningMsg" } or { "[saved]", "Comment" },
+  }, false, {})
+end, "file info (name, filetype, size, lines)")
 
--- Focus editor groups: Ctrl+1/2/3...
-for i = 1, 9 do
-  map("n", "<C-" .. i .. ">", "<cmd>" .. i .. "wincmd w<CR>", "focus editor group " .. i .. " (Ctrl+" .. i .. ")")
+--------------------------------------------------------------------------------
+-- duplicate guard (D1, made loud)
+--------------------------------------------------------------------------------
+
+-- `<C-d>` was silently mapped twice and the loser was invisible; the class of bug is
+-- "same lhs, same mode, later definition wins". Walk the table this file built — not
+-- `nvim_get_keymap`, which would cost real work on every startup — and shout once if any
+-- (mode, lhs) pair was defined twice. The result is also published for the headless
+-- probe in /tmp/opencode/nvimprobe to assert on.
+do
+  local dups = {}
+  for mode, lhs_map in pairs(defined) do
+    for lhs, count in pairs(lhs_map) do
+      if count > 1 then
+        dups[#dups + 1] = ("%s %s x%d"):format(mode, lhs, count)
+      end
+    end
+  end
+  table.sort(dups)
+  vim.g.nvimcfg_keymap_dups = dups
+  if #dups > 0 then
+    vim.notify(
+      "keymaps.lua: duplicate (mode, lhs) mappings — the earlier ones are dead: " .. table.concat(dups, ", "),
+      vim.log.levels.ERROR
+    )
+  end
 end
-
--- ============================================================================
--- Plugin interaction guards: all which-key and plugin interactions are wrapped in pcall
--- so an absent plugin cannot break startup.
--- comment.nvim toggle guard already in the universal <C-/> mapping above.

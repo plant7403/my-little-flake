@@ -28,8 +28,6 @@
   searx = import ./searx.nix;
   session-sandbox = import ./session-sandbox.nix;
   persist-backup = import ./persist-backup.nix;
-  basic-gui = import ./basic-gui.nix;
-  full-beautiful = import ./full-beautiful.nix;
 
   system = import ./system/system.nix;
   hardware = import ./system/hardware.nix;

@@ -82,6 +82,37 @@ in
         luasnip
         cmp_luasnip
 
+        # Three plugins the Lua config ASSUMED but which were never declared
+        # here. That is not a cosmetic omission: nothing on the runtimepath means
+        # every `require` of them raised, and because those calls sit inside
+        # `pcall` the failure was invisible — the feature simply never happened.
+        # All three are pure-Lua vimplugin wrappers with an empty
+        # `propagatedBuildInputs`, verified on this host, so none of them drags
+        # nodejs (or any other toolchain) into the closure:
+        #   nix-instantiate --eval -E '(import <nixpkgs> {}).vimPlugins.<x>.propagatedBuildInputs'
+        #   → [ ]   for all three.
+        #
+        # conform-nvim — closes D3. `<C-S-f>` ran `require("conform")` and got
+        #   nothing, so format was a no-op even though clang-format and ruff were
+        #   already installed via home.packages above. Only the plugin wiring was
+        #   missing. Setup lives in lua/nvimcfg/plugins/conform.lua.
+        conform-nvim
+        #
+        # nvim-autopairs — the editing contract (brackets, quotes, and the
+        #   <C-S-d>/<C-S-k> line operations around them) assumes paired editing
+        #   that nothing ever installed, same failure mode as D3. Setup lives in
+        #   lua/nvimcfg/plugins/autopairs.lua.
+        nvim-autopairs
+        #
+        # persistence-nvim — closes D15. `sessionoptions` was configured in
+        #   options.lua while nothing in the config ever called mksession or
+        #   sourced a session, so the option was dead weight. This package is what
+        #   makes `:PersistenceSave` / `:PersistenceLoad` real commands and what
+        #   installs the VimLeavePre autosave. The directory it writes into is
+        #   owned by lua/nvimcfg/plugins/persistence.lua (C7) and must not be
+        #   named here.
+        persistence-nvim
+
         # Treesitter PARSERS. These MUST be the `grammarPlugins.*` wrappers,
         # which emit `parser/<lang>.so` exactly where Neovim looks. Two
         # alternatives were measured and rejected on this host:

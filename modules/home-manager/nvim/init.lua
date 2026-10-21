@@ -15,19 +15,41 @@ for _, pattern in ipairs({ "lua/?.lua", "lua/?/init.lua" }) do
 end
 
 -- Dependency order: built-in behaviour first, then plugins layered on top.
+--
+-- The second group is in the exact order the plugins are declared in
+-- modules/home-manager/nvim.nix `plugins`, because that list is the single source
+-- of truth (C2): a module whose plugin is declared later must not be applied
+-- earlier, or the plugin's defaults land after something already read them.
+-- The trailing comment on each entry names the package it belongs to.
+--
+-- `plugins/diagnostics`, `plugins/lsp` and `plugins/terminal` sit in the FIRST
+-- group even though they live under plugins/: nothing backs them but core APIs
+-- (vim.diagnostic, vim.lsp, `:terminal`), so they are behaviour, not plugins.
+-- terminal is loaded before keymaps specifically so a mapping can capture
+-- `M.toggle()` whether it dereferences it eagerly at load time or lazily inside
+-- the rhs, which is the lazy pattern telescope.lua and filetree.lua use.
+--
 -- Each require is guarded so one missing file cannot abort startup.
 for _, module in ipairs({
+  -- Built-in behaviour: core options, the mappings that consume everything else,
+  -- the autocmds, and the three core-API wrappers.
   "nvimcfg.options",
+  "nvimcfg.plugins.terminal", -- core `:terminal`
+  "nvimcfg.plugins.diagnostics", -- vim.diagnostic.*
   "nvimcfg.keymaps",
   "nvimcfg.autocmds",
-  "nvimcfg.plugins.diagnostics",
-  "nvimcfg.plugins.completion",
-  "nvimcfg.plugins.telescope",
-  "nvimcfg.plugins.treesitter",
-  "nvimcfg.plugins.lsp",
-  "nvimcfg.plugins.gitsigns",
-  "nvimcfg.plugins.filetree",
-  "nvimcfg.plugins.ui",
+  "nvimcfg.plugins.lsp", -- vim.lsp.config/enable
+
+  -- Declared plugins, in registry order (modules/home-manager/nvim.nix).
+  "nvimcfg.plugins.telescope", -- telescope-nvim
+  "nvimcfg.plugins.filetree", -- nvim-tree-lua
+  "nvimcfg.plugins.gitsigns", -- gitsigns-nvim
+  "nvimcfg.plugins.ui", -- which-key / bufferline / lualine / catppuccin
+  "nvimcfg.plugins.treesitter", -- nvim-treesitter
+  "nvimcfg.plugins.completion", -- nvim-cmp + sources + luasnip
+  "nvimcfg.plugins.conform", -- conform-nvim
+  "nvimcfg.plugins.autopairs", -- nvim-autopairs
+  "nvimcfg.plugins.persistence", -- persistence-nvim
 }) do
   pcall(require, module)
 end

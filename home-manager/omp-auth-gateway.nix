@@ -326,15 +326,54 @@ in
       # plain `omp auth-broker login anthropic` without it would write the
       # credential into omp's default store instead, where the broker
       # would never see it (and where omp's local layer could race it).
+      #
+      # The flow itself: omp prints a claude.ai OAuth authorize URL (the
+      # real Claude Code client_id 9d1c250a-…, PKCE, scope
+      # user:inference + user:sessions:claude_code + …) and listens on
+      # 127.0.0.1:54545 for the redirect. Open the URL in a browser and
+      # sign in; the callback lands on the local listener and the
+      # credential is written to the vault. A browser on ANOTHER machine
+      # cannot reach the callback, so the flow also accepts the final
+      # redirect URL (or the code) pasted back into the prompt.
       (pkgs.writeShellScriptBin "omp-claude-login" ''
         set -euo pipefail
 
         export PI_CODING_AGENT_DIR="$HOME/${brokerAgentDir}"
         mkdir -p "$PI_CODING_AGENT_DIR"
 
+        # The flow waits for the browser callback and may prompt for a
+        # pasted code, so it NEEDS an interactive terminal. Started
+        # detached (nohup/setsid, or from an agent with no TTY) it dies
+        # with "error: readline was closed" (measured 2026-10-21).
+        if [ ! -t 0 ]; then
+          echo "omp-claude-login needs an interactive terminal." >&2
+          echo "  It waits for the browser callback and may prompt for a" >&2
+          echo "  pasted code; without a TTY it aborts with" >&2
+          echo "  'error: readline was closed'." >&2
+          echo >&2
+          echo "  Run it in a real terminal, or inside tmux:" >&2
+          echo "    tmux new -s claude-login   # then run omp-claude-login" >&2
+          exit 1
+        fi
+
+        # A stale listener on the OAuth callback port silently breaks the
+        # redirect: the browser hands the code to the wrong process and
+        # the login never completes.
+        if command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":54545 "; then
+          echo "WARNING: something is already listening on 127.0.0.1:54545" >&2
+          echo "  (the OAuth callback port). The browser redirect may fail." >&2
+          echo "  Find it with: ss -ltnp | grep 54545" >&2
+          echo >&2
+        fi
+
         echo "Logging in to Claude (Anthropic) via the auth-broker vault."
         echo "  vault: $PI_CODING_AGENT_DIR/agent.db"
-        echo "  A browser will open; sign in on the account you want to use."
+        echo
+        echo "A claude.ai OAuth URL will be printed. Open it in a browser."
+        echo "  - on THIS machine: the shortcut http://localhost:54545/launch"
+        echo "    opens the flow directly;"
+        echo "  - from another machine: open the printed URL there, then paste"
+        echo "    the final redirect URL (or the code) back here when asked."
         echo
         exec omp auth-broker login anthropic "$@"
       '')
