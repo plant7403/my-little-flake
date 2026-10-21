@@ -374,7 +374,12 @@ in
           "http://${cfg.gatewayBind}/healthz" || echo "  gateway NOT responding"
 
         echo "== broker health =="
-        omp auth-broker status --json 2>/dev/null || echo "  broker NOT reachable"
+        # NOT `omp auth-broker status`: that reports on a CONFIGURED
+        # REMOTE broker (auth.broker.url), and this deployment's broker is
+        # local, so it answers "not_configured" and looks like a failure.
+        # Query the broker's own liveness endpoint instead.
+        curl -s -m 5 -o /dev/null -w '  /v1/healthz http=%{http_code}\n' \
+          "http://${cfg.brokerBind}/v1/healthz" || echo "  broker NOT responding"
 
         echo "== stored Anthropic credentials (live snapshot) =="
         broker_url="http://${cfg.brokerBind}"
