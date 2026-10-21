@@ -255,6 +255,11 @@
           ip-rotator = import ./tests/ip-rotator/nix-test.nix {
             pkgs = nixpkgs.legacyPackages.${system};
           };
+          # Proves the out-of-tree 88XXau driver really loads in the audit
+          # kernel - the one thing a build cannot show.
+          wifi-audit = import ./tests/wifi-audit/nix-test.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+          };
         }
       );
       overlays = import ./overlays { inherit inputs; };
