@@ -33,5 +33,6 @@
   hardware = import ./system/hardware.nix;
   frameworks = import ./system/frameworks.nix;
   yoyoyo = import ./system/yoyoyo.nix;
+  wireless-audit = import ./wireless-audit.nix;
 
 }

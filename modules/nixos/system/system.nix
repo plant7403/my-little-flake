@@ -126,6 +126,16 @@ in
       # Battery saver: radio available on demand, not powered at boot.
       hardware.bluetooth.powerOnBoot = lib.mkIf cfg.desktop false;
 
+      # WiFi audit toolkit (desktop/laptop only): aircrack-ng, wifite2,
+      # airgeddon and friends, plus the monitor-mode helper for the USB
+      # RTL8812AU stick. The tools are inert until someone runs them as
+      # root; the helper only ever touches the USB adapter, never the
+      # internal radio. The "wireless-audit" specialisation it builds runs
+      # the same toolkit on a kernel that can load the out-of-tree driver
+      # (monitor mode + injection) - the in-kernel rtw88 driver has no
+      # monitor mode at all.
+      modules.wireless-audit.enable = lib.mkIf cfg.desktop true;
+
       systemd.settings.Manager = {
         DefaultLimitNOFILE = "1024:1048576";
       };
