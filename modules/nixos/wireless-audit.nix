@@ -314,6 +314,18 @@ in
           (cfg.auditKernelPackages.callPackage ../../pkgs/rtl88xxau-aircrack.nix { })
         ];
 
+        # NOTE: the module is NOT in the initrd, and cannot be. The systemd
+        # initrd in current nixpkgs carries no kernel modules at all (no
+        # modules.alias either), and boot.initrd.availableKernelModules is
+        # not consumed by it - it only exists for the old initrd builder.
+        # It does not matter here: the module lives in the kernel's module
+        # tree (boot.extraModulePackages), whose modules.alias maps
+        # usb:v0BDAp8812d* -> 88XXau, so udev loads it as soon as the stick
+        # is plugged in. If the stick is already plugged at boot, it stays
+        # unbound until switch-root (rtw88_8812au is blacklisted, and the
+        # initrd has no driver for it) and binds right after the real
+        # udev's coldplug replay - a moment later, not a problem.
+
         # rtw88_8812au and 88XXau both claim 0bda:8812; the in-kernel one
         # must not win. mkForce because boot.kernelModules is a list and
         # would otherwise be concatenated with the parent's value.
