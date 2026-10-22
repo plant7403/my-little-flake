@@ -14,8 +14,8 @@ pre-session direct-relay design; use it for methodology, not as a current defect
   `FreeTierError`. Nothing in this repo can clear it; the proxy must report it, not mask it.
 - **Repo rules:** `AGENTS.md` (this repo).
 
-This file repeats only what an agent working *inside this flake* needs on the spot. It is a
-pointer, not a copy: if the two ever disagree, the two files above win.
+This file is a pointer to the live canonical source. The actual durable knowledge lives in the
+files above and the live audit tool.
 
 ## What this host runs
 
