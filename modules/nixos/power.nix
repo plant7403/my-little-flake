@@ -125,10 +125,13 @@ in
     services.thermald.enable = true;
 
     # ── Bluetooth off at boot (todo 6 owns the radio default) ──
-    # system.nix enables BT with powerOnBoot=true; the power policy owns
-    # the boot default here, so mkForce wins without touching system.nix.
-    # Manual `bluetoothctl power on` still works anytime after boot.
-    hardware.bluetooth.powerOnBoot = mkForce false;
+    # system.nix sets powerOnBoot=false when desktop=true; the power policy
+    # agrees, so plain false here suffices. mkForce was removed because it
+    # leaks into every specialisation (incl. full-beautiful) and conflicts
+    # with a specialisation's own mkForce override. Individual specialisations
+    # (e.g. full-beautiful) can still override with mkForce within their own
+    # scope. Manual `bluetoothctl power on` still works anytime after boot.
+    hardware.bluetooth.powerOnBoot = false;
 
     services.tlp.settings = {
       # ── Operation ──

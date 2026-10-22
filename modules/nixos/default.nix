@@ -15,6 +15,8 @@
   # kde = import ./kde.nix;
   yggdrasil = import ./yggdrasil.nix;
   awww = import ./awww.nix;
+  basic-gui = import ./basic-gui.nix;
+  full-beautiful = import ./full-beautiful.nix;
   adb = import ./adb.nix;
   xonsh = import ./xonsh.nix;
   passless = import ./passless.nix;
