@@ -1,11 +1,18 @@
 # ip-rotator knowledge (pointer)
 
-The durable knowledge about the ip-rotator / ip-rotator-proxy work — failure modes, root causes,
-gates, traps — lives with the code it describes:
+This flake's vendored tree is the **only live and canonical source**:
+`hosts/stellar/services/ip-rotator-src/` (session-backed relay via `zen_session.py`, ~4k-line
+`server.py`). `~/Projects/opencode-ip-rotator` is archived reference only — it lacks
+`zen_session.py` and its `docs/RECOVERY-PLAN.md` defect register (2026-09-30) describes the
+pre-session direct-relay design; use it for methodology, not as a current defect list.
 
-- **Canonical:** `~/Projects/opencode-ip-rotator/docs/agent-lessons.md` (what broke, why, and the check that catches it)
-- **Runbook:** `~/Projects/opencode-ip-rotator/docs/operations.md` (health, catalogue, shipping a change, gates)
-- **Repo rules:** `~/Projects/opencode-ip-rotator/AGENTS.md`
+- **Live audit tool:** `hosts/stellar/services/ip-rotator-src/diagnose.py` (scoreboard; exit 0 = no FAIL).
+- **Quota wall:** the Zen free tier is an *account/anonymous-install* quota, not a proxy fault. When
+  it is spent, every `opencode/*-free` turn through `opencode serve` completes with `parts=[]`, no
+  `info.error`; the only evidence is `GET 127.0.0.1:3000/session/status`
+  (`type:"retry"`, `action.reason:"free_tier_limit"`, `next:<epoch ms>`). Direct POST answers 403
+  `FreeTierError`. Nothing in this repo can clear it; the proxy must report it, not mask it.
+- **Repo rules:** `AGENTS.md` (this repo).
 
 This file repeats only what an agent working *inside this flake* needs on the spot. It is a
 pointer, not a copy: if the two ever disagree, the two files above win.
