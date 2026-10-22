@@ -6,12 +6,14 @@
 # so models.yml ships as a home.file here — same split as pi.nix (settings.json
 # managed, auth.json user state).
 #
-# Provider is local-proxy only (single provider, 2026-10-16): the 9 ids are
-# exactly the proxy's advertised set, contextWindow per id measured from the
-# local opencode registry (GET 127.0.0.1:3000/provider, limit.context) --
-# neither /v1/models nor the upstream registry carries lengths. Default role
-# is local-proxy/space-bunny-free (verified-200 streaming). See the
-# local-proxy block for the matrix and bd my-little-flake-6goz.
+# Provider is local-proxy only (7 ids: dropped space-bunny-free, added
+# minimax-m3.1-flash-free, see the "Drop 2026-10-22" note in the
+# local-proxy block below): contextWindow per id measured from the local
+# opencode registry (GET 127.0.0.1:3000/provider, limit.context) --
+# neither /v1/models nor the upstream registry carries lengths. Default
+# role is local-proxy/minimax-m3.1-flash-free (space-bunny-free went
+# structurally unroutable 2026-10-22, see modelRoles.default below). See
+# the local-proxy block for the matrix and bd my-little-flake-6goz.
 {
   pkgs,
   inputs,
@@ -39,12 +41,27 @@
       # flash model. Assignments below are all served ids (see matrix).
       modelRoles = {
         # Was "my-opencode/big-pickle" -- a local opencode instance on :8080 that
-        # nothing binds (curl 000 in ~10ms, no listener). So the DEFAULT role
-        # pointed at a dead endpoint: any session or subagent spawn that did not
-        # pass an explicit --model failed instantly. Repointed at the only
-        # provider with a verified-200 model today. See the local-proxy block
-        # for the measured matrix and bd my-little-flake-6goz.
-        default = "local-proxy/space-bunny-free";
+        # nothing binds (curl 000 in ~10ms, no listener). Repointed to
+        # local-proxy/space-bunny-free (2026-10-16), then THAT id itself went
+        # structurally unroutable -- proxy /health (2026-10-22) lists it under
+        # models_unroutable: "served only by rotator-vm, not by 'opencode';
+        # 'opencode' is the only provider this proxy can route a session
+        # through". That is not a rate limit, so it never 429s and
+        # retry.fallbackChains (429-only, see below) never fires -- a
+        # primary-role call routed to it just hangs: measured `omp -p
+        # --no-session "..."` timing out exit 124 after 120s, proxy log
+        # "Session stream failed for 'space-bunny-free': session backend
+        # refused the request (HTTP 500)". First repointed to
+        # nemotron-3.5-super-vl-free, then re-repointed the same day to
+        # minimax-m3.1-flash-free: nemotron itself 403'd live minutes into
+        # this incident and already carries slow/advisor (below), so
+        # stacking default/task/vision onto it too would trade one single
+        # point of failure for another. minimax-m3.1-flash-free is GET
+        # 127.0.0.1:3000/provider-confirmed: contextWindow 1000000,
+        # reasoning true, image input true -- a genuinely distinct 1M-class
+        # id. See the local-proxy block for the measured matrix and bd
+        # my-little-flake-6goz.
+        default = "local-proxy/minimax-m3.1-flash-free";
         # Fast path: scout + sonic agents, Ctrl+P cycle, --smol. Flash tier,
         # smallest window (200k) -- fits short scouting turns, never the
         # model you want holding a 500k session.
@@ -70,14 +87,19 @@
         # General worker (bundled `task` agent is `model: "@task"`, spawns *,
         # so EVERY delegated worker resolves through this): same class as
         # default, deliberately -- a worker that can't hold the session
-        # context it was spawned from is a silent downgrade.
-        task = "local-proxy/space-bunny-free";
+        # context it was spawned from is a silent downgrade. Repointed off
+        # the dead space-bunny-free id to minimax-m3.1-flash-free with
+        # default (2026-10-22, see default's comment above for why not
+        # nemotron).
+        task = "local-proxy/minimax-m3.1-flash-free";
         # `omp commit`: diff summarization, low-context by construction.
         commit = "local-proxy/mimo-v2.6-flash-free:low";
         # Vision analysis (`read screenshot.png?q=...`): needs image input,
         # which every local-proxy model declares -- so this is a context
-        # choice, not a capability one. 1M like default.
-        vision = "local-proxy/space-bunny-free";
+        # choice, not a capability one. 1M like default. Repointed off the
+        # dead space-bunny-free id to minimax-m3.1-flash-free with
+        # default/task (2026-10-22); registry-confirmed image:true.
+        vision = "local-proxy/minimax-m3.1-flash-free";
         # Background titles/autolearn: cheapest flash id. `memory` resolves
         # through `@tiny` when unset; both pinned explicit so the Roles view
         # shows the full set instead of half-inherited aliases.
@@ -112,17 +134,14 @@
         default = [
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
-          "local-proxy/space-bunny-free"
           "claude-gw/anthropic/claude-sonnet-5"
         ];
         task = [
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
-          "local-proxy/space-bunny-free"
           "claude-gw/anthropic/claude-sonnet-5"
         ];
         slow = [
-          "local-proxy/space-bunny-free"
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
           "claude-gw/anthropic/claude-sonnet-5"
@@ -132,14 +151,13 @@
         # very end -- via opus, whose weekly cap is tracked SEPARATELY from
         # sonnet's, so a sonnet cap trip does not dead-end the role.
         plan = [
-          "local-proxy/space-bunny-free"
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
           "claude-gw/anthropic/claude-opus-4-8:high"
         ];
         vision = [
           "local-proxy/nemotron-3.5-super-vl-free"
-          "local-proxy/space-bunny-free"
+          "local-proxy/longcat-2.5-preview-free"
           "claude-gw/anthropic/claude-sonnet-5"
         ];
         smol = [
@@ -165,7 +183,7 @@
         # Per-turn role: stays on the free tier by design (see the plan-role
         # comment). Claude only if the whole proxy tier is rate-limited.
         advisor = [
-          "local-proxy/space-bunny-free"
+          "local-proxy/longcat-2.5-preview-free"
           "claude-gw/anthropic/claude-sonnet-5"
         ];
       };
@@ -637,6 +655,26 @@
           # confirmed: 3.0 absent from /v1/models, 3.1 advertised). A session
           # landing on a dropped id gets an opaque provider error at the prompt.
           #
+          # Drop 2026-10-22: space-bunny-free went structurally unroutable --
+          # proxy /health lists it under models_unroutable: "served only by
+          # rotator-vm, not by 'opencode'; 'opencode' is the only provider
+          # this proxy can route a session through". Unlike the zen-catalog
+          # retirements above, this is not a rate limit, so it never 429s and
+          # retry.fallbackChains (429-only) never fires -- a primary-role
+          # call routed to it just hangs (measured: `omp -p --no-session`
+          # exit 124 after 120s; proxy log: "Session stream failed for
+          # 'space-bunny-free': session backend refused the request (HTTP
+          # 500)"). modelRoles.default/task/vision (the three roles pinned
+          # to it) first repointed to nemotron-3.5-super-vl-free, then
+          # re-repointed the same day to minimax-m3.1-flash-free: nemotron
+          # itself 403'd live minutes into this incident and also carries
+          # slow/advisor below, so three of the five biggest roles
+          # funneling through one currently-erroring id was a fresh single
+          # point of failure, not a fix. minimax-m3.1-flash-free is GET
+          # 127.0.0.1:3000/provider-confirmed (contextWindow 1000000,
+          # reasoning true, image true) -- a genuinely distinct 1M-class
+          # id, added to the models block below.
+          #
           # Streaming history, kept because it recurs: the 2026-10-02 403s on
           # longcat/nemotron-ultra/nemotron-lightning were transient policy
           # refusals, cleared by 2026-10-03 (all three streamed 200, SSE deltas
@@ -675,11 +713,11 @@
             api: openai-completions
             auth: none
             models:
-              - id: space-bunny-free
-                name: space-bunny-free
+              - id: minimax-m3.1-flash-free
+                name: minimax-m3.1-flash-free
                 reasoning: true
                 input: [text, image]
-                contextWindow: 1048576
+                contextWindow: 1000000
                 maxTokens: 4096
               - id: mimo-v2.6-flash-free
                 name: mimo-v2.6-flash-free
