@@ -53,9 +53,20 @@
         # the whole diff under review. :high keeps review depth while the
         # session default drops to medium (see defaultThinkingLevel).
         slow = "local-proxy/nemotron-3.5-super-vl-free:high";
-        # Architecture: --plan / --plan-yolo. Same 1M reasoning model as
-        # slow; planning is review-shaped work.
-        plan = "local-proxy/nemotron-3.5-super-vl-free:high";
+        # Architecture: --plan / --plan-yolo. CRITICAL DECISION ROLE -> Claude
+        # through the local auth-gateway (broker owns the credential; no second
+        # OAuth session involved). Planning is the one place where a wrong call
+        # is expensive and the free tier's reasoning is the weakest link, so it
+        # gets the good model. 1M window on both sides, so promoting it does
+        # NOT shrink plan-mode sessions.
+        #
+        # Deliberately the ONLY routine role promoted to Claude: plan fires
+        # per planning session, not per turn, which is what keeps total Claude
+        # usage inside the Pro/Max limits. Do NOT promote `advisor` here -- it
+        # is a second call EVERY turn and would burn the limit fastest.
+        # If opus-level depth is ever wanted, swap to
+        # claude-gw/anthropic/claude-opus-4-8:high (separate weekly cap).
+        plan = "claude-gw/anthropic/claude-sonnet-5:high";
         # General worker (bundled `task` agent is `model: "@task"`, spawns *,
         # so EVERY delegated worker resolves through this): same class as
         # default, deliberately -- a worker that can't hold the session
@@ -85,49 +96,78 @@
         "slow"
       ];
       # Per-role 429 failover (retry.modelFallback=true, maxRetries=10).
-      # Chains stay inside the role's window class: a 1M session failing
-      # over to a 200k model is a silent truncation, worse than the 429.
-      # 1M class: space-bunny <-> spark <-> longcat <-> super-vl.
-      # Flash class: mimo-2.6 / deepseek-v4.1 / glm-5.3 (200k) ->
-      # ll-alpha / nemotron-lightning (262k).
+      #
+      # POLICY (owner 2026-10-22): local-proxy FIRST, Claude LAST. The proxy
+      # tier is free/unlimited, so every chain exhausts it before spending a
+      # single Claude token; Claude is the terminal entry in EVERY chain and
+      # the only paid tier here. Chains stay inside the role's window class --
+      # a 1M session failing over to a 200k model is a silent truncation,
+      # worse than the 429 -- so:
+      #   1M class    -> ... -> claude-gw/anthropic/claude-sonnet-5     (1M)
+      #   flash class -> ... -> claude-gw/anthropic/claude-haiku-4-5    (200K)
+      # claude-gw (not bare `anthropic`) is deliberate: it routes through the
+      # auth-gateway, so the broker stays the sole credential owner and no
+      # second OAuth session is involved.
       retry.fallbackChains = {
         default = [
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
           "local-proxy/space-bunny-free"
+          "claude-gw/anthropic/claude-sonnet-5"
         ];
         task = [
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
           "local-proxy/space-bunny-free"
+          "claude-gw/anthropic/claude-sonnet-5"
         ];
         slow = [
           "local-proxy/space-bunny-free"
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
+          "claude-gw/anthropic/claude-sonnet-5"
         ];
+        # plan's PRIMARY is already Claude, so the chain is the inverse: get
+        # off the paid tier first, and only reach a Claude model again at the
+        # very end -- via opus, whose weekly cap is tracked SEPARATELY from
+        # sonnet's, so a sonnet cap trip does not dead-end the role.
         plan = [
           "local-proxy/space-bunny-free"
           "local-proxy/longcat-2.5-preview-free"
           "local-proxy/nemotron-3.5-super-vl-free"
+          "claude-gw/anthropic/claude-opus-4-8:high"
+        ];
+        vision = [
+          "local-proxy/nemotron-3.5-super-vl-free"
+          "local-proxy/space-bunny-free"
+          "claude-gw/anthropic/claude-sonnet-5"
         ];
         smol = [
           "local-proxy/deepseek-v4.1-flash-free"
           "local-proxy/nemotron-3.5-lightning-free"
+          "claude-gw/anthropic/claude-haiku-4-5"
         ];
         commit = [
           "local-proxy/deepseek-v4.1-flash-free"
           "local-proxy/nemotron-3.5-lightning-free"
+          "claude-gw/anthropic/claude-haiku-4-5"
         ];
         tiny = [
           "local-proxy/deepseek-v4.1-flash-free"
           "local-proxy/nemotron-3.5-lightning-free"
+          "claude-gw/anthropic/claude-haiku-4-5"
         ];
         memory = [
           "local-proxy/deepseek-v4.1-flash-free"
           "local-proxy/nemotron-3.5-lightning-free"
+          "claude-gw/anthropic/claude-haiku-4-5"
         ];
-        advisor = [ "local-proxy/space-bunny-free" ];
+        # Per-turn role: stays on the free tier by design (see the plan-role
+        # comment). Claude only if the whole proxy tier is rate-limited.
+        advisor = [
+          "local-proxy/space-bunny-free"
+          "claude-gw/anthropic/claude-sonnet-5"
+        ];
       };
       # Full-power: "high" every turn (built-in default). Owner override
       # 2026-10-04: stop economizing, maximum reasoning depth session-wide;
@@ -140,9 +180,14 @@
       # badge proving it. Frontmatter already pins scout/sonic (@smol),
       # reviewer (@slow), task (@task); agentModelOverrides covers what
       # frontmatter does NOT: security-reviewer ships with NO model (inherits
-      # default = the 1M primary). Security review is review-shaped work, so
-      # pin it to slow explicitly -- otherwise it silently burns the primary
-      # on a job the flash tier was never meant to hold, or vice versa.
+      # default = the free 1M primary).
+      #
+      # security-reviewer gets the TOP Claude model on purpose (owner policy
+      # 2026-10-22: "crucial decisions -> Claude, but not much"). It is the
+      # ideal Claude consumer: invoked deliberately, rare, and the cost of a
+      # missed finding is far higher than the token bill. opus-4-8 also has
+      # its own weekly cap bucket, so this does not eat the sonnet budget the
+      # `plan` role uses. Everything else stays on the free tier.
       # showResolvedModelBadge makes the resolved id visible per spawn, same
       # observability rationale as showTokenUsage above.
       # (maxConcurrency=32, maxRecursionDepth=2, batch=true kept: batch=true
@@ -150,7 +195,7 @@
       # tasks[] }, one subagent per item -- and 32-way matches the no-cap
       # lane convention.)
       task.agentModelOverrides = {
-        security-reviewer = "local-proxy/nemotron-3.5-super-vl-free:high";
+        security-reviewer = "claude-gw/anthropic/claude-opus-4-8:high";
       };
       task.showResolvedModelBadge = true;
       # Full-power delegation (owner override 2026-10-04, tokens no object):
@@ -384,8 +429,26 @@
       # Nix-managed binary (home-manager path): the upstream update check is
       # network + noise per startup, never actionable here.
       startup.checkUpdate = false;
+      # Allowlist for the model PICKER (`getAvailableModels()` in the omp
+      # bundle filters this list; explicit `--model` bypasses it). Before
+      # 2026-10-22 this held local-proxy only, so the claude-gw provider
+      # added by eed6e3f0 existed in models.yml but was INVISIBLE in
+      # /model and Ctrl+P cycling -- and so was omp's direct `anthropic`
+      # provider. A model outside this list answers "No model available
+      # matching enabledModels (...) with usable credentials."
+      #
+      # claude-gw/*  = broker+gateway path (shared subscription, broker is
+      #                the sole refresh writer). Preferred for Claude.
+      # anthropic/*  = omp's DIRECT provider. It authenticates from the
+      #                OAuth credential in ~/.omp/agent/agent.db, which is a
+      #                SEPARATE login session for the same account -- NOT the
+      #                broker's vault -- so new sessions should prefer
+      #                claude-gw/*. Listed because the owner wants the direct
+      #                path selectable and it is currently working.
       enabledModels = [
         "local-proxy/*"
+        "claude-gw/*"
+        "anthropic/*"
       ];
       startup.quiet = true;
     };
