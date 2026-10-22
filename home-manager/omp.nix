@@ -803,4 +803,136 @@
       }
     }
   '';
+
+  # Advisor -> bd wiring (owner request 2026-10-22): concerns the advisor
+  # emits as <advisory severity="concern"|"blocker"> blocks (AGENTS.md
+  # "Advisor" convention, WATCHDOG.md priorities) must not depend on the
+  # primary agent remembering to self-police each turn -- measured
+  # 2026-10-22: 0 bd issues from ~20 advisor transcripts despite the
+  # convention being written. This hook subscribes to the "context" event
+  # (fires before every LLM call with the full message list), regexes out
+  # each concern/blocker <advisory>, and runs `bd create` for any not yet
+  # seen (dedup: sha256 of the body in <cwd>/.omp/advisor-bd-filed.json,
+  # because "context" resends the whole visible history every turn). bd
+  # failures are caught and logged to .omp/advisor-bd-filed.errors.log,
+  # never crash the session.
+  #
+  # Deployed user-level (~/.omp/agent/hooks/, same split as mcp.json/
+  # models.yml): the project's .omp/hooks/ is gitignored (.gitignore:31),
+  # so a file there exists on one machine only. config.yml has no hooks
+  # key; omp auto-discovers "OMP native configs (.omp/.pi hooks/)".
+  # JS uses string concatenation, not template literals, so Nix '' strings
+  # need no ${ escaping.
+  home.file.".omp/agent/hooks/advisor-to-bd.mjs".text = ''
+    import { execFileSync } from "node:child_process";
+    import { createHash } from "node:crypto";
+    import fs from "node:fs";
+    import path from "node:path";
+
+    const ADVISORY_RE = /<advisory([^>]*)>([\s\S]*?)<\/advisory>/g;
+    const ATTR_RE = /(\w[\w-]*)="([^"]*)"/g;
+    const ACTIONABLE_SEVERITIES = new Set(["concern", "blocker"]);
+
+    function parseAttrs(attrStr) {
+      const attrs = {};
+      let m;
+      ATTR_RE.lastIndex = 0;
+      while ((m = ATTR_RE.exec(attrStr))) attrs[m[1]] = m[2];
+      return attrs;
+    }
+
+    function stateDir(cwd) {
+      const dir = path.join(cwd, ".omp");
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+      } catch {
+        // best-effort; a missing dir just means no dedup/error log this run
+      }
+      return dir;
+    }
+
+    function loadState(file) {
+      try {
+        return JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch {
+        return {};
+      }
+    }
+
+    function saveState(file, state) {
+      try {
+        fs.writeFileSync(file, JSON.stringify(state, null, 2));
+      } catch {
+        // best-effort
+      }
+    }
+
+    function extractText(content) {
+      if (typeof content === "string") return content;
+      if (Array.isArray(content)) {
+        return content
+          .map(function (part) {
+            return part && typeof part === "object" && typeof part.text === "string" ? part.text : "";
+          })
+          .join("\n");
+      }
+      return "";
+    }
+
+    function logError(dir, err) {
+      try {
+        const line = new Date().toISOString() + " " + String((err && err.message) || err) + "\n";
+        fs.appendFileSync(path.join(dir, "advisor-bd-filed.errors.log"), line);
+      } catch {
+        // best-effort
+      }
+    }
+
+    export default function (pi) {
+      pi.on("context", async function (event, ctx) {
+        const dir = stateDir(ctx.cwd);
+        const stateFile = path.join(dir, "advisor-bd-filed.json");
+        const state = loadState(stateFile);
+        let changed = false;
+
+        for (const msg of event.messages) {
+          const text = extractText(msg.content);
+          if (!text || !text.includes("<advisory")) continue;
+
+          ADVISORY_RE.lastIndex = 0;
+          let match;
+          while ((match = ADVISORY_RE.exec(text))) {
+            const attrs = parseAttrs(match[1]);
+            const severity = attrs.severity;
+            if (!ACTIONABLE_SEVERITIES.has(severity)) continue;
+
+            const body = match[2].trim();
+            if (!body) continue;
+
+            const hash = createHash("sha256").update(body).digest("hex").slice(0, 16);
+            if (state[hash]) continue;
+
+            const titlePrefix = "[advisor:" + severity + "] ";
+            const title = titlePrefix + body.replace(/\s+/g, " ").slice(0, 80);
+            const priority = severity === "blocker" ? "1" : "2";
+            const issueType = severity === "blocker" ? "bug" : "task";
+
+            try {
+              execFileSync(
+                "bd",
+                ["create", title, "--description", body, "-t", issueType, "-p", priority, "--json"],
+                { cwd: ctx.cwd, stdio: ["ignore", "pipe", "pipe"], timeout: 15000 },
+              );
+              state[hash] = { severity: severity, filedAt: new Date().toISOString() };
+              changed = true;
+            } catch (err) {
+              logError(dir, err);
+            }
+          }
+        }
+
+        if (changed) saveState(stateFile, state);
+      });
+    }
+  '';
 }
