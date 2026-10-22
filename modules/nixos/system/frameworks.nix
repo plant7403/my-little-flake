@@ -184,7 +184,7 @@ in
       home-manager.users.inti = import ../../../home-manager/${cfg.homeManager.variant};
       #../home-manager/saturn.nix;
       home-manager.extraSpecialArgs = { inherit inputs outputs pkgs; };
-      home-manager.backupFileExtension = "backup";
+      home-manager.backupFileExtension = ".hm-backup";
       home-manager.sharedModules = [
         inputs.sops-nix.homeManagerModules.sops
         inputs.niri.homeModules.niri

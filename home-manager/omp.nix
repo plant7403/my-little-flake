@@ -517,6 +517,37 @@
             apiKey: "!cat $HOME/${config.programs.ompAuthGateway.tokenFile}"
             discovery:
               type: openai-models-list
+            # Pinned ONLY the ids that retry.fallbackChains / modelRoles /
+            # task.agentModelOverrides reference. Discovery above still
+            # supplies the full roster; these exist for one reason: omp
+            # validates fallback chains at start-up against the registry's
+            # STATIC models, before discovered/cached models are merged, and
+            # only defers while a provider is "idle". claude-gw is already
+            # "cached" by then, so without these every chain entry warned
+            # "references unknown model" (measured 2026-10-22 in an isolated
+            # PI_CODING_AGENT_DIR: 10 warnings without, 0 with). Context and
+            # output limits are the gateway's own /v1/models values. When a
+            # pinned id is retired upstream, the chain entry is dead anyway --
+            # update both together.
+            models:
+              - id: anthropic/claude-sonnet-5
+                name: Claude Sonnet 5
+                reasoning: true
+                input: [text, image]
+                contextWindow: 1000000
+                maxTokens: 128000
+              - id: anthropic/claude-haiku-4-5
+                name: Claude Haiku 4.5
+                reasoning: true
+                input: [text, image]
+                contextWindow: 200000
+                maxTokens: 64000
+              - id: anthropic/claude-opus-4-8
+                name: Claude Opus 4.8
+                reasoning: true
+                input: [text, image]
+                contextWindow: 1000000
+                maxTokens: 128000
 
           # rotator-vm was removed 2026-10-03. It was the fourth duplicate of this
           # provider on this host, and every copy was broken differently:
