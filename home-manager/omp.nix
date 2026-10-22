@@ -935,4 +935,32 @@
       });
     }
   '';
+
+  # omp does NOT auto-discover hooks from ~/.omp/agent/hooks/ or
+  # ~/.omp/agent/extensions/ (measured 2026-10-22: real `omp -p` session
+  # carrying an <advisory severity="concern"> in the prompt, stub `bd` on
+  # PATH -- 0 bd calls via both dirs, 1 call with an explicit `--hook`), and
+  # config.yml has no hooks key. So the hook is injected at launch by a
+  # PATH-shadowing wrapper (hiPrio beats the unwrapped binary programs.omp
+  # installs; every launcher that resolves `omp` via PATH gets it).
+  #
+  # programs.omp.package is deliberately NOT overridden: the auth-broker and
+  # auth-gateway systemd units execute config.programs.omp.package's
+  # bin/omp (omp-auth-gateway.nix), and a hook flag on `omp auth-broker
+  # serve` must not reach them. The wrapper passes every subcommand through
+  # untouched (list = `omp --help` COMMANDS, 18.2.7). A subcommand added
+  # upstream later and missing from this list would be launched with --hook
+  # in front of it -- re-check the list when bumping the omp input.
+  home.packages = [
+    (pkgs.lib.hiPrio (
+      pkgs.writeShellScriptBin "omp" ''
+        case "''${1:-}" in
+          acp|agents|auth-broker|auth-gateway|bench|browser-relay|cleanse|collab|commit|completions|compress|config|dry-balance|find|gallery|gc|git|grep|grievances|if-bench|images|install|join|models|plugin|ps|read|render|say|search|setup|share|shell|ssh|stats|stream|tiny-models|token|ttsr|update|usage|worktree)
+            exec ${config.programs.omp.package}/bin/omp "$@"
+            ;;
+        esac
+        exec ${config.programs.omp.package}/bin/omp --hook "$HOME/.omp/agent/hooks/advisor-to-bd.mjs" "$@"
+      ''
+    ))
+  ];
 }
