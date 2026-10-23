@@ -728,23 +728,18 @@
   programs.localsend.openFirewall = true;
 
   # CachyOS kernel via chaotic-nyx (nyx default = LTO + BORE; the locked nar
-  # is served by nyx-cache.chaotic.cx, see nix.settings below).
+  # is served by nyx-cache.chaotic.cx; xddxdd/lantian removed).
   # Verify post-rebuild: zgrep RTW88_8812AU /proc/config.gz (RTL8812AU USB wifi).
-  nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
   boot.kernelPackages = inputs.chaotic.legacyPackages.x86_64-linux.linuxPackages_cachyos;
 
-  # CachyOS kernel binary caches. Neither flake's nixConfig propagates into our
-  # root flake (nix ignores untrusted flake config), so both are declared here.
-  # lantian = xddxdd (currently serving 503; kept until the nyx switch is proven).
-  # nyx     = Chaotic-AUR successor cache; verified serving the locked kernel's
-  #           out/dev/modules narinfo with HTTP 200.
+  # CachyOS kernel binary cache. Only nyx remains; noctalia is unrelated.
   nix.settings.extra-substituters = [
-    "https://attic.xuyh0120.win/lantian"
     "https://nyx-cache.chaotic.cx/"
+    "https://noctalia.cachix.org"
   ];
   nix.settings.extra-trusted-public-keys = [
-    "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
     "nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk="
+    "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
   ];
 
   environment.persistence."/persist" = {
