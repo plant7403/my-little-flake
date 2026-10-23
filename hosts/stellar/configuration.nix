@@ -727,11 +727,11 @@
   programs.localsend.enable = true;
   programs.localsend.openFirewall = true;
 
-  # CachyOS kernel via xddxdd/nix-cachyos-kernel (pinned overlay = binary
-  # cache hits from the lantian Attic cache; see nix.settings below).
+  # CachyOS kernel via chaotic-nyx (nyx default = LTO + BORE; the locked nar
+  # is served by nyx-cache.chaotic.cx, see nix.settings below).
   # Verify post-rebuild: zgrep RTW88_8812AU /proc/config.gz (RTL8812AU USB wifi).
   nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
-  boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest-lto;
+  boot.kernelPackages = inputs.chaotic.legacyPackages.x86_64-linux.linuxPackages_cachyos;
 
   # CachyOS kernel binary caches. Neither flake's nixConfig propagates into our
   # root flake (nix ignores untrusted flake config), so both are declared here.
