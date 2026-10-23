@@ -733,10 +733,19 @@
   nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
   boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest-lto;
 
-  # xddxdd cachy kernel binary cache (their flake nixConfig does not
-  # propagate to our root flake, so declare it here explicitly).
-  nix.settings.extra-substituters = [ "https://attic.xuyh0120.win/lantian" ];
-  nix.settings.extra-trusted-public-keys = [ "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc=" ];
+  # CachyOS kernel binary caches. Neither flake's nixConfig propagates into our
+  # root flake (nix ignores untrusted flake config), so both are declared here.
+  # lantian = xddxdd (currently serving 503; kept until the nyx switch is proven).
+  # nyx     = Chaotic-AUR successor cache; verified serving the locked kernel's
+  #           out/dev/modules narinfo with HTTP 200.
+  nix.settings.extra-substituters = [
+    "https://attic.xuyh0120.win/lantian"
+    "https://nyx-cache.chaotic.cx/"
+  ];
+  nix.settings.extra-trusted-public-keys = [
+    "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
+    "nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk="
+  ];
 
   environment.persistence."/persist" = {
     directories = [

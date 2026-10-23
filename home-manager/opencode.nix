@@ -51,22 +51,25 @@ in
     settings = {
       autoupdate = false;
       shell = "bash";
-      # opencode's default and title models go through the local ip-rotator
-      # proxy, not straight to opencode's zen. Measured 2026-10-10: the direct
-      # provider produced 91,375 stream errors in this log, all
-      # providerID=opencode (rate limits, "Model is unavailable", deprecated
-      # exo-free) while the proxy served the same ids 200 -- and providerID=
-      # rotator-vm appears ZERO times, i.e. opencode was never using it.
+      # Default and title models stay on the DIRECT zen provider (`opencode`),
+      # never on the local ip-rotator proxy. Reversed 2026-10-23 on owner
+      # instruction ("make it use direct ones always"); see bd
+      # my-little-flake-mboc.
       #
-      # Safe to depend on the proxy: zen_session.py:92 pins SESSION_PROVIDER to
-      # the literal "opencode" and passes providerID explicitly (lines 1111,
-      # 1204), so the proxy's session upstream keeps calling zen DIRECTLY by
-      # name. Changing the default here cannot route the proxy back into itself.
+      # The 2026-10-10 note that routed this through rotator-vm is obsolete:
+      # the proxy's only remaining job is the ip-rotator-proxy session
+      # fallback, and zen_session.py pins SESSION_PROVIDER to the literal
+      # "opencode", so nothing here can route the proxy back into itself.
       #
-      # small_model is the title/summary model and must be an id the proxy
-      # actually serves: mimo-v2.6-flash-free 403s FreeTierError through the
-      # proxy (2/2), so it stays on the direct provider where it still answers.
-      model = "rotator-vm/space-bunny-free";
+      # Ids are measured with `opencode run --model <p/m> "Reply with exactly:
+      # PONG"` (raw curl to zen 403s FreeTierError outside opencode; auth.json
+      # is empty). PONG on 2026-10-23: deepseek-v4.1-flash-free,
+      # mimo-v2.6-flash-free, nemotron-3.5-super-vl-free,
+      # nemotron-3.5-lightning-free, nemotron-3-ultra-free, big-pickle.
+      # No PONG (stream opens, zero text): glm-5.3-flash-free,
+      # flint-40b-free, beam-free. Re-measure before re-pinning: the free
+      # catalogue churns within hours.
+      model = "opencode/deepseek-v4.1-flash-free";
       small_model = "opencode/mimo-v2.6-flash-free";
       provider = {
         # opencode serve :3000 is retained ONLY as the ip-rotator-proxy
@@ -79,15 +82,19 @@ in
           # blocks; reasoning summaries still display. Scoped per reasoning
           # model, not provider-wide, so non-reasoning models are untouched.
           models = {
-            "muse-spark-1.3-contributor-free".options = {
+            "deepseek-v4.1-flash-free".options = {
               reasoningSummary = null;
               include = [ ];
             };
-            "deepseek-v4-flash-free".options = {
+            "mimo-v2.6-flash-free".options = {
               reasoningSummary = null;
               include = [ ];
             };
-            "mimo-v2.5-free".options = {
+            "nemotron-3.5-super-vl-free".options = {
+              reasoningSummary = null;
+              include = [ ];
+            };
+            "nemotron-3.5-lightning-free".options = {
               reasoningSummary = null;
               include = [ ];
             };
@@ -95,92 +102,9 @@ in
               reasoningSummary = null;
               include = [ ];
             };
-            "kimi-k2.5-free".options = {
+            "big-pickle".options = {
               reasoningSummary = null;
               include = [ ];
-            };
-            "minimax-m3-free".options = {
-              reasoningSummary = null;
-              include = [ ];
-            };
-          };
-        };
-        # rotator-vm: the local ip-rotator proxy on :8000
-        # (hosts/stellar/services/ip-rotator-proxy.nix). The dual-VM tunnels
-        # (:18023/:18024) are dead (fleet down since 2026-09-29), so the
-        # provider name stays `rotator-vm` (hermes `--provider rotator-vm` and
-        # pi's registerProvider both key on it) but the endpoint is the local
-        # service. hermes and pi resolve their own provider config and never
-        # read this file, so the wire format here is opencode's business only.
-        #
-        # This provider was UNUSED until 2026-10-10 despite being configured:
-        # every stream error in the opencode log carried providerID=opencode
-        # and none carried providerID=rotator-vm. Two independent faults, both
-        # fixed in this file:
-        #   1. the default/small models named the direct provider, so nothing
-        #      ever routed here (fixed above);
-        #   2. npm was @ai-sdk/anthropic, which POSTs /v1/messages, where the
-        #      proxy forwards the client's dummy key upstream and draws a 401
-        #      for EVERY model (fixed below).
-        #
-        # Ids are kept in step with measured 200s on /v1/chat/completions, not
-        # with GET /v1/models: an advertised id is not a promise, and a stale
-        # entry costs an opaque 403 or a hang rather than a clear error.
-        # bd my-little-flake-tvem, my-little-flake-65er, my-little-flake-hawe.
-        #
-        # Wire format and the measured-id list are documented at the provider
-        # body below.
-        rotator-vm = {
-          # openai wire format, NOT anthropic. The proxy's /v1/messages handler
-          # (server.py:3745) forwards the CLIENT's x-api-key straight upstream,
-          # so a local dummy key draws an upstream 401 for every model. The
-          # openai route /v1/chat/completions takes no auth at all (verified
-          # 200 with and without a key) and is what omp's local-proxy has
-          # always used. This is the bd my-little-flake-65er 401, re-entered
-          # through a different file: omp.nix dropped its rotator-vm copy in
-          # 2026-10-03, opencode.nix kept it.
-          npm = "@ai-sdk/openai-compatible";
-          name = "rotator-vm (local ip-rotator proxy on :8000)";
-          options = {
-            baseURL = "http://127.0.0.1:8000/v1";
-            apiKey = "rotator-local-dummy";
-          };
-          # Re-measured 2026-10-10 by POST /v1/chat/completions, 3 probes each.
-          # Kept ids are the ones that actually return 200; two advertised ids
-          # were dropped because they do not:
-          #   ling-3.1-flash-free   403 x2 FreeTierError ("free tier can only be
-          #                          used from within OpenCode") -- the direct
-          #                          upstream path refuses it.
-          #   step-5-preview-free   advertised by /v1/models but hung 2/2 at a
-          #                          30s client timeout. bd my-little-flake-hawe
-          #                          already records a large-cap request wedging
-          #                          this control plane for 4.5min, so an id that
-          #                          hangs is not kept as "fallback".
-          # An advertised id is NOT a promise (see the stale-catalogue note
-          # above); only a measured 200 is.
-          models = {
-            "space-bunny-free" = {
-              name = "space-bunny-free via rotator-vm";
-              limit = {
-                context = 1048576;
-                # 4096 is the proven-200 ceiling; a large max_tokens hung this
-                # proxy for 120s with zero bytes (bd my-little-flake-hawe).
-                output = 4096;
-              };
-            };
-            "nemotron-3-ultra-free" = {
-              name = "nemotron-3-ultra-free via rotator-vm";
-              limit = {
-                context = 1000000;
-                output = 4096;
-              };
-            };
-            "nemotron-3.5-lightning-free" = {
-              name = "nemotron-3.5-lightning-free via rotator-vm";
-              limit = {
-                context = 262144;
-                output = 4096;
-              };
             };
           };
         };

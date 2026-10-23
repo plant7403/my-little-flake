@@ -96,7 +96,10 @@
         imageViewer = "org.gnome.eog.desktop";
         emailClient = "thunderbird.desktop";
         # fileManager = "org.gnome.nemo.desktop";
-        textEditor = "zed.desktop";
+        # Real desktop ID shipped by zed-editor: dev.zed.Zed.desktop
+        # ("zed.desktop" does not exist in any XDG data dir, so text/plain
+        # resolved to nothing and files opened with no handler.)
+        textEditor = "dev.zed.Zed.desktop";
       in
       {
         "text/html" = browser;
@@ -122,6 +125,7 @@
 
         "text/plain" = textEditor;
         "application/octet-stream" = textEditor;
+        "x-scheme-handler/zed" = textEditor;
 
         "inode/directory" = [ "nemo.desktop" ];
         "application/x-gnome-saved-search" = [ "nemo.desktop" ];

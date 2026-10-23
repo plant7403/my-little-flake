@@ -3,6 +3,7 @@
   writeShellApplication,
   coreutils,
   libnotify,
+  brightnessctl,
   tlp,
 }:
 writeShellApplication {
@@ -10,6 +11,7 @@ writeShellApplication {
   runtimeInputs = [
     coreutils
     libnotify
+    brightnessctl
     tlp
   ];
   text = ''
@@ -58,6 +60,11 @@ writeShellApplication {
       auto            leave the tier: re-activate the PARENT configuration, then
                       restore automatic AC/BAT switching (tlp start)
       status          show TLP mode + recorded tier
+
+    BRIGHTNESS
+      Saving tiers also dim the panel via brightnessctl: ultra-tty 5%, adv-tty 15%,
+      basic-gui 30%. The prior level is stashed on first entry and restored by
+      full-beautiful and auto.
 
     SPECIALISATIONS (ultra-tty, adv-tty)
       Entering one of those tiers runs
@@ -170,6 +177,10 @@ writeShellApplication {
       esac
       record_tier "$tier"
       apply_display_tier "$tier"
+      case "$tier" in
+        full-beautiful) apply_brightness restore ;;
+        *) apply_brightness "$tier" ;;
+      esac
       note "$tier applied (MANUAL mode — run 'power-tier-switch auto' to leave it)"
     }
 
@@ -221,7 +232,36 @@ writeShellApplication {
       # Tier is gone: drop the recorded state so 'cycle' restarts at ultra-tty
       # and 'status' reports unknown instead of a tier that is no longer active.
       rm -f "$STATE_FILE"
+      apply_brightness restore
       note "parent configuration re-activated, automatic AC/BAT switching restored (tlp start)"
+    }
+
+    # Panel brightness per tier. The pre-saving level is stashed on first entry
+    # into a saving tier (never overwritten while still in one, so cycling
+    # ultra->adv->basic keeps the ORIGINAL level) and restored on
+    # full-beautiful / auto. brightnessctl failures never abort a tier change.
+    BRIGHT_FILE="$STATE_DIR/brightness"
+    apply_brightness() {
+      command -v brightnessctl >/dev/null 2>&1 || return 0
+      case "$1" in
+        ultra-tty | adv-tty | basic-gui)
+          mkdir -p "$STATE_DIR"
+          [ -f "$BRIGHT_FILE" ] || brightnessctl -m 2>/dev/null | cut -d, -f4 > "$BRIGHT_FILE" || true
+          case "$1" in
+            ultra-tty) level="5%" ;;
+            adv-tty) level="15%" ;;
+            *) level="30%" ;;
+          esac
+          # --min-value=1 clamps so the panel never goes fully black.
+          brightnessctl --min-value=1 set "$level" >/dev/null 2>&1 || true
+          ;;
+        restore)
+          if [ -s "$BRIGHT_FILE" ]; then
+            brightnessctl set "$(cat "$BRIGHT_FILE")" >/dev/null 2>&1 || true
+          fi
+          rm -f "$BRIGHT_FILE"
+          ;;
+      esac
     }
 
     do_status() {

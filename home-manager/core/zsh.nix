@@ -19,6 +19,27 @@ let
       cp ${my_theme}/quantum.zsh-theme $out/themes/my_theme.zsh-theme
     '';
   };
+  tmuxStatusInfo = pkgs.writeShellScript "tmux-status-info" ''
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bat=""
+    for d in /sys/class/power_supply/BAT*; do
+      [ -d "$d" ] || continue
+      cap=$(cat "$d/capacity" 2>/dev/null || echo "?")
+      status=$(cat "$d/status" 2>/dev/null || echo "")
+      case "$status" in
+        Charging) icon="⚡";;
+        Full) icon="⚡";;
+        *) icon="🔋";;
+      esac
+      bat="''${icon}''${cap}%"
+      break
+    done
+    [ -z "$bat" ] && bat="AC"
+    load=$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null || echo "?")
+    host=$(hostname 2>/dev/null || echo "?")
+    echo "''${bat} | load ''${load} | ''${host}"
+  '';
 in
 {
   #home.file."${config.xdg.cacheHome}/oh-my-zsh/.keep".text = "";
@@ -109,8 +130,12 @@ in
       # targets ^.0 before per-session overrides).
       set -g pane-base-index 0
 
-      set -g status-right "#[fg=#585b70,bg=#1e1e2e] %H:%M "
-      set -g status-right-length 120
+      # Status-right: battery/load/hostname (tmuxStatusInfo script) + clock.
+      # Refreshed every 15s so the energy-saving TTY/herdr tiers still have
+      # at-a-glance power/load visibility without a GUI bar.
+      set -g status-interval 15
+      set -g status-right "#[fg=#585b70,bg=#1e1e2e] #(${tmuxStatusInfo}) | %Y-%m-%d %H:%M "
+      set -g status-right-length 160
     '';
     plugins = with pkgs; [
       {

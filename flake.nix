@@ -109,6 +109,12 @@
     # git+https (not github:) — avoids the api.github.com rate limit
     # that blocks `nix flake lock` on shared egress (same as nirimation).
     nix-cachyos-kernel.url = "git+https://github.com/xddxdd/nix-cachyos-kernel?ref=release";
+    # Chaotic-AUR nyx — the successor to the archived chaotic-nyx. Chosen because
+    # its kernel is published to the public nyx binary cache (verified: out/dev/modules
+    # all serve narinfo 200 at rev 4cde6dd2). IMPORTANT: NO nixpkgs follows — nyx pins
+    # nixpkgs to a channel tarball and its cache is keyed to that pin; following ours
+    # would turn every rebuild into a multi-hour local LTO kernel compile.
+    chaotic.url = "git+https://github.com/chaotic-cx/nyx?ref=nyxpkgs-unstable";
     cheatbind = {
       url = "github:Xhelliom/cheatbind";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -136,6 +142,7 @@
       crane,
       # nix-ld,
       nix-cachyos-kernel,
+      chaotic,
       #determinate,
       noctalia,
       noctalia-greeter,

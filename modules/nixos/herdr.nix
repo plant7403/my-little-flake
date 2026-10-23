@@ -212,14 +212,15 @@ let
     [advanced]
     scrollback_limit_bytes = ${toString scrollbackBytes}
 
-    # Keybindings: mirror tilish Ctrl+Alt modifier, keep ctrl+alt+p prefix.
+    # Keybindings: mirror tilish Ctrl+Alt modifier, prefix ctrl+alt+a.
     # NOTE: rename_tab and reload_config were both ctrl+alt+r (conflict);
     # reload moved to prefix+shift+r (upstream default), rename to ctrl+alt+t.
-    # NOTE: herdr prefix ctrl+alt+p shadows opencode TUI command_list
-    # (home-manager/opencode.nix). Outer herdr wins when opencode runs inside
-    # herdr; use opencode's sidebar/command palette instead in that case.
+    # NOTE: herdr prefix was ctrl+alt+p (shadowed opencode TUI command_list,
+    # home-manager/opencode.nix) and interfered with tmux; moved to
+    # ctrl+alt+a. Outer herdr wins when opencode runs inside herdr; use
+    # opencode's sidebar/command palette instead in that case.
     [keys]
-    prefix = "ctrl+alt+p"
+    prefix = "ctrl+alt+a"
     help = "prefix+?"
     settings = "prefix+s"
     open_notification_target = "prefix+o"
