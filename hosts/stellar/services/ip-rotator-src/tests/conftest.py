@@ -117,22 +117,34 @@ class StubSessionUpstream:
         self.chunks = chunks if chunks is not None else ["ok"]
         self.raises = raises
         self.calls = []
+        self.timeouts = []
 
-    def complete(self, model_name, prompt):
+    def complete(self, model_name, prompt, timeout=None):
         self.calls.append(("complete", model_name, prompt))
+        self.timeouts.append(timeout)
         if self.raises is not None:
             raise self.raises
         return self.text
 
-    def stream(self, model_name, prompt):
+    def stream(self, model_name, prompt, timeout=None):
         # Deliberately not a generator function. The call has to be recorded
         # the moment the caller asks for a stream, not when the body is first
         # iterated: a test that only asks "was the session path taken" never
         # iterates, and a lazily-recorded call reads as "not called".
         self.calls.append(("stream", model_name, prompt))
+        self.timeouts.append(timeout)
         if self.raises is not None:
             raise self.raises
         return iter(self.chunks)
+
+
+@pytest.fixture(autouse=True)
+def clean_quota_memo():
+    """The quota-exhaustion memo is process-global; a test that leaves a model
+    in it would silently disable the session fallback for every later test."""
+    server._quota_exhausted.clear()
+    yield
+    server._quota_exhausted.clear()
 
 
 @pytest.fixture(scope="session", autouse=True)

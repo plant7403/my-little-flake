@@ -1459,6 +1459,11 @@ _QUOTA_EXHAUSTED_MARKERS = (
 # after which the model is probed normally again.
 SESSION_QUOTA_TTL_SECONDS = float(os.environ.get("SESSION_QUOTA_TTL_SECONDS", "900"))
 
+# The session upstream shares the account's free-tier quota. A session that
+# cannot answer a quota-refused request within this budget is treated as
+# walled too, so the client gets the upstream 429 instead of a 10 minute wait.
+QUOTA_FALLBACK_TIMEOUT_SECONDS = float(os.environ.get("QUOTA_FALLBACK_TIMEOUT_SECONDS", "90"))
+
 # model id -> monotonic time at which the observation stops being believed.
 _quota_exhausted: Dict[str, float] = {}
 
@@ -2736,7 +2741,8 @@ def _wire_shape(wire: str, model: str) -> _WireShape:
 
 
 async def session_fallback_response(model_name: str, payload: Dict, is_stream: bool,
-                                    wire: str = WIRE_CHAT):
+                                    wire: str = WIRE_CHAT,
+                                    timeout: float = zen_session.REQUEST_TIMEOUT):
     """Serve a direct-path refusal by going through a local opencode session.
 
     Returns None when the session path cannot serve the request, so the caller
@@ -2838,7 +2844,7 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                     for frame in shape.open():
                         yield frame
                     collected = []
-                    for chunk in zen_session.stream(model_name, prompt):
+                    for chunk in zen_session.stream(model_name, prompt, timeout=timeout):
                         produced = True
                         credit()
                         collected.append(chunk)
@@ -2931,7 +2937,7 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
             )
 
         text = await loop.run_in_executor(
-            None, lambda: zen_session.complete(model_name, prompt)
+            None, lambda: zen_session.complete(model_name, prompt, timeout=timeout)
         )
     except zen_session.SessionUnavailable as exc:
         session_unavailable(f"the session backend refused the request: {exc}")
@@ -2957,6 +2963,23 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
     credit()
     return JSONResponse(content=shape.body(text))
 
+
+
+async def quota_429_session_fallback(model_name: str, payload: Dict, is_stream: bool,
+                                     wire: str = WIRE_CHAT):
+    """Session fallback for a quota-shaped direct 429, bounded and remembered.
+
+    Returns the served response, or None meaning "report the upstream 429".
+    """
+    if _quota_exhaustion_active(model_name):
+        log.info("Quota 429 for '%s': session fallback skipped, it already failed within the "
+                 "last %ds; returning the upstream 429.", model_name, SESSION_QUOTA_TTL_SECONDS)
+        return None
+    served = await session_fallback_response(
+        model_name, payload, is_stream, wire, timeout=QUOTA_FALLBACK_TIMEOUT_SECONDS)
+    if served is None:
+        _note_quota_exhaustion(model_name)
+    return served
 
 
 def _last_known_egress_ip() -> str:
@@ -3509,6 +3532,18 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
                 "The egress address is not moving, so every request leaves from the same IP."
             )
 
+    quota_walled = sorted(m for m in confirmed_ids if _quota_exhaustion_active(m))
+    if quota_walled:
+        if len(quota_walled) == confirmed:
+            status = "unhealthy"
+        elif status == "healthy":
+            status = "degraded"
+        reasons_out.append(
+            f"free-tier quota is exhausted for {len(quota_walled)} of {confirmed} advertised model(s): "
+            f"{', '.join(quota_walled[:MODEL_HEALTH_MAX_IDS])}; requests for them are answered with the upstream 429 "
+            "until the window resets"
+        )
+
     if not probe_ok:
         reasons_out.append("the advertised model list is stale: the last probe cycle did not measure a clean result")
     if error:
@@ -3593,6 +3628,7 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         # and not which is how this endpoint managed to be useless for hours.
         "models_refused": refused[:MODEL_HEALTH_MAX_IDS],
         "models_refused_reasons": reasons or {},
+        "models_quota_exhausted": quota_walled[:MODEL_HEALTH_MAX_IDS],
         "models_unprobed": unprobed[:MODEL_HEALTH_MAX_IDS],
         "models_unprobed_reasons": unprobed_why or {},
         "models_unroutable": unroutable[:MODEL_HEALTH_MAX_IDS],
@@ -3686,6 +3722,27 @@ async def chat_completions(raw_request: Request):
                 # inside it into "this was a rate limit" plus a 500 from our own
                 # handler -- a request counted and answered by two truths.
                 rate_limited = upstream_rate_limit_response(response, current_model)
+                # A quota-shaped 429 is a verdict on the DIRECT route, not on
+                # the model. Zen gates free ids by how the request arrives, so
+                # the id that answers FreeUsageLimitError here generates
+                # normally through the local session upstream. Measured on this
+                # host 2026-10-26: all five advertised ids 429'd every direct
+                # call (retry-after 48940s) while `zen_session.complete`
+                # returned PONG for two of them.
+                #
+                # The category is read off the response the classifier just
+                # built, so the upstream body is never parsed twice (it cannot
+                # be -- the first read consumes the stream). Only `quota` is
+                # eligible: `rate_limit` means "too many right now" and must
+                # stay a client-visible backoff.
+                if rate_limited.headers.get("x-rate-limit-reason") == "quota":
+                    served = await quota_429_session_fallback(current_model, payload, is_stream)
+                    if served is not None:
+                        return served
+                # Counted only when the client actually receives the 429: a
+                # request the session served did not fail, and the old
+                # unconditional increment reported a rate-limited request while
+                # answering 200.
                 metrics["rate_limited_requests"] += 1
                 prom_requests_rate_limited.labels(model=current_model).inc()
                 return rate_limited
@@ -3832,6 +3889,13 @@ async def anthropic_messages(raw_request: Request):
                 # inside it into "this was a rate limit" plus a 500 from our own
                 # handler -- a request counted and answered by two truths.
                 rate_limited = upstream_rate_limit_response(response, model_name)
+                # Same route verdict as chat_completions; see the measurement
+                # note there. `body`, not `payload` -- this handler parses into
+                # `body`.
+                if rate_limited.headers.get("x-rate-limit-reason") == "quota":
+                    served = await quota_429_session_fallback(model_name, body, is_stream, WIRE_ANTHROPIC)
+                    if served is not None:
+                        return served
                 metrics["rate_limited_requests"] += 1
                 prom_requests_rate_limited.labels(model=model_name).inc()
                 return rate_limited
@@ -3949,6 +4013,12 @@ async def responses_endpoint(raw_request: Request):
 
             if response.status_code == 429:
                 rate_limited = upstream_rate_limit_response(response, model_name)
+                # Same route verdict as chat_completions; see the measurement
+                # note there.
+                if rate_limited.headers.get("x-rate-limit-reason") == "quota":
+                    served = await quota_429_session_fallback(model_name, body, is_stream, WIRE_RESPONSES)
+                    if served is not None:
+                        return served
                 metrics["rate_limited_requests"] += 1
                 prom_requests_rate_limited.labels(model=model_name).inc()
                 return rate_limited

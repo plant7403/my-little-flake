@@ -35,7 +35,7 @@ def _rotation_with_warp_faked(new_ip):
         stack.enter_context(patch("rotator._warp_daemon_reachable", return_value=True))
         stack.enter_context(patch("rotator._run_warp_cli"))
         stack.enter_context(patch("rotator._wait_for_warp_connected", return_value=True))
-        stack.enter_context(patch("rotator._wait_for_egress_ip", return_value=new_ip))
+        stack.enter_context(patch("rotator._wait_for_egress", return_value=(new_ip, None)))
         stack.enter_context(patch("rotator.get_public_ip", return_value=new_ip))
         stack.enter_context(patch("rotator.is_distinct_network", return_value=True))
         stack.enter_context(patch("rotator.record_successful_rotation", return_value=True))

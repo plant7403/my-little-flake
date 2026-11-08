@@ -114,6 +114,12 @@ rotation_count = 0
 _consecutive_rotation_failures = 0
 _last_rotation_failure: Optional[str] = None
 _last_successful_rotation: Optional[str] = None
+# IPv6 half of the egress identity. WARP hands out dual-stack tunnels: the IPv4
+# side comes from a tiny shared pool (the Spanish pool cycled between two
+# addresses for hours) while every fresh registration gets a brand-new IPv6 /64.
+# Judging a rotation on IPv4 alone booked those rotations as failures even
+# though the address Zen sees had moved.
+_current_v6: Optional[str] = None
 FLOW_LEASE_DB_PATH = Path(os.environ.get("METRICS_DB_PATH", "/app/data/metrics.db"))
 
 # -----------------------------------------------------------------------------
@@ -268,6 +274,30 @@ def get_public_ip_via_proxy(proxy: Dict[str, str]) -> Optional[str]:
     return None
 
 
+def get_public_ipv6() -> Optional[str]:
+    """The IPv6 address the WARP tunnel egresses from, or None.
+
+    Only probed when ``WARP_SOCKS5_PROXY`` is set: without the tunnel this would
+    report the host's own address, which is not the egress being rotated.
+    """
+    warp_proxy = os.environ.get("WARP_SOCKS5_PROXY", "").strip()
+    if not warp_proxy:
+        return None
+    try:
+        from curl_cffi import requests
+        resp = requests.get(
+            "https://api6.ipify.org", impersonate="chrome124", timeout=5,
+            proxies={"http": warp_proxy, "https": warp_proxy},
+        )
+        if resp.status_code == 200:
+            candidate = resp.text.strip()
+            if ipaddress.ip_address(candidate).version == 6:
+                return candidate
+    except Exception:
+        pass
+    return None
+
+
 ip_history: List[Dict[str, Any]] = []
 
 def get_ip_location(ip: str) -> Dict[str, str]:
@@ -293,7 +323,15 @@ def get_ip_location(ip: str) -> Dict[str, str]:
     return {"country": "Unknown", "countryCode": "UN", "flag": "🌐"}
 
 
-def record_successful_rotation(new_ip: Optional[str], old_ip: Optional[str], reason: str, source: str) -> bool:
+def record_successful_rotation(
+    new_ip: Optional[str],
+    old_ip: Optional[str],
+    reason: str,
+    source: str,
+    *,
+    new_v6: Optional[str] = None,
+    old_v6: Optional[str] = None,
+) -> bool:
     """Book a rotation, but only if the egress network actually changed.
 
     Every success path in rotate_warp funnels through here. That is deliberate:
@@ -302,21 +340,29 @@ def record_successful_rotation(new_ip: Optional[str], old_ip: Optional[str], rea
     answered "success" without moving the address turned /health green while
     the egress stayed frozen. Nothing else is allowed to clear the counter.
 
-    Returns False (and books nothing) when the candidate is missing or lands on
-    the same address or same /24 as the current egress.
+    The egress counts as moved when the IPv4 side left its /24 or the IPv6 side
+    left its /64 (the IPv6 pair is only compared when both are known). Returns
+    False (and books nothing) when neither did.
     """
-    global _current_ip, rotation_count
+    global _current_ip, _current_v6, rotation_count
     global _consecutive_rotation_failures, _last_rotation_failure, _last_successful_rotation
-    if not is_distinct_egress(new_ip, old_ip):
+    v4_moved = is_distinct_egress(new_ip, old_ip)
+    v6_moved = bool(new_v6 and old_v6 and is_distinct_egress(new_v6, old_v6))
+    if not (v4_moved or v6_moved):
         return False
 
-    _current_ip = new_ip
+    if v4_moved:
+        _current_ip = new_ip
+    if new_v6:
+        _current_v6 = new_v6
+    shown_new = new_ip if v4_moved else new_v6
+    shown_old = old_ip if v4_moved else old_v6
     rotation_count += 1
-    loc = get_ip_location(new_ip)
+    loc = get_ip_location(shown_new)
 
     timestamp_str = time.strftime("%H:%M:%S", time.localtime())
     ip_history.append({
-        "ip": new_ip,
+        "ip": shown_new,
         "country": loc.get("country", "Unknown"),
         "flag": loc.get("flag", "🌐"),
         "timestamp": timestamp_str,
@@ -332,7 +378,7 @@ def record_successful_rotation(new_ip: Optional[str], old_ip: Optional[str], rea
             cursor = conn.cursor()
             cursor.execute(
                 "INSERT INTO ip_history (ip, country, flag, timestamp, reason) VALUES (?, ?, ?, ?, ?)",
-                (new_ip, loc.get("country", "Unknown"), loc.get("flag", "🌐"), timestamp_str, reason)
+                (shown_new, loc.get("country", "Unknown"), loc.get("flag", "🌐"), timestamp_str, reason)
             )
             conn.commit()
             conn.close()
@@ -341,7 +387,7 @@ def record_successful_rotation(new_ip: Optional[str], old_ip: Optional[str], rea
 
     log.info(
         "%s: %s -> %s %s (%s) (Total Rotations: %d)",
-        source, old_ip, new_ip, loc.get("flag"), loc.get("country"), rotation_count,
+        source, shown_old, shown_new, loc.get("flag"), loc.get("country"), rotation_count,
     )
 
     if rotation_count >= AUTO_RECYCLE_THRESHOLD:
@@ -477,15 +523,25 @@ def _wait_for_warp_connected(warp_bin: str, timeout: Optional[int] = None) -> bo
         time.sleep(2)
 
 
-def _wait_for_egress_ip(old_ip: str, timeout: Optional[float] = None) -> Optional[str]:
-    """Poll the public IP until it differs from `old_ip` or the deadline passes."""
+def _wait_for_egress(old_ip: Optional[str], old_v6: Optional[str], timeout: Optional[float] = None):
+    """Poll both address families until the egress moves or the deadline passes.
+
+    Returns ``(new_ip, new_v6)``. ``new_ip`` is the IPv4 address only when it
+    left ``old_ip``'s /24, else None; ``new_v6`` is whatever IPv6 address the
+    tunnel currently has (or None). The caller books the rotation if either side
+    moved. Returns as soon as one family has, so a frozen IPv4 pool no longer
+    burns the whole probe window on every attempt.
+    """
     deadline = time.monotonic() + (timeout if timeout is not None else _warp_ip_probe_timeout)
     while True:
         new_ip = get_public_ip()
+        new_v6 = get_public_ipv6()
         if new_ip and is_distinct_egress(new_ip, old_ip):
-            return new_ip
+            return new_ip, new_v6
+        if new_v6 and old_v6 and is_distinct_egress(new_v6, old_v6):
+            return None, new_v6
         if time.monotonic() >= deadline:
-            return None
+            return None, new_v6
         time.sleep(2)
 
 # -----------------------------------------------------------------------------
@@ -515,7 +571,8 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
                 return False
 
             old_ip = _current_ip or get_public_ip()
-            log.info(f"Initiating IP rotation... (Reason: {reason} | Current IP: {old_ip})")
+            old_v6 = _current_v6 or get_public_ipv6()
+            log.info(f"Initiating IP rotation... (Reason: {reason} | Current IP: {old_ip} | IPv6: {old_v6})")
 
             # Try local WARP CLI rotation first
             warp_bin = get_warp_bin()
@@ -557,16 +614,19 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
                                 # get_public_ip() probe fires into a
                                 # non-forwarding proxy and times out.
                                 time.sleep(5)
-                                new_ip = _wait_for_egress_ip(old_ip)
+                                new_ip, new_v6 = _wait_for_egress(old_ip, old_v6)
                             else:
-                                new_ip = None
+                                new_ip, new_v6 = None, None
 
-                            if record_successful_rotation(new_ip, old_ip, reason, "WARP IP rotation"):
+                            if record_successful_rotation(
+                                new_ip, old_ip, reason, "WARP IP rotation",
+                                new_v6=new_v6, old_v6=old_v6,
+                            ):
                                 return True
                             log.warning(
-                                "Attempt %d: assigned IP %s is not a distinct egress network from %s "
-                                "(same address or same /24). Retrying fresh registration...",
-                                attempt, new_ip, old_ip,
+                                "Attempt %d: egress did not move (IPv4 %s vs %s, IPv6 %s vs %s). "
+                                "Retrying fresh registration...",
+                                attempt, new_ip, old_ip, new_v6, old_v6,
                             )
                         except FileNotFoundError:
                             log.error(f"Cloudflare WARP CLI ('{warp_bin}') was not found. Please install Cloudflare WARP and add warp-cli to PATH.")
@@ -658,6 +718,7 @@ def rotation_health() -> Dict[str, object]:
         # say "degraded" while the journal stays silent about the cause.
         "active_flow_leases": count_active_flow_leases(),
         "last_warp_error": _last_warp_error,
+        "egress_v6": _current_v6,
     }
 
 
