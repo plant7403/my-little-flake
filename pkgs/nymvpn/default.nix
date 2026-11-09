@@ -19,22 +19,29 @@
 }:
 
 let
-  # The App and Core components are released on independent tracks by upstream
-  # (nymtech/nym-vpn-client). App v1.29.4 ships a UI built against core; the
-  # core tarball may lag by a patch release when no breaking changes exist.
-  # Update both when a matching pair is available; otherwise bump separately.
+  # NymVPN switched to CalVer upstream (nymtech/nym-vpn-client, one release tag
+  # per version carrying app AppImage and core tarball). Releases older than the
+  # current one are refused by the daemon/app with "Update required!". Keep app
+  # and core on the same release.
 
-  nymVpnAppVersion = "1.29.4";
-  nymVpnCoreVersion = "1.29.3";
+  nymVpnAppVersion = "2026.15.0";
+  nymVpnCoreVersion = "2026.15.0";
 
-  nym-vpn-app = appimageTools.wrapType2 {
+  nymVpnAppSrc = fetchurl {
+    url = "https://github.com/nymtech/nym-vpn-client/releases/download/nym-vpn-v${nymVpnAppVersion}/NymVPN_${nymVpnAppVersion}_amd64.AppImage";
+    sha256 = "sha256-hZ7H+LVI5jzNuhTRH3HWS5aky8RVLyeUAtpB+gmmVDw=";
+  };
+
+  nymVpnAppContents = appimageTools.extract {
     pname = "nym-vpn-app";
     version = nymVpnAppVersion;
+    src = nymVpnAppSrc;
+  };
 
-    src = fetchurl {
-      url = "https://github.com/nymtech/nym-vpn-client/releases/download/nym-vpn-app-v${nymVpnAppVersion}/NymVPN_${nymVpnAppVersion}_amd64.AppImage";
-      sha256 = "sha256-9JGJZfLtju8PLDj6az0o2U4UYNZ/4hmERHAjx9Ya4+0=";
-    };
+  nym-vpn-app = appimageTools.wrapAppImage {
+    pname = "nym-vpn-app";
+    version = nymVpnAppVersion;
+    src = nymVpnAppContents;
 
     extraPkgs =
       pkgs: with pkgs; [
@@ -69,8 +76,8 @@ let
     version = nymVpnCoreVersion;
 
     src = fetchurl {
-      url = "https://github.com/nymtech/nym-vpn-client/releases/download/nym-vpn-core-v${nymVpnCoreVersion}/nym-vpn-core-v${nymVpnCoreVersion}_linux_x86_64.tar.gz";
-      sha256 = "sha256-6A6pLj9VW9uZCOLZs1p+aEIYt0ArGZIhRYTwuyYyrRs=";
+      url = "https://github.com/nymtech/nym-vpn-client/releases/download/nym-vpn-v${nymVpnCoreVersion}/nym-vpn-core-v${nymVpnCoreVersion}_linux_x86_64.tar.gz";
+      sha256 = "sha256-SkbS2fs9ytC8r3PvHrw7/PDyjq1M1TAEsM7QuMTgD80=";
     };
 
     sourceRoot = "nym-vpn-core-v${nymVpnCoreVersion}_linux_x86_64";
