@@ -140,11 +140,14 @@ class StubSessionUpstream:
 
 @pytest.fixture(autouse=True)
 def clean_quota_memo():
-    """The quota-exhaustion memo is process-global; a test that leaves a model
-    in it would silently disable the session fallback for every later test."""
+    """The quota-exhaustion memo (and the wall's reopen time) is process-global;
+    a test that leaves a model in it would silently disable the session
+    fallback for every later test, and three of them raise the account wall."""
     server._quota_exhausted.clear()
+    server._quota_retry_epoch = 0.0
     yield
     server._quota_exhausted.clear()
+    server._quota_retry_epoch = 0.0
 
 
 @pytest.fixture(scope="session", autouse=True)

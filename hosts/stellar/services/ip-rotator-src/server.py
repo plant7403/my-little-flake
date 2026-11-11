@@ -11,6 +11,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncGenerator, Dict, List, NamedTuple, Optional
@@ -798,6 +799,7 @@ model_usage_stats: Dict[str, Dict[str, float]] = {}
 PORT = int(os.environ.get("OPENCODE_ZEN_PORT", "8000"))
 HOST = os.environ.get("OPENCODE_ZEN_HOST", "127.0.0.1")
 TARGET_ZEN_BASE = os.environ.get("OPENCODE_ZEN_TARGET_BASE", "https://opencode.ai/zen/v1")
+DEFAULT_MODEL = os.environ.get("OPENCODE_ZEN_DEFAULT_MODEL", "minimax-m3.1-flash-free")
 TARGET_ZEN_URL = f"{TARGET_ZEN_BASE}/chat/completions"
 TARGET_ZEN_ANTHROPIC_URL = f"{TARGET_ZEN_BASE}/messages"
 TARGET_ZEN_RESPONSES_URL = f"{TARGET_ZEN_BASE}/responses"
@@ -997,6 +999,7 @@ MODEL_PROBE_RETRY_SECONDS = float(os.environ.get("MODEL_PROBE_RETRY_SECONDS", "6
 # rest of the taxonomy below is what a probe observes about the *link*.
 INCONCLUSIVE_PROBE_REASONS = frozenset({
     "session:unanswered",
+    "direct:quota_429",
     "session:expired",
     "session:unavailable",
 })
@@ -1022,6 +1025,8 @@ def _probe_reason_is_inconclusive(reason: str) -> bool:
 # which is the one thing that must never mint a negative verdict.
 PROBE_UPSTREAM_UNANSWERED = "session:unavailable"
 assert PROBE_UPSTREAM_UNANSWERED in INCONCLUSIVE_PROBE_REASONS
+PROBE_QUOTA_WALLED = "direct:quota_429"
+assert PROBE_QUOTA_WALLED in INCONCLUSIVE_PROBE_REASONS
 
 
 _PROBE_CACHE_MISS = (None, 0.0, "")
@@ -1524,6 +1529,28 @@ def _quota_exhaustion_active(model_id: str) -> bool:
     return False
 
 
+# Distinct models quota-failed inside SESSION_QUOTA_TTL_SECONDS at which the
+# failure is treated as an ACCOUNT wall, not a per-model fault. Below it the
+# per-model memo stands (a session can serve some ids while direct 429s all).
+QUOTA_WALL_MIN_MODELS = 3
+# Wall-clock epoch at which upstream says the free tier reopens (0 = never seen).
+_quota_retry_epoch = 0.0
+
+
+def _quota_wall_active() -> bool:
+    # list(): _quota_exhaustion_active pops expired keys while iterating.
+    return sum(1 for m in list(_quota_exhausted) if _quota_exhaustion_active(m)) >= QUOTA_WALL_MIN_MODELS
+
+
+def _note_quota_retry(retry_after) -> None:
+    """Remember upstream's own reopen time; ignore anything unparsable."""
+    global _quota_retry_epoch
+    try:
+        _quota_retry_epoch = time.time() + float(retry_after)
+    except (TypeError, ValueError):
+        pass
+
+
 def _probe_via_direct_path(model_id: str) -> tuple[bool, str]:
     """One direct POST to /chat/completions. Served only on HTTP 200.
 
@@ -1584,7 +1611,13 @@ def _probe_via_direct_path(model_id: str) -> tuple[bool, str]:
         )
         return False, PROBE_UPSTREAM_UNANSWERED
     if response.status_code == 200:
+        _quota_exhausted.clear()
         return True, "direct:http_200"
+    if response.status_code == 429 and _text_is_quota_fault(_probe_refusal_text(response)):
+        _note_quota_retry(response.headers.get("retry-after"))
+        log.warning("Direct probe for '%s' got the free-tier quota 429; upstream retry-after=%s.",
+                    model_id, response.headers.get("retry-after"))
+        return False, PROBE_QUOTA_WALLED
     if _probe_direct_transient(response):
         log.warning(
             "Direct probe for '%s' got upstream HTTP %s, which declines to say whether the "
@@ -1746,6 +1779,9 @@ def _probe_uncached(model_id: str) -> tuple[bool, str]:
     served, reason = _probe_via_direct_path(model_id)
     if served:
         return True, reason
+    # The session shares the quota; skip its 90 s wait once the wall is known.
+    if reason == PROBE_QUOTA_WALLED and _quota_wall_active():
+        return False, PROBE_QUOTA_WALLED
     if not SESSION_UPSTREAM_ENABLED:
         return False, reason
     try:
@@ -1754,6 +1790,8 @@ def _probe_uncached(model_id: str) -> tuple[bool, str]:
         log.warning("Session probe for '%s' failed: %s: %s", model_id, type(exc).__name__, exc)
         return False, reason
     if not verdict:
+        if reason == PROBE_QUOTA_WALLED:
+            _note_quota_exhaustion(model_id)
         # The probe's own reason is the measured one. `reason` here is whatever
         # the direct path said, which is stale the moment the direct path is not
         # the thing being asked -- publishing it would hide the difference
@@ -1785,6 +1823,7 @@ def _probe_uncached(model_id: str) -> tuple[bool, str]:
             return False, PROBE_UPSTREAM_UNANSWERED
         return False, session_reason
     log.info("Model '%s' is not served directly but is reachable via session upstream.", model_id)
+    _quota_exhausted.clear()
     return True, verdict.reason or "session:reachable"
 
 
@@ -2101,7 +2140,7 @@ class ChatMessage(BaseModel):
     content: str
 
 class ChatCompletionRequest(BaseModel):
-    model: str = Field(default="deepseek-v4-flash-free")
+    model: str = Field(default=DEFAULT_MODEL)
     messages: List[ChatMessage]
     stream: Optional[bool] = False
     temperature: Optional[float] = 0.7
@@ -2162,6 +2201,8 @@ def log_upstream_response(response, model_name: str, endpoint: str, attempt: int
 
 def upstream_rate_limit_response(response, model_name: str) -> JSONResponse:
     category, retry_seconds, payload = classify_upstream_429(response)
+    if category == "quota" and retry_seconds is not None:
+        _note_quota_retry(retry_seconds)
     headers = {"X-Rate-Limit-Reason": category}
     if retry_seconds is not None:
         headers["Retry-After"] = str(retry_seconds)
@@ -2971,14 +3012,18 @@ async def quota_429_session_fallback(model_name: str, payload: Dict, is_stream: 
 
     Returns the served response, or None meaning "report the upstream 429".
     """
-    if _quota_exhaustion_active(model_name):
-        log.info("Quota 429 for '%s': session fallback skipped, it already failed within the "
-                 "last %ds; returning the upstream 429.", model_name, SESSION_QUOTA_TTL_SECONDS)
+    if _quota_exhaustion_active(model_name) or _quota_wall_active():
+        log.info("Quota 429 for '%s': session fallback skipped, it (or the account wall) already "
+                 "failed within the last %ds; returning the upstream 429.",
+                 model_name, SESSION_QUOTA_TTL_SECONDS)
         return None
     served = await session_fallback_response(
         model_name, payload, is_stream, wire, timeout=QUOTA_FALLBACK_TIMEOUT_SECONDS)
     if served is None:
         _note_quota_exhaustion(model_name)
+    else:
+        # A working session proves the wall is not total.
+        _quota_exhausted.clear()
     return served
 
 
@@ -3544,6 +3589,15 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             "until the window resets"
         )
 
+    wall = _quota_wall_active()
+    retry_at = (datetime.fromtimestamp(_quota_retry_epoch, timezone.utc).isoformat()
+                if _quota_retry_epoch > time.time() else None)
+    if wall:
+        reasons_out.insert(0,
+            "free-tier quota wall: the direct and session routes both answer the upstream free-usage 429 "
+            f"for {QUOTA_WALL_MIN_MODELS}+ models; upstream says retry at {retry_at or 'an unstated time'}; "
+            "nothing this proxy does clears it")
+
     if not probe_ok:
         reasons_out.append("the advertised model list is stale: the last probe cycle did not measure a clean result")
     if error:
@@ -3629,6 +3683,7 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "models_refused": refused[:MODEL_HEALTH_MAX_IDS],
         "models_refused_reasons": reasons or {},
         "models_quota_exhausted": quota_walled[:MODEL_HEALTH_MAX_IDS],
+        "quota_wall": {"active": wall, "retry_at": retry_at},
         "models_unprobed": unprobed[:MODEL_HEALTH_MAX_IDS],
         "models_unprobed_reasons": unprobed_why or {},
         "models_unroutable": unroutable[:MODEL_HEALTH_MAX_IDS],
@@ -3691,7 +3746,7 @@ async def chat_completions(raw_request: Request):
     except Exception:
         payload = {}
 
-    current_model = payload.get("model", "deepseek-v4-flash-free")
+    current_model = payload.get("model", DEFAULT_MODEL)
     is_stream = payload.get("stream", False)
     log.info(f"Received request for model '{current_model}' (Stream: {is_stream} | Has Tools: {'tools' in payload})")
 
@@ -3849,7 +3904,7 @@ async def anthropic_messages(raw_request: Request):
     except Exception:
         body = {}
 
-    model_name = body.get("model", "deepseek-v4-flash-free")
+    model_name = body.get("model", DEFAULT_MODEL)
     is_stream = body.get("stream", False)
     log.info(f"Received Anthropic-format request for model '{model_name}' (Stream: {is_stream})")
 
@@ -3986,7 +4041,7 @@ async def responses_endpoint(raw_request: Request):
     except Exception:
         body = {}
 
-    model_name = body.get("model", "deepseek-v4-flash-free")
+    model_name = body.get("model", DEFAULT_MODEL)
     is_stream = body.get("stream", False)
     log.info(f"Received Responses API request for model '{model_name}' (Stream: {is_stream})")
 

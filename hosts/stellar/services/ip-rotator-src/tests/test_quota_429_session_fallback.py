@@ -125,6 +125,66 @@ def test_health_reports_quota_wall(monkeypatch):
     )
 
 
+WALL_MODELS = ["glm-5.3-flash-free", "beam-free", "iceman-free"]
+
+
+@pytest.mark.asyncio
+async def test_quota_wall_fast_fails_a_fourth_model(stub_session, session_upstream, fresh_metrics):
+    stub_session._response = quota_429()
+    session_upstream.raises = zen_session.SessionUnavailable("no finished assistant turn")
+
+    for model in WALL_MODELS:
+        await server.chat_completions(StubRequest(dict(CHAT_BODY, model=model)))
+    fourth = await server.chat_completions(StubRequest(dict(CHAT_BODY, model="mimo-v2.6-flash-free")))
+
+    assert fourth.status_code == 429
+    assert fourth.headers.get("retry-after") == "48940"
+    assert len(session_upstream.calls) == 3, "the 4th model still paid the session wait once the wall was up"
+
+
+@pytest.mark.asyncio
+async def test_session_success_clears_the_wall(stub_session, session_upstream, fresh_metrics):
+    stub_session._response = quota_429()
+    server._note_quota_exhaustion("a")
+    server._note_quota_exhaustion("b")
+
+    response = await server.chat_completions(StubRequest(dict(CHAT_BODY)))
+
+    assert response.status_code == 200
+    assert server._quota_exhausted == {}
+    assert not server._quota_wall_active()
+
+
+def test_health_states_the_quota_wall(monkeypatch):
+    monkeypatch.setattr(server, "confirmed_models", [])
+    monkeypatch.setitem(server.metrics, "model_probe_cycles", 1)
+    rotator = {"status": "ok", "consecutive_failures": 0}
+    for model in WALL_MODELS[:2]:
+        server._note_quota_exhaustion(model)
+    server._note_quota_retry(3600)
+    assert server._model_health_snapshot(rotator)["quota_wall"]["active"] is False
+
+    server._note_quota_exhaustion(WALL_MODELS[2])
+    snap = server._model_health_snapshot(rotator)
+
+    assert snap["quota_wall"]["active"] is True
+    assert isinstance(snap["quota_wall"]["retry_at"], str)
+    assert snap["status_reasons"][0].startswith("free-tier quota wall")
+
+
+def test_probe_skips_session_wait_when_wall_is_up(monkeypatch):
+    for model in WALL_MODELS:
+        server._note_quota_exhaustion(model)
+    monkeypatch.setattr(server, "_probe_via_direct_path", lambda m: (False, server.PROBE_QUOTA_WALLED))
+
+    def forbidden(*a, **k):
+        raise AssertionError("session probe ran against a known quota wall")
+
+    monkeypatch.setattr(zen_session, "probe_model", forbidden)
+
+    assert server._probe_uncached("x") == (False, "direct:quota_429")
+    assert server._probe_reason_is_inconclusive("direct:quota_429")
+
 @pytest.mark.asyncio
 async def test_messages_quota_429_is_served_through_session(stub_session, session_upstream, fresh_metrics):
     stub_session._response = quota_429()
