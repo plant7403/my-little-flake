@@ -53,7 +53,7 @@ async def test_hung_session_is_not_retried_per_request_while_skipping(stub_sessi
     for _ in range(3):
         statuses.append((await server.chat_completions(StubRequest(dict(CHAT_BODY)))).status_code)
 
-    assert statuses == [429, 429, 429], "a walled client must get a prompt 429, never a hung request"
+    assert statuses == [429, 503, 503], "first reports the wall; the rest must fail promptly as retryable 503s, not a long 429"
     assert len(session_upstream.calls) == 1, "every request paid for another session wait"
     assert len(stub_session.calls) == 1, "requests kept retrying the direct path that is known walled"
 

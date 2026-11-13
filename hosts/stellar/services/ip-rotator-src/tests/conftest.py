@@ -118,15 +118,18 @@ class StubSessionUpstream:
         self.raises = raises
         self.calls = []
         self.timeouts = []
+        self.systems = []
 
-    def complete(self, model_name, prompt, timeout=None):
+    def complete(self, model_name, prompt, timeout=None, system=None):
+        self.systems.append(system)
         self.calls.append(("complete", model_name, prompt))
         self.timeouts.append(timeout)
         if self.raises is not None:
             raise self.raises
         return self.text
 
-    def stream(self, model_name, prompt, timeout=None):
+    def stream(self, model_name, prompt, timeout=None, system=None):
+        self.systems.append(system)
         # Deliberately not a generator function. The call has to be recorded
         # the moment the caller asks for a stream, not when the body is first
         # iterated: a test that only asks "was the session path taken" never

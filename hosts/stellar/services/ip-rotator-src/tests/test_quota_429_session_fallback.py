@@ -79,9 +79,12 @@ async def test_quota_429_fallback_is_bounded_and_remembered(stub_session, sessio
     first = await server.chat_completions(StubRequest(dict(CHAT_BODY)))
     second = await server.chat_completions(StubRequest(dict(CHAT_BODY)))
 
-    for response in (first, second):
-        assert response.status_code == 429
-        assert response.headers.get("retry-after") == "48940"
+    # the first request relays the real upstream 429; once the direct path is known walled
+    # the second goes session-first and, with the session also failing, is a short 503
+    assert first.status_code == 429
+    assert first.headers.get("retry-after") == "48940"
+    assert second.status_code == 503
+    assert int(second.headers["retry-after"]) <= 30
     assert len(session_upstream.calls) == 1, (
         "a model whose session fallback just failed was sent to the session again; "
         "every request would pay the full wait while the quota wall stands"
@@ -137,8 +140,7 @@ async def test_quota_wall_fast_fails_a_fourth_model(stub_session, session_upstre
         await server.chat_completions(StubRequest(dict(CHAT_BODY, model=model)))
     fourth = await server.chat_completions(StubRequest(dict(CHAT_BODY, model="mimo-v2.6-flash-free")))
 
-    assert fourth.status_code == 429
-    assert fourth.headers.get("retry-after") == "48940"
+    assert fourth.status_code == 503, "once the wall is up, a failing session is a prompt retryable 503"
     assert len(session_upstream.calls) == 3, "the 4th model still paid the session wait once the wall was up"
 
 
