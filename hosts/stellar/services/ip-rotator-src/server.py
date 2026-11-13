@@ -1480,6 +1480,7 @@ NYM_ROTATE_REQUEST_TIMEOUT = float(os.environ.get("NYM_ROTATE_REQUEST_TIMEOUT_SE
 _quota_exhausted: Dict[str, float] = {}
 # Last time the SESSION path itself (not our own bookkeeping) said its quota is spent.
 _session_quota_fault_at: Optional[float] = None
+_SESSION_TIMEOUT_TEXT = "session backend did not answer in time"  # zen_session.SessionTimeout
 
 
 def _text_is_quota_fault(text: str) -> bool:
@@ -2877,9 +2878,13 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
             )
             return
         if _text_is_quota_fault(reason):
+            _note_quota_exhaustion(model_name)
+        # A spent allowance on this exit shows up as the session hanging until its
+        # budget runs out, not as an error: measured 2026-11-13, the same call
+        # timed out on one nym exit and answered in 2.5s right after a rotation.
+        if _text_is_quota_fault(reason) or _SESSION_TIMEOUT_TEXT in reason:
             global _session_quota_fault_at
             _session_quota_fault_at = time.monotonic()
-            _note_quota_exhaustion(model_name)
         log.warning(
             "Session fallback for '%s' failed: %s -- this says nothing about any "
             "model, so every cached verdict was left intact.",
