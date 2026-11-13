@@ -1482,6 +1482,21 @@ _quota_exhausted: Dict[str, float] = {}
 _session_quota_fault_at: Optional[float] = None
 _SESSION_TIMEOUT_TEXT = "session backend did not answer in time"  # zen_session.SessionTimeout
 
+# While the direct path is known-unusable (quota 429, or the request raised) requests go
+# straight to the session, instead of paying one doomed direct attempt first. Expires, so
+# the direct path is retried. shortcut: one process-wide flag, not per-model.
+DIRECT_SKIP_TTL_SECONDS = float(os.environ.get("DIRECT_SKIP_TTL_SECONDS", "300"))
+_direct_skip_until = 0.0  # monotonic
+
+
+def _note_direct_unusable() -> None:
+    global _direct_skip_until
+    _direct_skip_until = time.monotonic() + DIRECT_SKIP_TTL_SECONDS
+
+
+def _direct_skipped() -> bool:
+    return time.monotonic() < _direct_skip_until
+
 
 def _text_is_quota_fault(text: str) -> bool:
     """True when an error body reports a spent allowance.
@@ -2045,6 +2060,16 @@ def run_discovery_cycle() -> None:
             len(candidates), zen_session.SESSION_PROVIDER,
             len(cycle.confirmed), len(measured_ids), len(refused), len(unprobed),
         )
+
+    # Nothing answered at all: with the session path as the working route this means
+    # the current nym exit is spent (it hangs rather than errors). Move it now, in the
+    # background, so a user request does not pay the 90s hang to find that out.
+    if NYM_ROTATE_ON_QUOTA and candidates and not measured_ids:
+        log.warning("Probe cycle measured none of %d candidate(s); asking for a new nym exit.",
+                    len(candidates))
+        if rotate_nym_exit("probe cycle measured nothing"):
+            _quota_exhausted.clear()
+            _probe_cache.clear()
 
 
 def _publish_model_health() -> None:
@@ -3028,7 +3053,7 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
 
 
 async def quota_429_session_fallback(model_name: str, payload: Dict, is_stream: bool,
-                                     wire: str = WIRE_CHAT):
+                                     wire: str = WIRE_CHAT, from_direct: bool = True):
     """Session fallback for a quota-shaped direct 429, bounded and remembered.
 
     Returns the served response, or None meaning "report the upstream 429".
@@ -3038,6 +3063,8 @@ async def quota_429_session_fallback(model_name: str, payload: Dict, is_stream: 
     retried. Only a quota fault from the session triggers it: any other session
     failure would otherwise churn the host's VPN for nothing.
     """
+    if from_direct:
+        _note_direct_unusable()
     if not (_quota_exhaustion_active(model_name) or _quota_wall_active()):
         served = await session_fallback_response(
             model_name, payload, is_stream, wire, timeout=QUOTA_FALLBACK_TIMEOUT_SECONDS)
@@ -3066,6 +3093,19 @@ async def quota_429_session_fallback(model_name: str, payload: Dict, is_stream: 
     return None
 
 
+async def session_first_when_direct_unusable(model_name: str, payload: Dict, is_stream: bool,
+                                             wire: str = WIRE_CHAT):
+    """Serve straight from the session while the direct path is known to be unusable.
+
+    Returns None when the direct path should be tried as normal (not flagged, or the
+    session could not answer -- the memo in quota_429_session_fallback then stops a
+    hung session from costing every request its full wait).
+    """
+    if not (SESSION_UPSTREAM_ENABLED and _direct_skipped()):
+        return None
+    return await quota_429_session_fallback(model_name, payload, is_stream, wire, from_direct=False)
+
+
 async def session_fallback_on_egress_error(model_name: str, payload: Dict, is_stream: bool,
                                            attempt: int, wire: str = WIRE_CHAT):
     """Serve via the session when the direct request itself raised.
@@ -3080,6 +3120,8 @@ async def session_fallback_on_egress_error(model_name: str, payload: Dict, is_st
     retries fill the pool until /health and /metrics stopped answering
     (observed 2026-11-13 right after deploy).
     """
+    if attempt == 1:
+        _note_direct_unusable()
     if attempt != 1 or _quota_exhaustion_active(model_name) or _quota_wall_active():
         return None
     served = await session_fallback_response(
@@ -3845,6 +3887,10 @@ async def chat_completions(raw_request: Request):
         if k.lower().startswith("x-opencode-"):
             headers[k] = v
 
+    served = await session_first_when_direct_unusable(current_model, payload, is_stream)
+    if served is not None:
+        return served
+
     for attempt in range(1, MAX_RETRIES_ON_429 + 1):
         try:
             await asyncio.sleep(random.uniform(0.1, 0.3))
@@ -4015,6 +4061,10 @@ async def anthropic_messages(raw_request: Request):
         if kl.startswith("x-opencode-") or kl.startswith("anthropic-"):
             headers[k] = v
 
+    served = await session_first_when_direct_unusable(model_name, body, is_stream, WIRE_ANTHROPIC)
+    if served is not None:
+        return served
+
     for attempt in range(1, MAX_RETRIES_ON_429 + 1):
         try:
             await asyncio.sleep(random.uniform(0.1, 0.3))
@@ -4145,6 +4195,10 @@ async def responses_endpoint(raw_request: Request):
     for k, v in raw_request.headers.items():
         if k.lower().startswith("x-opencode-"):
             headers[k] = v
+
+    served = await session_first_when_direct_unusable(model_name, body, is_stream, WIRE_RESPONSES)
+    if served is not None:
+        return served
 
     for attempt in range(1, MAX_RETRIES_ON_429 + 1):
         try:
