@@ -138,8 +138,8 @@ async def test_session_quota_fault_rotates_exit_and_retries_session(stub_session
     def complete(model, prompt, timeout=None):
         attempts.append(1)
         # First call: the old exit is walled. After the rotation the new exit has quota.
-        # 1: the request's own session call; 2: the canary on the same exit; then a fresh exit works
-        session_upstream.raises = QUOTA_FAULT if len(attempts) <= 2 else None
+        # 1: the request's own session call; 2-3: both canaries on the same exit; then a fresh exit works
+        session_upstream.raises = QUOTA_FAULT if len(attempts) <= 3 else None
         return original(model, prompt, timeout)
 
     zen_session.complete = complete  # restored by the session_upstream fixture
@@ -185,9 +185,9 @@ async def test_session_timeout_is_treated_as_a_spent_exit(stub_session, session_
 
 def test_heal_replaces_an_exit_that_is_also_spent(monkeypatch):
     """A fresh exit is not a working exit: it must be verified, and replaced if dead."""
-    # canary on the current exit fails, first fresh exit fails, second works
+    # two canaries on the current exit fail, first fresh exit fails, second works
     timeout = zen_session.SessionTimeout("t")
-    rotations, answers = [], iter([timeout, timeout, None])
+    rotations, answers = [], iter([timeout, timeout, timeout, None])
     monkeypatch.setattr(server, "rotate_nym_exit", lambda reason: rotations.append(reason) or True)
 
     def complete(model, prompt, timeout=None):
@@ -234,3 +234,29 @@ def test_scheduled_warp_rotation_is_skipped_while_nym_is_connected(monkeypatch):
     rotator.periodic_rotation_loop(1, stop)
 
     assert called == [], "WARP was rotated under nym, holding the lock for minutes"
+
+
+def test_one_flaky_canary_does_not_rotate(monkeypatch):
+    rotations, answers = [], iter([zen_session.SessionTimeout("t"), None])
+    monkeypatch.setattr(server, "rotate_nym_exit", lambda reason: rotations.append(reason) or True)
+
+    def complete(*_a, **_k):
+        outcome = next(answers)
+        if outcome is not None:
+            raise outcome
+        return "ok"
+
+    monkeypatch.setattr(zen_session, "complete", complete)
+
+    assert server._heal_session_exit_blocking("m") is True
+    assert rotations == [], "one hung call on a healthy exit cost a reconnect"
+
+
+def test_no_new_rotation_round_inside_the_cooldown(monkeypatch):
+    rotations = []
+    monkeypatch.setattr(server, "rotate_nym_exit", lambda reason: rotations.append(reason) or True)
+    monkeypatch.setattr(zen_session, "complete", lambda *a, **k: (_ for _ in ()).throw(zen_session.SessionTimeout("t")))
+    monkeypatch.setattr(server, "_heal_last_success", server.time.monotonic())
+
+    assert server._heal_session_exit_blocking("m") is False
+    assert rotations == [], "rotated again inside the post-heal cooldown"

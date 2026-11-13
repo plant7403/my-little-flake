@@ -147,11 +147,13 @@ def clean_quota_memo():
     server._quota_retry_epoch = 0.0
     server._session_quota_fault_at = None
     server._direct_skip_until = 0.0
+    server._heal_last_success = -1e9
     yield
     server._quota_exhausted.clear()
     server._quota_retry_epoch = 0.0
     server._session_quota_fault_at = None
     server._direct_skip_until = 0.0
+    server._heal_last_success = -1e9
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -3,12 +3,12 @@
 # environment.systemPackages (hosts/stellar/configuration.nix).
 #
 # context7 is the documentation-lookup server carried over from the retired
-# home-manager/opencode.nix. omp's schema is { command, args, env } per server
-# (stdio), not opencode's { type = "local"; command = [ ... ]; }, so the npx
-# invocation is split into command + args. The version stays pinned here
-# instead of floating with `npx -y`, and no API key is required for the
-# anonymous rate limit.
-{ ... }:
+# home-manager/opencode.nix (there it was `npx -y @upstash/context7-mcp@4.0.4`).
+# omp's schema is { command, args, env } per stdio server, not opencode's
+# { type = "local"; command = [ ... ]; }. npx is not on this host's PATH, so
+# use the nixpkgs package instead: pinned version, no npm download on startup,
+# and no API key needed for the anonymous rate limit.
+{ pkgs, ... }:
 {
   home.file.".omp/agent/mcp.json".text = builtins.toJSON {
     mcpServers = {
@@ -16,11 +16,7 @@
         command = "nix-mcp";
       };
       context7 = {
-        command = "npx";
-        args = [
-          "-y"
-          "@upstash/context7-mcp@4.0.4"
-        ];
+        command = pkgs.lib.getExe pkgs.context7-mcp;
       };
     };
   };
