@@ -33,6 +33,36 @@ snapshot at `hosts/stellar/services/ip-rotator-src`.
   (`SESSION_UPSTREAM_ENABLED=1`); the Zen free-tier refusal is a verdict on the HTTP **route**, not
   on the model id.
 
+## Health surface (schema v2)
+
+Both endpoints answer from observed dependencies, not lifetime counters. The proxy's
+`GET /health` (and the rotator's `GET :8001/health`, shared with `/status`) publish:
+
+- `status`: `healthy` / `degraded` / `unhealthy`.
+- `checks`: one named verdict per requirement (`PASS`/`WARN`/`FAIL`/`SKIP`) with the
+  evidence behind it. Proxy checks: `rotator`, `warp`, `nym`, `session`, `direct`,
+  `responses`, `models`, `database`. Rotator checks: `warp_cli`, `warp_tunnel`,
+  `warp_egress`, `nym_tunnel`, `rotation`, `health_probe`.
+- `dependencies`: the raw observations (`warp.connected/state/network/exit_ip`,
+  `nym.connected/exit`, session counts and quota wall, `direct.skipped`, …).
+- `recent_responses`: the last 20 real API responses with status, route and latency;
+  `last_upstream`: the last direct and session upstream observation.
+- `health_version: 2`. The proxy returns HTTP 200 for every verdict (callers use `curl -fs`
+  and would restart-loop on non-200); read `status`, not the status code.
+
+Semantics worth remembering: a disconnected WARP with Nym still connected is
+`degraded` (the host has egress, the rotator cannot move it); both tunnels down plus a
+failed session path is `unhealthy`; a quota wall is reported as `degraded`/`unhealthy`
+by coverage, never disguised. `GET /health?deep=true` bypasses the WARP/Nym/egress and
+session caches when an operator needs a live answer. The external `builder-health-check`
+unit treats `healthy` and `degraded` as reachable; only `unhealthy` fails it, while the
+`proxy_dependency_health` gauge carries the per-check detail for alerting.
+
+`diagnose.py` consumes the same checks (`health-schema`, `warp-health`, `vpn-health`,
+`session-health`, `egress-health`, `rotator-checks`, `recent-responses`,
+`last-upstream`) and fails if an old schema is deployed or if `status=healthy`
+contradicts a FAIL/WARN check.
+
 ## The restart trap (costs hours if forgotten)
 
 `src = ./ip-rotator-src` + `ExecStart` interpolation means the unit is pinned to the immutable

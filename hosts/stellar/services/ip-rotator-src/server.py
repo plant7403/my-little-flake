@@ -1,6 +1,7 @@
 import ast
 import builtins
 import asyncio
+import contextvars
 import json
 import logging
 import os
@@ -11,6 +12,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from collections import deque
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -511,6 +513,14 @@ prom_active_flows = Gauge("proxy_active_flows", "Currently active streaming flow
 prom_request_duration = Histogram("proxy_request_duration_seconds", "Request duration", ["model", "endpoint"],
                                    buckets=(0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0, 120.0))
 prom_warp_health = Gauge("proxy_warp_health", "WARP health (1=healthy, 0=unhealthy)")
+# One series per requirement checked by /health. PASS=1, WARN/SKIP=0.5, FAIL=0,
+# so an alert can name the dependency that is down instead of paging on the
+# composite status and making the operator read the body.
+prom_dependency_health = Gauge(
+    "proxy_dependency_health",
+    "Dependency health reported by /health (1=PASS, 0.5=WARN/SKIP, 0=FAIL)",
+    ["dependency"],
+)
 # Requests the direct Zen path refused and the local opencode session served.
 # This is the counter that was silently zero while the proxy looked healthy
 # while offering only one of fourteen models.
@@ -1090,6 +1100,51 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def record_response_middleware(request: Request, call_next):
+    """Record every real API response for /health's recent-response window.
+
+    Middleware, not a call in each handler: there are three endpoint dialects
+    and each has five or more return paths (stream, JSON, refusal, 503, session
+    fallback). Instrumenting the handler paths one by one is how a new early
+    return silently stops being counted -- the same class of omission that made
+    `successful_requests` disagree with what clients received.
+    """
+    # Starlette's BaseHTTPMiddleware runs the endpoint in a child task, and a
+    # contextvar *value* set there does not propagate back here. The box is
+    # mutable on purpose: the child context inherits the reference, the handler
+    # mutates it in place, and this reads the same object after call_next.
+    response_context = {"route": "direct", "model": None}
+    token = _response_context.set(response_context)
+    started = time.monotonic()
+    try:
+        response = await call_next(request)
+    finally:
+        _response_context.reset(token)
+
+    path = request.url.path
+    if path in _RESPONSE_ENDPOINTS:
+        elapsed_ms = round((time.monotonic() - started) * 1000.0, 1)
+        entry = {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime()),
+            "path": path,
+            "model": response_context["model"],
+            "route": response_context["route"],
+            "status": response.status_code,
+            "ok": 200 <= response.status_code < 400,
+            "elapsed_ms": elapsed_ms,
+            # How long until the first byte for a stream; the whole body for a
+            # JSON reply. Both are useful and the field says which one it is.
+            "elapsed_scope": "ttfb" if response.headers.get("content-type", "").startswith("text/event-stream") else "total",
+        }
+        reason = response.headers.get("x-rate-limit-reason")
+        if reason:
+            entry["rate_limit_reason"] = reason
+        with _recent_responses_lock:
+            _recent_responses.append(entry)
+    return response
+
 def _model_display_name(model_id: str) -> str:
     return model_id.replace("-", " ").title()
 
@@ -1494,6 +1549,111 @@ _SESSION_TIMEOUT_TEXT = "session backend did not answer in time"  # zen_session.
 # the direct path is retried. shortcut: one process-wide flag, not per-model.
 DIRECT_SKIP_TTL_SECONDS = float(os.environ.get("DIRECT_SKIP_TTL_SECONDS", "300"))
 _direct_skip_until = 0.0  # monotonic
+
+
+# -----------------------------------------------------------------------------
+# Recent responses (what actually came back, not just counters)
+# -----------------------------------------------------------------------------
+# `total_requests` and `successful_requests` are monotonic totals; they cannot
+# answer "is it working now". A proxy that answered every request this morning
+# and 503s every request since still reads as 99.9% successful. This ring holds
+# the last N client-facing responses with their status and latency, plus the
+# last direct and session upstream observations, so /health can show the
+# current failure instead of an average that hides it.
+RECENT_RESPONSE_LIMIT = int(os.environ.get("HEALTH_RECENT_RESPONSES", "20"))
+_RESPONSE_ENDPOINTS = ("/v1/chat/completions", "/v1/messages", "/v1/responses")
+_recent_responses: deque = deque(maxlen=RECENT_RESPONSE_LIMIT)
+_recent_responses_lock = threading.Lock()
+_last_upstream: Dict[str, Dict[str, Any]] = {}
+_last_upstream_lock = threading.Lock()
+
+# Which path actually served the response. A mutable per-request box rather
+# than a plain contextvar: both the direct and session branches return
+# StreamingResponse objects that start their body after the headers are gone,
+# so the middleware must read the route after the handler returns. But
+# Starlette's BaseHTTPMiddleware runs the handler in a child task, and a value
+# set with ContextVar.set() inside that task is not visible in the parent. The
+# inherited *reference* is, so the handler mutates the box in place.
+_response_context: contextvars.ContextVar = contextvars.ContextVar(
+    "response_context", default=None
+)
+
+
+def _note_response_route(route: str) -> None:
+    ctx = _response_context.get()
+    if ctx is not None:
+        ctx["route"] = route
+
+
+def _note_response_model(model_name) -> None:
+    ctx = _response_context.get()
+    if ctx is not None:
+        ctx["model"] = model_name
+
+
+def _record_direct_response(model_name: str, endpoint: str, status_code: int,
+                            attempt: int) -> None:
+    with _last_upstream_lock:
+        _last_upstream["direct"] = {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime()),
+            "model": model_name,
+            "endpoint": endpoint,
+            "status": status_code,
+            "attempt": attempt,
+            "ok": 200 <= status_code < 400,
+        }
+
+
+def _record_session_response(model_name: str, ok: bool, detail: str = "") -> None:
+    with _last_upstream_lock:
+        _last_upstream["session"] = {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime()),
+            "model": model_name,
+            "ok": ok,
+            "detail": detail[:300] if detail else "",
+        }
+
+
+def _recent_response_summary() -> Dict[str, Any]:
+    with _recent_responses_lock:
+        entries = list(_recent_responses)
+    if not entries:
+        return {
+            "window": RECENT_RESPONSE_LIMIT,
+            "count": 0,
+            "success": 0,
+            "errors": 0,
+            "success_rate": None,
+            "last": None,
+            "last_success": None,
+            "last_error": None,
+        }
+    successes = [e for e in entries if e.get("ok")]
+    errors = [e for e in entries if not e.get("ok")]
+    return {
+        "window": RECENT_RESPONSE_LIMIT,
+        "count": len(entries),
+        "success": len(successes),
+        "errors": len(errors),
+        "success_rate": round(len(successes) / len(entries), 4),
+        "last": entries[-1],
+        "last_success": successes[-1] if successes else None,
+        "last_error": errors[-1] if errors else None,
+        "by_status": _count_statuses(entries),
+    }
+
+
+def _count_statuses(entries: List[Dict[str, Any]]) -> Dict[str, int]:
+    counts: Dict[str, int] = {}
+    for entry in entries:
+        key = str(entry.get("status"))
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def _last_upstream_responses() -> Dict[str, Any]:
+    with _last_upstream_lock:
+        return {name: dict(entry) for name, entry in _last_upstream.items()}
 
 
 def _note_direct_unusable() -> None:
@@ -2225,6 +2385,7 @@ def redact_for_log(value):
 
 
 def log_upstream_response(response, model_name: str, endpoint: str, attempt: int, uses_proxy: bool) -> None:
+    _record_direct_response(model_name, endpoint, response.status_code, attempt)
     headers = {
         key: value
         for key, value in response.headers.items()
@@ -2884,9 +3045,12 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
         metrics["successful_requests"] += 1
         prom_requests_success.labels(model=model_name).inc()
         prom_fallback_session_total.labels(model=model_name).inc()
+        _note_response_route("session")
+        _record_session_response(model_name, True)
         log.info("Served '%s' via session upstream after a direct-path refusal.", model_name)
 
     def session_unavailable(reason: str):
+        _record_session_response(model_name, False, reason)
         # This used to end in `_probe_cache.clear()`, and that single line is
         # the root cause of the symptom this whole change set exists to fix.
         # A request that could not get an answer from the session backend knows
@@ -3052,6 +3216,12 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                 finally:
                     _gen.close()
 
+            # The route is read by the response middleware after this handler
+            # returns, and the stream body has not run yet -- `credit()` fires
+            # inside the generator too late for that. Mark the route here so the
+            # recent-response window reports "session", not the direct path
+            # the request never used.
+            _note_response_route("session")
             return StreamingResponse(
                 _replay(),
                 media_type="text/event-stream",
@@ -3199,6 +3369,7 @@ async def session_first_when_direct_unusable(model_name: str, payload: Dict, is_
     # clients (omp measured 2026-11-13: "retry-after-ms=59262000") take it as a quota
     # wall: they stop retrying and fall back to another provider, although what failed is
     # a transient hang on the session path. 503 + short Retry-After means "try again".
+    _note_response_route("session")
     return JSONResponse(
         status_code=503,
         content={"error": {"message": "Session upstream did not answer. Please retry.",
@@ -3387,6 +3558,136 @@ def rotator_status() -> Optional[Dict[str, Any]]:
     with _rotator_status_lock:
         _rotator_status_cache["stamped_at"] = time.monotonic()
         _rotator_status_cache["data"] = data
+    return data
+
+
+# -----------------------------------------------------------------------------
+# Session upstream health
+# -----------------------------------------------------------------------------
+# /session/status is the only cheap read that says whether the local
+# `opencode serve` can answer at all. Its entries also carry the retry state:
+# `{"type": "retry", "action": {"reason": "free_tier_limit"}}` is the quota
+# wall as the session reports it, and `{"type": "busy"}` is a turn still
+# running. Querying it from /health turns "the proxy is fine" into "the proxy
+# and the one backend most requests are served from are fine".
+SESSION_STATUS_TTL_SECONDS = float(os.environ.get("SESSION_STATUS_TTL_SECONDS", "15"))
+_session_status_cache: Dict[str, Any] = {
+    "stamped_at": 0.0,
+    "data": None,
+    "last_ok_at": None,
+    "last_error": None,
+}
+_session_status_lock = threading.Lock()
+
+
+def _fetch_session_status() -> Dict[str, Any]:
+    started = time.monotonic()
+    base = getattr(zen_session, "SESSION_BASE", "") or "http://127.0.0.1:3000"
+    if not SESSION_UPSTREAM_ENABLED:
+        return {
+            "enabled": False,
+            "base": base,
+            "reachable": None,
+            "error": "session upstream disabled (SESSION_UPSTREAM_ENABLED=0)",
+            "checked_at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime()),
+        }
+    try:
+        response = cffi_requests.get(
+            f"{base}/session/status",
+            impersonate="chrome124",
+            timeout=3,
+        )
+        latency_ms = round((time.monotonic() - started) * 1000.0, 1)
+        if response.status_code != 200:
+            return {
+                "enabled": True,
+                "base": base,
+                "reachable": False,
+                "error": f"HTTP {response.status_code} from /session/status",
+                "latency_ms": latency_ms,
+                "checked_at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime()),
+            }
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError(f"unexpected /session/status body: {type(payload).__name__}")
+        counts = {"total": 0, "busy": 0, "retry": 0, "error_sessions": 0, "idle": 0}
+        quota_walled = 0
+        retry_epochs: List[float] = []
+        now_epoch = time.time()
+        for entry in payload.values():
+            counts["total"] += 1
+            kind = (entry or {}).get("type") if isinstance(entry, dict) else None
+            if kind in counts:
+                counts[kind] += 1
+            if kind == "retry":
+                action = (entry or {}).get("action") or {}
+                if isinstance(action, dict) and action.get("reason") == "free_tier_limit":
+                    nxt = (entry or {}).get("next")
+                    next_epoch = float(nxt) / 1000.0 if isinstance(nxt, (int, float)) else None
+                    if next_epoch is not None:
+                        retry_epochs.append(next_epoch)
+                        # A retry timestamp in the past is a session that has
+                        # not been retried since the window reopened. Counting
+                        # it as a current wall kept /health degraded forever
+                        # after the reset, until every stale entry aged out.
+                        if next_epoch > now_epoch:
+                            quota_walled += 1
+                    else:
+                        quota_walled += 1
+        retry_at = None
+        future_epochs = [epoch for epoch in retry_epochs if epoch > now_epoch]
+        if future_epochs:
+            earliest = min(future_epochs)
+            retry_at = datetime.fromtimestamp(earliest, timezone.utc).isoformat()
+        return {
+            "enabled": True,
+            "base": base,
+            "reachable": True,
+            "sessions": counts["total"],
+            "busy": counts["busy"],
+            "retry": counts["retry"],
+            "error_sessions": counts["error_sessions"],
+            "idle": counts["idle"],
+            "quota_walled": quota_walled,
+            "quota_retry_at": retry_at,
+            "latency_ms": latency_ms,
+            "checked_at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime()),
+        }
+    except Exception as exc:
+        return {
+            "enabled": True,
+            "base": base,
+            "reachable": False,
+            "error": f"{type(exc).__name__}: {exc}",
+            "latency_ms": round((time.monotonic() - started) * 1000.0, 1),
+            "checked_at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime()),
+        }
+
+
+def session_status(*, force: bool = False) -> Dict[str, Any]:
+    """The session upstream's status, cached for a few seconds.
+
+    Cached for the same reason as the rotator status: /health is scraped often
+    and this is a loopback HTTP call. The cached answer carries its own age so
+    a reader can tell a live measurement from a remembered one.
+    """
+    now = time.monotonic()
+    with _session_status_lock:
+        cached = _session_status_cache["data"]
+        if not force and cached is not None and now - _session_status_cache["stamped_at"] < SESSION_STATUS_TTL_SECONDS:
+            return dict(cached)
+
+    data = _fetch_session_status()
+    with _session_status_lock:
+        _session_status_cache["stamped_at"] = time.monotonic()
+        _session_status_cache["data"] = data
+        if data.get("reachable"):
+            _session_status_cache["last_ok_at"] = data.get("checked_at")
+            _session_status_cache["last_error"] = None
+        else:
+            _session_status_cache["last_error"] = data.get("error")
+        data = dict(data)
+        data["last_ok_at"] = _session_status_cache["last_ok_at"]
     return data
 
 
@@ -3799,13 +4100,26 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             "consecutive_failures": rotator.get("consecutive_failures"),
             "last_failure": rotator.get("last_failure"),
             "last_success": rotator.get("last_success"),
+            # Dependency evidence travels with the rotator state so /health
+            # names the layer that is down. Before this, `status: null` was the
+            # entire answer: the requested /status did not even carry a status
+            # field, so the proxy reported "unknown" for a rotator it could
+            # reach and then had to guess from the failure counter.
+            "checks": rotator.get("checks"),
+            "warp": rotator.get("warp"),
+            "nym": rotator.get("nym"),
+            "egress": rotator.get("egress"),
+            "health_probe": rotator.get("health_probe"),
+            "last_nym_error": rotator.get("last_nym_error"),
         })
         failures = rotator.get("consecutive_failures") or 0
-        if rotator.get("status") == "degraded" or failures:
+        rotator_verdict = rotator.get("status")
+        if rotator_verdict in ("degraded", "unhealthy") or failures:
             if status == "healthy":
                 status = "degraded"
             reasons_out.append(
-                f"egress rotator is degraded: {failures} consecutive rotation failure(s), "
+                f"egress rotator is {rotator_verdict or 'degraded'}: "
+                f"{failures} consecutive rotation failure(s), "
                 f"last_success={rotator.get('last_success')}, last_failure={rotator.get('last_failure')}. "
                 "The egress address is not moving, so every request leaves from the same IP."
             )
@@ -3926,10 +4240,270 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
+def _warp_quality_ok(network: Optional[str]) -> bool:
+    """Whether a WARP quality label means usable, across text/JSON spellings."""
+    normalized = (network or "").lower().replace("_", "").replace("-", "").replace(" ", "")
+    return normalized in ("", "stable", "healthy", "networkhealthy")
+
+
+def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
+                                session: Dict[str, Any]) -> Dict[str, Any]:
+    """Per-requirement verdicts for every layer the proxy depends on.
+
+    These are checks, not counters: each one is observable *now*, carries the
+    evidence it was judged on, and can be compared with the rotator's own
+    /health checks. The old /health only knew model coverage and a rotation
+    counter, so WARP could be disconnected, nym could be off, and the session
+    backend could be refusing connections while the body still said healthy.
+    """
+    checks: Dict[str, Dict[str, Any]] = {}
+    dependencies: Dict[str, Any] = {}
+
+    warp = (rotator or {}).get("warp") or {}
+    nym = (rotator or {}).get("nym") or {}
+    egress = (rotator or {}).get("egress") or {}
+    legacy_ip = (rotator or {}).get("current_ip")
+
+    # -- rotator reachability -------------------------------------------------
+    if rotator is None:
+        checks["rotator"] = {
+            "status": "FAIL",
+            "detail": f"rotator /status unreachable: {_rotator_status_cache.get('error') or 'no response'}",
+        }
+    else:
+        checks["rotator"] = {
+            "status": "PASS",
+            "detail": f"rotator reachable (uptime not reported; failures={rotator.get('consecutive_failures')})",
+        }
+
+    # -- WARP tunnel ----------------------------------------------------------
+    if not warp:
+        if rotator is None:
+            checks["warp"] = {"status": "FAIL", "detail": "rotator unreachable; WARP state unknown"}
+            warp_connected = False
+        else:
+            # An older rotator build has no `warp` block. Do not invent a PASS:
+            # report that the state is unobservable and fall back to the one
+            # fact the old payload did carry.
+            warp_connected = bool(legacy_ip)
+            checks["warp"] = {
+                "status": "WARN" if warp_connected else "FAIL",
+                "detail": "rotator does not report WARP state (old build)"
+                          + ("; legacy current_ip present" if warp_connected else ""),
+            }
+        dependencies["warp"] = {
+            "available": None, "reachable": None, "connected": warp_connected,
+            "state": "unknown", "network": None, "exit_ip": legacy_ip,
+        }
+    else:
+        warp_connected = bool(warp.get("connected"))
+        exit_ip = egress.get("ip") or egress.get("v6") or legacy_ip
+        dependencies["warp"] = {
+            "available": warp.get("available"),
+            "reachable": warp.get("reachable"),
+            "connected": warp_connected,
+            "state": warp.get("state"),
+            "network": warp.get("network"),
+            "loss_percent": warp.get("loss_percent"),
+            "rtt_ms": warp.get("rtt_ms"),
+            "exit_ip": exit_ip,
+            "exit_ip_v6": egress.get("v6"),
+            "egress_age_seconds": egress.get("age_seconds"),
+            "egress_stale": egress.get("stale"),
+            "socks_proxy": egress.get("socks_proxy"),
+            "checked_at": warp.get("checked_at"),
+            "error": warp.get("error") or egress.get("error"),
+        }
+        if not warp.get("available"):
+            checks["warp"] = {"status": "FAIL", "detail": warp.get("error") or "warp-cli unavailable"}
+        elif not warp.get("reachable"):
+            checks["warp"] = {"status": "FAIL", "detail": warp.get("error") or "warp-svc unreachable"}
+        elif not warp_connected:
+            checks["warp"] = {"status": "FAIL", "detail": f"tunnel not connected ({warp.get('state')})"}
+        elif not _warp_quality_ok(warp.get("network")):
+            detail = f"connected but network is {warp.get('network')}"
+            if warp.get("loss_percent") is not None:
+                detail += f" (loss {warp['loss_percent']:.1f}%)"
+            if warp.get("rtt_ms") is not None:
+                detail += f" (rtt {warp['rtt_ms']}ms)"
+            checks["warp"] = {"status": "WARN", "detail": detail}
+        elif not exit_ip:
+            checks["warp"] = {"status": "WARN", "detail": "connected but no egress address measured"}
+        elif egress.get("stale"):
+            checks["warp"] = {
+                "status": "WARN",
+                "detail": f"connected, but the egress measurement is stale ({egress.get('age_seconds')}s old)",
+            }
+        else:
+            checks["warp"] = {"status": "PASS", "detail": f"connected, egress {exit_ip}"}
+
+    # -- NymVPN ---------------------------------------------------------------
+    if not nym:
+        checks["nym"] = {"status": "SKIP", "detail": "rotator does not report nym state"}
+        dependencies["nym"] = {"available": None, "connected": None, "exit": None}
+    else:
+        dependencies["nym"] = {
+            "available": nym.get("available"),
+            "connected": nym.get("connected"),
+            "exit": nym.get("exit") or (rotator or {}).get("nym_exit"),
+            "state": nym.get("state"),
+            "checked_at": nym.get("checked_at"),
+            "error": nym.get("error") or (rotator or {}).get("last_nym_error"),
+        }
+        if not nym.get("available"):
+            checks["nym"] = {"status": "SKIP", "detail": "nym-vpnc not installed"}
+        elif nym.get("connected"):
+            checks["nym"] = {"status": "PASS", "detail": f"connected, exit {dependencies['nym']['exit']}"}
+        elif nym.get("error"):
+            checks["nym"] = {"status": "WARN", "detail": nym.get("error")}
+        else:
+            checks["nym"] = {"status": "SKIP", "detail": "not connected (optional layer)"}
+
+    # -- session upstream -----------------------------------------------------
+    dependencies["session"] = {
+        "enabled": session.get("enabled"),
+        "base": session.get("base"),
+        "reachable": session.get("reachable"),
+        "sessions": session.get("sessions"),
+        "busy": session.get("busy"),
+        "retry": session.get("retry"),
+        "error_sessions": session.get("error_sessions"),
+        "quota_walled": session.get("quota_walled"),
+        "quota_retry_at": session.get("quota_retry_at"),
+        "checked_at": session.get("checked_at"),
+        "last_ok_at": session.get("last_ok_at"),
+        "error": session.get("error"),
+    }
+    if not session.get("enabled"):
+        checks["session"] = {"status": "SKIP", "detail": "session upstream disabled"}
+    elif not session.get("reachable"):
+        checks["session"] = {
+            "status": "FAIL",
+            "detail": f"{session.get('base')} unreachable: {session.get('error')}",
+        }
+    elif session.get("quota_walled"):
+        checks["session"] = {
+            "status": "WARN",
+            "detail": f"{session.get('quota_walled')} session(s) quota-walled until {session.get('quota_retry_at')}",
+        }
+    else:
+        checks["session"] = {
+            "status": "PASS",
+            "detail": f"reachable in {session.get('latency_ms')}ms; "
+                      f"{session.get('sessions')} session(s), {session.get('busy')} busy",
+        }
+
+    # -- direct path ----------------------------------------------------------
+    skipped = _direct_skipped()
+    retry_in = max(0.0, _direct_skip_until - time.monotonic())
+    last_direct = sessions_last = None
+    with _last_upstream_lock:
+        last_direct = dict(_last_upstream.get("direct") or {}) or None
+        sessions_last = dict(_last_upstream.get("session") or {}) or None
+    dependencies["direct"] = {
+        "usable": not skipped,
+        "skipped": skipped,
+        "retry_in_seconds": round(retry_in, 1) if skipped else 0,
+        "last_response": last_direct,
+    }
+    if skipped:
+        checks["direct"] = {
+            "status": "WARN",
+            "detail": f"direct path skipped for {retry_in:.0f}s after a quota/transport failure",
+        }
+    elif last_direct and not last_direct.get("ok"):
+        checks["direct"] = {
+            "status": "WARN",
+            "detail": f"last direct response HTTP {last_direct.get('status')} "
+                      f"for {last_direct.get('model')} at {last_direct.get('at')}",
+        }
+    else:
+        checks["direct"] = {
+            "status": "PASS" if last_direct else "SKIP",
+            "detail": (f"usable; last response HTTP {last_direct.get('status')}" if last_direct
+                       else "no direct response recorded yet"),
+        }
+    dependencies["session"].update({"last_response": sessions_last})
+
+    # -- recent client responses ---------------------------------------------
+    recent = _recent_response_summary()
+    dependencies["recent_responses"] = recent
+    if recent["count"] == 0:
+        checks["responses"] = {"status": "SKIP", "detail": "no API responses recorded since startup"}
+    elif recent["success_rate"] is not None and recent["success_rate"] < 0.5:
+        checks["responses"] = {
+            "status": "WARN",
+            "detail": f"only {recent['success']}/{recent['count']} of the last responses succeeded "
+                      f"(latest: HTTP {recent['last']['status']})",
+        }
+    else:
+        checks["responses"] = {
+            "status": "PASS",
+            "detail": f"{recent['success']}/{recent['count']} of the last responses succeeded",
+        }
+
+    return {
+        "checks": checks,
+        "dependencies": dependencies,
+        "recent_responses": recent,
+        "last_upstream": _last_upstream_responses(),
+    }
+
+
+def _combine_health_status(base_status: str, checks: Dict[str, Dict[str, Any]]) -> tuple[str, List[str]]:
+    """Escalate the coverage verdict with the dependency verdicts.
+
+    The one rule that matters is that a red dependency is only allowed to make
+    the service unhealthy when no path can serve. A WARP tunnel that is down
+    while the session path answers is degraded, not dead; a session backend
+    that is down while the direct path is skipped is dead, because both routes
+    customers use are gone.
+    """
+    rank = {"healthy": 0, "degraded": 1, "unhealthy": 2}
+    status = base_status
+    reasons: List[str] = []
+    for name, check in checks.items():
+        check_status = check.get("status")
+        if check_status in ("FAIL", "WARN"):
+            reason = f"{name}: {check.get('detail')}"
+            if reason not in reasons:
+                reasons.append(reason)
+
+    def bump(level: str) -> None:
+        nonlocal status
+        if rank[level] > rank[status]:
+            status = level
+
+    session_failed = checks.get("session", {}).get("status") == "FAIL"
+    direct_skipped = checks.get("direct", {}).get("status") == "WARN"
+    warp_failed = checks.get("warp", {}).get("status") == "FAIL"
+    models_failed = checks.get("models", {}).get("status") == "FAIL"
+    rotator_failed = checks.get("rotator", {}).get("status") == "FAIL"
+
+    if models_failed or (session_failed and (direct_skipped or warp_failed or rotator_failed)):
+        bump("unhealthy")
+    elif any(c.get("status") == "FAIL" for c in checks.values()):
+        bump("degraded")
+    if any(c.get("status") == "WARN" for c in checks.values()):
+        bump("degraded")
+
+    return status, reasons
+
+
+def _publish_health_gauges(checks: Dict[str, Dict[str, Any]]) -> None:
+    values = {"PASS": 1.0, "WARN": 0.5, "SKIP": 0.5, "FAIL": 0.0}
+    for name, check in checks.items():
+        try:
+            prom_dependency_health.labels(dependency=name).set(values.get(check.get("status"), 0.5))
+        except Exception:
+            # A metrics label failure must never take /health down with it.
+            pass
+    warp_status = checks.get("warp", {}).get("status")
+    prom_warp_health.set(1 if warp_status == "PASS" else 0)
+
+
 @app.get("/health")
-async def health():
-    ip = get_public_ip()
-    prom_warp_health.set(1 if ip and ip != "Disconnected" else 0)
+async def health(deep: bool = False):
     db_ok = False
     try:
         _db_execute("SELECT 1")
@@ -3940,14 +4514,48 @@ async def health():
         # that could make this proxy report itself broken -- while everything
         # that actually decides whether it can serve was ignored.
         log.warning("Metrics database unreachable; reporting coverage-derived health.", exc_info=True)
+
     loop = asyncio.get_event_loop()
-    rotator = await loop.run_in_executor(None, rotator_status)
+    rotator = await loop.run_in_executor(
+        None, (lambda: _fetch_rotator_status()) if deep else rotator_status
+    )
+    session = await loop.run_in_executor(None, lambda: session_status(force=deep))
+
     snapshot = _model_health_snapshot(rotator)
+    dependencies = _dependency_health_snapshot(rotator, session)
+    snapshot["checks"] = dependencies["checks"]
+    snapshot["dependencies"] = dependencies["dependencies"]
+    snapshot["recent_responses"] = dependencies["recent_responses"]
+    snapshot["last_upstream"] = dependencies["last_upstream"]
+
+    # Coverage is a requirement too: with no advertised model there is nothing
+    # to serve, whatever the tunnels say.
+    confirmed = snapshot.get("models_confirmed") or 0
+    snapshot["checks"]["models"] = {
+        "status": "PASS" if confirmed else "FAIL",
+        "detail": f"{confirmed} model(s) advertised and probe-confirmed",
+    }
+    snapshot["checks"]["database"] = {
+        "status": "PASS" if db_ok else "WARN",
+        "detail": "connected" if db_ok else "unreachable; usage history is not being recorded",
+    }
     snapshot["database"] = "connected" if db_ok else "unreachable"
-    if not db_ok and snapshot["status"] == "healthy":
-        # A broken database costs history, not serving. Reported honestly, not
-        # promoted into a verdict that would hide the coverage numbers.
-        snapshot["status_reasons"].append("metrics database is unreachable; usage history is not being recorded")
+    if not db_ok:
+        snapshot["status_reasons"].append(
+            "metrics database is unreachable; usage history is not being recorded"
+        )
+
+    status, dependency_reasons = _combine_health_status(snapshot["status"], snapshot["checks"])
+    snapshot["status"] = status
+    for reason in dependency_reasons:
+        if reason not in snapshot["status_reasons"]:
+            snapshot["status_reasons"].append(reason)
+
+    # A schema marker so an operator (and diagnose.py) can tell the version
+    # that checks dependencies from the one that only counted models.
+    snapshot["health_version"] = 2
+    snapshot["deep"] = bool(deep)
+    _publish_health_gauges(snapshot["checks"])
     return snapshot
 
 @app.get("/v1/models")
@@ -3981,6 +4589,7 @@ async def chat_completions(raw_request: Request):
 
     current_model = payload.get("model", DEFAULT_MODEL)
     is_stream = payload.get("stream", False)
+    _note_response_model(current_model)
     log.info(f"Received request for model '{current_model}' (Stream: {is_stream} | Has Tools: {'tools' in payload})")
 
     headers = get_realistic_headers()
@@ -4146,6 +4755,7 @@ async def anthropic_messages(raw_request: Request):
 
     model_name = body.get("model", DEFAULT_MODEL)
     is_stream = body.get("stream", False)
+    _note_response_model(model_name)
     log.info(f"Received Anthropic-format request for model '{model_name}' (Stream: {is_stream})")
 
     client_api_key = raw_request.headers.get("x-api-key") or ""
@@ -4290,6 +4900,7 @@ async def responses_endpoint(raw_request: Request):
 
     model_name = body.get("model", DEFAULT_MODEL)
     is_stream = body.get("stream", False)
+    _note_response_model(model_name)
     log.info(f"Received Responses API request for model '{model_name}' (Stream: {is_stream})")
 
     headers = get_realistic_headers()

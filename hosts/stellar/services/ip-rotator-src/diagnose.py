@@ -118,6 +118,22 @@ class Harness:
         except Exception:
             return {}
 
+    def health_checks(self) -> dict:
+        """Per-requirement verdicts published by the proxy (health schema v2)."""
+        checks = self.fetch_health().get("checks")
+        return checks if isinstance(checks, dict) else {}
+
+    def health_dependencies(self) -> dict:
+        """Observed dependency state published by the proxy (health schema v2)."""
+        deps = self.fetch_health().get("dependencies")
+        return deps if isinstance(deps, dict) else {}
+
+    def rotator_checks(self) -> dict:
+        """Per-requirement verdicts published by the rotator's own /health."""
+        rotator = self.fetch_health().get("rotator") or {}
+        checks = rotator.get("checks")
+        return checks if isinstance(checks, dict) else {}
+
     def detect_quota_wall(self) -> Optional[float]:
         """Detect free_tier_limit retry entries in /session/status; return reset epoch (seconds).
         
@@ -173,8 +189,234 @@ class Harness:
             return Result("health-honest", "Health status honest",
                          WARN, f"quota wall detected (reset in {self.quota_reset - time.time():.0f}s); status correctly reflects it",
                          evidence)
-        
+
+        checks = self.health_checks()
+        failing = [name for name, c in checks.items() if c.get("status") == "FAIL"]
+        warning = [name for name, c in checks.items() if c.get("status") == "WARN"]
+        evidence.extend([f"failing_checks={failing}", f"warn_checks={warning}"])
+        if status == "healthy" and (failing or warning):
+            return Result("health-honest", "Health status honest",
+                         FAIL, f"status='healthy' while checks say FAIL={failing} WARN={warning}", evidence)
+
         return Result("health-honest", "Health status honest", PASS, "status reflects state", evidence)
+
+    def check_health_schema(self) -> Result:
+        """The healthcheck must publish dependency verdicts, not just counters."""
+        health = self.fetch_health()
+        if not health:
+            return Result("health-schema", "Health schema v2 (per-dependency checks)",
+                         FAIL, "/health unreachable or not JSON", [])
+        version = health.get("health_version")
+        try:
+            version_number = int(version)
+        except (TypeError, ValueError):
+            version_number = 0
+        checks = self.health_checks()
+        deps = self.health_dependencies()
+        required = ("rotator", "warp", "nym", "session", "direct", "responses", "models", "database")
+        missing = [name for name in required if name not in checks]
+        evidence = [
+            f"health_version={version}",
+            f"checks={len(checks)}",
+            f"dependencies={len(deps)}",
+        ]
+        if version_number < 2:
+            return Result("health-schema", "Health schema v2 (per-dependency checks)",
+                         FAIL, f"old health schema (health_version={version}); no dependency checks published",
+                         evidence)
+        if missing:
+            return Result("health-schema", "Health schema v2 (per-dependency checks)",
+                         FAIL, f"missing checks: {missing}", evidence)
+        if not deps:
+            return Result("health-schema", "Health schema v2 (per-dependency checks)",
+                         FAIL, "health_version=2 but no dependencies object", evidence)
+        return Result("health-schema", "Health schema v2 (per-dependency checks)",
+                     PASS, f"{len(checks)} checks across {len(deps)} dependencies", evidence)
+
+    def check_warp_health(self) -> Result:
+        """WARP must be reachable, connected, and have a usable egress."""
+        health = self.fetch_health()
+        deps = self.health_dependencies()
+        warp = deps.get("warp") or {}
+        check = self.health_checks().get("warp") or {}
+        nym_connected = bool((deps.get("nym") or {}).get("connected"))
+        evidence = [
+            f"warp.connected={warp.get('connected')}",
+            f"warp.state={warp.get('state')}",
+            f"warp.network={warp.get('network')}",
+            f"warp.exit_ip={warp.get('exit_ip')}",
+            f"check={check.get('status')}",
+        ]
+        if not warp:
+            if not health:
+                return Result("warp-health", "WARP dependency status",
+                             FAIL, "/health unreachable", evidence)
+            return Result("warp-health", "WARP dependency status",
+                         FAIL, "schema v2 publishes no WARP dependency (old build?)", evidence)
+        if check.get("status") == "PASS":
+            return Result("warp-health", "WARP dependency status",
+                         PASS, check.get("detail", "connected with an egress address"), evidence)
+        if check.get("status") == "WARN":
+            return Result("warp-health", "WARP dependency status",
+                         WARN, check.get("detail", "degraded"), evidence)
+        # WARP down while nym is up is still a real failure of the WARP layer,
+        # but it is not loss of egress; the rotator reports that distinction.
+        status = WARN if nym_connected else FAIL
+        return Result("warp-health", "WARP dependency status",
+                     status, check.get("detail", "WARP unavailable"), evidence)
+
+    def check_vpn_health(self) -> Result:
+        """NymVPN status: connected, which exit, and why not if it is off."""
+        deps = self.health_dependencies()
+        nym = deps.get("nym") or {}
+        check = self.health_checks().get("nym") or {}
+        evidence = [
+            f"nym.available={nym.get('available')}",
+            f"nym.connected={nym.get('connected')}",
+            f"nym.exit={nym.get('exit')}",
+            f"check={check.get('status')}",
+        ]
+        if not nym:
+            return Result("vpn-health", "NymVPN dependency status",
+                         WARN, "schema v2 publishes no nym dependency (old build?)", evidence)
+        if not nym.get("available"):
+            return Result("vpn-health", "NymVPN dependency status",
+                         BLOCKED, "nym-vpnc not installed; VPN layer is optional", evidence)
+        if nym.get("connected"):
+            return Result("vpn-health", "NymVPN dependency status",
+                         PASS, f"connected, exit {nym.get('exit')}", evidence)
+        return Result("vpn-health", "NymVPN dependency status",
+                     WARN, "not connected (optional layer; WARP carries the direct path)", evidence)
+
+    def check_session_upstream(self) -> Result:
+        """The opencode session backend must answer and not be globally walled."""
+        deps = self.health_dependencies()
+        session = deps.get("session") or {}
+        direct = deps.get("direct") or {}
+        evidence = [
+            f"session.reachable={session.get('reachable')}",
+            f"session.sessions={session.get('sessions')}",
+            f"session.busy={session.get('busy')}",
+            f"session.quota_walled={session.get('quota_walled')}",
+            f"direct.skipped={direct.get('skipped')}",
+        ]
+        if not session:
+            return Result("session-health", "Session upstream health",
+                         FAIL, "schema v2 publishes no session dependency", evidence)
+        if not session.get("enabled"):
+            return Result("session-health", "Session upstream health",
+                         BLOCKED, "session upstream disabled", evidence)
+        if not session.get("reachable"):
+            checks = self.health_checks()
+            warp_failed = (checks.get("warp") or {}).get("status") == "FAIL"
+            status = FAIL if direct.get("skipped") or warp_failed else WARN
+            return Result("session-health", "Session upstream health",
+                         status, f"{session.get('base')} unreachable: {session.get('error')}", evidence)
+        if session.get("quota_walled"):
+            return Result("session-health", "Session upstream health",
+                         WARN, f"{session.get('quota_walled')} session(s) quota-walled until "
+                               f"{session.get('quota_retry_at')}", evidence)
+        return Result("session-health", "Session upstream health",
+                     PASS, f"reachable; {session.get('sessions')} session(s), "
+                           f"{session.get('busy')} busy", evidence)
+
+    def check_recent_responses(self) -> Result:
+        """Last responses in the live window: current failures beat lifetime averages."""
+        health = self.fetch_health()
+        recent = health.get("recent_responses") or {}
+        evidence = [
+            f"count={recent.get('count')}",
+            f"success_rate={recent.get('success_rate')}",
+            f"by_status={recent.get('by_status')}",
+        ]
+        if not recent or not recent.get("count"):
+            return Result("recent-responses", "Recent API responses",
+                         BLOCKED, "no API responses recorded since startup (idle, not a fault)", evidence)
+        rate = recent.get("success_rate")
+        last_error = recent.get("last_error") or {}
+        evidence.append(f"last={recent.get('last')}")
+        if rate is not None and rate >= 0.8:
+            return Result("recent-responses", "Recent API responses",
+                         PASS, f"{recent.get('success')}/{recent.get('count')} succeeded", evidence)
+        statuses = {str(k) for k in (recent.get("by_status") or {}) if str(k).startswith("4") or str(k).startswith("5")}
+        quota_only = statuses and all(str(k) == "429" for k in statuses)
+        if rate is not None and rate < 0.5 and not quota_only:
+            return Result("recent-responses", "Recent API responses",
+                         FAIL, f"only {recent.get('success')}/{recent.get('count')} succeeded; "
+                               f"last error HTTP {last_error.get('status')}", evidence)
+        return Result("recent-responses", "Recent API responses",
+                     WARN, f"{recent.get('success')}/{recent.get('count')} succeeded "
+                           f"(statuses: {recent.get('by_status')})", evidence)
+
+    def check_last_upstream(self) -> Result:
+        """The last direct and session upstream observations, not a lifetime counter."""
+        upstream = self.fetch_health().get("last_upstream") or {}
+        direct = upstream.get("direct")
+        session = upstream.get("session")
+        evidence = [f"direct={direct}", f"session={session}"]
+        if not direct and not session:
+            return Result("last-upstream", "Last upstream response",
+                         BLOCKED, "no upstream response recorded since startup", evidence)
+        bad = []
+        if direct and not direct.get("ok"):
+            bad.append(f"direct HTTP {direct.get('status')}")
+        if session and not session.get("ok"):
+            bad.append(f"session: {session.get('detail') or 'failed'}")
+        if bad:
+            return Result("last-upstream", "Last upstream response",
+                         WARN, "; ".join(bad), evidence)
+        return Result("last-upstream", "Last upstream response",
+                     PASS, "last direct and session responses were successful", evidence)
+
+    def check_rotator_checks(self) -> Result:
+        """The rotator's own dependency verdicts must not contradict the proxy."""
+        checks = self.rotator_checks()
+        if not checks:
+            return Result("rotator-checks", "Rotator dependency checks",
+                         WARN, "rotator /status publishes no checks (old build?)", [])
+        failing = {name: c.get("detail") for name, c in checks.items() if c.get("status") == "FAIL"}
+        warning = {name: c.get("detail") for name, c in checks.items() if c.get("status") == "WARN"}
+        deps = self.health_dependencies()
+        nym_connected = bool((deps.get("nym") or {}).get("connected"))
+        evidence = [f"failing={list(failing)}", f"warn={list(warning)}"]
+        if failing:
+            status = WARN if nym_connected and all(name.startswith(("warp", "egress")) for name in failing) else FAIL
+            return Result("rotator-checks", "Rotator dependency checks",
+                         status, f"rotator FAIL: {failing}", evidence)
+        if warning:
+            return Result("rotator-checks", "Rotator dependency checks",
+                         WARN, f"rotator WARN: {warning}", evidence)
+        return Result("rotator-checks", "Rotator dependency checks",
+                     PASS, f"{len(checks)} rotator check(s) passing", evidence)
+
+    def check_egress_health(self) -> Result:
+        """A measured WARP exit, fresh enough to be evidence about now."""
+        deps = self.health_dependencies()
+        warp = deps.get("warp") or {}
+        nym = deps.get("nym") or {}
+        exit_ip = warp.get("exit_ip")
+        age = warp.get("egress_age_seconds")
+        evidence = [
+            f"warp.exit_ip={exit_ip}",
+            f"age_seconds={age}",
+            f"stale={warp.get('egress_stale')}",
+            f"nym.exit={nym.get('exit')}",
+        ]
+        if not warp:
+            return Result("egress-health", "Measured egress address",
+                         FAIL, "schema v2 publishes no egress measurement", evidence)
+        if not exit_ip:
+            status = WARN if nym.get("exit") else FAIL
+            return Result("egress-health", "Measured egress address",
+                         status, "no exit address measured through WARP", evidence)
+        if warp.get("egress_stale"):
+            return Result("egress-health", "Measured egress address",
+                         WARN, f"{exit_ip} is stale ({age}s old)", evidence)
+        if age is None:
+            return Result("egress-health", "Measured egress address",
+                         WARN, f"{exit_ip} has no measurement age; freshness unknown", evidence)
+        return Result("egress-health", "Measured egress address",
+                     PASS, f"{exit_ip} measured {age}s ago", evidence)
 
     def check_rotations(self) -> Result:
         """Rotation cadence: rotations increase and consecutive_failures bounded."""
@@ -386,7 +628,15 @@ class Harness:
     def run_all(self) -> int:
         """Run all checks, print results, return exit code."""
         checks = [
+            self.check_health_schema,
             self.check_health_status,
+            self.check_warp_health,
+            self.check_vpn_health,
+            self.check_session_upstream,
+            self.check_egress_health,
+            self.check_rotator_checks,
+            self.check_recent_responses,
+            self.check_last_upstream,
             self.check_rotations,
             self.check_distinct_networks,
             self.check_warp_process,
