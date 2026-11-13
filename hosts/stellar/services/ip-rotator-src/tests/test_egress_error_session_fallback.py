@@ -70,3 +70,16 @@ async def test_dead_egress_and_dead_session_still_503(dead_egress, session_upstr
     response = await server.chat_completions(StubRequest(dict(PAYLOAD)))
 
     assert response.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_failed_session_is_bounded_and_not_retried_per_request(dead_egress, session_upstream):
+    """A hung session must cost one bounded wait, not one 600s thread per client retry."""
+    session_upstream.raises = zen_session.SessionUnavailable("did not answer in time")
+
+    for _ in range(3):
+        response = await server.chat_completions(StubRequest(dict(PAYLOAD)))
+        assert response.status_code == 503
+
+    assert len(session_upstream.calls) == 1, "every retry paid for another session wait"
+    assert session_upstream.timeouts == [server.QUOTA_FALLBACK_TIMEOUT_SECONDS]
