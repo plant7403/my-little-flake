@@ -1,9 +1,8 @@
-{
-  config,
-  lib,
-  pkgs,
-  inputs,
-  ...
+{ config
+, lib
+, pkgs
+, inputs
+, ...
 }:
 {
   programs.niri = {
@@ -269,15 +268,21 @@
           ];
           open-floating = true;
           default-column-width = {
-            fixed = 780;
+            fixed = 980;
           };
           default-window-height = {
-            fixed = 520;
+            fixed = 720;
           };
         }
         {
           matches = [
             { app-id = "^thunderbird$"; }
+          ];
+          open-focused = false;
+        }
+        {
+          matches = [
+            { app-id = "warp-taskbar"; }
           ];
           open-focused = false;
         }
@@ -288,7 +293,6 @@
           playerctl = lib.getExe pkgs.playerctl;
           wpctl = lib.getExe' pkgs.wireplumber "wpctl";
           brightnessctl = lib.getExe pkgs.brightnessctl;
-          ghostty = lib.getExe pkgs.ghostty;
           alacritty = lib.getExe pkgs.alacritty;
           fuzzel = lib.getExe pkgs.fuzzel;
           # swaylock = lib.getExe pkgs.swaylock;
@@ -526,7 +530,7 @@
 
               # Window info
               "Mod+Alt+I".action =
-                spawn-sh "${niri} msg focused-window | ${notify-send} \"niri window\" \"$(cat)\" & ${niri} msg --json focused-window | ${jq} . | ${ghostty} -e sh -c '${niri} msg focused-window; echo ---; ${niri} msg --json focused-window | ${jq} -C | ${less} -R'";
+                spawn-sh "${niri} msg focused-window | ${notify-send} \"niri window\" \"$(cat)\" & ${niri} msg --json focused-window | ${jq} . | ${alacritty} -e sh -c '${niri} msg focused-window; echo ---; ${niri} msg --json focused-window | ${jq} -C | ${less} -R'";
               "Mod+Alt+O".action =
                 spawn-sh "${niri} msg --json focused-window | ${jq} -c . | ${wl-copy} && ${notify-send} \"Window JSON copied\" \"$(${niri} msg --json focused-window | ${jq} -r '.title')\" && ${noctalia} msg panel-toggle weinguyen/opencode-companion:panel";
 
@@ -565,6 +569,9 @@
             # workspaces while noctalia-backdrop stays put, doubling the
             # image mid-switch. Pin both in the backdrop so they stack.
             { namespace = "^noctalia-wallpaper$"; }
+            # niri-wallpaper-scroll: mpvpaper pans the image itself; pin it
+            # so niri does not also scroll it with the workspace.
+            { namespace = "^mpvpaper$"; }
           ];
           place-within-backdrop = true;
         }

@@ -1,27 +1,21 @@
 { inputs, ... }: {
-  # p7y laziness note: every overlay below is a function returning a lazy
-  # attrset — `import ../pkgs` / `import inputs.nixpkgs-unstable` evaluate
-  # nothing until an attribute is actually demanded, so keeping `additions`
-  # global costs no extra eval. `unstable-packages` likewise only imports
-  # nixpkgs-unstable when `unstablePkgs` is accessed. Do NOT "eagerly"
+  # Every overlay below is a function returning a lazy attrset — `import
+  # ../pkgs` evaluates nothing until an attribute is actually demanded, so
+  # keeping `additions` global costs no extra eval. Do NOT "eagerly"
   # pre-evaluate these (e.g. builtins.attrValues) for "warmth".
   # This one brings our custom packages from the 'pkgs' directory
-  # NOTE: no craneLib injection (slim-the-build 2026-10-01 removed aoe, the
-  # only crane consumer). Re-add `final // { craneLib = inputs.crane.mkLib
-  # final; }` if a crane-built package returns. `crane` input stays for the
-  # vc1s stale-input prune to decide.
   additions =
     final: _prev:
     (import ../pkgs final)
     // {
-      workmux = inputs.workmux.packages.${final.stdenv.hostPlatform.system}.default;
       sops-mcp = final.callPackage ../pkgs/sops-mcp { };
+      nix-mcp = inputs.nix-mcp.packages.${final.stdenv.hostPlatform.system}.default;
     };
 
   # This one contains whatever you want to overlay
   # You can change versions, add patches, set compilation flags, anything really.
   # https://nixos.wiki/wiki/Overlays
-  modifications = final: prev: {
+  modifications = _final: prev: {
     # clevis + luksmeta: drop asciidoc/dblatex/inkscape doc chain (inkscape
     # alone is a multi-hour source build). Initrd unlock uses the binaries;
     # docs are dispensable. Chain: clevis|luksmeta -> asciidoc-full ->
@@ -48,16 +42,30 @@
     # postPatch never applied to the flake (cachix) package we actually run,
     # and overrideAttrs broke the cache for the pkgs.noctalia copy used by
     # niri-wallpaper-watcher. Stock nixpkgs noctalia is binary-cached again.
+
     # NOTE: libfprint-tod / fprintd-tod overrides removed (unused, kept in git history)
   };
 
-  # When applied, the unstable nixpkgs set (declared in the flake inputs) will
-  # be accessible through 'pkgs.unstablePkgs'
-  unstable-packages = final: _prev: {
-    unstablePkgs = import inputs.nixpkgs-unstable {
-      system = final.stdenv.hostPlatform.system;
-      config.allowUnfree = true;
+  # mcp-nixos: provides mcp-nixos package + fastmcp4 overlay to fix upstream version mismatch
+  # nixpkgs python3Packages.fastmcp (3.4.7) cannot import against its own mcp 2.2.0
+  # (mcp.server.lowlevel.server.request_ctx is gone), so nixpkgs' mcp-nixos is
+  # unbuildable; build the flake input's package against its vendored fastmcp 4
+  # instead. nixpkgs' mcp-types inherits version/src from the *final* mcp, while
+  # the input's fastmcp4 extension picks mcp from mcp-types.version -> infinite
+  # recursion; pin mcp-types to the previous layer's mcp to break the cycle.
+  mcp-nixos-default = final: _prev: {
+    mcp-nixos = inputs.mcp-nixos.lib.mkMcpNixos {
+      pkgs = final;
+      python3Packages = final.python3Packages.overrideScope (
+        _: pyPrev: {
+          mcp-types = pyPrev.mcp-types.overrideAttrs { inherit (pyPrev.mcp) version src; };
+        }
+      );
     };
   };
+
+  # omp (oh-my-pi) from the omp-nix flake input -> pkgs.oh-my-pi
+  omp = inputs.omp-nix.overlays.default;
+  mcp-nixos-fastmcp4 = final: prev: inputs.mcp-nixos.overlays.fastmcp4 final prev;
 
 }

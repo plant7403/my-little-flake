@@ -3,8 +3,6 @@
   config,
   pkgs,
   lib,
-  systemSettings,
-  userSettings,
   ...
 }:
 

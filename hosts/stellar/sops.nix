@@ -1,7 +1,4 @@
 {
-  config,
-  pkgs,
-  lib,
   ...
 }:
 {
@@ -48,7 +45,7 @@
   # blocks EVERY switch. Owner: add via `sops secrets/common.yaml`:
   #   searx:
   #     exa_api_key: <from https://dashboard.exa.ai/api-keys>
-  # then uncomment below + the EXA_API_KEY line. Same key also feeds the
+  # then uncomment below. Same key also feeds the
   # SearXNG exaapi engine (modules/nixos/searx.nix v2, likewise gated).
   # Raw file: user-space shell fallback (zsh envExtra) + curl/SDK auth.
   # sops.secrets."searx/exa_api_key" = {
@@ -57,17 +54,5 @@
   #   group = "keys";
   #   path = "/run/secrets/exa-api-key";
   # };
-
-  # opencode-web env file: KEY=value form for programs.opencode.web.environmentFile
-  # (systemd EnvironmentFile). Group-readable so the user serve process can load it.
-  # EXA line gated with the decl above (empty file = same as today: no EXA var).
-  sops.templates."opencode-web-env" = {
-    mode = "0440";
-    group = "keys";
-    path = "/run/secrets/opencode-web-env";
-    content = ''
-      # EXA_API_KEY=${"gated: uncomment with sops.secrets.searx/exa_api_key above"}
-    '';
-  };
 
 }

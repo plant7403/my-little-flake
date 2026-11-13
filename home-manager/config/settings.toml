@@ -534,7 +534,7 @@ border_width = 1.0
 icon_size = 55
 launcher_position = "start"
 magnification_scale = 1.3500000052154064
-pinned = [ "librewolf", "com.mitchellh.ghostty", "org.gnome.Nautilus", "dev.zed.Zed", "tauonmb" ]
+pinned = [ "librewolf", "Alacritty", "org.gnome.Nautilus", "dev.zed.Zed", "tauonmb" ]
 
 [hot_corners]
 delay_ms = 50
@@ -1013,7 +1013,7 @@ video_directory = "/home/inti/Downloads"
 notify_events = false
 
 [plugin_settings."umedbazarov/crashes"]
-terminal_cmd = "ghostty -e"
+terminal_cmd = "alacritty -e"
 
 [plugin_settings."weinguyen/opencode-companion"]
 panel_mode = "fill_right"
@@ -1021,6 +1021,9 @@ server_mode = "external"
 server_url = "http://127.0.0.1:3000"
 show_reasoning = true
 ui_mode = "full"
+
+[plugin_settings."dmopp/settings-to-nix"]
+target_path = "/home/inti/my-little-flake/home-manager/config/gui-settings.nix"
 
 [plugins]
 enabled = [
@@ -1064,7 +1067,8 @@ enabled = [
     "mindnbytes/nix-status",
     "tranzem/media-lyrics",
     "davemhammer/gocryptfs",
-    "mdj2812/thunderbird-companion"
+    "mdj2812/thunderbird-companion",
+    "dmopp/settings-to-nix"
 ]
 
     [[plugins.source]]
@@ -1138,7 +1142,6 @@ wallpaper_scheme = "dysfunctional"
         "btop",
         "gtk3",
         "gtk4",
-        "ghostty",
         "kcolorscheme",
         "kitty",
         "niri",

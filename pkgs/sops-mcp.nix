@@ -20,11 +20,10 @@ python3.pkgs.buildPythonApplication {
     makeWrapper
   ];
   propagatedBuildInputs = with python3.pkgs; [
-    mcp
+    mcp_1
     python-multipart
     pyyaml
   ];
-  pythonRelaxDeps = true;
   doCheck = false;
   postFixup = ''
     wrapProgram $out/bin/sops-mcp \

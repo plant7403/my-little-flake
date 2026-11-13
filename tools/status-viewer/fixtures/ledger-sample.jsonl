@@ -1,3 +1,0 @@
-{"ts": "2026-09-15T14:15:00+00:00", "event": "lane-complete", "plan": "demo", "task": "lane-a", "verdict": "COMPLETE", "summary": "Demo lane green"}
-{"ts": "2026-09-15T14:20:00+00:00", "event": "lane-complete", "plan": "demo", "task": "lane-b", "verdict": "COMPLETE", "summary": "Demo lane two green"}
-{"ts": "2026-09-15T14:45:00+00:00", "event": "program-complete", "plan": "demo", "task": "all", "verdict": "COMPLETE", "summary": "Demo program done"}

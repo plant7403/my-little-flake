@@ -1,6 +1,4 @@
 {
-  lib,
-  config,
   pkgs,
   ...
 }:
@@ -89,8 +87,10 @@ in
   systemd.services.nym-vpnd = {
     description = "nym-vpnd daemon";
 
-    # on-demand: start manually with `systemctl start nym-vpnd` or via alias
-    wantedBy = lib.mkForce [ ];
+    # Started at boot so nym-vpnc / nym-vpn-app always find the RPC socket.
+    # The daemon idles until a client asks it to connect; it does not touch
+    # routing while disconnected.
+    wantedBy = [ "multi-user.target" ];
     before = [ "network-online.target" ];
 
     after = [

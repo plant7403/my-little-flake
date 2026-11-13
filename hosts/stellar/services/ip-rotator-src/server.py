@@ -1469,8 +1469,17 @@ SESSION_QUOTA_TTL_SECONDS = float(os.environ.get("SESSION_QUOTA_TTL_SECONDS", "9
 # walled too, so the client gets the upstream 429 instead of a 10 minute wait.
 QUOTA_FALLBACK_TIMEOUT_SECONDS = float(os.environ.get("QUOTA_FALLBACK_TIMEOUT_SECONDS", "90"))
 
+# Rotate the nym exit when the session path reports a spent quota (needs the rotator
+# to be able to drive nym-vpnc; the rotator refuses when nym is not connected).
+NYM_ROTATE_ON_QUOTA = os.environ.get("NYM_ROTATE_ON_QUOTA", "0") == "1"
+NYM_ROTATE_MIN_INTERVAL_SECONDS = float(os.environ.get("NYM_ROTATE_MIN_INTERVAL_SECONDS", "300"))
+# Above the rotator's reconnect wait (NYM_RECONNECT_TIMEOUT_SECONDS, 60 by default).
+NYM_ROTATE_REQUEST_TIMEOUT = float(os.environ.get("NYM_ROTATE_REQUEST_TIMEOUT_SECONDS", "100"))
+
 # model id -> monotonic time at which the observation stops being believed.
 _quota_exhausted: Dict[str, float] = {}
+# Last time the SESSION path itself (not our own bookkeeping) said its quota is spent.
+_session_quota_fault_at: Optional[float] = None
 
 
 def _text_is_quota_fault(text: str) -> bool:
@@ -2868,6 +2877,8 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
             )
             return
         if _text_is_quota_fault(reason):
+            global _session_quota_fault_at
+            _session_quota_fault_at = time.monotonic()
             _note_quota_exhaustion(model_name)
         log.warning(
             "Session fallback for '%s' failed: %s -- this says nothing about any "
@@ -2882,10 +2893,15 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
             def event_stream():
                 produced = False
                 try:
-                    for frame in shape.open():
-                        yield frame
                     collected = []
                     for chunk in zen_session.stream(model_name, prompt, timeout=timeout):
+                        if not produced:
+                            # The opener waits for the first real text: the peek
+                            # below treats the first frame as "the session
+                            # answered", so an opener sent earlier commits a
+                            # hollow 200 on the Anthropic/Responses wires.
+                            for frame in shape.open():
+                                yield frame
                         produced = True
                         credit()
                         collected.append(chunk)
@@ -3011,20 +3027,52 @@ async def quota_429_session_fallback(model_name: str, payload: Dict, is_stream: 
     """Session fallback for a quota-shaped direct 429, bounded and remembered.
 
     Returns the served response, or None meaning "report the upstream 429".
+
+    When the session itself reports a spent quota and NYM_ROTATE_ON_QUOTA is on,
+    the egress of that path (the nym exit) is rotated once and the session
+    retried. Only a quota fault from the session triggers it: any other session
+    failure would otherwise churn the host's VPN for nothing.
     """
-    if _quota_exhaustion_active(model_name) or _quota_wall_active():
+    if not (_quota_exhaustion_active(model_name) or _quota_wall_active()):
+        served = await session_fallback_response(
+            model_name, payload, is_stream, wire, timeout=QUOTA_FALLBACK_TIMEOUT_SECONDS)
+        if served is not None:
+            # A working session proves the wall is not total.
+            _quota_exhausted.clear()
+            return served
+        _note_quota_exhaustion(model_name)
+    else:
         log.info("Quota 429 for '%s': session fallback skipped, it (or the account wall) already "
                  "failed within the last %ds; returning the upstream 429.",
                  model_name, SESSION_QUOTA_TTL_SECONDS)
-        return None
-    served = await session_fallback_response(
-        model_name, payload, is_stream, wire, timeout=QUOTA_FALLBACK_TIMEOUT_SECONDS)
-    if served is None:
-        _note_quota_exhaustion(model_name)
-    else:
-        # A working session proves the wall is not total.
+
+    session_quota_fault = (
+        _session_quota_fault_at is not None
+        and time.monotonic() - _session_quota_fault_at < SESSION_QUOTA_TTL_SECONDS
+    )
+    if NYM_ROTATE_ON_QUOTA and session_quota_fault and await asyncio.to_thread(
+            rotate_nym_exit, f"session quota wall on '{model_name}'"):
         _quota_exhausted.clear()
-    return served
+        served = await session_fallback_response(
+            model_name, payload, is_stream, wire, timeout=QUOTA_FALLBACK_TIMEOUT_SECONDS)
+        if served is not None:
+            return served
+        _note_quota_exhaustion(model_name)
+    return None
+
+
+async def session_fallback_on_egress_error(model_name: str, payload: Dict, is_stream: bool,
+                                           attempt: int, wire: str = WIRE_CHAT):
+    """Serve via the session when the direct request itself raised.
+
+    A raise here means no HTTP answer at all (e.g. the WARP SOCKS listener is
+    down). The session upstream egresses on its own route, so it can still
+    answer; tried once, on the first failure, so a dead session cannot
+    multiply the retry budget.
+    """
+    if attempt != 1:
+        return None
+    return await session_fallback_response(model_name, payload, is_stream, wire)
 
 
 def _last_known_egress_ip() -> str:
@@ -3101,6 +3149,34 @@ def rotate_egress(reason: str) -> tuple[bool, Optional[str]]:
         "Egress rotation (%s) verified: %s -> %s.", reason, old_ip or "unknown", verified_ip,
     )
     return True, verified_ip
+
+
+_nym_next_try = 0.0  # monotonic: spares the rotator an HTTP call per request inside the rate-limit window
+
+
+def rotate_nym_exit(reason: str) -> bool:
+    """Ask the rotator to move the NymVPN exit gateway. True only if it moved.
+
+    The rotator owns the tunnel and enforces the real rate limit; the local memo
+    only avoids calling it for every request while a wall persists.
+    """
+    global _nym_next_try
+    now = time.monotonic()
+    if now < _nym_next_try:
+        return False
+    _nym_next_try = now + NYM_ROTATE_MIN_INTERVAL_SECONDS
+    try:
+        response = cffi_requests.post(
+            f"{WARP_ROTATOR_URL}/rotate", params={"layer": "nym"},
+            timeout=NYM_ROTATE_REQUEST_TIMEOUT,
+        )
+        data = response.json()
+    except Exception as exc:
+        log.warning("Nym rotation request (%s) failed: %s", reason, exc)
+        return False
+    moved = bool(response.status_code == 200 and (data.get("layers") or {}).get("nym"))
+    log.info("Nym exit rotation (%s): %s (exit=%s).", reason, "moved" if moved else "not moved", data.get("nym_exit"))
+    return moved
 
 
 # The rotator runs as its own systemd unit (see ip-warp-rotator.nix), so this
@@ -3878,6 +3954,9 @@ async def chat_completions(raw_request: Request):
 
         except Exception as e:
             log.error(f"[Attempt {attempt}/{MAX_RETRIES_ON_429}] Connection error for model '{current_model}': {type(e).__name__}: {e}")
+            served = await session_fallback_on_egress_error(current_model, payload, is_stream, attempt)
+            if served is not None:
+                return served
             if attempt < MAX_RETRIES_ON_429:
                 await asyncio.sleep(min(2 ** attempt, BACKOFF_CAP))
             continue
@@ -4018,6 +4097,9 @@ async def anthropic_messages(raw_request: Request):
 
         except Exception as e:
             log.error(f"[Attempt {attempt}/{MAX_RETRIES_ON_429}] Anthropic endpoint error for model '{model_name}': {type(e).__name__}: {e}")
+            served = await session_fallback_on_egress_error(model_name, body, is_stream, attempt, WIRE_ANTHROPIC)
+            if served is not None:
+                return served
             if attempt < MAX_RETRIES_ON_429:
                 await asyncio.sleep(min(2 ** attempt, BACKOFF_CAP))
             continue
@@ -4124,6 +4206,9 @@ async def responses_endpoint(raw_request: Request):
 
         except Exception as e:
             log.error(f"[Attempt {attempt}/{MAX_RETRIES_ON_429}] Responses endpoint error for model '{model_name}': {type(e).__name__}: {e}")
+            served = await session_fallback_on_egress_error(model_name, body, is_stream, attempt, WIRE_RESPONSES)
+            if served is not None:
+                return served
             if attempt < MAX_RETRIES_ON_429:
                 await asyncio.sleep(min(2 ** attempt, BACKOFF_CAP))
             continue

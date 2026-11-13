@@ -22,7 +22,6 @@
 #     partition layout (disk-config/disko) is decided — stellar uses
 #     disk="nvme", which does NOT apply to the Pi.
 {
-  inputs,
   outputs,
   lib,
   modulesPath,

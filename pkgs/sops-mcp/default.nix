@@ -24,7 +24,7 @@ python313Packages.buildPythonApplication rec {
   ];
 
   dependencies = [
-    python313Packages.mcp
+    python313Packages.mcp_1
     python313Packages.python-multipart
     python313Packages.pyyaml
   ];

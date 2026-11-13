@@ -9,8 +9,8 @@
   # - nym-vpn: system desktop (hosts/stellar/nym.nix makeDesktopItem) ships no
   #   Icon= at all; the AppImage wrapper ships zero icons. Icon=airvpn is a
   #   VPN-related name proven in the ACTIVE theme rose-pine-dawn
-  #   (gtk-dconf.nix / stylix) at 22/24/32/48/64px. CAVEAT: Exec pins the current
-  #   nym-vpn-app store path — refresh this shadow on nym version bumps
+  #   (gtk-dconf.nix / stylix) at 22/24/32/48/64px. Exec uses
+  #   /run/current-system/sw/bin so it does not go stale on version bumps
   #   (long-term fix: add `icon` to the makeDesktopItem source instead).
   # - awl: local desktop pointed Icon at the ~/.local/share/icons DIRECTORY.
   #   Points now at the proven file anywherelan.png in that dir (pre-existing
@@ -29,7 +29,7 @@
   home.file.".local/share/applications/nym-vpn.desktop".text = ''
     [Desktop Entry]
     Categories=Network;Security
-    Exec=/nix/store/ycfxhrikyjgvlmims2lmcyjxizm25i3s-nym-vpn-app-1.29.4/bin/nym-vpn-app -l %U
+    Exec=/run/current-system/sw/bin/nym-vpn-app -l %U
     Icon=airvpn
     MimeType=x-scheme-handler/nymvpn;x-scheme-handler/nym-vpn
     Name=NymVPN

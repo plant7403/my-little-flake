@@ -190,6 +190,8 @@ stdenv.mkDerivation {
 
   preInstall = ''
     mkdir -p "$out/lib/modules/${kernel.modDirVersion}/kernel/net/wireless/"
+    # Dummy .cer file to satisfy module signing script that expects it.
+    touch "$out/lib/modules/${kernel.modDirVersion}/kernel/net/wireless/88XXau.ko.cer"
   '';
 
   enableParallelBuilding = true;

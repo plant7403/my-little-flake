@@ -3,18 +3,12 @@
 {
   # List your module files here
   # my-module = import ./my-module.nix;
-  compat-alias = import ./compat-alias.nix;
   niri = import ./niri.nix;
   impermanence = import ./impermanence.nix;
   tailscale = import ./tailscale.nix;
   steam = import ./steam.nix;
   sound = import ./sound.nix;
   yubikey = import ./yubikey.nix;
-  web = import ./nginx.nix;
-  authelia = import ./authelia.nix;
-  # kde = import ./kde.nix;
-  yggdrasil = import ./yggdrasil.nix;
-  awww = import ./awww.nix;
   basic-gui = import ./basic-gui.nix;
   full-beautiful = import ./full-beautiful.nix;
   adb = import ./adb.nix;

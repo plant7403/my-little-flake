@@ -6,8 +6,6 @@ let
 in
 {
   synatudor = pkgs.callPackage ./synatudor { };
-  beadstui = pkgs.callPackage ./beadstui { };
-  beads-dashboard = pkgs.callPackage ./beads-dashboard { };
   passless = pkgs.callPackage ./passless { };
   deskmat = pkgs.callPackage ./deskmat { };
   inherit (nymvpn)
@@ -29,16 +27,17 @@ in
   pi-reflect = pkgs.callPackage ./pi-reflect.nix { };
 
   # -- additional packages --
-  agent-manager = pkgs.callPackage ./agent-manager.nix { };
-  hermes-agent = pkgs.callPackage ./hermes-agent.nix { };
   nh-eval-profile = pkgs.callPackage ./nh-eval-profile.nix { };
   sops-mcp = pkgs.callPackage ./sops-mcp.nix { };
-  bitwig-6 = pkgs.callPackage ./bitwig-6 { };
   noctalia-wallpaperctl = pkgs.callPackage ./noctalia-wallpaperctl.nix { };
-  niri-wallpaper-watcher = pkgs.callPackage ./niri-wallpaper-watcher.nix { };
+  niri-wallpaper-scroll = pkgs.callPackage ./niri-wallpaper-scroll.nix { };
   power-tier-switch = pkgs.callPackage ./power-tier-switch.nix { };
+  oh-my-logo = pkgs.callPackage ./oh-my-logo.nix { };
+  color-banner = pkgs.callPackage ./color-banner.nix { };
 }
 # ARCHIVED 2026-10-01 (slim-the-build, owner: unused): aoe (pkgs/aoe
 # deleted), showagent, gridbash, wt, tu, schliff, agentdiff, jcode,
 # codewhale, hax, dvalincode, hcom, ntm, openharness, zap. Sources stay
 # in git history (git log -- pkgs/<name>); re-add one line above to revive.
+# REMOVED 2026-11-06 (unused, no consumers left): agent-manager,
+# hermes-agent, bitwig-6, hellish; same recovery path.

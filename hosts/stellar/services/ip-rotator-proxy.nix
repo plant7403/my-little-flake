@@ -75,10 +75,15 @@ let
     # and restore the old behaviour of surfacing the 403 verbatim.
     SESSION_UPSTREAM_ENABLED = "1";
     OPENCODE_SESSION_BASE = "http://127.0.0.1:3000";
+    # The session path egresses from the host route (the nym exit when NymVPN is
+    # up), which WARP rotation never moves. On a session-reported quota wall the
+    # proxy asks the rotator (POST :8001/rotate?layer=nym) for a new nym exit.
+    # The rotator refuses when nym is not connected and rate-limits reconnects.
+    NYM_ROTATE_ON_QUOTA = "1";
     # 500-hunt-B fix (Sep-22): default 8-attempt loop outlasts every client
     # timeout on hopeless 500s; 3 fails fast into a 503 (~10-12s). 429s
     # pass through immediately either way — this knob never touches them.
-    MAX_RETRIES_ON_429 = "3";
+    MAX_RETRIES_ON_429 = "5";
     # Rotate token: when set, /api/rotate requires this credential (unset = fail closed).
     # The unit binds 0.0.0.0:8000; an operator who wants the dashboard button
     # must set services.ip-rotator-proxy.rotateToken to a non-null value.

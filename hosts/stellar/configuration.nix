@@ -21,9 +21,7 @@
     ./../common/users/inti.nix
     ./../common/users/root.nix
     ./../common/virtualization.nix
-    ./../common/forgejo-runner.nix
     ./../common/nix_ld.nix
-    # ./nrf.nix
     inputs.pinpam.nixosModules.default
 
   ]
@@ -42,10 +40,6 @@
   # nothing live depends on searx today.
   modules.searx = {
     enable = false;
-  };
-  modules.yggdrasil = {
-    enable = false;
-    persist = false;
   };
 
   modules.stylix.enable = true;
@@ -72,21 +66,54 @@
   # Remove with the module if rejected.
   modules.session-sandbox.enable = true;
 
-  # Animated wallpaper daemon (niri/Wayland). Package from nixpkgs, no vendoring.
-  # See NOTE in modules/nixos/awww.nix: noctalia draws its own wallpaper layer,
-  # so drive wallpapers via `awww img` or turn noctalia wallpaper off if they fight.
-  # Base is now full-beautiful (video wallpaper available, mpvpaper xor awww);
-  # basic-gui spec still forces false.
-  # Noctalia solely owns the background layer (rjl3): awww-daemon stays off
-  # so it cannot fight noctalia's setWallpaper IPC. Re-enable by flipping
-  # this flag if awww is ever needed again.
-  modules.awww.enable = false;
-
   modules.passless = {
     enable = true;
     backend = "tpm";
     tpm.portable = true;
     enableAgent = true;
+  };
+
+  # Offline chat model for omp (discovered implicitly at 127.0.0.1:11434).
+  # CPU-only: i7-1065G7 iGPU is not a usable compute target. Retrieval is
+  # already local (pi-knowledge, multilingual-e5-small), so only generation needs this.
+  # shortcut: 4B model for speed; swap for qwen2.5-coder:7b if answers are too weak.
+  services.ollama = {
+    enable = true;
+    loadModels = [ "qwen3:4b-instruct-2507-q4_K_M" ];
+    environmentVariables = {
+      OLLAMA_NUM_PARALLEL = "1";
+      OLLAMA_MAX_LOADED_MODELS = "1";
+      OLLAMA_KEEP_ALIVE = "30m";
+      # plain omp sends ~16k tokens/turn; 32k + q8 KV is ~2.4GB (f16 would be ~4.7GB and got swapped).
+      OLLAMA_CONTEXT_LENGTH = "32768";
+      OLLAMA_FLASH_ATTENTION = "1";
+      OLLAMA_KV_CACHE_TYPE = "q8_0";
+    };
+  };
+
+  # ollama defaults to 8 threads (SMT) on this 4-core CPU: measured 0.39 tok/s decode vs 2.34 at 4.
+  # No env knob exists, so bake it into a derived model; select it in omp as ollama/qwen3-4b-fast:latest.
+  systemd.services.ollama-fast-model = {
+    description = "Create qwen3-4b-fast (num_thread 4) ollama model";
+    after = [ "ollama-model-loader.service" ];
+    requires = [ "ollama-model-loader.service" ];
+    wantedBy = [ "ollama.service" ];
+    environment = {
+      OLLAMA_HOST = "127.0.0.1:11434";
+      HOME = "/tmp"; # ollama CLI panics resolving ~/.ollama without HOME
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      DynamicUser = true;
+      Restart = "on-failure";
+      RestartSec = "10s";
+    };
+    path = [ config.services.ollama.package ];
+    script = ''
+      printf 'FROM qwen3:4b-instruct-2507-q4_K_M\nPARAMETER num_thread 4\nPARAMETER num_ctx 32768\n' > /tmp/Modelfile
+      ollama create qwen3-4b-fast -f /tmp/Modelfile
+    '';
   };
 
   services.herdr = {
@@ -206,16 +233,18 @@
   # Legacy ssh:// protocol (no remote daemon for ssh-ng). tailscaleIp stays
   # empty until/unless a container transport returns.
   modules.nix-builder-client = {
-    enable = true;
+    # DISABLED 2026-11-01: native builder c2r19s1 (100.64.0.18:2222) unreachable
+    # (SSH timeout; container/tunnel gone per line 204 note). Keeps module on for
+    # tailscale/cloudfall paths; removes broken ssh:// native entry so rebuild
+    # stops falling back to 100+ local cargo source builds (incl. ccm-0.5.0 fail).
+    enable = false;
     tailscaleIp = "";
-    nativeHost = "100.64.0.18";
-    nativeUser = "egkuznet";
+    nativeHost = "";
+    nativeUser = "";
     nativePort = 2222;
-    nativeHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAl6/TAg8skzUG18xmCAUEmpl3n0sEghk1wO2aH1M/ml";
-    nativePublicHostKeyBlob = "AAAAC3NzaC1lZDI1NTE5AAAAIAl6/TAg8skzUG18xmCAUEmpl3n0sEghk1wO2aH1M/ml";
+    nativeHostKey = "";
+    nativePublicHostKeyBlob = "";
     maxJobs = 16;
-    # speedFactor 8 (was 2): 16c/30GB builder vs 8-thread stellar.
-    # Strong scheduler preference for the worker; local fallback intact.
     speedFactor = 8;
   };
 
@@ -240,7 +269,6 @@
         # in the parent stack. List exactly the methods you use; add network /
         # identity methods (e.g. "systemd_home", "ldap", "sss") here too.
         successRules = [
-          "fprintd"
           "u2f"
           "pinpam"
           "unix"
@@ -256,15 +284,31 @@
     };
   };
 
-  # Second-factor priority: finger > YubiKey-if-inserted > TPM PIN > password.
-  # The pinpam master-key decision substack is sorted by parent rule order, so
-  # fprintd must lead the parent stack. u2f must be in successRules above,
-  # otherwise a YubiKey login short-circuits past the master-key/keyring stages
-  # and the Login keyring stays locked. Offsets are relative per pam.nix docs.
+  # noctalia's lock screen authenticates the typed password against the `login`
+  # PAM service (hardcoded, upstream noctalia#3277) and drives the fingerprint
+  # reader itself over D-Bus. pam_fprintd in `login` blocks every password
+  # attempt for ~30 s ("Verification timed out") before pam_unix sees it, so
+  # it is disabled there. Lock-screen fingerprint still works; TTY login is
+  # password/u2f/PIN only.
+  # sudo/polkit keep fprintd (finger > YubiKey), but PAM is sequential: the PIN
+  # prompt only appears after pam_fprintd gives up (default 30 s). timeout=5
+  # max-tries=1 gives the finger one short window, then PIN/password.
   security.pam.services = {
-    login.rules.auth.fprintd.order = config.security.pam.services.login.rules.auth.u2f.order - 50;
-    sudo.rules.auth.fprintd.order = config.security.pam.services.sudo.rules.auth.u2f.order - 50;
-    polkit-1.rules.auth.fprintd.order = config.security.pam.services.polkit-1.rules.auth.u2f.order - 50;
+    login.fprintAuth = false;
+    sudo.rules.auth.fprintd = {
+      order = config.security.pam.services.sudo.rules.auth.u2f.order - 50;
+      args = [
+        "timeout=5"
+        "max-tries=1"
+      ];
+    };
+    polkit-1.rules.auth.fprintd = {
+      order = config.security.pam.services.polkit-1.rules.auth.u2f.order - 50;
+      args = [
+        "timeout=5"
+        "max-tries=1"
+      ];
+    };
   };
 
   networking.firewall = {
@@ -323,9 +367,10 @@
     pkgs.pi-reflect
 
     # ── additional packages ──
-    pkgs.agent-manager
+    # pkgs.agent-manager
     pkgs.nh-eval-profile
     pkgs.sops-mcp
+    pkgs.nix-mcp
   ];
   #services.homed.enable = true;
   # LAPTOP STUFF - NEW
@@ -382,10 +427,9 @@
     # This keeps the host's egress IP unchanged while giving ip-rotator its own
     # rotating WARP identity. The --accept-tos flag avoids the non-interactive
     # TOS prompt that would otherwise block the oneshot.
-    # Tolerant by design: retries for the daemon socket (same ENOENT race the
-    # RuntimeDirectoryPreserve comment above documents) and always exits 0 so
-    # a transient warp-cli failure never fails the unit into a Restart loop.
-    ExecStartPost = "${pkgs.bash}/bin/bash -c 'for i in 1 2 3 4 5 6; do ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos mode proxy && exit 0; sleep 5; done; exit 0'";
+    # Retries up to 6 times (30s total) for the daemon socket to be ready.
+    # Only exits 0 on success; failure logs to journal for visibility.
+    ExecStartPost = "${pkgs.bash}/bin/bash -c 'for i in 1 2 3 4 5 6; do if ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos mode proxy; then exit 0; fi; sleep 5; done; exit 1'";
   };
   # Deploy the failure-notify script to /etc
   environment.etc."failure-notify.sh" = {
@@ -526,7 +570,6 @@
     # Plymouth stays off (modules/system forces false for faster boot).
     # Enable "Silent boot"
     consoleLogLevel = 3;
-    initrd.verbose = false;
 
     # Hide the OS choice for bootloaders.
     # It's still possible to open the bootloader list by pressing any key
@@ -660,6 +703,13 @@
       "multi-user.target"
     ];
   };
+  # wantedBy alone is not enough: fprintd exits after ~30 s idle, so the next
+  # lock/sudo pays the daemon + Tudor sensor start again. Stay resident
+  # (resume restart below re-warms it).
+  systemd.services.fprintd.serviceConfig.ExecStart = [
+    ""
+    "${config.services.fprintd.package}/libexec/fprintd --no-timeout"
+  ];
   # NOTE: post-resume.target does not exist on this system (verified live),
   # so the resume restart goes through the resume hook instead.
   # Tudor teardown wedge (evidence .omo/evidence/10h-run/tudor-diagnosis-2026-09-15.md):
@@ -705,6 +755,7 @@
 
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
+  nixpkgs.config.allowBroken = true;
 
   services.locate = {
     enable = true;
@@ -740,6 +791,10 @@
   nix.settings.extra-trusted-public-keys = [
     "nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk="
     "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+  ];
+  nix.settings.trusted-substituters = [
+    "https://cache.nixos.org/"
+    "https://nix-community.cachix.org/"
   ];
 
   environment.persistence."/persist" = {

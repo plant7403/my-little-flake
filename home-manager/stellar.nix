@@ -1,7 +1,6 @@
 {
   pkgs,
   inputs,
-  lib,
   ...
 }:
 {
@@ -12,7 +11,6 @@
     ./bt_lock.nix
     ./lock-agent.nix
     ./deskmat.nix
-    ./opencode-dispatcher.nix
   ];
 
   # Heavy apps removed from declarative closure — install imperatively:
@@ -83,7 +81,7 @@
   # hardcoded theme values here, so contrast follows the system like every
   # other app. Only font/padding/dimensions/keyboard are set manually.
   stylix.targets.alacritty.enable = true;
-  programs.alacritty.enable = true; # Mod+T launches Alacritty (Ghostty kept as fallback)
+  programs.alacritty.enable = true; # Mod+T launches Alacritty
   programs.alacritty = {
     settings = {
       font.size = 12;

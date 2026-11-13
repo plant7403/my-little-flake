@@ -80,7 +80,7 @@ Home layer (79 dirs, 2 files):
 |---|---|
 | `home-manager/persist.nix` | the bulk (44 dirs) |
 | `home-manager/core/{direnv,git-sync,git,gpg,radicle,ssh,syncthing,zsh}.nix` | per-module `home.persistence."/persist"` blocks |
-| `home-manager/desktop/{chromium,easyeffects,element,ffpwa,firefox,freetube,ghostty}.nix` | per-module blocks |
+| `home-manager/desktop/{chromium,easyeffects,element,ffpwa,firefox,freetube}.nix` | per-module blocks |
 | `home-manager/deskmat.nix` | per-module block |
 | `home-manager/sops.nix:57-63` | the only home **files** entry: `.config/sops/age/keys.txt` |
 

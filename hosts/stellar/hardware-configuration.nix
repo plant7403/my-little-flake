@@ -29,14 +29,10 @@
   # boot.initrd.clevis.enable = true;
   # boot.plymouth.tpm2-totp.enable = true;
   # boot.initrd.clevis.devices."nvme-crypt".secretFile = config.sops.secrets."encryption/stellar".path;
-  boot.initrd = {
-    systemd.enable = true; # initrd uses systemd
-    luks.fido2Support = false; # because systemd
-    luks.devices.nvme-crypt = {
-      crypttabExtraOpts = [
-        "tpm2-device=auto"
-      ]; # cryptenroll (TPM2 silent + password fallback; FIDO2 decommissioned 2026-09-17)
-    };
+  boot.initrd.luks.devices.nvme-crypt = {
+    crypttabExtraOpts = [
+      "tpm2-device=auto"
+    ]; # cryptenroll (TPM2 silent + password fallback; FIDO2 decommissioned 2026-09-17)
   };
   #sops.secrets."encryption/stellar" = { };
 }

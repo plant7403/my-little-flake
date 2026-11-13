@@ -148,7 +148,8 @@ in
       CPU_SCALING_GOVERNOR_ON_AC = "performance";
       CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
       CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
-      CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+      # Base (default boot) = max CPU power on BAT too; saving tiers mkForce their own.
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "performance";
 
       # ── Per-tier BAT perf-cap hooks (values consumed by todos 10-11) ──
       # Tier table — specialisations override CPU_MAX_PERF_ON_BAT:
@@ -164,7 +165,7 @@ in
 
       # ── Boost ──
       CPU_BOOST_ON_AC = 1;
-      CPU_BOOST_ON_BAT = 0;
+      CPU_BOOST_ON_BAT = 1;
       # HWP dynamic boost stays ON for BAT here; the tty spec forces it to 0
       # (todo 10). Turning it off on GUI tiers triple-stacks
       # powersave+EPP-power+no-boost into a latency cliff on this chip.
@@ -173,7 +174,7 @@ in
 
       # ── Platform profile ──
       PLATFORM_PROFILE_ON_AC = "performance";
-      PLATFORM_PROFILE_ON_BAT = "low-power";
+      PLATFORM_PROFILE_ON_BAT = "performance";
 
       # ── Charge thresholds 40-80 (todo 6 verify-first: UNSUPPORTED) ──
       # Verified 2026-09-12: `ls /sys/class/power_supply/BAT0/charge_control_*`

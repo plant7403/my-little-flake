@@ -9,6 +9,7 @@
       # List by default
       zlib
       zstd
+      lz4
       stdenv.cc.cc
       curl
       openssl

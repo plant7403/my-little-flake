@@ -110,9 +110,9 @@ let
 
     [terminal]
     # Explicit xonsh: the server runs under systemd user env where $SHELL may
-    # not be xonsh, and empty would fall back to /bin/sh. inti's login shell
-    # is xonsh (hosts/common/users/inti.nix).
-    default_shell = "${pkgs.xonsh}/bin/xonsh"
+    # not be xonsh, and empty would fall back to /bin/sh. Use the system-wrapped
+    # xonsh (has xontribs); bare pkgs.xonsh fails every `xontrib load`.
+    default_shell = "/run/current-system/sw/bin/xonsh"
     shell_mode = "login"
     new_cwd = "follow"
 
@@ -355,9 +355,14 @@ in
       # curl: manifest_check + version_check shell out to curl; the user
       # service PATH is otherwise minimal (log showed ENOENT on every check).
       # tailscale: bridgeLanProxy resolves the tailnet IPv4 for bridge.json.
+      # /run/wrappers (setuid sudo) + system/user profiles: panes inherit this
+      # PATH, and without them sudo/nixos-rebuild/etc. are "not found".
       path = [
         pkgs.curl
         pkgs.tailscale
+        "/run/wrappers"
+        "/run/current-system/sw"
+        "/etc/profiles/per-user/inti"
       ];
       serviceConfig = {
         Type = "simple";
@@ -366,15 +371,14 @@ in
         ExecReload = "${cfg.package}/bin/herdr server reload-config";
         Restart = "always";
         RestartSec = 2;
-        # Hardening that keeps ~/.config/herdr + ~/.herdr writable.
-        NoNewPrivileges = true;
-        PrivateTmp = true;
+        # NO NoNewPrivileges/RestrictSUIDSGID/PrivateTmp: every pane (and any
+        # tmux started inside one) inherits them, which made sudo fail
+        # ("no new privileges" flag) and split /tmp/tmux-* sockets off from
+        # the host. This unit is an interactive shell host, not a daemon.
         ProtectSystem = "full";
         ProtectKernelTunables = true;
         ProtectKernelModules = true;
         ProtectControlGroups = true;
-        RestrictSUIDSGID = true;
-        LockPersonality = true;
       };
       environment = {
         # Point herdr at the declarative config; do NOT override XDG_CONFIG_HOME

@@ -57,7 +57,7 @@
               - name: "Terminals & Browsers"
                 commands:
                   - cmd: "Super+T"
-                    desc: "alacritty — terminal (Ghostty fallback)"
+                    desc: "alacritty — terminal"
                     example: "opens Alacritty"
                   - cmd: "Super+G"
                     desc: "librewolf — browser"
@@ -509,12 +509,6 @@
           - title: "Application Keybinds"
             expanded: false
             groups:
-              - name: "Ghostty"
-                commands:
-                  - cmd: "Ctrl+Z"
-                    desc: "close surface (ghostty)"
-                    example: "close tab/split"
-
               - name: "Alacritty"
                 commands:
                   - cmd: "Ctrl+K"

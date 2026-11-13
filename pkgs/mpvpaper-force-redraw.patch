@@ -1,0 +1,56 @@
+--- a/src/main.c	2026-11-09 23:58:00.995284232 +0100
++++ b/src/main.c	2026-11-10 00:00:59.525794443 +0100
+@@ -149,6 +149,13 @@
+     pthread_exit(NULL);
+ }
+ 
++// SIGUSR1/SIGUSR2: while set, redraw every ~16ms on a timer instead of waiting
++// for mpv's render-update callback. For a still image whose pan/zoom is driven
++// over IPC, mpv signals a redraw only ~10x/s, which makes the motion choppy;
++// the renderer itself redraws the cached frame at any rate we ask for.
++static volatile sig_atomic_t force_redraw = 0;
++static void handle_force_redraw(int signum) { force_redraw = (signum == SIGUSR1); }
++
+ static void handle_signal(int signum) {
+     (void)signum;
+     // Separate thread to avoid crash
+@@ -1376,6 +1383,8 @@
+     signal(SIGINT, handle_signal);
+     signal(SIGQUIT, handle_signal);
+     signal(SIGTERM, handle_signal);
++    signal(SIGUSR1, handle_force_redraw);
++    signal(SIGUSR2, handle_force_redraw);
+ 
+     check_paper_processes();
+ 
+@@ -1453,7 +1462,7 @@
+             break;
+ 
+         // Wait for a mpv callback or wl_display event within 10ms
+-        if (poll(fds, sizeof(fds) / sizeof(fds[0]), 10) == -1 && errno != EINTR)
++        if (poll(fds, sizeof(fds) / sizeof(fds[0]), force_redraw ? 4 : 10) == -1 && errno != EINTR)
+             break;
+ 
+         // If wl_display_prepare_read() was successful as 0
+@@ -1474,6 +1483,21 @@
+             sleep(2); // Wait at least 2 secs to be killed
+         }
+ 
++        if (force_redraw) {
++            static struct timespec last_forced;
++            struct timespec now;
++            clock_gettime(CLOCK_MONOTONIC, &now);
++            long since_ms = (now.tv_sec - last_forced.tv_sec) * 1000 + (now.tv_nsec - last_forced.tv_nsec) / 1000000;
++            if (since_ms >= 15) {
++                last_forced = now;
++                struct display_output *fo;
++                wl_list_for_each(fo, &state.outputs, link) {
++                    if (fo->egl_window && fo->egl_surface)
++                        render(fo);
++                }
++            }
++        }
++
+         // MPV is ready to draw a new frame
+         if (fds[1].revents & POLLIN) {
+             // Empty the eventfd

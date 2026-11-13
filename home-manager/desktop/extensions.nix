@@ -65,7 +65,7 @@
   dconf = {
     settings = {
       "org/cinnamon/desktop/applications/terminal" = {
-        exec = "ghostty";
+        exec = "alacritty";
         # exec-arg = ""; # argument
       };
       "org/nemo/preferences" = {
