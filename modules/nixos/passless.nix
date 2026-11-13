@@ -82,6 +82,30 @@ in
           "--tpm-portable"
           (boolToString cfg.tpm.portable)
         ];
+        # Commit exactly what nix sees in the dirty tree (index + `add -u`) to branch
+        # `edge`, via a temp index: real index, HEAD and worktree stay untouched.
+        edgeSnapshot = pkgs.writeShellScriptBin "edge-snapshot" ''
+          set -eu
+          export PATH=${
+            lib.makeBinPath [
+              pkgs.git
+              pkgs.coreutils
+            ]
+          }
+          cd ${config.programs.nh.flake}
+          idx=$(mktemp); trap 'rm -f "$idx"' EXIT
+          cp "$(git rev-parse --git-path index)" "$idx"
+          export GIT_INDEX_FILE=$idx
+          git add -u
+          tree=$(git write-tree)
+          parent=$(git rev-parse -q --verify refs/heads/edge || git rev-parse HEAD)
+          if [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+            echo "edge unchanged at $(git rev-parse --short "$parent")"
+          else
+            git update-ref refs/heads/edge "$(git commit-tree "$tree" -p "$parent" -m "edge snapshot $(date -Is)")"
+            echo "edge -> $(git rev-parse --short refs/heads/edge)"
+          fi
+        '';
       in
       {
         # On-demand NixOS rebuild without interactive FIDO/pinpam.
@@ -105,9 +129,11 @@ in
             Type = "oneshot";
             # Use nixos-rebuild directly (nh 4.x refuses to run as root).
             # Flake path from config.programs.nh.flake (still the source of truth).
-            # Deploys the committed tip of the branch named by `git config rebuild.ref`
-            # (git+file ?ref=, immune to other lanes' dirty work); unset = dirty tree.
-            # `edge-snapshot` commits the current tree view to branch `edge` for that.
+            # Branches: edge = auto-snapshot of the working tree (every rebuild),
+            # dev = hand-curated checkpoints, main = last rev that built AND switched
+            # (moved by this unit on success, so main is always a known-good deploy).
+            # `git config rebuild.ref edge` deploys that branch's committed tip
+            # (immune to other lanes' dirty work); unset = dirty working tree.
             # Best-effort builder: probe the optional remote builder and only
             # pass --build-host when it answers. Missing key, dead tunnel or
             # rotated URL all degrade to a plain local build, never a failure.
@@ -120,10 +146,15 @@ in
                 set -u
                 build_args=()
                 flake_ref=${flake}
+                rev=
                 if ref=$(git -C ${flake} config --get rebuild.ref); then
+                  if [ "$ref" = edge ]; then
+                    ${pkgs.util-linux}/bin/runuser -u inti -- ${edgeSnapshot}/bin/edge-snapshot >&2 || exit 1
+                  fi
                   rev=$(git -C ${flake} rev-parse --verify -q "$ref") || { echo "rebuild.ref '$ref' does not exist" >&2; exit 1; }
                   echo "deploying committed tip of '$ref' (''${rev:0:8})" >&2
-                  flake_ref="git+file://${flake}?ref=$ref"
+                  # rev pinned so a concurrent snapshot cannot change what gets deployed
+                  flake_ref="git+file://${flake}?ref=$ref&rev=$rev"
                 else
                   echo "rebuild.ref unset: deploying dirty working tree" >&2
                 fi
@@ -152,6 +183,10 @@ in
                 rc=$?
                 if [ $rc -eq 0 ]; then
                   echo "rebuild done (exit 0), disconnecting from nix-builder" >&2
+                  if [ -n "$rev" ]; then
+                    ${pkgs.util-linux}/bin/runuser -u inti -- git -C ${flake} update-ref refs/heads/main "$rev" \
+                      && echo "main -> ''${rev:0:8}" >&2
+                  fi
                 else
                   echo "rebuild FAILED (exit $rc)" >&2
                 fi
@@ -175,32 +210,7 @@ in
           };
         };
 
-        # Commit exactly what nix sees in the dirty tree (index + `add -u`) to branch
-        # `edge`, via a temp index: real index, HEAD and worktree stay untouched.
-        environment.systemPackages = [
-          (pkgs.writeShellScriptBin "edge-snapshot" ''
-            set -eu
-            export PATH=${
-              lib.makeBinPath [
-                pkgs.git
-                pkgs.coreutils
-              ]
-            }
-            cd ${config.programs.nh.flake}
-            idx=$(mktemp); trap 'rm -f "$idx"' EXIT
-            cp "$(git rev-parse --git-path index)" "$idx"
-            export GIT_INDEX_FILE=$idx
-            git add -u
-            tree=$(git write-tree)
-            parent=$(git rev-parse -q --verify refs/heads/edge || git rev-parse HEAD)
-            if [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
-              echo "edge unchanged at $(git rev-parse --short "$parent")"
-            else
-              git update-ref refs/heads/edge "$(git commit-tree "$tree" -p "$parent" -m "edge snapshot $(date -Is)")"
-              echo "edge -> $(git rev-parse --short refs/heads/edge)"
-            fi
-          '')
-        ];
+        environment.systemPackages = [ edgeSnapshot ];
 
         # Root-run nixos-rebuild reads this repo via libgit2, which refuses
         # repos not owned by the current user (fpe). Trust the flake path in
