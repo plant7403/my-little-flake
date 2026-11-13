@@ -120,6 +120,7 @@ def proxy_nym(monkeypatch):
     calls = []
     monkeypatch.setattr(server, "NYM_ROTATE_ON_QUOTA", True)
     monkeypatch.setattr(server, "_session_quota_fault_at", None)
+    monkeypatch.setattr(server, "NYM_HEAL_MAX_ROTATIONS", 1)
     monkeypatch.setattr(server, "rotate_nym_exit", lambda reason: calls.append(reason) or True)
     return calls
 
@@ -179,3 +180,44 @@ async def test_session_timeout_is_treated_as_a_spent_exit(stub_session, session_
     await server.chat_completions(StubRequest(dict(CHAT_BODY)))
 
     assert len(proxy_nym) == 1, "a session that hung to its budget did not ask for a new exit"
+
+
+def test_heal_replaces_an_exit_that_is_also_spent(monkeypatch):
+    """A fresh exit is not a working exit: it must be verified, and replaced if dead."""
+    rotations, answers = [], iter([zen_session.SessionTimeout("t"), None])
+    monkeypatch.setattr(server, "rotate_nym_exit", lambda reason: rotations.append(reason) or True)
+
+    def complete(model, prompt, timeout=None):
+        outcome = next(answers)
+        if outcome is not None:
+            raise outcome
+        return "ok"
+
+    monkeypatch.setattr(zen_session, "complete", complete)
+
+    assert server._heal_session_exit_blocking("m") is True
+    assert len(rotations) == 2, "the dead second exit was not replaced"
+
+
+def test_heal_gives_up_after_its_budget(monkeypatch):
+    monkeypatch.setattr(server, "NYM_HEAL_MAX_ROTATIONS", 3)
+    rotations = []
+    monkeypatch.setattr(server, "rotate_nym_exit", lambda reason: rotations.append(reason) or True)
+    monkeypatch.setattr(zen_session, "complete", lambda *a, **k: (_ for _ in ()).throw(zen_session.SessionTimeout("t")))
+
+    assert server._heal_session_exit_blocking("m") is False
+    assert len(rotations) == 3
+
+
+def test_scheduled_warp_rotation_is_skipped_while_nym_is_connected(monkeypatch):
+    monkeypatch.setattr(rotator, "_nym_status", lambda: (True, "1.2.3.4"))
+    called = []
+    monkeypatch.setattr(rotator, "rotate_warp", lambda *a, **k: called.append(1) or True)
+    monkeypatch.setattr(rotator, "count_active_flow_leases", lambda: 0)
+    stop = rotator.threading.Event()
+    ticks = iter([False, True])
+    monkeypatch.setattr(stop, "wait", lambda _i: next(ticks))
+
+    rotator.periodic_rotation_loop(1, stop)
+
+    assert called == [], "WARP was rotated under nym, holding the lock for minutes"
