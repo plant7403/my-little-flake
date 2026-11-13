@@ -532,6 +532,8 @@
               "Mod+Shift+P".action = power-off-monitors;
 
               "Mod+Shift+V".action = spawn-sh "noctalia msg panel-toggle clipboard";
+              # local plugin: systemctl status for one unit (default sshd).
+              "Mod+Shift+S".action = spawn-sh "${noctalia} msg panel-toggle inti/unit-status:panel";
               "Mod+Shift+N".action = spawn-sh "noctalia msg panel-toggle noctalia/notes:panel";
               # my-little-flake-kouk: niri-animations picker (floating panel).
               "Mod+Shift+A".action =

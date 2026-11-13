@@ -370,10 +370,16 @@ in
                   fi
                   set_phase done 100 "ok (total $(fmt_elapsed))"
                 else
-                  cur=$(< "$PHASE_FILE" 2>/dev/null) || cur=
-                  old_pct=''${cur##*pct=}
-                  old_pct=''${old_pct%% *}
-                  case $old_pct in ""|*[!0-9]*) old_pct=50 ;; esac
+                  # Keep the pct the run died at. NOTE: `$(< file 2>/dev/null)`
+                  # loses bash's special read-file form (empty output); check
+                  # -f first and use the plain form.
+                  old_pct=50
+                  if [ -f "$PHASE_FILE" ]; then
+                    cur=$(< "$PHASE_FILE")
+                    old_pct=''${cur##*pct=}
+                    old_pct=''${old_pct%% *}
+                    case $old_pct in ""|*[!0-9]*) old_pct=50 ;; esac
+                  fi
                   echo "rebuild FAILED (exit $rc)" >&2
                   set_phase failed "$old_pct" "exit $rc (total $(fmt_elapsed))"
                 fi
@@ -412,7 +418,10 @@ in
           };
         };
 
-        environment.systemPackages = [ edgeSnapshot phaseStatus ];
+        environment.systemPackages = [
+          edgeSnapshot
+          phaseStatus
+        ];
 
         # Root-run nixos-rebuild reads this repo via libgit2, which refuses
         # repos not owned by the current user (fpe). Trust the flake path in

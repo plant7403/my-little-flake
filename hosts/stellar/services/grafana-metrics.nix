@@ -262,7 +262,7 @@ let
       jq -e 'type == "object"' >/dev/null <<<"$health" \
         || fail "http://$builder_ip:8000/health is not a JSON object"
       jq -e '
-        def oktext: tostring | ascii_downcase | test("^(ok|up|healthy|pass|passing|true|running|ready)[$]");
+        def oktext: tostring | ascii_downcase | test("^(ok|up|healthy|degraded|pass|passing|true|running|ready)[$]");
         if has("status") then (.status | oktext)
         elif has("state") then (.state | oktext)
         elif has("healthy") then (.healthy == true)

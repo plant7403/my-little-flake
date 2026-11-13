@@ -184,6 +184,13 @@ file matches no rule and `sops encrypt` fails until a rule is added. `admin_yubi
   ("unsupported type"). Use the `.#attr` installable form.
 - `btrfs subvolume list` needs root; use `findmnt`/`mount`. `file(1)` is not installed.
 - `sudo -n true` is not a valid sudo probe — only the `nixos-rebuild-agent` NOPASSWD rule exists.
+- Rebuild progress (2026-11-13): `nixos-rebuild-agent` streams an approximate phase
+  (`phase=… pct=… started=… at=… detail=…`, atomic single line) to
+  `/run/nixos-rebuild-agent/phase` — `nixos-rebuild-phase` reads it,
+  `systemctl show -p StatusText nixos-rebuild-agent` mirrors it, and
+  `journalctl -u nixos-rebuild-agent | grep 'rebuild phase:'` is the timeline. Marker
+  wording is tied to nix 2.34 / rust switch-to-configuration / nixos-rebuild-ng; after
+  a nixpkgs bump re-run `tests/nixos-rebuild-agent-phase/run-tests.sh`.
 
 ## 9. Regenerating this map
 

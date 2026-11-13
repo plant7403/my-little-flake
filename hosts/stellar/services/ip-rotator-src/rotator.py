@@ -403,6 +403,16 @@ def record_successful_rotation(
     _consecutive_rotation_failures = 0
     _last_rotation_failure = None
     _last_successful_rotation = timestamp_str
+    # The health cache is now older than the rotation. Update it in place so
+    # /status does not report the address we just left as the current egress.
+    with _egress_probe_lock:
+        _egress_probe_cache.update({
+            "stamped_at": time.monotonic(),
+            "ip": _current_ip,
+            "v6": _current_v6,
+            "latency_ms": None,
+            "error": None,
+        })
     return True
 
 def is_admin() -> bool:
@@ -805,6 +815,8 @@ def rotate_nym(reason: str = "Triggered", *, force: bool = False) -> bool:
         _nym_exit = new_exit
         _nym_rotations += 1
         _nym_last_error = None
+        with _nym_status_lock:
+            _nym_status_cache["stamped_at"] = 0.0
         log.info("Nym rotation (%s) verified: %s -> %s.", reason, old_exit, new_exit)
         return True
 
@@ -887,7 +899,7 @@ def _quiet_run(argv: List[str], timeout: float) -> tuple[int, str, float]:
 
 
 def parse_warp_status(text: str) -> Dict[str, Any]:
-    """Parse `warp-cli status` into a tunnel state, not a bool.
+    """Parse `warp-cli status` (text or JSON) into a tunnel state, not a bool.
 
     The old predicate searched for "Connected" anywhere in the output, so
     "Status update: Connecting" passed it while the handshake was still in
@@ -895,20 +907,61 @@ def parse_warp_status(text: str) -> Dict[str, Any]:
     "Connecting" and "Disconnected" out, and keeps the network quality
     ("unstable") because a connected tunnel that drops half its packets is the
     fault this endpoint is supposed to make visible.
+
+    The JSON form (`warp-cli -j status`) carries the quality evidence the text
+    form hides, e.g. `{"status":"Connected","reason":{"NetworkDegraded":
+    {"loss_percent":60.3,"rtt_ms":244}}}`. Both shapes are accepted so a CLI
+    without `-j` still works.
     """
     state = None
     network = None
-    for line in (text or "").splitlines():
-        stripped = line.strip()
-        if not stripped:
-            continue
-        lowered = stripped.lower()
-        if lowered.startswith("status update:"):
-            state = stripped.split(":", 1)[1].strip()
-        elif lowered.startswith("network:"):
-            network = stripped.split(":", 1)[1].strip()
+    loss_percent = None
+    rtt_ms = None
+    raw = (text or "").strip()
+    if raw.startswith("{"):
+        try:
+            payload = json.loads(raw)
+        except (TypeError, ValueError):
+            payload = None
+        if isinstance(payload, dict):
+            state = payload.get("status")
+            reason = payload.get("reason")
+            if isinstance(reason, dict):
+                # The first reason is the current quality verdict; its payload
+                # holds the loss/RTT numbers that made the CLI call it degraded.
+                for name, details in reason.items():
+                    network = name
+                    if isinstance(details, dict):
+                        loss_percent = details.get("loss_percent")
+                        rtt_ms = details.get("rtt_ms")
+                    break
+            elif isinstance(reason, str):
+                network = reason
+
+    if state is None:
+        for line in raw.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            lowered = stripped.lower()
+            if lowered.startswith("status update:"):
+                state = stripped.split(":", 1)[1].strip()
+            elif lowered.startswith("network:"):
+                network = stripped.split(":", 1)[1].strip()
     connected = bool(state and re.match(r"^connected\b", state, re.IGNORECASE))
-    return {"state": state or "unknown", "network": network, "connected": connected}
+    return {
+        "state": state or "unknown",
+        "network": network,
+        "connected": connected,
+        "loss_percent": loss_percent,
+        "rtt_ms": rtt_ms,
+    }
+
+
+def _warp_network_ok(network: Optional[str]) -> bool:
+    """Whether a WARP quality label means "usable", across text/JSON spellings."""
+    normalized = (network or "").lower().replace("_", "").replace("-", "").replace(" ", "")
+    return normalized in ("", "stable", "healthy", "networkhealthy")
 
 
 def warp_health(*, force: bool = False) -> Dict[str, Any]:
@@ -928,13 +981,20 @@ def warp_health(*, force: bool = False) -> Dict[str, Any]:
             "connected": False,
             "state": "warp-cli not found",
             "network": None,
+            "loss_percent": None,
+            "rtt_ms": None,
             "bin": warp_bin,
             "latency_ms": None,
             "error": f"warp-cli not found (looked for {warp_bin})",
             "checked_at": _iso_now(),
         }
     else:
-        rc, out, latency = _quiet_run([warp_bin, "--accept-tos", "status"], timeout=5)
+        # Prefer the machine-readable form: it carries the loss/RTT evidence
+        # behind "Network: unstable". Fall back to text for older CLIs that do
+        # not accept -j.
+        rc, out, latency = _quiet_run([warp_bin, "--accept-tos", "-j", "status"], timeout=5)
+        if rc != 0 or not out.lstrip().startswith("{"):
+            rc, out, latency = _quiet_run([warp_bin, "--accept-tos", "status"], timeout=5)
         parsed = parse_warp_status(out)
         data = {
             "available": True,
@@ -942,6 +1002,8 @@ def warp_health(*, force: bool = False) -> Dict[str, Any]:
             "connected": parsed["connected"] if rc == 0 else False,
             "state": parsed["state"],
             "network": parsed["network"],
+            "loss_percent": parsed["loss_percent"],
+            "rtt_ms": parsed["rtt_ms"],
             "bin": warp_bin,
             "latency_ms": round(latency, 1),
             "error": None if rc == 0 else f"warp-cli status exited {rc}: {out[:200]}",
@@ -1119,9 +1181,13 @@ def _dependency_checks(warp: Dict[str, Any], nym: Dict[str, Any],
         detail = f"tunnel connected ({warp.get('state')}"
         if warp.get("network"):
             detail += f", network {warp['network']}"
+        if warp.get("loss_percent") is not None:
+            detail += f", loss {warp['loss_percent']:.1f}%"
+        if warp.get("rtt_ms") is not None:
+            detail += f", rtt {warp['rtt_ms']}ms"
         detail += ")"
         checks["warp_tunnel"] = {
-            "status": "WARN" if (warp.get("network") or "").lower() not in ("", "stable") else "PASS",
+            "status": "PASS" if _warp_network_ok(warp.get("network")) else "WARN",
             "detail": detail,
         }
     else:
@@ -1130,10 +1196,18 @@ def _dependency_checks(warp: Dict[str, Any], nym: Dict[str, Any],
             "detail": f"tunnel not connected ({warp.get('state')})",
         }
 
-    if egress.get("ip"):
+    egress_ip = egress.get("ip") or egress.get("v6")
+    if egress_ip and not egress.get("stale"):
+        detail = f"{egress_ip} ({egress.get('age_seconds')}s old)"
+        if egress.get("v6") and egress.get("ip") and egress["v6"] != egress["ip"]:
+            detail += f", v6 {egress['v6']}"
+        checks["warp_egress"] = {"status": "PASS", "detail": detail}
+    elif egress_ip:
+        # An address measured before the last refresh is evidence about then,
+        # not now. Keep it visible, but do not let its age pass as current.
         checks["warp_egress"] = {
-            "status": "PASS",
-            "detail": f"{egress['ip']} ({egress.get('age_seconds')}s old)",
+            "status": "WARN",
+            "detail": f"{egress_ip} is stale ({egress.get('age_seconds')}s old); refreshing",
         }
     elif egress.get("stale"):
         checks["warp_egress"] = {"status": "WARN", "detail": "no fresh egress measurement; probe running"}
@@ -1245,6 +1319,7 @@ def rotation_health(*, deep: bool = False) -> Dict[str, object]:
     status, status_reasons = _overall_health(checks, warp, nym)
 
     return {
+        "health_version": 2,
         "status": status,
         "status_reasons": status_reasons,
         "current_ip": _current_ip or egress.get("ip"),

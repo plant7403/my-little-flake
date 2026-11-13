@@ -1111,10 +1111,17 @@ async def record_response_middleware(request: Request, call_next):
     return silently stops being counted -- the same class of omission that made
     `successful_requests` disagree with what clients received.
     """
-    _response_route.set("direct")
-    _response_model.set(None)
+    # Starlette's BaseHTTPMiddleware runs the endpoint in a child task, and a
+    # contextvar *value* set there does not propagate back here. The box is
+    # mutable on purpose: the child context inherits the reference, the handler
+    # mutates it in place, and this reads the same object after call_next.
+    response_context = {"route": "direct", "model": None}
+    token = _response_context.set(response_context)
     started = time.monotonic()
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    finally:
+        _response_context.reset(token)
 
     path = request.url.path
     if path in _RESPONSE_ENDPOINTS:
@@ -1122,8 +1129,8 @@ async def record_response_middleware(request: Request, call_next):
         entry = {
             "at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime()),
             "path": path,
-            "model": _response_model.get(),
-            "route": _response_route.get(),
+            "model": response_context["model"],
+            "route": response_context["route"],
             "status": response.status_code,
             "ok": 200 <= response.status_code < 400,
             "elapsed_ms": elapsed_ms,
@@ -1560,16 +1567,28 @@ _recent_responses_lock = threading.Lock()
 _last_upstream: Dict[str, Dict[str, Any]] = {}
 _last_upstream_lock = threading.Lock()
 
-# Which path actually served the response. A contextvar rather than a response
-# header because both the direct and session branches return StreamingResponse
-# objects that start their body after the headers are gone; the middleware
-# reads this after the handler returns, in the same request context.
-_response_route = contextvars.ContextVar("response_route", default="direct")
-_response_model = contextvars.ContextVar("response_model", default=None)
+# Which path actually served the response. A mutable per-request box rather
+# than a plain contextvar: both the direct and session branches return
+# StreamingResponse objects that start their body after the headers are gone,
+# so the middleware must read the route after the handler returns. But
+# Starlette's BaseHTTPMiddleware runs the handler in a child task, and a value
+# set with ContextVar.set() inside that task is not visible in the parent. The
+# inherited *reference* is, so the handler mutates the box in place.
+_response_context: contextvars.ContextVar = contextvars.ContextVar(
+    "response_context", default=None
+)
 
 
 def _note_response_route(route: str) -> None:
-    _response_route.set(route)
+    ctx = _response_context.get()
+    if ctx is not None:
+        ctx["route"] = route
+
+
+def _note_response_model(model_name) -> None:
+    ctx = _response_context.get()
+    if ctx is not None:
+        ctx["model"] = model_name
 
 
 def _record_direct_response(model_name: str, endpoint: str, status_code: int,
@@ -3591,9 +3610,10 @@ def _fetch_session_status() -> Dict[str, Any]:
         payload = response.json()
         if not isinstance(payload, dict):
             raise ValueError(f"unexpected /session/status body: {type(payload).__name__}")
-        counts = {"total": 0, "busy": 0, "retry": 0, "error": 0, "idle": 0}
+        counts = {"total": 0, "busy": 0, "retry": 0, "error_sessions": 0, "idle": 0}
         quota_walled = 0
         retry_epochs: List[float] = []
+        now_epoch = time.time()
         for entry in payload.values():
             counts["total"] += 1
             kind = (entry or {}).get("type") if isinstance(entry, dict) else None
@@ -3602,15 +3622,23 @@ def _fetch_session_status() -> Dict[str, Any]:
             if kind == "retry":
                 action = (entry or {}).get("action") or {}
                 if isinstance(action, dict) and action.get("reason") == "free_tier_limit":
-                    quota_walled += 1
                     nxt = (entry or {}).get("next")
-                    if isinstance(nxt, (int, float)):
-                        retry_epochs.append(float(nxt) / 1000.0)
+                    next_epoch = float(nxt) / 1000.0 if isinstance(nxt, (int, float)) else None
+                    if next_epoch is not None:
+                        retry_epochs.append(next_epoch)
+                        # A retry timestamp in the past is a session that has
+                        # not been retried since the window reopened. Counting
+                        # it as a current wall kept /health degraded forever
+                        # after the reset, until every stale entry aged out.
+                        if next_epoch > now_epoch:
+                            quota_walled += 1
+                    else:
+                        quota_walled += 1
         retry_at = None
-        if retry_epochs:
-            earliest = min(retry_epochs)
-            if earliest > time.time():
-                retry_at = datetime.fromtimestamp(earliest, timezone.utc).isoformat()
+        future_epochs = [epoch for epoch in retry_epochs if epoch > now_epoch]
+        if future_epochs:
+            earliest = min(future_epochs)
+            retry_at = datetime.fromtimestamp(earliest, timezone.utc).isoformat()
         return {
             "enabled": True,
             "base": base,
@@ -3618,7 +3646,7 @@ def _fetch_session_status() -> Dict[str, Any]:
             "sessions": counts["total"],
             "busy": counts["busy"],
             "retry": counts["retry"],
-            "error": counts["error"],
+            "error_sessions": counts["error_sessions"],
             "idle": counts["idle"],
             "quota_walled": quota_walled,
             "quota_retry_at": retry_at,
@@ -4085,11 +4113,13 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             "last_nym_error": rotator.get("last_nym_error"),
         })
         failures = rotator.get("consecutive_failures") or 0
-        if rotator.get("status") == "degraded" or failures:
+        rotator_verdict = rotator.get("status")
+        if rotator_verdict in ("degraded", "unhealthy") or failures:
             if status == "healthy":
                 status = "degraded"
             reasons_out.append(
-                f"egress rotator is degraded: {failures} consecutive rotation failure(s), "
+                f"egress rotator is {rotator_verdict or 'degraded'}: "
+                f"{failures} consecutive rotation failure(s), "
                 f"last_success={rotator.get('last_success')}, last_failure={rotator.get('last_failure')}. "
                 "The egress address is not moving, so every request leaves from the same IP."
             )
@@ -4210,6 +4240,12 @@ def _model_health_snapshot(rotator: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
+def _warp_quality_ok(network: Optional[str]) -> bool:
+    """Whether a WARP quality label means usable, across text/JSON spellings."""
+    normalized = (network or "").lower().replace("_", "").replace("-", "").replace(" ", "")
+    return normalized in ("", "stable", "healthy", "networkhealthy")
+
+
 def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
                                 session: Dict[str, Any]) -> Dict[str, Any]:
     """Per-requirement verdicts for every layer the proxy depends on.
@@ -4261,14 +4297,17 @@ def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
         }
     else:
         warp_connected = bool(warp.get("connected"))
-        exit_ip = egress.get("ip") or legacy_ip
+        exit_ip = egress.get("ip") or egress.get("v6") or legacy_ip
         dependencies["warp"] = {
             "available": warp.get("available"),
             "reachable": warp.get("reachable"),
             "connected": warp_connected,
             "state": warp.get("state"),
             "network": warp.get("network"),
+            "loss_percent": warp.get("loss_percent"),
+            "rtt_ms": warp.get("rtt_ms"),
             "exit_ip": exit_ip,
+            "exit_ip_v6": egress.get("v6"),
             "egress_age_seconds": egress.get("age_seconds"),
             "egress_stale": egress.get("stale"),
             "socks_proxy": egress.get("socks_proxy"),
@@ -4281,13 +4320,20 @@ def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
             checks["warp"] = {"status": "FAIL", "detail": warp.get("error") or "warp-svc unreachable"}
         elif not warp_connected:
             checks["warp"] = {"status": "FAIL", "detail": f"tunnel not connected ({warp.get('state')})"}
-        elif (warp.get("network") or "").lower() not in ("", "stable"):
-            checks["warp"] = {
-                "status": "WARN",
-                "detail": f"connected but network is {warp.get('network')}",
-            }
+        elif not _warp_quality_ok(warp.get("network")):
+            detail = f"connected but network is {warp.get('network')}"
+            if warp.get("loss_percent") is not None:
+                detail += f" (loss {warp['loss_percent']:.1f}%)"
+            if warp.get("rtt_ms") is not None:
+                detail += f" (rtt {warp['rtt_ms']}ms)"
+            checks["warp"] = {"status": "WARN", "detail": detail}
         elif not exit_ip:
             checks["warp"] = {"status": "WARN", "detail": "connected but no egress address measured"}
+        elif egress.get("stale"):
+            checks["warp"] = {
+                "status": "WARN",
+                "detail": f"connected, but the egress measurement is stale ({egress.get('age_seconds')}s old)",
+            }
         else:
             checks["warp"] = {"status": "PASS", "detail": f"connected, egress {exit_ip}"}
 
@@ -4321,6 +4367,7 @@ def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
         "sessions": session.get("sessions"),
         "busy": session.get("busy"),
         "retry": session.get("retry"),
+        "error_sessions": session.get("error_sessions"),
         "quota_walled": session.get("quota_walled"),
         "quota_retry_at": session.get("quota_retry_at"),
         "checked_at": session.get("checked_at"),
@@ -4416,8 +4463,11 @@ def _combine_health_status(base_status: str, checks: Dict[str, Dict[str, Any]]) 
     status = base_status
     reasons: List[str] = []
     for name, check in checks.items():
-        if check.get("status") == "FAIL":
-            reasons.append(f"{name}: {check.get('detail')}")
+        check_status = check.get("status")
+        if check_status in ("FAIL", "WARN"):
+            reason = f"{name}: {check.get('detail')}"
+            if reason not in reasons:
+                reasons.append(reason)
 
     def bump(level: str) -> None:
         nonlocal status
@@ -4426,10 +4476,11 @@ def _combine_health_status(base_status: str, checks: Dict[str, Dict[str, Any]]) 
 
     session_failed = checks.get("session", {}).get("status") == "FAIL"
     direct_skipped = checks.get("direct", {}).get("status") == "WARN"
+    warp_failed = checks.get("warp", {}).get("status") == "FAIL"
     models_failed = checks.get("models", {}).get("status") == "FAIL"
     rotator_failed = checks.get("rotator", {}).get("status") == "FAIL"
 
-    if models_failed or (session_failed and direct_skipped) or (session_failed and rotator_failed):
+    if models_failed or (session_failed and (direct_skipped or warp_failed or rotator_failed)):
         bump("unhealthy")
     elif any(c.get("status") == "FAIL" for c in checks.values()):
         bump("degraded")
@@ -4538,7 +4589,7 @@ async def chat_completions(raw_request: Request):
 
     current_model = payload.get("model", DEFAULT_MODEL)
     is_stream = payload.get("stream", False)
-    _response_model.set(current_model)
+    _note_response_model(current_model)
     log.info(f"Received request for model '{current_model}' (Stream: {is_stream} | Has Tools: {'tools' in payload})")
 
     headers = get_realistic_headers()
@@ -4704,7 +4755,7 @@ async def anthropic_messages(raw_request: Request):
 
     model_name = body.get("model", DEFAULT_MODEL)
     is_stream = body.get("stream", False)
-    _response_model.set(model_name)
+    _note_response_model(model_name)
     log.info(f"Received Anthropic-format request for model '{model_name}' (Stream: {is_stream})")
 
     client_api_key = raw_request.headers.get("x-api-key") or ""
@@ -4849,7 +4900,7 @@ async def responses_endpoint(raw_request: Request):
 
     model_name = body.get("model", DEFAULT_MODEL)
     is_stream = body.get("stream", False)
-    _response_model.set(model_name)
+    _note_response_model(model_name)
     log.info(f"Received Responses API request for model '{model_name}' (Stream: {is_stream})")
 
     headers = get_realistic_headers()
