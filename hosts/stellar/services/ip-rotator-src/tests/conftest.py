@@ -119,6 +119,13 @@ class StubSessionUpstream:
         self.calls = []
         self.timeouts = []
         self.systems = []
+        # {"prompt": n, "completion": n} as opencode would report; None = no tokens object.
+        self.usage = None
+
+    def _reply(self, text):
+        reply = zen_session.Reply(text)
+        reply.usage = self.usage
+        return reply
 
     def complete(self, model_name, prompt, timeout=None, system=None):
         self.systems.append(system)
@@ -126,7 +133,7 @@ class StubSessionUpstream:
         self.timeouts.append(timeout)
         if self.raises is not None:
             raise self.raises
-        return self.text
+        return self._reply(self.text)
 
     def stream(self, model_name, prompt, timeout=None, system=None):
         self.systems.append(system)
@@ -138,7 +145,7 @@ class StubSessionUpstream:
         self.timeouts.append(timeout)
         if self.raises is not None:
             raise self.raises
-        return iter(self.chunks)
+        return iter([self._reply(c) for c in self.chunks])
 
 
 @pytest.fixture(autouse=True)

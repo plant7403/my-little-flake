@@ -2866,14 +2866,14 @@ class _WireShape:
     def delta(self, text: str):
         raise NotImplementedError
 
-    def close(self, final_text: str):
+    def close(self, final_text: str, usage: Dict[str, int]):
         raise NotImplementedError
 
     def error(self, message: str):
         raise NotImplementedError
 
     # -- non-streaming ---------------------------------------------------
-    def body(self, text: str) -> Dict:
+    def body(self, text: str, usage: Dict[str, int]) -> Dict:
         raise NotImplementedError
 
 
@@ -2884,14 +2884,18 @@ class _ChatWire(_WireShape):
     def delta(self, text):
         return (f"data: {json.dumps({'choices': [{'delta': {'content': text}}]})}\n\n",)
 
-    def close(self, final_text):
-        return ("data: [DONE]\n\n",)
+    def close(self, final_text, usage):
+        # OpenAI's closing usage chunk: no choices, only the counts.
+        chunk = {"choices": [], "usage": {
+            "prompt_tokens": usage["prompt"], "completion_tokens": usage["completion"],
+            "total_tokens": usage["prompt"] + usage["completion"]}}
+        return (f"data: {json.dumps(chunk)}\n\n", "data: [DONE]\n\n")
 
     def error(self, message):
         return (f"data: {json.dumps({'error': {'message': message}})}\n\n",
                 "data: [DONE]\n\n")
 
-    def body(self, text):
+    def body(self, text, usage):
         return {
             "id": f"session-{uuid.uuid4().hex[:12]}",
             "object": "chat.completion",
@@ -2899,7 +2903,8 @@ class _ChatWire(_WireShape):
             "model": self.model,
             "choices": [{"index": 0, "message": {"role": "assistant", "content": text},
                          "finish_reason": "stop"}],
-            "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            "usage": {"prompt_tokens": usage["prompt"], "completion_tokens": usage["completion"],
+                      "total_tokens": usage["prompt"] + usage["completion"]},
         }
 
 
@@ -2920,12 +2925,13 @@ class _AnthropicWire(_WireShape):
         return (_sse("content_block_delta", {"type": "content_block_delta", "index": 0,
                                              "delta": {"type": "text_delta", "text": text}}),)
 
-    def close(self, final_text):
+    def close(self, final_text, usage):
         return (
             _sse("content_block_stop", {"type": "content_block_stop", "index": 0}),
             _sse("message_delta", {"type": "message_delta",
                                    "delta": {"stop_reason": "end_turn", "stop_sequence": None},
-                                   "usage": {"output_tokens": 0}}),
+                                   "usage": {"input_tokens": usage["prompt"],
+                                             "output_tokens": usage["completion"]}}),
             _sse("message_stop", {"type": "message_stop"}),
         )
 
@@ -2933,7 +2939,7 @@ class _AnthropicWire(_WireShape):
         return (_sse("error", {"type": "error",
                                "error": {"type": "api_error", "message": message}}),)
 
-    def body(self, text):
+    def body(self, text, usage):
         return {
             "id": self.message_id,
             "type": "message",
@@ -2942,7 +2948,7 @@ class _AnthropicWire(_WireShape):
             "content": [{"type": "text", "text": text}],
             "stop_reason": "end_turn",
             "stop_sequence": None,
-            "usage": {"input_tokens": 0, "output_tokens": 0},
+            "usage": {"input_tokens": usage["prompt"], "output_tokens": usage["completion"]},
         }
 
 
@@ -2951,11 +2957,13 @@ class _ResponsesWire(_WireShape):
         return {"id": self.message_id, "type": "message", "status": status,
                 "role": "assistant", "content": content}
 
-    def _envelope(self, status, output):
+    def _envelope(self, status, output, usage=None):
+        usage = usage or {"prompt": 0, "completion": 0}
         return {"type": "response", "id": self.response_id, "object": "response",
                 "created_at": int(time.time()), "status": status,
                 "model": self.model, "output": output,
-                "usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}}
+                "usage": {"input_tokens": usage["prompt"], "output_tokens": usage["completion"],
+                          "total_tokens": usage["prompt"] + usage["completion"]}}
 
     def open(self):
         return (
@@ -2976,7 +2984,7 @@ class _ResponsesWire(_WireShape):
                      {"type": "response.output_text.delta", "item_id": self.message_id,
                       "output_index": 0, "content_index": 0, "delta": text}),)
 
-    def close(self, final_text):
+    def close(self, final_text, usage):
         done_part = [{"type": "output_text", "text": final_text, "annotations": []}]
         return (
             _sse("response.output_text.done", {"type": "response.output_text.done",
@@ -2991,16 +2999,28 @@ class _ResponsesWire(_WireShape):
                                                "item": self._item("completed", done_part)}),
             _sse("response.completed", {"type": "response.completed",
                                         "response": self._envelope(
-                                            "completed", [self._item("completed", done_part)])}),
+                                            "completed", [self._item("completed", done_part)], usage)}),
         )
 
     def error(self, message):
         return (_sse("error", {"type": "error",
                                "error": {"type": "api_error", "message": message}}),)
 
-    def body(self, text):
+    def body(self, text, usage):
         part = [{"type": "output_text", "text": text, "annotations": []}]
-        return self._envelope("completed", [self._item("completed", part)])
+        return self._envelope("completed", [self._item("completed", part)], usage)
+
+
+def _session_usage(prompt: str, text: str, reported) -> Dict[str, int]:
+    """Usage opencode reported for the turn, or a chars/4 estimate when it reported 0 or nothing.
+
+    Clients (omp) track context from this; a hardcoded 0 let a session grow to 436k
+    tokens unnoticed. shortcut: chars/4, upgrade if a real tokenizer is ever needed.
+    """
+    reported = reported or {}
+    p, c = reported.get("prompt", 0), reported.get("completion", 0)
+    return {"prompt": p if p > 0 else max(1, len(prompt) // 4),
+            "completion": c if c > 0 else max(1, len(text) // 4)}
 
 
 def _wire_shape(wire: str, model: str) -> _WireShape:
@@ -3123,6 +3143,7 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                 produced = False
                 try:
                     collected = []
+                    reported = None
                     for chunk in zen_session.stream(model_name, prompt, timeout=timeout, system=system or None):
                         if not produced:
                             # The opener waits for the first real text: the peek
@@ -3134,6 +3155,7 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                         produced = True
                         credit()
                         collected.append(chunk)
+                        reported = getattr(chunk, "usage", None) or reported
                         for frame in shape.delta(chunk):
                             yield frame
                     if not produced:
@@ -3144,7 +3166,8 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                         # empty body into `None` for the caller; a `[DONE]` here
                         # would read as a completed zero-length answer instead.
                         return
-                    for frame in shape.close("".join(collected)):
+                    text = "".join(collected)
+                    for frame in shape.close(text, _session_usage(prompt, text, reported)):
                         yield frame
                 except zen_session.SessionUnavailable as exc:
                     log.error("Session stream failed for '%s': %s", model_name, exc)
@@ -3253,7 +3276,8 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
         return None
 
     credit()
-    return JSONResponse(content=shape.body(text))
+    return JSONResponse(content=shape.body(
+        text, _session_usage(prompt, str(text), getattr(text, "usage", None))))
 
 
 
