@@ -1520,10 +1520,12 @@ _QUOTA_EXHAUSTED_MARKERS = (
 # after which the model is probed normally again.
 SESSION_QUOTA_TTL_SECONDS = float(os.environ.get("SESSION_QUOTA_TTL_SECONDS", "900"))
 
-# The session upstream shares the account's free-tier quota. A session that
-# cannot answer a quota-refused request within this budget is treated as
-# walled too, so the client gets the upstream 429 instead of a 10 minute wait.
-QUOTA_FALLBACK_TIMEOUT_SECONDS = float(os.environ.get("QUOTA_FALLBACK_TIMEOUT_SECONDS", "45"))
+# The session upstream shares the account's free-tier quota. The synchronous session POST
+# stays open for a whole generation (~45 tok/s measured, so a 3000-token turn is ~65s), hence
+# this is a ceiling for a hung backend, not a latency target: a spent allowance is caught in
+# seconds by zen_session's status watcher, not by this deadline. A session that exceeds it is
+# treated as walled too, so the client gets the upstream 429 instead of a 10 minute wait.
+QUOTA_FALLBACK_TIMEOUT_SECONDS = float(os.environ.get("QUOTA_FALLBACK_TIMEOUT_SECONDS", "300"))
 
 # Rotate the nym exit when the session path reports a spent quota (needs the rotator
 # to be able to drive nym-vpnc; the rotator refuses when nym is not connected).

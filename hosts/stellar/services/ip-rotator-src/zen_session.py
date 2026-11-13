@@ -1137,6 +1137,32 @@ def _tools_off() -> Dict[str, bool]:
     return _TOOLS_OFF
 
 
+# Spent free allowance on this egress: opencode does not fail the turn, it parks the session
+# in `retry` until the next UTC midnight and holds the synchronous POST open the whole time.
+# Watching the session status turns that hang into an immediate, correctly-typed fault
+# (server.py reads "free usage exceeded" as a quota fault and rotates the nym exit), so a
+# long but healthy generation no longer needs a short whole-turn deadline to tell them apart.
+SESSION_WATCH_SECONDS = float(os.environ.get("OPENCODE_SESSION_WATCH_SECONDS", "2"))
+_FREE_TIER_SPENT = "session backend free usage exceeded (free_tier_limit)"
+
+
+def _watch_free_tier(session_id: str, stop: threading.Event, spent: threading.Event) -> None:
+    """Poll the session's status until `stop`; on free_tier_limit flag it and delete the row.
+
+    Deleting the row is what makes the blocked POST return, and it also ends the retry loop.
+    """
+    while not stop.wait(SESSION_WATCH_SECONDS):
+        try:
+            status = requests.get(f"{SESSION_BASE}/session/status", timeout=5).json().get(session_id)
+        except Exception:
+            continue
+        if (isinstance(status, dict) and status.get("type") == "retry"
+                and (status.get("action") or {}).get("reason") == "free_tier_limit"):
+            spent.set()
+            _delete_session(session_id)
+            return
+
+
 def _send(session_id: str, model_id: str, prompt: str, timeout: float,
           system: Optional[str] = None) -> Tuple[str, Dict[str, Any]]:
     """POST one prompt and wait for its turn. Returns (message id, envelope).
@@ -1170,7 +1196,18 @@ def _send(session_id: str, model_id: str, prompt: str, timeout: float,
     }
     if system:
         body["system"] = system
-    response = _post(f"/session/{session_id}/message", body, timeout=timeout)
+    stop, spent = threading.Event(), threading.Event()
+    threading.Thread(target=_watch_free_tier, args=(session_id, stop, spent), daemon=True).start()
+    try:
+        response = _post(f"/session/{session_id}/message", body, timeout=timeout)
+    except SessionUnavailable:
+        if spent.is_set():
+            raise SessionUnavailable(_FREE_TIER_SPENT) from None
+        raise
+    finally:
+        stop.set()
+    if spent.is_set():
+        raise SessionUnavailable(_FREE_TIER_SPENT)
     try:
         envelope = response.json()
     except ValueError as exc:
