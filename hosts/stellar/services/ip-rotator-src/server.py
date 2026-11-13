@@ -3069,10 +3069,19 @@ async def session_fallback_on_egress_error(model_name: str, payload: Dict, is_st
     down). The session upstream egresses on its own route, so it can still
     answer; tried once, on the first failure, so a dead session cannot
     multiply the retry budget.
+
+    Bounded and remembered like the quota fallback: each wait holds a thread of
+    the shared executor, and the default 600s session timeout let a client's
+    retries fill the pool until /health and /metrics stopped answering
+    (observed 2026-11-13 right after deploy).
     """
-    if attempt != 1:
+    if attempt != 1 or _quota_exhaustion_active(model_name) or _quota_wall_active():
         return None
-    return await session_fallback_response(model_name, payload, is_stream, wire)
+    served = await session_fallback_response(
+        model_name, payload, is_stream, wire, timeout=QUOTA_FALLBACK_TIMEOUT_SECONDS)
+    if served is None:
+        _note_quota_exhaustion(model_name)
+    return served
 
 
 def _last_known_egress_ip() -> str:
