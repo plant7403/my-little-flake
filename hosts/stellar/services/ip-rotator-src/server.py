@@ -4261,8 +4261,15 @@ def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
 
     warp = (rotator or {}).get("warp") or {}
     nym = (rotator or {}).get("nym") or {}
-    egress = (rotator or {}).get("egress") or {}
+    egress_block = (rotator or {}).get("egress")
+    egress = egress_block or {}
     legacy_ip = (rotator or {}).get("current_ip")
+    # Only an old rotator payload falls back to current_ip: in schema v2
+    # `egress` is the measured SOCKS exit, while current_ip is merely the last
+    # address the rotator believed it had. Letting the fallback win masked a
+    # failed egress probe with a stale address and reported PASS next to the
+    # rotator's own warp_egress FAIL.
+    has_egress_measurement = isinstance(egress_block, dict)
 
     # -- rotator reachability -------------------------------------------------
     if rotator is None:
@@ -4297,7 +4304,10 @@ def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
         }
     else:
         warp_connected = bool(warp.get("connected"))
-        exit_ip = egress.get("ip") or egress.get("v6") or legacy_ip
+        if has_egress_measurement:
+            exit_ip = egress.get("ip") or egress.get("v6")
+        else:
+            exit_ip = legacy_ip
         dependencies["warp"] = {
             "available": warp.get("available"),
             "reachable": warp.get("reachable"),
@@ -4308,6 +4318,7 @@ def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
             "rtt_ms": warp.get("rtt_ms"),
             "exit_ip": exit_ip,
             "exit_ip_v6": egress.get("v6"),
+            "legacy_current_ip": legacy_ip,
             "egress_age_seconds": egress.get("age_seconds"),
             "egress_stale": egress.get("stale"),
             "socks_proxy": egress.get("socks_proxy"),
@@ -4320,6 +4331,11 @@ def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
             checks["warp"] = {"status": "FAIL", "detail": warp.get("error") or "warp-svc unreachable"}
         elif not warp_connected:
             checks["warp"] = {"status": "FAIL", "detail": f"tunnel not connected ({warp.get('state')})"}
+        elif not exit_ip:
+            checks["warp"] = {
+                "status": "FAIL",
+                "detail": f"connected but no egress address: {egress.get('error') or 'probe returned nothing'}",
+            }
         elif not _warp_quality_ok(warp.get("network")):
             detail = f"connected but network is {warp.get('network')}"
             if warp.get("loss_percent") is not None:
@@ -4327,8 +4343,6 @@ def _dependency_health_snapshot(rotator: Optional[Dict[str, Any]],
             if warp.get("rtt_ms") is not None:
                 detail += f" (rtt {warp['rtt_ms']}ms)"
             checks["warp"] = {"status": "WARN", "detail": detail}
-        elif not exit_ip:
-            checks["warp"] = {"status": "WARN", "detail": "connected but no egress address measured"}
         elif egress.get("stale"):
             checks["warp"] = {
                 "status": "WARN",

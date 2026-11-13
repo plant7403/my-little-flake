@@ -295,6 +295,61 @@ def test_session_status_counts_only_quota_walls_still_in_the_future(monkeypatch)
     assert status["quota_retry_at"] is not None
 
 
+def test_dependency_snapshot_does_not_let_legacy_current_ip_mask_failed_egress(monkeypatch):
+    monkeypatch.setattr(server, "_direct_skip_until", 0.0)
+    monkeypatch.setattr(server, "_last_upstream", {})
+    monkeypatch.setattr(server, "_recent_responses", server.deque(maxlen=20))
+    session = {
+        "enabled": True, "reachable": True, "sessions": 1, "busy": 0,
+        "retry": 0, "error_sessions": 0, "quota_walled": 0,
+        "quota_retry_at": None, "latency_ms": 2.0,
+        "checked_at": "2026-11-13T12:00:00+0000",
+    }
+    rotator_payload = {
+        "status": "degraded",
+        "warp": WARP_OK,
+        "nym": NYM_OK,
+        "egress": {
+            "ip": None,
+            "v6": None,
+            "stale": False,
+            "error": "no address returned through the configured egress",
+        },
+        "current_ip": "2001:db8::dead",
+    }
+
+    snapshot = server._dependency_health_snapshot(rotator_payload, session)
+
+    assert snapshot["checks"]["warp"]["status"] == "FAIL"
+    assert "no egress address" in snapshot["checks"]["warp"]["detail"]
+    assert snapshot["dependencies"]["warp"]["exit_ip"] is None
+    assert snapshot["dependencies"]["warp"]["legacy_current_ip"] == "2001:db8::dead"
+
+
+def test_dependency_snapshot_accepts_an_ipv6_only_egress_measurement(monkeypatch):
+    monkeypatch.setattr(server, "_direct_skip_until", 0.0)
+    monkeypatch.setattr(server, "_last_upstream", {})
+    monkeypatch.setattr(server, "_recent_responses", server.deque(maxlen=20))
+    session = {
+        "enabled": True, "reachable": True, "sessions": 1, "busy": 0,
+        "retry": 0, "error_sessions": 0, "quota_walled": 0,
+        "quota_retry_at": None, "latency_ms": 2.0,
+        "checked_at": "2026-11-13T12:00:00+0000",
+    }
+    rotator_payload = {
+        "status": "healthy",
+        "warp": WARP_OK,
+        "nym": NYM_OK,
+        "egress": {"ip": None, "v6": "2001:db8::2", "stale": False},
+        "current_ip": "2001:db8::dead",
+    }
+
+    snapshot = server._dependency_health_snapshot(rotator_payload, session)
+
+    assert snapshot["checks"]["warp"]["status"] == "PASS"
+    assert snapshot["dependencies"]["warp"]["exit_ip"] == "2001:db8::2"
+
+
 def test_dependency_snapshot_names_each_requirement(monkeypatch):
     monkeypatch.setattr(server, "_direct_skip_until", 0.0)
     monkeypatch.setattr(server, "_last_upstream", {})
