@@ -1084,21 +1084,29 @@ def _text_of(message: Dict[str, Any]) -> str:
 
 _TOOLS_OFF: Optional[Dict[str, bool]] = None
 
+# Left ON on purpose: disabling `read` makes opencode's agent loop hang (measured
+# 2026-11-13, 2/2 on the same exit where every other single disable answered). These three
+# are read-only; everything that executes, writes, fetches or reaches an MCP server is off.
+_TOOLS_KEPT = ("read", "glob", "grep")
+
 
 def _tools_off() -> Dict[str, bool]:
-    """Every tool opencode offers, set false. Ids are read once from the server; the
-    wildcard covers MCP tools, whose names are per-server and not listed there."""
+    """The tools map sent with every session message: all off except _TOOLS_KEPT.
+
+    Ids are read once from the server; the wildcard covers MCP tools, whose names are
+    per-server and not listed there.
+    """
     global _TOOLS_OFF
     if _TOOLS_OFF is None:
-        off: Dict[str, bool] = {"*": False}
+        policy: Dict[str, bool] = {"*": False}
         try:
             ids = requests.get(f"{SESSION_BASE}/experimental/tool/ids", timeout=5).json()
-            off.update({i: False for i in ids if isinstance(i, str)})
+            policy.update({i: False for i in ids if isinstance(i, str)})
         except Exception:
-            pass  # the wildcard still applies; retried on the next call
-        else:
-            _TOOLS_OFF = off
-        return off
+            policy.update({k: True for k in _TOOLS_KEPT})
+            return policy  # the wildcard still applies; ids are retried on the next call
+        policy.update({k: True for k in _TOOLS_KEPT})
+        _TOOLS_OFF = policy
     return _TOOLS_OFF
 
 

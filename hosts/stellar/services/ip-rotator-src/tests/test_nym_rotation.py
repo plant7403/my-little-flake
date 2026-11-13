@@ -135,12 +135,12 @@ async def test_session_quota_fault_rotates_exit_and_retries_session(stub_session
 
     original = session_upstream.complete
 
-    def complete(model, prompt, timeout=None):
+    def complete(model, prompt, timeout=None, system=None):
         attempts.append(1)
         # First call: the old exit is walled. After the rotation the new exit has quota.
         # 1: the request's own session call; 2-3: both canaries on the same exit; then a fresh exit works
         session_upstream.raises = QUOTA_FAULT if len(attempts) <= 3 else None
-        return original(model, prompt, timeout)
+        return original(model, prompt, timeout, system)
 
     zen_session.complete = complete  # restored by the session_upstream fixture
 
@@ -190,7 +190,7 @@ def test_heal_replaces_an_exit_that_is_also_spent(monkeypatch):
     rotations, answers = [], iter([timeout, timeout, timeout, None])
     monkeypatch.setattr(server, "rotate_nym_exit", lambda reason: rotations.append(reason) or True)
 
-    def complete(model, prompt, timeout=None):
+    def complete(model, prompt, timeout=None, system=None):
         outcome = next(answers)
         if outcome is not None:
             raise outcome

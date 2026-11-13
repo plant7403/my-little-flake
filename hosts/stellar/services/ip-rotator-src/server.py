@@ -2594,7 +2594,32 @@ def _part_text(part) -> str:
     return text if isinstance(text, str) else ""
 
 
-def _prompt_from_payload(payload: Dict) -> str:
+def _system_from_payload(payload: Dict) -> str:
+    """The request's system/developer instructions, joined; "" when it has none.
+
+    Sent in the session API's own `system` field instead of being flattened into the user
+    text, so the model sees them as instructions rather than as something a user said.
+    """
+    if not isinstance(payload, dict):
+        return ""
+    parts: List[str] = []
+    system = payload.get("system")  # Anthropic shape: string or list of text blocks
+    if isinstance(system, str):
+        parts.append(system)
+    elif isinstance(system, list):
+        parts.extend(t for t in (_part_text(p) for p in system) if t)
+    messages = payload.get("messages")
+    for message in messages if isinstance(messages, list) else []:
+        if isinstance(message, dict) and message.get("role") in ("system", "developer"):
+            content = message.get("content")
+            if isinstance(content, str):
+                parts.append(content)
+            elif isinstance(content, list):
+                parts.extend(t for t in (_part_text(p) for p in content) if t)
+    return "\n\n".join(p for p in parts if p)
+
+
+def _prompt_from_payload(payload: Dict, skip_system: bool = False) -> str:
     """Flatten a request body into the plain prompt a session can be asked.
 
     Both request shapes have to be understood, and reading only ``messages``
@@ -2617,6 +2642,8 @@ def _prompt_from_payload(payload: Dict) -> str:
             if not isinstance(message, dict):
                 continue
             role = message.get("role", "user")
+            if skip_system and role in ("system", "developer"):
+                continue
             content = message.get("content")
             if isinstance(content, str):
                 if content:
@@ -2834,7 +2861,8 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
     if not SESSION_UPSTREAM_ENABLED:
         return None
 
-    prompt = _prompt_from_payload(payload)
+    system = _system_from_payload(payload)
+    prompt = _prompt_from_payload(payload, skip_system=bool(system))
     if not prompt:
         return None
 
@@ -2931,7 +2959,7 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                 produced = False
                 try:
                     collected = []
-                    for chunk in zen_session.stream(model_name, prompt, timeout=timeout):
+                    for chunk in zen_session.stream(model_name, prompt, timeout=timeout, system=system or None):
                         if not produced:
                             # The opener waits for the first real text: the peek
                             # below treats the first frame as "the session
@@ -3031,7 +3059,7 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
             )
 
         text = await loop.run_in_executor(
-            None, lambda: zen_session.complete(model_name, prompt, timeout=timeout)
+            None, lambda: zen_session.complete(model_name, prompt, timeout=timeout, system=system or None)
         )
     except zen_session.SessionUnavailable as exc:
         session_unavailable(f"the session backend refused the request: {exc}")
@@ -3167,19 +3195,15 @@ async def session_first_when_direct_unusable(model_name: str, payload: Dict, is_
     served = await quota_429_session_fallback(model_name, payload, is_stream, wire, from_direct=False)
     if served is not None:
         return served
-    if _quota_exhaustion_active(model_name) or _quota_wall_active():
-        retry = max(1, math.ceil(_quota_retry_epoch - time.time())) if _quota_retry_epoch else 60
-        return JSONResponse(
-            status_code=429,
-            content={"error": {"message": "Free usage limit reached on every path; retry later.",
-                               "type": "rate_limit_error", "code": 429}},
-            headers={"Retry-After": str(retry), "X-Rate-Limit-Reason": "quota"},
-        )
+    # Never a 429 here. A 429 carries the direct path's reopen time (hours away), and
+    # clients (omp measured 2026-11-13: "retry-after-ms=59262000") take it as a quota
+    # wall: they stop retrying and fall back to another provider, although what failed is
+    # a transient hang on the session path. 503 + short Retry-After means "try again".
     return JSONResponse(
         status_code=503,
         content={"error": {"message": "Session upstream did not answer. Please retry.",
                            "type": "upstream_error", "code": 503}},
-        headers={"Retry-After": "5"},
+        headers={"Retry-After": "15"},
     )
 
 
