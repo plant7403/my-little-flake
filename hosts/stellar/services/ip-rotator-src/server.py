@@ -18,6 +18,7 @@ from typing import Any, AsyncGenerator, Dict, List, NamedTuple, Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as UrlRequest, urlopen
 
+import math
 import uvicorn
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import StreamingResponse, JSONResponse, HTMLResponse, Response
@@ -3105,6 +3106,16 @@ def _heal_session_exit_blocking(model_name: str) -> bool:
     address that was already spent for the session. So every rotation is verified with a
     short real session call, and a bad exit is replaced instead of waiting out the memo.
     """
+    # Canary first. A timeout is not evidence that the exit is spent: every rotation
+    # reconnects the tunnel and kills in-flight session calls, which time out and would
+    # trigger the next rotation (measured 2026-11-13: 19 rotations/hour, session fine on a
+    # stable exit). Only an exit that also fails a fresh small call is replaced.
+    try:
+        zen_session.complete(model_name, "say ok", timeout=NYM_HEAL_PROBE_TIMEOUT)
+        log.info("Session answers on the current nym exit; the failure was transient, not rotating.")
+        return True
+    except Exception as exc:
+        log.warning("Current nym exit fails the canary (%s); rotating.", type(exc).__name__)
     for attempt in range(1, NYM_HEAL_MAX_ROTATIONS + 1):
         if not rotate_nym_exit(f"heal {attempt}/{NYM_HEAL_MAX_ROTATIONS} for '{model_name}'"):
             # rate-limited (or the rotator is busy): wait out the window, then try again
@@ -3134,13 +3145,29 @@ async def session_first_when_direct_unusable(model_name: str, payload: Dict, is_
                                              wire: str = WIRE_CHAT):
     """Serve straight from the session while the direct path is known to be unusable.
 
-    Returns None when the direct path should be tried as normal (not flagged, or the
-    session could not answer -- the memo in quota_429_session_fallback then stops a
-    hung session from costing every request its full wait).
+    Returns None when the direct path should be tried as normal (not flagged). When the
+    path IS flagged and the session cannot answer, the direct path cannot either, so the
+    client gets a prompt 503 instead of five doomed direct attempts (~60s).
     """
     if not (SESSION_UPSTREAM_ENABLED and _direct_skipped()):
         return None
-    return await quota_429_session_fallback(model_name, payload, is_stream, wire, from_direct=False)
+    served = await quota_429_session_fallback(model_name, payload, is_stream, wire, from_direct=False)
+    if served is not None:
+        return served
+    if _quota_exhaustion_active(model_name) or _quota_wall_active():
+        retry = max(1, math.ceil(_quota_retry_epoch - time.time())) if _quota_retry_epoch else 60
+        return JSONResponse(
+            status_code=429,
+            content={"error": {"message": "Free usage limit reached on every path; retry later.",
+                               "type": "rate_limit_error", "code": 429}},
+            headers={"Retry-After": str(retry), "X-Rate-Limit-Reason": "quota"},
+        )
+    return JSONResponse(
+        status_code=503,
+        content={"error": {"message": "Session upstream did not answer. Please retry.",
+                           "type": "upstream_error", "code": 503}},
+        headers={"Retry-After": "5"},
+    )
 
 
 async def session_fallback_on_egress_error(model_name: str, payload: Dict, is_stream: bool,

@@ -49,11 +49,13 @@ async def test_hung_session_is_not_retried_per_request_while_skipping(stub_sessi
     stub_session._response = quota_429()
     session_upstream.raises = zen_session.SessionUnavailable("down")
 
+    statuses = []
     for _ in range(3):
-        response = await server.chat_completions(StubRequest(dict(CHAT_BODY)))
-        assert response.status_code == 429, "with both paths dead the client must get the upstream 429"
+        statuses.append((await server.chat_completions(StubRequest(dict(CHAT_BODY)))).status_code)
 
+    assert statuses == [429, 429, 429], "a walled client must get a prompt 429, never a hung request"
     assert len(session_upstream.calls) == 1, "every request paid for another session wait"
+    assert len(stub_session.calls) == 1, "requests kept retrying the direct path that is known walled"
 
 
 def test_probe_cycle_that_measured_nothing_rotates_the_exit(monkeypatch):
