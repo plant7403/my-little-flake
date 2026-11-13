@@ -1082,6 +1082,33 @@ def _text_of(message: Dict[str, Any]) -> str:
     )
 
 
+class Reply(str):
+    """Assistant text that also carries the turn's token usage (dict or None)."""
+
+    usage: Optional[Dict[str, int]] = None
+
+
+def _reply(text: str, info: Dict[str, Any]) -> Reply:
+    """`text` tagged with the usage opencode recorded on this assistant message.
+
+    prompt = input + cache read/write, completion = output + reasoning. None when
+    the message has no usable `tokens` object; callers estimate in that case.
+    """
+    reply = Reply(text)
+    tokens = info.get("tokens")
+    if isinstance(tokens, dict):
+        cache = tokens.get("cache") if isinstance(tokens.get("cache"), dict) else {}
+        try:
+            reply.usage = {
+                "prompt": int(tokens.get("input") or 0) + int(cache.get("read") or 0)
+                + int(cache.get("write") or 0),
+                "completion": int(tokens.get("output") or 0) + int(tokens.get("reasoning") or 0),
+            }
+        except (TypeError, ValueError):
+            pass
+    return reply
+
+
 _TOOLS_OFF: Optional[Dict[str, bool]] = None
 
 # Left ON on purpose: disabling `read` makes opencode's agent loop hang (measured
@@ -1279,7 +1306,7 @@ def complete(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT,
             # returned without stamping it finished is a turn we cannot claim
             # an answer from, and it must not be handed back as one.
             raise SessionUnreadable("POST /message -> reply is not completed")
-        return _text_of(message)
+        return _reply(_text_of(message), info)
     except SessionGone:
         # The row is already gone, so the DELETE below has nothing left to do.
         raise SessionUnavailable("session expired; retry") from None
@@ -1317,7 +1344,7 @@ def stream(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT,
         timing = info.get("time")
         if not isinstance(timing, dict) or not timing.get("completed"):
             raise SessionUnreadable("POST /message -> reply is not completed")
-        text = _text_of(message)
+        text = _reply(_text_of(message), info)
     except SessionGone:
         raise SessionUnavailable("session expired; retry") from None
     except SessionUnavailable:
