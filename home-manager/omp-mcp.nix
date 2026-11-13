@@ -5,10 +5,13 @@
 # context7 is the documentation-lookup server carried over from the retired
 # home-manager/opencode.nix (there it was `npx -y @upstash/context7-mcp@4.0.4`).
 # omp's schema is { command, args, env } per stdio server, not opencode's
-# { type = "local"; command = [ ... ]; }. npx is not on this host's PATH, so
-# use the nixpkgs package instead: pinned version, no npm download on startup,
-# and no API key needed for the anonymous rate limit.
-{ pkgs, ... }:
+# { type = "local"; command = [ ... ]; }. npx/node are not on this host's PATH;
+# bun is (home-manager/programs.nix), and its install cache already holds
+# @upstash/context7-mcp@4.0.4, so bunx starts the pinned version offline-ish.
+# nixpkgs' context7-mcp 4.4.4 was the first choice, but substituting its nar
+# from cache.nixos.org stalled for 15+ min and a --fallback source build did
+# not finish either; revisit that once the binary cache is reachable.
+{ ... }:
 {
   home.file.".omp/agent/mcp.json".text = builtins.toJSON {
     mcpServers = {
@@ -16,7 +19,10 @@
         command = "nix-mcp";
       };
       context7 = {
-        command = pkgs.lib.getExe pkgs.context7-mcp;
+        command = "bunx";
+        args = [
+          "@upstash/context7-mcp@4.0.4"
+        ];
       };
     };
   };
