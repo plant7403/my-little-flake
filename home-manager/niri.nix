@@ -244,7 +244,7 @@
           ];
           open-floating = true;
           default-column-width = {
-            fixed = 1100;
+            fixed = 900;
           };
           default-window-height = {
             fixed = 700;
