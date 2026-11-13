@@ -713,7 +713,9 @@ NYM_BIN = os.environ.get("NYM_VPNC_BIN", "nym-vpnc")
 NYM_RECONNECT_TIMEOUT = int(os.environ.get("NYM_RECONNECT_TIMEOUT_SECONDS", "60"))
 # A reconnect interrupts every connection on the host, so rotations are rate-limited
 # here, in the process that owns the tunnel, whatever the caller does.
-NYM_MIN_INTERVAL = float(os.environ.get("NYM_ROTATE_MIN_INTERVAL_SECONDS", "300"))
+NYM_MIN_INTERVAL = float(os.environ.get("NYM_ROTATE_MIN_INTERVAL_SECONDS", "30"))
+# Own lock: a WARP rotation holds rotation_lock for minutes, and must not block this.
+_nym_lock = threading.Lock()
 _nym_exit: Optional[str] = None
 _nym_rotations = 0
 _nym_last_attempt: Optional[float] = None  # monotonic
@@ -750,7 +752,7 @@ def rotate_nym(reason: str = "Triggered", *, force: bool = False) -> bool:
     ``force`` skips the stream-lease gate only, never the rate limit.
     """
     global _nym_exit, _nym_rotations, _nym_last_attempt, _nym_last_error
-    with rotation_lock:
+    with _nym_lock:
         now = time.monotonic()
         if _nym_last_attempt is not None and now - _nym_last_attempt < NYM_MIN_INTERVAL:
             log.info("Nym rotation (%s) skipped: last attempt %.0fs ago, minimum %.0fs.",
@@ -948,6 +950,14 @@ def periodic_rotation_loop(interval: int, stop_event: threading.Event) -> None:
         if stop_event.wait(interval):
             return
 
+        # WARP proxy mode nested inside NymVPN is ~80% lossy, so a scheduled rotation
+        # fails 4x (~4.5 min) while holding the rotation lock. Rotating WARP cannot help
+        # while the tunnel it rides on is the thing being rotated.
+        state = _nym_status()
+        if state and state[0]:
+            log.info("Scheduled WARP rotation skipped: NymVPN is connected.")
+            continue
+
         # The scheduler is the only thing that ever rotates on a timer. An
         # exception escaping this thread kills it silently: /health stays green
         # while the egress rots, and nothing can increment the failure counter
@@ -1031,7 +1041,9 @@ def start_rotator_http_server():
                 raise HTTPException(status_code=400, detail="layer must be warp, nym or both")
             layers: Dict[str, bool] = {}
             if layer in ("nym", "both"):
-                layers["nym"] = rotate_nym(reason="Remote HTTP Trigger")
+                # force: the proxy only asks once the session path is known spent, so
+                # interrupting a stream costs nothing the spent exit had not already cost.
+                layers["nym"] = rotate_nym(reason="Remote HTTP Trigger", force=True)
             if layer in ("warp", "both"):
                 layers["warp"] = rotate_warp(reason="Remote HTTP Dashboard Trigger")
             return {

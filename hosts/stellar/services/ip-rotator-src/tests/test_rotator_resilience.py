@@ -22,6 +22,13 @@ sys.path.insert(0, str(SRC_DIR))
 import rotator
 
 
+@pytest.fixture(autouse=True)
+def no_host_nym(monkeypatch):
+    """The scheduler skips WARP rotation while NymVPN is connected; these tests must not
+    depend on whether the host running them has the VPN up."""
+    monkeypatch.setattr(rotator, "_nym_status", lambda: None)
+
+
 # -----------------------------------------------------------------------------
 # Helpers
 # -----------------------------------------------------------------------------

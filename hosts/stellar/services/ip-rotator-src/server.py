@@ -1467,14 +1467,17 @@ SESSION_QUOTA_TTL_SECONDS = float(os.environ.get("SESSION_QUOTA_TTL_SECONDS", "9
 # The session upstream shares the account's free-tier quota. A session that
 # cannot answer a quota-refused request within this budget is treated as
 # walled too, so the client gets the upstream 429 instead of a 10 minute wait.
-QUOTA_FALLBACK_TIMEOUT_SECONDS = float(os.environ.get("QUOTA_FALLBACK_TIMEOUT_SECONDS", "90"))
+QUOTA_FALLBACK_TIMEOUT_SECONDS = float(os.environ.get("QUOTA_FALLBACK_TIMEOUT_SECONDS", "45"))
 
 # Rotate the nym exit when the session path reports a spent quota (needs the rotator
 # to be able to drive nym-vpnc; the rotator refuses when nym is not connected).
 NYM_ROTATE_ON_QUOTA = os.environ.get("NYM_ROTATE_ON_QUOTA", "0") == "1"
-NYM_ROTATE_MIN_INTERVAL_SECONDS = float(os.environ.get("NYM_ROTATE_MIN_INTERVAL_SECONDS", "300"))
+NYM_ROTATE_MIN_INTERVAL_SECONDS = float(os.environ.get("NYM_ROTATE_MIN_INTERVAL_SECONDS", "30"))
 # Above the rotator's reconnect wait (NYM_RECONNECT_TIMEOUT_SECONDS, 60 by default).
 NYM_ROTATE_REQUEST_TIMEOUT = float(os.environ.get("NYM_ROTATE_REQUEST_TIMEOUT_SECONDS", "100"))
+NYM_HEAL_MAX_ROTATIONS = int(os.environ.get("NYM_HEAL_MAX_ROTATIONS", "6"))
+NYM_HEAL_PROBE_TIMEOUT = float(os.environ.get("NYM_HEAL_PROBE_TIMEOUT_SECONDS", "25"))
+NYM_HEAL_WAIT_SECONDS = float(os.environ.get("NYM_HEAL_WAIT_SECONDS", "75"))
 
 # model id -> monotonic time at which the observation stops being believed.
 _quota_exhausted: Dict[str, float] = {}
@@ -3082,8 +3085,7 @@ async def quota_429_session_fallback(model_name: str, payload: Dict, is_stream: 
         _session_quota_fault_at is not None
         and time.monotonic() - _session_quota_fault_at < SESSION_QUOTA_TTL_SECONDS
     )
-    if NYM_ROTATE_ON_QUOTA and session_quota_fault and await asyncio.to_thread(
-            rotate_nym_exit, f"session quota wall on '{model_name}'"):
+    if NYM_ROTATE_ON_QUOTA and session_quota_fault and await heal_session_exit(model_name):
         _quota_exhausted.clear()
         served = await session_fallback_response(
             model_name, payload, is_stream, wire, timeout=QUOTA_FALLBACK_TIMEOUT_SECONDS)
@@ -3091,6 +3093,41 @@ async def quota_429_session_fallback(model_name: str, payload: Dict, is_stream: 
             return served
         _note_quota_exhaustion(model_name)
     return None
+
+
+_heal_task: Optional["asyncio.Task"] = None
+
+
+def _heal_session_exit_blocking(model_name: str) -> bool:
+    """Rotate the nym exit until the session path answers on it, or give up.
+
+    A fresh exit is not a working exit: measured 2026-11-13, one rotation landed on an
+    address that was already spent for the session. So every rotation is verified with a
+    short real session call, and a bad exit is replaced instead of waiting out the memo.
+    """
+    for attempt in range(1, NYM_HEAL_MAX_ROTATIONS + 1):
+        if not rotate_nym_exit(f"heal {attempt}/{NYM_HEAL_MAX_ROTATIONS} for '{model_name}'"):
+            # rate-limited (or the rotator is busy): wait out the window, then try again
+            time.sleep(NYM_ROTATE_MIN_INTERVAL_SECONDS)
+            continue
+        try:
+            zen_session.complete(model_name, "say ok", timeout=NYM_HEAL_PROBE_TIMEOUT)
+            log.info("Session answers on the new nym exit after %d rotation(s).", attempt)
+            return True
+        except Exception as exc:
+            log.warning("New nym exit did not answer the session (%s); rotating again.", type(exc).__name__)
+    return False
+
+
+async def heal_session_exit(model_name: str) -> bool:
+    """Shared, bounded wait for a working exit: concurrent requests join one heal."""
+    global _heal_task
+    if _heal_task is None or _heal_task.done():
+        _heal_task = asyncio.create_task(asyncio.to_thread(_heal_session_exit_blocking, model_name))
+    try:
+        return bool(await asyncio.wait_for(asyncio.shield(_heal_task), timeout=NYM_HEAL_WAIT_SECONDS))
+    except asyncio.TimeoutError:
+        return False  # the heal keeps running in the background for the next request
 
 
 async def session_first_when_direct_unusable(model_name: str, payload: Dict, is_stream: bool,
