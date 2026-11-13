@@ -8,6 +8,7 @@
     ./home.nix
     ./niri.nix
     ./noctalia.nix
+    ./desktop/btop-pane.nix
     ./bt_lock.nix
     ./lock-agent.nix
     ./deskmat.nix

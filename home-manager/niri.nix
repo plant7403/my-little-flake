@@ -1,8 +1,9 @@
-{ config
-, lib
-, pkgs
-, inputs
-, ...
+{
+  config,
+  lib,
+  pkgs,
+  inputs,
+  ...
 }:
 {
   programs.niri = {
@@ -233,6 +234,16 @@
           };
           # opacity 0.2
           draw-border-with-background = false;
+        }
+        # Noctalia system-stats right-click pane (btop-pane): compact tiled
+        # column, so btop opens as a normal niri pane instead of half-screen.
+        {
+          matches = [
+            { app-id = "^btop-pane$"; }
+          ];
+          default-column-width = {
+            proportion = 0.33333;
+          };
         }
         {
           matches = [

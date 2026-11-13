@@ -1401,6 +1401,9 @@ show_cpu_details_in_tooltip = true
 show_separators = false
 type = "tmelik/system-monitor:summary"
 
+    [widget.summary.actions]
+    right = "exec btop-pane"
+
 [widget.sysmon]
 stat = "cpu_temp"
 
