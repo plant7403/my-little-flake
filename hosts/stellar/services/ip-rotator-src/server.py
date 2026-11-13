@@ -1478,6 +1478,9 @@ NYM_ROTATE_MIN_INTERVAL_SECONDS = float(os.environ.get("NYM_ROTATE_MIN_INTERVAL_
 NYM_ROTATE_REQUEST_TIMEOUT = float(os.environ.get("NYM_ROTATE_REQUEST_TIMEOUT_SECONDS", "100"))
 NYM_HEAL_MAX_ROTATIONS = int(os.environ.get("NYM_HEAL_MAX_ROTATIONS", "6"))
 NYM_HEAL_PROBE_TIMEOUT = float(os.environ.get("NYM_HEAL_PROBE_TIMEOUT_SECONDS", "25"))
+# After a successful heal, no new rotation round for this long: it's a VPN, every reconnect
+# drops all host connections.
+NYM_HEAL_COOLDOWN_SECONDS = float(os.environ.get("NYM_HEAL_COOLDOWN_SECONDS", "600"))
 NYM_HEAL_WAIT_SECONDS = float(os.environ.get("NYM_HEAL_WAIT_SECONDS", "75"))
 
 # model id -> monotonic time at which the observation stops being believed.
@@ -3097,6 +3100,7 @@ async def quota_429_session_fallback(model_name: str, payload: Dict, is_stream: 
 
 
 _heal_task: Optional["asyncio.Task"] = None
+_heal_last_success = -1e9  # monotonic; start of the cooldown after a successful heal
 
 
 def _heal_session_exit_blocking(model_name: str) -> bool:
@@ -3110,12 +3114,20 @@ def _heal_session_exit_blocking(model_name: str) -> bool:
     # reconnects the tunnel and kills in-flight session calls, which time out and would
     # trigger the next rotation (measured 2026-11-13: 19 rotations/hour, session fine on a
     # stable exit). Only an exit that also fails a fresh small call is replaced.
-    try:
-        zen_session.complete(model_name, "say ok", timeout=NYM_HEAL_PROBE_TIMEOUT)
-        log.info("Session answers on the current nym exit; the failure was transient, not rotating.")
-        return True
-    except Exception as exc:
-        log.warning("Current nym exit fails the canary (%s); rotating.", type(exc).__name__)
+    # Two tries: a healthy exit still hangs ~1 call in 10 (measured), and a false alarm
+    # costs a reconnect that drops every connection on the host.
+    for _try in (1, 2):
+        try:
+            zen_session.complete(model_name, "say ok", timeout=NYM_HEAL_PROBE_TIMEOUT)
+            log.info("Session answers on the current nym exit; the failure was transient, not rotating.")
+            return True
+        except Exception as exc:
+            log.warning("Current nym exit failed canary %d/2 (%s).", _try, type(exc).__name__)
+    global _heal_last_success
+    if time.monotonic() - _heal_last_success < NYM_HEAL_COOLDOWN_SECONDS:
+        log.warning("Exit fails the canary but a heal succeeded <%ds ago; not rotating again yet.",
+                    NYM_HEAL_COOLDOWN_SECONDS)
+        return False
     for attempt in range(1, NYM_HEAL_MAX_ROTATIONS + 1):
         if not rotate_nym_exit(f"heal {attempt}/{NYM_HEAL_MAX_ROTATIONS} for '{model_name}'"):
             # rate-limited (or the rotator is busy): wait out the window, then try again
@@ -3124,6 +3136,7 @@ def _heal_session_exit_blocking(model_name: str) -> bool:
         try:
             zen_session.complete(model_name, "say ok", timeout=NYM_HEAL_PROBE_TIMEOUT)
             log.info("Session answers on the new nym exit after %d rotation(s).", attempt)
+            _heal_last_success = time.monotonic()
             return True
         except Exception as exc:
             log.warning("New nym exit did not answer the session (%s); rotating again.", type(exc).__name__)

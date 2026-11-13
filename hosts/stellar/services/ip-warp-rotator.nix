@@ -57,7 +57,7 @@ in
       PROXY_LIST_FILE = "${stateDir}/proxies.txt";
       WARP_CHECK_ENDPOINT = "https://opencode.ai";
       WARP_CHECK_INTERVAL = "15";
-      WARP_ROTATION_INTERVAL = "300";
+      WARP_ROTATION_INTERVAL = "900";
       # manager.py is a docker-compose recycle hook — absent natively, and the
       # default threshold (50 rotations ≈ 4h) would exec it. Neutralized.
       AUTO_RECYCLE_THRESHOLD = "999999999";
