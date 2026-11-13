@@ -116,6 +116,10 @@ in
           documentation = [ "https://github.com/nix-community/nh" ];
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
+          # The unit runs the switch itself: without this, switch-to-configuration
+          # SIGTERMs it mid-switch (spurious failure, no post-success steps, ollama left stopped).
+          restartIfChanged = false;
+          stopIfChanged = false;
           # nh shells out to nix/git — must be on the unit PATH (fails with util.rs:210 otherwise).
           # openssh + cloudflared are needed for the builder health probe below
           # (root ssh honours the nix-builder Host block from programs.ssh.extraConfig).
