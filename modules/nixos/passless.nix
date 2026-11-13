@@ -105,9 +105,9 @@ in
             Type = "oneshot";
             # Use nixos-rebuild directly (nh 4.x refuses to run as root).
             # Flake path from config.programs.nh.flake (still the source of truth).
-            # Builds the COMMITTED tip of a branch (git+file ?ref=), never the dirty
-            # working tree: other lanes' staged/uncommitted work is not deployed.
-            # Branch = `git config rebuild.ref` in the repo, else the checked-out one.
+            # Deploys the committed tip of the branch named by `git config rebuild.ref`
+            # (git+file ?ref=, immune to other lanes' dirty work); unset = dirty tree.
+            # `edge-snapshot` commits the current tree view to branch `edge` for that.
             # Best-effort builder: probe the optional remote builder and only
             # pass --build-host when it answers. Missing key, dead tunnel or
             # rotated URL all degrade to a plain local build, never a failure.
@@ -119,8 +119,14 @@ in
               pkgs.writeShellScript "nixos-rebuild-agent-start" ''
                 set -u
                 build_args=()
-                ref=$(git -C ${flake} config --get rebuild.ref || git -C ${flake} symbolic-ref --short HEAD) || exit 1
-                echo "deploying committed tip of branch '$ref' ($(git -C ${flake} rev-parse --short "$ref"))" >&2
+                flake_ref=${flake}
+                if ref=$(git -C ${flake} config --get rebuild.ref); then
+                  rev=$(git -C ${flake} rev-parse --verify -q "$ref") || { echo "rebuild.ref '$ref' does not exist" >&2; exit 1; }
+                  echo "deploying committed tip of '$ref' (''${rev:0:8})" >&2
+                  flake_ref="git+file://${flake}?ref=$ref"
+                else
+                  echo "rebuild.ref unset: deploying dirty working tree" >&2
+                fi
                 # Eval peaks at 5-9 GB; ollama's resident model (~2.4 GB) pushes the
                 # 15 GB box into swap and stretches eval from minutes to ~25 min.
                 if ${pkgs.systemd}/bin/systemctl is-active --quiet ollama.service; then
@@ -142,7 +148,7 @@ in
                 # win for --build-host (single-stream `nix copy`, no
                 # parallel-copy knob exists in Nix 2.34).
                 # shellcheck disable=SC2086
-                ${rebuild} --flake "git+file://${flake}?ref=$ref#${config.networking.hostName}" -s ''${build_args[@]}
+                ${rebuild} --flake "$flake_ref#${config.networking.hostName}" -s ''${build_args[@]}
                 rc=$?
                 if [ $rc -eq 0 ]; then
                   echo "rebuild done (exit 0), disconnecting from nix-builder" >&2
@@ -168,6 +174,33 @@ in
             SyslogIdentifier = "nixos-rebuild-agent";
           };
         };
+
+        # Commit exactly what nix sees in the dirty tree (index + `add -u`) to branch
+        # `edge`, via a temp index: real index, HEAD and worktree stay untouched.
+        environment.systemPackages = [
+          (pkgs.writeShellScriptBin "edge-snapshot" ''
+            set -eu
+            export PATH=${
+              lib.makeBinPath [
+                pkgs.git
+                pkgs.coreutils
+              ]
+            }
+            cd ${config.programs.nh.flake}
+            idx=$(mktemp); trap 'rm -f "$idx"' EXIT
+            cp "$(git rev-parse --git-path index)" "$idx"
+            export GIT_INDEX_FILE=$idx
+            git add -u
+            tree=$(git write-tree)
+            parent=$(git rev-parse -q --verify refs/heads/edge || git rev-parse HEAD)
+            if [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+              echo "edge unchanged at $(git rev-parse --short "$parent")"
+            else
+              git update-ref refs/heads/edge "$(git commit-tree "$tree" -p "$parent" -m "edge snapshot $(date -Is)")"
+              echo "edge -> $(git rev-parse --short refs/heads/edge)"
+            fi
+          '')
+        ];
 
         # Root-run nixos-rebuild reads this repo via libgit2, which refuses
         # repos not owned by the current user (fpe). Trust the flake path in
