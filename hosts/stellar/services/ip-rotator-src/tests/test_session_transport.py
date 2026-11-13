@@ -7,6 +7,8 @@ ignored its protocol, and the host saw commands nobody asked for.
 """
 
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -82,6 +84,43 @@ def test_anthropic_system_blocks_are_read():
 
     assert server._system_from_payload(payload) == "A\n\nB"
 
+
+def test_spent_free_allowance_fails_fast_as_a_quota_fault_instead_of_hanging(monkeypatch):
+    # opencode parks a walled session in `retry` and holds the POST open until midnight.
+    released = threading.Event()
+    deleted = []
+
+    def blocking_post(path, payload=None, timeout=30.0, accept="application/json"):
+        released.wait(5)  # only deleting the row releases it, as on the real backend
+        raise zen_session.SessionGone("session expired")
+
+    walled = {"ses_1": {"type": "retry", "action": {"reason": "free_tier_limit"}}}
+    monkeypatch.setattr(zen_session, "SESSION_WATCH_SECONDS", 0.01)
+    monkeypatch.setattr(zen_session, "_post", blocking_post)
+    monkeypatch.setattr(zen_session, "_TOOLS_OFF", {"*": False})
+    monkeypatch.setattr(zen_session, "_delete_session", lambda sid: (deleted.append(sid), released.set()))
+    monkeypatch.setattr(zen_session.requests, "get", lambda *a, **k: _Resp(walled))
+
+    with pytest.raises(zen_session.SessionUnavailable) as exc:
+        zen_session._send("ses_1", "glm-5.3-flash-free", "hi", 600)
+
+    assert not isinstance(exc.value, zen_session.SessionGone)
+    assert server._text_is_quota_fault(str(exc.value)), "the heal loop keys off the quota wording"
+    assert deleted == ["ses_1"]
+
+
+def test_busy_session_is_left_to_generate(monkeypatch):
+    monkeypatch.setattr(zen_session, "SESSION_WATCH_SECONDS", 0.01)
+    monkeypatch.setattr(zen_session, "_TOOLS_OFF", {"*": False})
+
+    def slow_post(path, payload=None, timeout=30.0, accept="application/json"):
+        time.sleep(0.1)
+        return _Resp({"info": {"role": "assistant"}, "parts": []})
+
+    monkeypatch.setattr(zen_session, "_post", slow_post)
+    monkeypatch.setattr(zen_session.requests, "get", lambda *a, **k: _Resp({"ses_1": {"type": "busy"}}))
+
+    zen_session._send("ses_1", "m", "hi", 600)  # must not raise
 
 @pytest.mark.asyncio
 async def test_system_prompt_reaches_the_session(stub_session, session_upstream, fresh_metrics):
