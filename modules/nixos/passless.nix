@@ -105,16 +105,28 @@ in
             Type = "oneshot";
             # Use nixos-rebuild directly (nh 4.x refuses to run as root).
             # Flake path from config.programs.nh.flake (still the source of truth).
+            # Builds the COMMITTED tip of a branch (git+file ?ref=), never the dirty
+            # working tree: other lanes' staged/uncommitted work is not deployed.
+            # Branch = `git config rebuild.ref` in the repo, else the checked-out one.
             # Best-effort builder: probe the optional remote builder and only
             # pass --build-host when it answers. Missing key, dead tunnel or
             # rotated URL all degrade to a plain local build, never a failure.
             ExecStart =
               let
-                rebuild = "${lib.getExe pkgs.nixos-rebuild} switch --flake ${config.programs.nh.flake}";
+                flake = config.programs.nh.flake;
+                rebuild = "${lib.getExe pkgs.nixos-rebuild} switch";
               in
               pkgs.writeShellScript "nixos-rebuild-agent-start" ''
                 set -u
                 build_args=()
+                ref=$(git -C ${flake} config --get rebuild.ref || git -C ${flake} symbolic-ref --short HEAD) || exit 1
+                echo "deploying committed tip of branch '$ref' ($(git -C ${flake} rev-parse --short "$ref"))" >&2
+                # Eval peaks at 5-9 GB; ollama's resident model (~2.4 GB) pushes the
+                # 15 GB box into swap and stretches eval from minutes to ~25 min.
+                if ${pkgs.systemd}/bin/systemctl is-active --quiet ollama.service; then
+                  ${pkgs.systemd}/bin/systemctl stop ollama.service
+                  trap '${pkgs.systemd}/bin/systemctl start ollama.service' EXIT
+                fi
                 if probe_out=$(ssh -o BatchMode=yes -o ConnectTimeout=15 nix-builder-native true 2>&1); then
                   echo "builder nix-builder-native (c2r19s1 host) reachable: offloading with --build-host" >&2
                   build_args+=(--build-host egkuznet@nix-builder-native)
@@ -130,7 +142,7 @@ in
                 # win for --build-host (single-stream `nix copy`, no
                 # parallel-copy knob exists in Nix 2.34).
                 # shellcheck disable=SC2086
-                ${rebuild} -s ''${build_args[@]}
+                ${rebuild} --flake "git+file://${flake}?ref=$ref#${config.networking.hostName}" -s ''${build_args[@]}
                 rc=$?
                 if [ $rc -eq 0 ]; then
                   echo "rebuild done (exit 0), disconnecting from nix-builder" >&2
@@ -148,6 +160,8 @@ in
             PrivateTmp = lib.mkForce false;
             ProtectKernelTunables = lib.mkForce false;
             ProtectControlGroups = lib.mkForce false;
+            # Rebuild eval is the biggest process on the box; keep earlyoom/kernel from picking it first.
+            OOMScoreAdjust = -500;
             # Logging
             StandardOutput = "journal";
             StandardError = "journal";

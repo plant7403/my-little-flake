@@ -381,7 +381,16 @@ in
         # pkgs.cht-sh
         # pkgs.navi
       ];
-      documentation.nixos.enable = true;
+      # Off: NixOS options-doc eval + manual build is pure rebuild cost; use search.nixos.org.
+      documentation.nixos.enable = false;
+      # HM options-doc eval + manpage build: same reasoning.
+      home-manager.sharedModules = [
+        {
+          manual.manpages.enable = false;
+          manual.html.enable = false;
+          manual.json.enable = false;
+        }
+      ];
       documentation.dev.enable = true;
       documentation.man.enable = true;
       documentation.man.man-db.enable = true;
