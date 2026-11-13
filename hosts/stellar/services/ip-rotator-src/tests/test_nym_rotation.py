@@ -168,3 +168,14 @@ async def test_rotation_is_off_unless_enabled(stub_session, session_upstream, fr
     await server.chat_completions(StubRequest(dict(CHAT_BODY)))
 
     assert proxy_nym == []
+
+
+@pytest.mark.asyncio
+async def test_session_timeout_is_treated_as_a_spent_exit(stub_session, session_upstream, fresh_metrics, proxy_nym):
+    """A walled exit makes the session hang to its budget instead of erroring."""
+    stub_session._response = quota_429()
+    session_upstream.raises = zen_session.SessionTimeout("session backend did not answer in time")
+
+    await server.chat_completions(StubRequest(dict(CHAT_BODY)))
+
+    assert len(proxy_nym) == 1, "a session that hung to its budget did not ask for a new exit"
