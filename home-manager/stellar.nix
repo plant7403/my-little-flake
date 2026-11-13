@@ -109,26 +109,11 @@
     };
   };
   programs.fuzzel.enable = true; # Super+D in the default setting (app launcher)
-  services.mako.enable = true; # notification daemon
-  services.mako.settings = {
-    "actionable=true" = {
-      anchor = "top-left";
-    };
-    actions = true;
-    anchor = "top-right";
-    # background-color = "#000000";
-    # border-color = "#FFFFFF";
-    # border-radius = 0;
-    default-timeout = 10000;
-    # font = "monospace 10";
-    height = 75;
-    width = 250;
-    icons = true;
-    ignore-timeout = false;
-    layer = "top";
-    margin = 10;
-    markup = true;
-  };
+  # Noctalia owns notifications (its built-in notification daemon claims
+  # org.freedesktop.Notifications and keeps toasts + history in the bar).
+  # Do NOT re-enable services.mako here: while mako runs it holds the
+  # notification bus name, so noctalia's daemon never claims it and the
+  # bar widget/history stays empty (seen 2026-11-13).
   services.udiskie = {
     enable = true;
     settings = {

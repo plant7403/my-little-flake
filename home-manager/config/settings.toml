@@ -1,29 +1,29 @@
-config_version = 14
+config_version = 16
 
 [audio]
 enable_sounds = true
-sound_volume = 0.99999997764825821
+sound_volume = 0.4999999888241291
 
 [backdrop]
-enabled = true
+blur_intensity = 0.1699999962002039
+tint_intensity = 0.37999999150633812
 
 [bar]
-order = [ "main", "spare" ]
+order = [ "main" ]
 
     [bar.main]
+    background_opacity = 0.82999998144805431
     border = "primary"
     border_width = 3.0
-    capsule = true
-    capsule_fill = "on_primary"
+    capsule_border = "tertiary"
     capsule_foreground = "primary"
-    capsule_opacity = 0.099999997764825821
-    capsule_padding = 8.0
     capsule_radius = 16
     capsule_thickness = 0.64999998919665813
-    center = [ "group:g5", "active_window", "clock", "cat", "lyrics_2" ]
+    center = [ "bar_12", "group:g5", "group:g3", "clock", "group:g9", "lyrics_2" ]
     color = "primary"
     concave_edge_corners = false
     contact_shadow = true
+    end = [ "tray", "group:g10", "group:g7", "session" ]
     font_family = "SauceCodePro NFM"
     font_weight = 600
     icon_color = "primary"
@@ -32,7 +32,7 @@ order = [ "main", "spare" ]
     radius = 40
     radius_top_left = 10
     radius_top_right = 10
-    start = [ "workspaces", "group:g1", "summary", "group:g2", "file-search", "mail", "status_3" ]
+    start = [ "workspaces", "group:g8", "group:g1", "group:g2", "file-search" ]
     thickness = 30
     widget_spacing = 8
 
@@ -47,6 +47,7 @@ order = [ "main", "spare" ]
         accordion = true
         accordion_direction = "end"
         border = ""
+        border_width = 1.0
         enabled = true
         fill = "on_primary"
         id = "g2"
@@ -58,23 +59,23 @@ order = [ "main", "spare" ]
         [[bar.main.capsule_group]]
         accordion = false
         accordion_direction = "end"
-        border = "tertiary"
+        border = ""
+        border_width = 1.0
         enabled = true
-        fill = "on_secondary"
-        foreground = "tertiary"
+        fill = "primary"
         id = "g4"
         members = [ "notifications", "keyboard_layout", "network", "bluetooth", "volume", "lid-guard", "brightness", "battery" ]
-        opacity = 0.20000000298023224
+        opacity = 0.40000000596046448
         padding = 8.0
-        widget_spacing = 8
 
         [[bar.main.capsule_group]]
         accordion = false
         accordion_direction = "end"
+        border_width = 1.0
         enabled = true
         fill = "on_primary"
         id = "g5"
-        members = [ "status_2", "status", "privacy", "indicator" ]
+        members = [ "status_2", "status", "privacy" ]
         opacity = 0.20000000298023224
         padding = 20.0
 
@@ -82,7 +83,8 @@ order = [ "main", "spare" ]
         accordion = false
         accordion_direction = "end"
         border = "tertiary"
-        enabled = true
+        border_width = 1.0
+        enabled = false
         fill = "on_tertiary"
         foreground = "tertiary"
         id = "g1"
@@ -96,6 +98,7 @@ order = [ "main", "spare" ]
         accordion = true
         accordion_direction = "end"
         border = ""
+        border_width = 1.0
         enabled = true
         fill = "on_tertiary"
         id = "g6"
@@ -104,8 +107,84 @@ order = [ "main", "spare" ]
         padding = 8.0
         radius = 16.0
 
+        [[bar.main.capsule_group]]
+        accordion = true
+        accordion_direction = "end"
+        border_width = 1.0
+        enabled = false
+        fill = "on_primary"
+        foreground = "primary"
+        id = "g3"
+        members = [ "indicator", "bar_5", "omp-launcher" ]
+        opacity = 0.099999994039535522
+        padding = 8.0
+        radius = 16.0
+
+        [[bar.main.capsule_group]]
+        accordion = false
+        accordion_direction = "end"
+        border = "tertiary"
+        border_width = 1.0
+        enabled = true
+        fill = "on_tertiary"
+        foreground = "tertiary"
+        id = "g7"
+        members = [ "notifications", "bar_10", "network", "bluetooth", "volume", "lid_guard_2", "brightness", "battery" ]
+        opacity = 0.15000000596046448
+        padding = 8.0
+        radius = 8.0
+
+        [[bar.main.capsule_group]]
+        accordion = false
+        accordion_direction = "end"
+        border = "tertiary"
+        border_width = 1.0
+        enabled = true
+        fill = "primary_container"
+        foreground = "primary"
+        id = "g8"
+        members = [ "summary_2", "status_6" ]
+        opacity = 0.51999998092651367
+        padding = 8.0
+        radius = 16.0
+
+        [[bar.main.capsule_group]]
+        accordion = false
+        accordion_delay_ms = 450
+        accordion_direction = "end"
+        accordion_duration = 225
+        border = "tertiary"
+        border_width = 0.5
+        enabled = true
+        fill = "primary_container"
+        foreground = "primary"
+        id = "g9"
+        members = [ "cat", "widget_5", "cmd_runner_2", "widget_6", "status_3" ]
+        opacity = 0.25
+        padding = 8.0
+
+        [[bar.main.capsule_group]]
+        accordion = false
+        accordion_direction = "end"
+        border = "tertiary"
+        border_width = 1.0
+        enabled = true
+        fill = "primary_container"
+        foreground = "primary"
+        id = "g10"
+        members = [ "bar_11", "warp_2", "status_5" ]
+        opacity = 0.51999998092651367
+        padding = 8.0
+        radius = 16.0
+
+    [bar.spare]
+    enabled = false
+
 [battery.device."/org/freedesktop/UPower/devices/phone_dev_94_45_60_42_A7_99"]
 warning_threshold = 10
+
+[bluetooth]
+connect_when_enabled = true
 
 [brightness]
 enable_ddcutil = true
@@ -117,8 +196,7 @@ enabled = true
 refresh_minutes = 240
 
 [control_center]
-sidebar = "full"
-sidebar_section = "full"
+width = 720
 
     [[control_center.shortcuts]]
     type = "wifi"
@@ -133,7 +211,10 @@ sidebar_section = "full"
     type = "power_profile"
 
     [[control_center.shortcuts]]
-    type = "icefish/phone-operate:tile"
+    type = "nightlight"
+
+    [[control_center.shortcuts]]
+    type = "notification"
 
 [desktop_widgets]
 schema_version = 2
@@ -158,7 +239,8 @@ widget_order = [
     "desktop-widget-0000000000000017",
     "desktop-widget-0000000000000018",
     "desktop-widget-0000000000000019",
-    "desktop-widget-000000000000001a"
+    "desktop-widget-000000000000001a",
+    "desktop-widget-000000000000001b"
 ]
 
     [desktop_widgets.grid]
@@ -527,17 +609,33 @@ widget_order = [
         background = false
         grid_layout = false
 
+    [desktop_widgets.widget.desktop-widget-000000000000001b]
+    box_height = 224.0
+    box_width = 256.0
+    cx = 608.0
+    cy = 652.0
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = -0.047999
+    type = "remo/noctes:note"
+
+        [desktop_widgets.widget.desktop-widget-000000000000001b.settings]
+        background = false
+        key = "nota-1"
+
 [dock]
+auto_hide = true
 background_opacity = 0.23999999463558197
 border = "primary"
 border_width = 1.0
 icon_size = 55
 launcher_position = "start"
 magnification_scale = 1.3500000052154064
-pinned = [ "librewolf", "Alacritty", "org.gnome.Nautilus", "dev.zed.Zed", "tauonmb" ]
+pinned = [ "librewolf", "com.mitchellh.ghostty", "org.gnome.Nautilus", "dev.zed.Zed", "tauonmb" ]
+reserve_space = false
 
 [hot_corners]
-delay_ms = 50
 enabled = true
 
     [hot_corners.bottom_left]
@@ -603,7 +701,8 @@ widget_order = [
     "lockscreen-widget-000000000000000f",
     "lockscreen-widget-0000000000000010",
     "lockscreen-widget-0000000000000011",
-    "lockscreen-widget-0000000000000012"
+    "lockscreen-widget-0000000000000012",
+    "lockscreen-widget-0000000000000013"
 ]
 
     [lockscreen_widgets.grid]
@@ -623,7 +722,7 @@ widget_order = [
     type = "login_box"
 
         [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1".settings]
-        background_color = "surface_variant"
+        background_color = "surface_container"
         background_opacity = 0.88
         background_radius = 12.0
         center_password_text = false
@@ -634,6 +733,7 @@ widget_order = [
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
         show_weather = true
@@ -661,6 +761,7 @@ widget_order = [
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
         show_weather = true
@@ -677,7 +778,7 @@ widget_order = [
     type = "login_box"
 
         [lockscreen_widgets.widget."lockscreen-login-box@winit".settings]
-        background_color = "surface_variant"
+        background_color = "surface_container"
         background_opacity = 0.88
         background_radius = 12.0
         center_password_text = false
@@ -688,6 +789,7 @@ widget_order = [
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
         show_weather = true
@@ -905,7 +1007,7 @@ widget_order = [
 
         [lockscreen_widgets.widget.lockscreen-widget-0000000000000011.settings]
         background = false
-        background_color = "outline"
+        background_color = "outline_variant"
         background_opacity = 0.0
         background_padding = 11
         description = ""
@@ -930,11 +1032,37 @@ widget_order = [
         shadow = true
         title = ""
 
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000013]
+    box_height = 0.0
+    box_width = 0.0
+    cx = 576.0
+    cy = 697.5
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "remo/noctes:note"
+
 [notification]
+# Noctalia's built-in notification daemon must own org.freedesktop.Notifications
+# (mako was removed from home-manager/stellar.nix for this — while mako ran it
+# held the bus name and toasts had no history in the bar).
+enable_daemon = true
 background_opacity = 0.32999999262392521
 filter_order = [ "filter" ]
 offset_x = 60
 offset_y = 40
+
+    [notification.filter.filter]
+    allow_permanent = false
+    allowed_urgencies = [ "critical" ]
+    bypass_dnd = false
+    enabled = true
+    match = "noctalia"
+    match_content = "Lid Guard"
+    play_sound = false
+    save_history = false
+    show_toast = false
 
 [osd]
 offset_y = 10
@@ -943,6 +1071,10 @@ position_vertical = "top_left"
 
 [plugin_settings."aristides/udiskie"]
 manager_position = "center"
+
+[plugin_settings."arrifat346afs/systempulse"]
+panel_background_opacity = 0.48999999999999999
+panel_placement = "floating"
 
 [plugin_settings."avivbintangaringga/nix-monitor"]
 clean_command = "nh clean all"
@@ -954,6 +1086,7 @@ lyrics_offset_ms = 300
 marquee_speed = 20
 max_chars = 10
 player_allowlist = [ "*" ]
+selector_placement = "floating"
 show_romanization = true
 show_translation = false
 translation_language = "en"
@@ -990,6 +1123,7 @@ notify_new = true
 [plugin_settings."mindnbytes/nix-status"]
 flake_dir = "/home/inti/my-little-flake"
 nixos_configuration = "stellar"
+use_themed_logos = true
 
 [plugin_settings."nightwatch75/file-search"]
 max_results = 100
@@ -1013,7 +1147,7 @@ video_directory = "/home/inti/Downloads"
 notify_events = false
 
 [plugin_settings."umedbazarov/crashes"]
-terminal_cmd = "alacritty -e"
+terminal_cmd = "ghostty -e"
 
 [plugin_settings."weinguyen/opencode-companion"]
 panel_mode = "fill_right"
@@ -1021,9 +1155,6 @@ server_mode = "external"
 server_url = "http://127.0.0.1:3000"
 show_reasoning = true
 ui_mode = "full"
-
-[plugin_settings."dmopp/settings-to-nix"]
-target_path = "/home/inti/my-little-flake/home-manager/config/gui-settings.nix"
 
 [plugins]
 enabled = [
@@ -1034,41 +1165,36 @@ enabled = [
     "nightwatch75/file-search",
     "8bury/lid-guard",
     "aristides/udiskie",
-    "dunarand/tmux-provider",
     "cleboost/ssh-launcher",
     "imjustdoingmypart/niri-animations",
     "noctalia/mpvpaper",
     "noctalia/wallhaven",
     "cleboost/zed-provider",
-    "weinguyen/procmon",
     "h465855hgg/lyrics",
     "rylos/syncthing",
     "raycursive/niri-displays",
     "weinguyen/shell-command",
     "tmelik/system-monitor",
-    "icefish/phone-operate",
     "alexander/screen-toolkit",
-    "arrifat346afs/systempulse",
     "nocode-96/cmd-runner",
-    "rylos/tailnet",
-    "davemhammer/tailscale",
-    "levi/warp",
     "liamwh/emoji-picker",
-    "setyvii/niri-rules-studio",
     "tordex/processes",
-    "fel/agent-glow",
     "tiobaka/vm-manager",
-    "notoxus/media-island",
     "remo/noctes",
-    "hy4ri/herdr",
     "knyrps/nix-search",
     "ahmedhossamdev/reading-list",
     "srounce/systemd",
     "mindnbytes/nix-status",
-    "tranzem/media-lyrics",
     "davemhammer/gocryptfs",
-    "mdj2812/thunderbird-companion",
-    "dmopp/settings-to-nix"
+    "davemhammer/tailscale",
+    "dmopp/settings-to-nix",
+    "arrifat346afs/systempulse",
+    "umedbazarov/crashes",
+    "levi/warp",
+    "yusuferdemyamali/quickask",
+    "vn1k/icons",
+    "miixz/reaction",
+    "demencia89/androidconnect"
 ]
 
     [[plugins.source]]
@@ -1087,14 +1213,18 @@ enabled = [
     name = "local"
 
 [shell]
+app_icon_color = "primary"
 external_ip_enabled = true
 font_family = "SauceCodePro Nerd Font Mono"
+lang = "en"
 launch_apps_as_systemd_services = true
+niri_overview_close_on_launch_enabled = true
 niri_overview_type_to_launch_enabled = true
 panel_anchor_bar = "main"
 password_style = "random"
 polkit_agent = true
 screen_time_enabled = true
+settings_expand_all_groups = true
 settings_window_translucent = true
 
     [shell.greeter_sync]
@@ -1102,25 +1232,38 @@ settings_window_translucent = true
 
     [shell.launcher]
     app_grid = true
+    auto_paste = "ctrl_shift_v"
+    category_icons_only = true
     fetch_exchange_rates = false
-    pinned = [ "librewolf", "tauonmb", "org.keepassxc.KeePassXC", "Grayjay" ]
+    pinned = [ "librewolf", "tauonmb", "org.keepassxc.KeePassXC", "Grayjay", "dev.zed.Zed" ]
+    show_app_actions = true
+    width = 720
 
     [shell.panel]
-    clipboard_position = "auto"
-    floating_layer = "top"
-    list_item_background = true
+    border_color = "primary"
+    border_width = 3.0
+    clipboard_position = "center"
+    control_center_placement = "floating"
+    list_item_background = false
+    open_near_click_clipboard = true
+    open_near_click_control_center = true
     open_near_click_session = true
     open_near_click_wallpaper = true
-    transparency_mode = "glass"
+    shadow = false
+    transparency_mode = "soft"
     wallpaper_placement = "floating"
+    wallpaper_position = "center"
 
     [shell.screen_corners]
     enabled = true
-    size = 30
 
     [shell.session]
     grid = true
     grid_columns = 1
+
+    [shell.window_switcher]
+    current_workspace_only = true
+    mru = true
 
 [system.monitor]
 cpu_poll_seconds = 10
@@ -1133,7 +1276,9 @@ network_poll_seconds = 15
 builtin = "Ayu"
 community_palette = "Neon Surf"
 custom_palette = "stylix"
-mode = "auto"
+mode = "dark"
+shell_mode = "dark"
+source = "custom"
 wallpaper_scheme = "dysfunctional"
 
     [theme.templates]
@@ -1142,6 +1287,7 @@ wallpaper_scheme = "dysfunctional"
         "btop",
         "gtk3",
         "gtk4",
+        "ghostty",
         "kcolorscheme",
         "kitty",
         "niri",
@@ -1176,27 +1322,26 @@ directory = "/home/inti/Pictures/Wallpapers"
 directory_dark = "/home/inti/Pictures/Wallpapers"
 directory_light = "/home/inti/Pictures/Wallpapers"
 edge_smoothness = 0.69999998435378075
-transition_duration = 13600
+fill_color = "surface"
 transition_on_startup = true
 
     [wallpaper.automation]
     enabled = true
+    interval_seconds = 180
+    pause_on_fullscreen = true
     recursive = true
 
     [wallpaper.default]
-    path = "/home/inti/Pictures/Wallpapers/dark/wallhaven-7jljov.jpg"
+    path = "/home/inti/Pictures/Wallpapers/dark/wallhaven-xe9e3v.jpg"
 
     [wallpaper.last]
-    path = "/home/inti/Pictures/Wallpapers/dark/wallhaven-7jljov.jpg"
-
-    [wallpaper.monitor.eDP-1]
-    fill_color = "tertiary"
+    path = "/home/inti/Pictures/Wallpapers/dark/wallhaven-xe9e3v.jpg"
 
     [wallpaper.monitors.HDMI-A-1]
-    path = "/home/inti/Pictures/Wallpapers/wallhaven-6lymvq.jpg"
+    path = "/home/inti/Pictures/Wallpapers/wallhaven-rq6r1j.jpg"
 
     [wallpaper.monitors.eDP-1]
-    path = "/home/inti/Pictures/Wallpapers/dark/wallhaven-7jljov.jpg"
+    path = "/home/inti/Pictures/Wallpapers/dark/wallhaven-xe9e3v.jpg"
 
     [wallpaper.monitors.winit]
     path = "/home/inti/Pictures/Wallpapers/wallhaven-qrm197.jpg"
@@ -1233,6 +1378,7 @@ capsule_foreground = "tertiary"
 capsule_opacity = 0.0
 capsule_padding = 5
 capsule_radius = 8
+enabled = false
 max_length = 100
 min_length = 100
 show_empty_label = true
@@ -1250,6 +1396,17 @@ max_bar_length = 20
 scale = 1.25
 type = "yuuto/calculator:bar"
 
+[widget.bar_10]
+icon_color = "tertiary"
+show_resolution = false
+type = "raycursive/niri-displays:bar"
+
+[widget.bar_11]
+type = "rylos/syncthing:bar"
+
+[widget.bar_12]
+type = "demencia89/androidconnect:bar"
+
 [widget.bar_2]
 color = "tertiary"
 icon_color = "tertiary"
@@ -1260,12 +1417,18 @@ type = "raycursive/niri-displays:bar"
 type = "rylos/syncthing:bar"
 
 [widget.bar_4]
+enabled = false
 type = "noctalia/wallpaper_depth:bar"
+
+[widget.bar_5]
+type = "hy4ri/herdr:bar"
 
 [widget.battery]
 capsule = true
 capsule_fill = "primary"
+color = "on_surface"
 device = "/org/freedesktop/UPower/devices/battery_BAT0"
+icon_color = "on_surface"
 
 [widget.bluetooth]
 capsule_radius = "auto"
@@ -1276,6 +1439,7 @@ show_label = false
 
 [widget.cat]
 audio_spectrum = true
+capsule = false
 capsule_radius = 8
 input_devices = [ "/dev/input/event4" ]
 rave_mode = true
@@ -1292,21 +1456,28 @@ type = "noctalia/bongocat:cat"
     scroll_up = "volume-up"
 
 [widget.clock]
+anchor = true
 capsule_border = "tertiary"
 capsule_opacity = 0.20000000000000001
 capsule_padding = 20
 capsule_radius = "auto"
-color = "primary"
-icon_color = "primary"
 scale = 1.1000000000000001
 scroll_repeat = "steps"
 timezone = "Europe/Madrid"
+
+    [widget.clock.actions]
+    left = "panel-toggle control-center"
+
+[widget.cmd_runner_2]
+show_label = false
+type = "nocode-96/cmd-runner:cmd-runner"
 
 [widget.cpu]
 stat = "cpu_usage"
 type = "sysmon"
 
 [widget.file-search]
+capsule = false
 type = "nightwatch75/file-search:file-search"
 
 [widget.indicator]
@@ -1332,19 +1503,20 @@ color = "secondary"
 icon_color = "on_primary"
 type = "8bury/lid-guard:lid-guard"
 
+[widget.lid_guard_2]
+type = "8bury/lid-guard:lid-guard"
+
 [widget.lyrics]
 anchor = true
 type = "h465855hgg/lyrics:lyrics"
 
 [widget.lyrics_2]
-enabled = true
 max_lines = 2
 secondary_line_mode = "romanization"
+settings_page = "karaoke"
+show_glyph = true
 show_romanization = true
 type = "h465855hgg/lyrics:lyrics"
-
-[widget.mail]
-type = "mdj2812/thunderbird-companion:mail"
 
 [widget.media]
 art_size = 18
@@ -1363,6 +1535,9 @@ show_vpn_label = true
 [widget.notifications.actions]
 right = "notification-dnd-toggle"
 
+[widget.omp-launcher]
+type = "emiliovenegas/omp-launcher:omp-launcher"
+
 [widget.privacy]
 hide_inactive = true
 
@@ -1375,6 +1550,7 @@ anchor = true
 font_weight = 400
 
 [widget.status]
+capsule = false
 hide_when_empty = true
 type = "aristides/udiskie:status"
 
@@ -1382,26 +1558,27 @@ type = "aristides/udiskie:status"
 type = "icefish/phone-operate:status"
 
 [widget.status_3]
+capsule = false
 type = "tiobaka/vm-manager:status"
 
 [widget.status_4]
 type = "mindnbytes/nix-status:status"
 
-[widget.summary]
+[widget.status_5]
 capsule = true
-capsule_border = "tertiary"
-capsule_fill = "on_tertiary"
-capsule_foreground = "tertiary"
-capsule_padding = 8
-color = "tertiary"
-enabled = false
-icon_color = "tertiary"
-network_interface = "wlp0s20f3"
+show_counts = false
+type = "davemhammer/tailscale:status"
+
+[widget.status_6]
+type = "mindnbytes/nix-status:status"
+
+[widget.summary_2]
+activity_color = "tertiary"
 show_cpu_details_in_tooltip = true
 show_separators = false
 type = "tmelik/system-monitor:summary"
 
-    [widget.summary.actions]
+    [widget.summary_2.actions]
     right = "exec btop-pane"
 
 [widget.sysmon]
@@ -1416,14 +1593,16 @@ stat = "cpu_temp"
 type = "sysmon"
 
 [widget.toggle]
+enabled = false
 type = "0lucasmatheus/awwwall:toggle"
 
 [widget.tray]
 anchor = true
-detached_panel = true
+capsule = false
 drawer = true
 drawer_columns = 2
 drawer_item_size = 20.0
+match_adjacent_spacing = true
 pinned = [
     "Syncthing Tray",
     "systray_664600",
@@ -1431,7 +1610,9 @@ pinned = [
     "Anywherelan",
     "Element * | pak-matrix",
     "easyeffects",
-    "tray-icon tray app main"
+    "tray-icon tray app main",
+    "KeePassXC",
+    "nym-vpn-app"
 ]
 
 [widget.volume]
@@ -1445,6 +1626,7 @@ show_label = false
 type = "noctalia/wallhaven:wallhaven"
 
 [widget.wallpaper]
+capsule = false
 capsule_border = "surface"
 
     [widget.wallpaper.actions]
@@ -1453,6 +1635,9 @@ capsule_border = "surface"
     right = "exec noctalia-wallpaperctl toggle"
 
 [widget.warp]
+type = "levi/warp:warp"
+
+[widget.warp_2]
 type = "levi/warp:warp"
 
 [widget.widget]
@@ -1465,8 +1650,15 @@ type = "weinguyen/opencode-companion:widget"
 icon_only = true
 type = "weinguyen/procmon:widget"
 
+[widget.widget_5]
+type = "tordex/processes:widget"
+
+[widget.widget_6]
+type = "alexander/screen-toolkit:widget"
+
 [widget.workspaces]
 active_pill_size = 2.5
+capsule = false
 capsule_opacity = 0.0
 capsule_padding = 0
 capsule_radius = "auto"
@@ -1474,82 +1666,6 @@ empty_color = "#F9E9B4"
 focused_color = "#82ECFF"
 focused_output_only = true
 inactive_pill_size = 1.1000000000000001
-label_source = "name"
 max_label_chars = 5
 occupied_color = "#F368FF"
-style = "minimal"
 urgent_color = "#FF0000"
-
-# my-little-flake-395r: spare showcase bar (live-first 2026-10-01). Holds every
-# configured widget that bar.main does not display: orphaned groups g4/g6 +
-# unused widget tables + new instances for enabled-plugin widgets that had no
-# table yet. Bottom edge so it never fights main. Trim freely per taste.
-# Deliberately NOT on spare: "widget" ([widget.widget] points at
-# blackbartblues/audio-switcher, whose plugin is not enabled).
-
-    [bar.spare]
-    background_opacity = 0.80000001192092896
-    border = "primary"
-    border_width = 3.0
-    capsule = true
-    capsule_fill = "on_primary"
-    capsule_foreground = "primary"
-    capsule_opacity = 0.099999997764825821
-    capsule_padding = 8.0
-    capsule_radius = 16
-    capsule_thickness = 0.64999998919665813
-    center = [ "media", "taskbar", "audio_visualizer", "sysmon", "launcher", "lyrics", "bar", "now-playing", "now-playing_2" ]
-    color = "primary"
-    concave_edge_corners = false
-    contact_shadow = true
-    enabled = true
-    font_family = "SauceCodePro NFM"
-    font_weight = 600
-    icon_color = "primary"
-    margin_ends = 45
-    padding = 16
-    position = "bottom"
-    radius = 40
-    radius_top_left = 10
-    radius_top_right = 10
-    start = [ "notifications", "network", "bluetooth", "volume", "brightness", "battery", "keyboard_layout", "lid-guard", "tray", "session" ]
-    thickness = 30
-    widget_spacing = 8
-    end = [ "notes", "cmd-runner", "rules", "widget_2", "widget_4", "bar_2", "bar_3", "bar_5", "bar_6", "bar_7", "bar_8", "bar_9", "warp" ]
-
-# my-little-flake-395r: new instances for enabled-plugin bar widgets that had
-# no [widget.*] table yet (one type per instance; _2 suffix follows the
-# status/status_2 precedent for shared short ids).
-
-[widget.notes]
-type = "noctalia/notes:notes"
-
-[widget.cmd-runner]
-type = "nocode-96/cmd-runner:cmd-runner"
-
-[widget.rules]
-type = "setyvii/niri-rules-studio:rules"
-
-[widget.now-playing]
-type = "notoxus/media-island:now-playing"
-
-[widget.now-playing_2]
-type = "tranzem/media-lyrics:now-playing"
-
-[widget.bar_5]
-type = "dunarand/bookmarks:bar"
-
-[widget.bar_6]
-type = "rylos/tailnet:bar"
-
-[widget.bar_7]
-type = "remo/noctes:bar"
-
-[widget.bar_8]
-type = "hy4ri/herdr:bar"
-
-[widget.bar_9]
-type = "ahmedhossamdev/reading-list:bar"
-
-[widget.widget_4]
-type = "alexander/screen-toolkit:widget"

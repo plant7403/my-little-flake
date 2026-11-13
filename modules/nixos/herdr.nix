@@ -194,8 +194,10 @@ let
     row_gap = 0
     rows = [["state_icon", "workspace", "tab"], ["agent"]]
 
-    # Mako is the desktop notifier (home-manager/stellar.nix services.mako).
-    # "system" pushes background agent done/blocked to mako via dbus so you
+    # Noctalia is the desktop notifier (its built-in daemon, see
+    # home-manager/stellar.nix where mako was removed for it).
+    # "system" pushes background agent done/blocked to the desktop daemon via
+    # dbus so you
     # see it even when herdr is not focused. "herdr" alone is in-app only.
     [ui.toast]
     delivery = "system"
@@ -287,7 +289,7 @@ let
     width = "80%"
     height = "80%"
 
-    # Sounds stay off: mako/system toasts already cover background agents.
+    # Sounds stay off: noctalia/system toasts already cover background agents.
     [ui.sound]
     enabled = false
   '';

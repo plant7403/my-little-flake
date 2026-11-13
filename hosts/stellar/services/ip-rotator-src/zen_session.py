@@ -1082,8 +1082,28 @@ def _text_of(message: Dict[str, Any]) -> str:
     )
 
 
-def _send(session_id: str, model_id: str, prompt: str, timeout: float
-          ) -> Tuple[str, Dict[str, Any]]:
+_TOOLS_OFF: Optional[Dict[str, bool]] = None
+
+
+def _tools_off() -> Dict[str, bool]:
+    """Every tool opencode offers, set false. Ids are read once from the server; the
+    wildcard covers MCP tools, whose names are per-server and not listed there."""
+    global _TOOLS_OFF
+    if _TOOLS_OFF is None:
+        off: Dict[str, bool] = {"*": False}
+        try:
+            ids = requests.get(f"{SESSION_BASE}/experimental/tool/ids", timeout=5).json()
+            off.update({i: False for i in ids if isinstance(i, str)})
+        except Exception:
+            pass  # the wildcard still applies; retried on the next call
+        else:
+            _TOOLS_OFF = off
+        return off
+    return _TOOLS_OFF
+
+
+def _send(session_id: str, model_id: str, prompt: str, timeout: float,
+          system: Optional[str] = None) -> Tuple[str, Dict[str, Any]]:
     """POST one prompt and wait for its turn. Returns (message id, envelope).
 
     The synchronous POST /session/{id}/message. The request body is the same
@@ -1104,15 +1124,18 @@ def _send(session_id: str, model_id: str, prompt: str, timeout: float
     silently change which model answers.
     """
     message_id = f"msg_proxy{uuid.uuid4().hex[:16]}"
-    response = _post(
-        f"/session/{session_id}/message",
-        {
-            "messageID": message_id,
-            "model": {"providerID": SESSION_PROVIDER, "modelID": model_id},
-            "parts": [{"type": "text", "text": prompt}],
-        },
-        timeout=timeout,
-    )
+    body: Dict[str, Any] = {
+        "messageID": message_id,
+        "model": {"providerID": SESSION_PROVIDER, "modelID": model_id},
+        "parts": [{"type": "text", "text": prompt}],
+        # The session is an LLM transport here, not an agent. Without this the opencode
+        # `build` agent ran its own bash/skill/MCP tools on the host for proxied
+        # requests (measured 2026-11-13: `ls -la /home/inti`), and the caller never saw it.
+        "tools": _tools_off(),
+    }
+    if system:
+        body["system"] = system
+    response = _post(f"/session/{session_id}/message", body, timeout=timeout)
     try:
         envelope = response.json()
     except ValueError as exc:
@@ -1209,7 +1232,8 @@ def _enqueue(session_id: str, model_id: str, prompt: str, timeout: float) -> str
     return message_id
 
 
-def complete(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> str:
+def complete(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT,
+             system: Optional[str] = None) -> str:
     """Run one prompt to completion and return the assistant's text.
 
     One blocking POST /session/{id}/message. The request stays open for the
@@ -1227,7 +1251,7 @@ def complete(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> st
     """
     session_id = _create_session()
     try:
-        message_id, envelope = _send(session_id, model_id, prompt, timeout)
+        message_id, envelope = _send(session_id, model_id, prompt, timeout, system)
         message = _finished_reply(session_id, message_id, envelope, timeout)
         info = message.get("info", {})
         if info.get("error"):
@@ -1259,7 +1283,8 @@ def complete(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> st
         _delete_session(session_id)
 
 
-def stream(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> Iterator[str]:
+def stream(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT,
+           system: Optional[str] = None) -> Iterator[str]:
     """Yield the assistant's text, once it is final.
 
     Same synchronous POST complete() uses, so the reply is already settled when
@@ -1273,7 +1298,7 @@ def stream(model_id: str, prompt: str, timeout: float = REQUEST_TIMEOUT) -> Iter
     """
     session_id = _create_session()
     try:
-        message_id, envelope = _send(session_id, model_id, prompt, timeout)
+        message_id, envelope = _send(session_id, model_id, prompt, timeout, system)
         message = _finished_reply(session_id, message_id, envelope, timeout)
         info = message.get("info", {})
         if info.get("error"):
