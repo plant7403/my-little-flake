@@ -46,8 +46,12 @@ in
     wantedBy = [ "multi-user.target" ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
-    # warp-cli resolved via PATH (rotator.py uses shutil.which + fallbacks).
-    path = [ pkgs.cloudflare-warp ];
+    # warp-cli / nym-vpnc resolved via PATH (rotator.py uses shutil.which + fallbacks).
+    # nym-vpnc drives rotate_nym(): it only reconnects an already-connected tunnel.
+    path = [
+      pkgs.cloudflare-warp
+      pkgs.nym-vpn-core
+    ];
     environment = {
       METRICS_DB_PATH = "${stateDir}/metrics.db";
       PROXY_LIST_FILE = "${stateDir}/proxies.txt";

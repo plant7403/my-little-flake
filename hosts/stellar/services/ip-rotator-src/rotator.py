@@ -3,6 +3,7 @@ import ipaddress
 import json
 import logging
 import os
+import re
 import shutil
 import signal
 import sqlite3
@@ -701,6 +702,111 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
 
 
 
+# -----------------------------------------------------------------------------
+# Nym VPN exit rotation
+# -----------------------------------------------------------------------------
+# The opencode *session* path (opencode serve on :3000) never touches the WARP
+# SOCKS proxy: it egresses from the host's own route, which with NymVPN up is
+# the nym exit. WARP rotation therefore cannot move it. `nym-vpnc reconnect`
+# picks a fresh random exit gateway (measured: Kyiv -> Johannesburg in ~5s).
+NYM_BIN = os.environ.get("NYM_VPNC_BIN", "nym-vpnc")
+NYM_RECONNECT_TIMEOUT = int(os.environ.get("NYM_RECONNECT_TIMEOUT_SECONDS", "60"))
+# A reconnect interrupts every connection on the host, so rotations are rate-limited
+# here, in the process that owns the tunnel, whatever the caller does.
+NYM_MIN_INTERVAL = float(os.environ.get("NYM_ROTATE_MIN_INTERVAL_SECONDS", "300"))
+_nym_exit: Optional[str] = None
+_nym_rotations = 0
+_nym_last_attempt: Optional[float] = None  # monotonic
+_nym_last_error: Optional[str] = None
+# "State: Connected wg to <entry>:51822 [key] → <exit>:51822 [key]"
+_NYM_STATE_CONNECTED = re.compile(r"^State:\s*Connected\b", re.MULTILINE)
+_NYM_EXIT = re.compile(r"→\s*(\[[^\]]+\]|[0-9.]+):\d+")
+
+
+def parse_nym_status(text: str) -> tuple[bool, Optional[str]]:
+    """(connected, exit address) read off `nym-vpnc status` output."""
+    match = _NYM_EXIT.search(text or "")
+    return (
+        bool(_NYM_STATE_CONNECTED.search(text or "")),
+        match.group(1).strip("[]") if match else None,
+    )
+
+
+def _nym_status() -> Optional[tuple[bool, Optional[str]]]:
+    global _nym_last_error
+    try:
+        res = subprocess.run([NYM_BIN, "status"], capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        _nym_last_error = f"'{NYM_BIN} status' failed: {exc}"
+        log.error(_nym_last_error)
+        return None
+    return parse_nym_status((res.stdout or "") + (res.stderr or ""))
+
+
+def rotate_nym(reason: str = "Triggered", *, force: bool = False) -> bool:
+    """Move the nym exit gateway; True only if the egress network changed.
+
+    Never starts a tunnel that is off: whether nym runs is the owner's call.
+    ``force`` skips the stream-lease gate only, never the rate limit.
+    """
+    global _nym_exit, _nym_rotations, _nym_last_attempt, _nym_last_error
+    with rotation_lock:
+        now = time.monotonic()
+        if _nym_last_attempt is not None and now - _nym_last_attempt < NYM_MIN_INTERVAL:
+            log.info("Nym rotation (%s) skipped: last attempt %.0fs ago, minimum %.0fs.",
+                     reason, now - _nym_last_attempt, NYM_MIN_INTERVAL)
+            return False
+        leases = count_active_flow_leases()
+        if not force and leases:
+            log.info("Nym rotation skipped — %d active streaming flow lease(s) in progress.", leases)
+            return False
+        state = _nym_status()
+        if state is None:
+            return False
+        connected, old_exit = state
+        if not connected or not old_exit:
+            _nym_last_error = "nym-vpn is not connected (or its exit is unreadable); not starting it"
+            log.warning("Nym rotation (%s) skipped: %s.", reason, _nym_last_error)
+            return False
+
+        _nym_last_attempt = now
+        log.info("Nym rotation (%s): reconnecting from exit %s.", reason, old_exit)
+        try:
+            res = subprocess.run([NYM_BIN, "reconnect"], capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            _nym_last_error = f"'{NYM_BIN} reconnect' failed: {exc}"
+            log.error(_nym_last_error)
+            return False
+        if res.returncode != 0:
+            _nym_last_error = f"'{NYM_BIN} reconnect' exited {res.returncode}: {(res.stderr or res.stdout).strip()[:200]}"
+            log.error(_nym_last_error)
+            return False
+
+        deadline = time.monotonic() + NYM_RECONNECT_TIMEOUT
+        new_exit: Optional[str] = None
+        while time.monotonic() < deadline:
+            time.sleep(2)
+            state = _nym_status()
+            if state and state[0] and state[1]:
+                new_exit = state[1]
+                if new_exit != old_exit:
+                    break
+        if new_exit is None:
+            _nym_last_error = f"nym-vpn did not reconnect within {NYM_RECONNECT_TIMEOUT}s"
+            log.error(_nym_last_error)
+            return False
+        if not is_distinct_egress(new_exit, old_exit):
+            _nym_last_error = f"nym reconnect kept the exit network ({old_exit} -> {new_exit})"
+            log.warning(_nym_last_error)
+            return False
+
+        _nym_exit = new_exit
+        _nym_rotations += 1
+        _nym_last_error = None
+        log.info("Nym rotation (%s) verified: %s -> %s.", reason, old_exit, new_exit)
+        return True
+
+
 def rotation_health() -> Dict[str, object]:
     """Snapshot of rotation health, shared by /health and /status.
 
@@ -719,6 +825,9 @@ def rotation_health() -> Dict[str, object]:
         "active_flow_leases": count_active_flow_leases(),
         "last_warp_error": _last_warp_error,
         "egress_v6": _current_v6,
+        "nym_exit": _nym_exit,
+        "nym_rotations": _nym_rotations,
+        "last_nym_error": _nym_last_error,
     }
 
 
@@ -896,7 +1005,7 @@ def start_rotator_http_server():
     ip-rotator-proxy.nix, WARP_ROTATOR_URL), so loopback is sufficient.
     """
     try:
-        from fastapi import FastAPI
+        from fastapi import FastAPI, HTTPException
         import uvicorn
         
         rotator_app = FastAPI()
@@ -913,9 +1022,24 @@ def start_rotator_http_server():
             }
 
         @rotator_app.post("/rotate")
-        def http_rotate():
-            success = rotate_warp(reason="Remote HTTP Dashboard Trigger")
-            return {"status": "success" if success else "failed", "verified_ip": _current_ip}
+        def http_rotate(layer: str = "warp"):
+            # `warp` stays the default so the existing proxy caller is unchanged.
+            # `nym` moves the VPN exit that the opencode session path (and WARP's
+            # own underlay) egresses from; `both` does nym first, then WARP, so
+            # the fresh WARP tunnel is built on the new exit.
+            if layer not in ("warp", "nym", "both"):
+                raise HTTPException(status_code=400, detail="layer must be warp, nym or both")
+            layers: Dict[str, bool] = {}
+            if layer in ("nym", "both"):
+                layers["nym"] = rotate_nym(reason="Remote HTTP Trigger")
+            if layer in ("warp", "both"):
+                layers["warp"] = rotate_warp(reason="Remote HTTP Dashboard Trigger")
+            return {
+                "status": "success" if any(layers.values()) else "failed",
+                "verified_ip": _current_ip,
+                "nym_exit": _nym_exit,
+                "layers": layers,
+            }
         
         @rotator_app.get("/status")
         def http_status():

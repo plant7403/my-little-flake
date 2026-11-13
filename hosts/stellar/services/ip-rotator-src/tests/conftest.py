@@ -145,9 +145,11 @@ def clean_quota_memo():
     fallback for every later test, and three of them raise the account wall."""
     server._quota_exhausted.clear()
     server._quota_retry_epoch = 0.0
+    server._session_quota_fault_at = None
     yield
     server._quota_exhausted.clear()
     server._quota_retry_epoch = 0.0
+    server._session_quota_fault_at = None
 
 
 @pytest.fixture(scope="session", autouse=True)

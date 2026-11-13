@@ -141,3 +141,38 @@ async def test_non_stream_empty_reply_still_returns_none(session_upstream):
     response = await server.session_fallback_response(MODEL, dict(PAYLOAD), False, server.WIRE_CHAT)
 
     assert response is None, "whitespace-only reply was reported as a completion"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("wire", [server.WIRE_ANTHROPIC, server.WIRE_RESPONSES])
+@pytest.mark.parametrize("failure", ["raises", "empty"])
+async def test_stream_failure_on_non_chat_wires_returns_none(session_upstream, wire, failure):
+    """Anthropic/Responses open frames must not be the 'answer' the peek sees.
+
+    Their `open()` is non-empty, so emitting it before the first text made the
+    peek see a frame and commit 200 for a session that never answered.
+    """
+    if failure == "raises":
+        session_upstream.raises = zen_session.SessionUnavailable("no finished assistant turn")
+    else:
+        session_upstream.chunks = []
+
+    response = await server.session_fallback_response(MODEL, dict(PAYLOAD), True, wire)
+
+    assert response is None, f"hollow 200 on the {wire} wire: {await _drain(response)!r}"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("wire,opener", [
+    (server.WIRE_ANTHROPIC, "event: message_start"),
+    (server.WIRE_RESPONSES, "event: response.created"),
+])
+async def test_stream_with_content_on_non_chat_wires_opens_before_text(session_upstream, wire, opener):
+    session_upstream.chunks = ["PONG"]
+
+    response = await server.session_fallback_response(MODEL, dict(PAYLOAD), True, wire)
+
+    assert response is not None and response.status_code == 200
+    body = await _drain(response)
+    assert body.startswith(opener), body[:80]
+    assert body.index("PONG") > body.index(opener)
