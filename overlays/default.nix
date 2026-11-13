@@ -38,6 +38,21 @@
       ) old.nativeBuildInputs;
     });
 
+    # btop: elide Nix store hashes in the process Command column so that
+    # /nix/store/6qqq5prql4952z0wfm5ymjfr7cx4ab7z-systemd-262/lib/... reads as
+    # /nix/store/...ab7z-systemd-262/lib/... (last 4 hash chars kept).
+    # Display-only: filtering, sorting and the detailed view use the original
+    # command. Upstream has no option for this (btop#657; PRs #1859/#1924
+    # unmerged), so patch the one drawing call. --replace-fail makes a
+    # nixpkgs bump that moves the anchor break the build loudly, not silently.
+    btop = prev.btop.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace src/btop_draw.cpp --replace-fail \
+          'const auto san_cmd = replace_ascii_control(p.cmd);' \
+          'const auto san_cmd = replace_ascii_control([](std::string s) { for (size_t p = 0; (p = s.find("/nix/store/", p)) != std::string::npos;) { const size_t h = p + 11; if (h + 33 <= s.size() and s[h + 32] == 45) { s.replace(h, 32, "..." + s.substr(h + 28, 4)); p = h + 7; } else p = h; } return s; }(p.cmd));'
+      '';
+    });
+
     # NOTE: noctalia override removed 2026-10-01 (slim-the-build): the border
     # postPatch never applied to the flake (cachix) package we actually run,
     # and overrideAttrs broke the cache for the pkgs.noctalia copy used by

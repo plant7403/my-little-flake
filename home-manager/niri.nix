@@ -235,14 +235,24 @@
           # opacity 0.2
           draw-border-with-background = false;
         }
-        # Noctalia system-stats right-click pane (btop-pane): compact tiled
-        # column, so btop opens as a normal niri pane instead of half-screen.
+        # Noctalia system-stats right-click popup (btop-pane): floating
+        # "dropdown" under the bar, left-aligned with the system-stats
+        # capsule and big enough that btop doesn't hit its minimum size.
         {
           matches = [
             { app-id = "^btop-pane$"; }
           ];
+          open-floating = true;
           default-column-width = {
-            proportion = 0.33333;
+            fixed = 1100;
+          };
+          default-window-height = {
+            fixed = 700;
+          };
+          default-floating-position = {
+            x = 95;
+            y = 8;
+            relative-to = "top-left";
           };
         }
         {
