@@ -809,15 +809,445 @@ def rotate_nym(reason: str = "Triggered", *, force: bool = False) -> bool:
         return True
 
 
-def rotation_health() -> Dict[str, object]:
+# -----------------------------------------------------------------------------
+# Dependency health
+# -----------------------------------------------------------------------------
+# /health used to answer from counters this process owned: rotations, failures,
+# last success. Those describe what the rotator DID, not what it can do now. A
+# rotator whose warp-svc died an hour ago still reports the last rotation and a
+# clean counter, and the proxy -- which has no way to reach warp-cli itself --
+# had to trust it. These checks observe the dependencies directly, and every
+# one carries its own status, timestamp and detail so a reader can tell
+# "healthy now" from "healthy the last time anyone looked".
+#
+# Every external probe is cached for its own TTL. /health is scraped by the
+# proxy, by Grafana and by an operator's shell, and `warp-cli status` is a
+# ~30 ms IPC call while an egress probe is a full HTTPS round trip through the
+# tunnel; one slow family must not hold the other's answer hostage. Cached
+# answers say how old they are rather than pretending to be live.
+WARP_STATUS_TTL_SECONDS = float(os.environ.get("WARP_STATUS_TTL_SECONDS", "10"))
+NYM_STATUS_TTL_SECONDS = float(os.environ.get("NYM_STATUS_TTL_SECONDS", "10"))
+EGRESS_PROBE_TTL_SECONDS = float(os.environ.get("EGRESS_PROBE_TTL_SECONDS", "30"))
+
+_warp_status_cache: Dict[str, Any] = {"stamped_at": 0.0, "data": None}
+_warp_status_lock = threading.Lock()
+_nym_status_cache: Dict[str, Any] = {"stamped_at": 0.0, "data": None}
+_nym_status_lock = threading.Lock()
+_egress_probe_cache: Dict[str, Any] = {
+    "stamped_at": 0.0, "ip": None, "v6": None,
+    "latency_ms": None, "error": None,
+}
+_egress_probe_lock = threading.Lock()
+_egress_refresh_running = threading.Event()
+
+# The last response of the rotator's own health monitor, not a summary of it.
+# The monitor used to keep its counters in local variables, so /health could
+# only report rotation outcomes and nothing about whether the endpoint the
+# rotator exists to keep reachable was answering at all.
+_health_probe_state: Dict[str, Any] = {
+    "endpoint": CHECK_ENDPOINT,
+    "checked_at": None,
+    "ok_at": None,
+    "status_code": None,
+    "latency_ms": None,
+    "error": None,
+    "consecutive_failures": 0,
+    "consecutive_server_errors": 0,
+    "consecutive_transport_errors": 0,
+    "total_checks": 0,
+    "total_failures": 0,
+}
+_health_probe_lock = threading.Lock()
+
+
+def _iso_now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime())
+
+
+def _quiet_run(argv: List[str], timeout: float) -> tuple[int, str, float]:
+    """Run a probe command without logging.
+
+    `_run_warp_cli` logs every invocation at INFO because it executes mutations.
+    `status` is read-only and runs on every health scrape, so reusing it would
+    turn a 10-second cache into 8,640 journal lines a day for no information.
+    """
+    started = time.monotonic()
+    try:
+        res = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+        out = "\n".join(p for p in (res.stdout or "", res.stderr or "") if p).strip()
+        return res.returncode, out, (time.monotonic() - started) * 1000.0
+    except subprocess.TimeoutExpired as exc:
+        raw = b"".join(p for p in (exc.stdout, exc.stderr) if p)
+        out = raw.decode("utf-8", "replace").strip() if isinstance(raw, bytes) else str(raw or "").strip()
+        return 124, (out + f"\n(timed out after {timeout:g}s)").strip(), timeout * 1000.0
+    except FileNotFoundError:
+        return 127, f"{argv[0]} not found", 0.0
+    except Exception as exc:
+        return 1, f"{type(exc).__name__}: {exc}", (time.monotonic() - started) * 1000.0
+
+
+def parse_warp_status(text: str) -> Dict[str, Any]:
+    """Parse `warp-cli status` into a tunnel state, not a bool.
+
+    The old predicate searched for "Connected" anywhere in the output, so
+    "Status update: Connecting" passed it while the handshake was still in
+    flight. Requiring the state field to *start* with Connected keeps
+    "Connecting" and "Disconnected" out, and keeps the network quality
+    ("unstable") because a connected tunnel that drops half its packets is the
+    fault this endpoint is supposed to make visible.
+    """
+    state = None
+    network = None
+    for line in (text or "").splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        lowered = stripped.lower()
+        if lowered.startswith("status update:"):
+            state = stripped.split(":", 1)[1].strip()
+        elif lowered.startswith("network:"):
+            network = stripped.split(":", 1)[1].strip()
+    connected = bool(state and re.match(r"^connected\b", state, re.IGNORECASE))
+    return {"state": state or "unknown", "network": network, "connected": connected}
+
+
+def warp_health(*, force: bool = False) -> Dict[str, Any]:
+    """Whether the WARP CLI can actually drive a connected tunnel right now."""
+    now = time.monotonic()
+    if not force:
+        with _warp_status_lock:
+            if now - _warp_status_cache["stamped_at"] < WARP_STATUS_TTL_SECONDS:
+                return dict(_warp_status_cache["data"])
+
+    warp_bin = get_warp_bin()
+    available = bool(shutil.which(warp_bin) or os.path.exists(warp_bin))
+    if not available:
+        data = {
+            "available": False,
+            "reachable": False,
+            "connected": False,
+            "state": "warp-cli not found",
+            "network": None,
+            "bin": warp_bin,
+            "latency_ms": None,
+            "error": f"warp-cli not found (looked for {warp_bin})",
+            "checked_at": _iso_now(),
+        }
+    else:
+        rc, out, latency = _quiet_run([warp_bin, "--accept-tos", "status"], timeout=5)
+        parsed = parse_warp_status(out)
+        data = {
+            "available": True,
+            "reachable": rc == 0,
+            "connected": parsed["connected"] if rc == 0 else False,
+            "state": parsed["state"],
+            "network": parsed["network"],
+            "bin": warp_bin,
+            "latency_ms": round(latency, 1),
+            "error": None if rc == 0 else f"warp-cli status exited {rc}: {out[:200]}",
+            "checked_at": _iso_now(),
+        }
+    with _warp_status_lock:
+        _warp_status_cache["stamped_at"] = time.monotonic()
+        _warp_status_cache["data"] = data
+    return dict(data)
+
+
+def _egress_probe_now() -> None:
+    """Probe the address the WARP tunnel egresses from, once.
+
+    Deliberately one HTTPS round trip and not two: get_public_ip() already
+    falls back from ipify to ifconfig.me, which can cost 10 seconds when the
+    tunnel is down. That is fine in the background refresher, which is where
+    this normally runs, but it must never be on the /health critical path.
+    """
+    global _current_ip
+    started = time.monotonic()
+    try:
+        ip = get_public_ip()
+        error = None if ip else "no address returned through the configured egress"
+    except Exception as exc:
+        ip = None
+        error = f"{type(exc).__name__}: {exc}"
+    with _egress_probe_lock:
+        _egress_probe_cache["stamped_at"] = time.monotonic()
+        _egress_probe_cache["ip"] = ip
+        _egress_probe_cache["v6"] = _current_v6
+        _egress_probe_cache["latency_ms"] = round((time.monotonic() - started) * 1000.0, 1)
+        _egress_probe_cache["error"] = error
+    # The rotator's own pre-image was seeded once at startup and stayed None
+    # for the life of the process when that first probe happened during a
+    # tunnel reconnect. A successful live probe is the same observation, so it
+    # fills the hole instead of leaving /status reporting "current_ip: null"
+    # beside a tunnel that is plainly up.
+    if ip and _current_ip is None:
+        _current_ip = ip
+
+
+def _refresh_egress_probe() -> None:
+    """Refresh the egress cache in the background, at most one refresh at a time."""
+    if _egress_refresh_running.is_set():
+        return
+    _egress_refresh_running.set()
+
+    def _run():
+        try:
+            _egress_probe_now()
+        finally:
+            _egress_refresh_running.clear()
+
+    threading.Thread(target=_run, name="egress-health-probe", daemon=True).start()
+
+
+def egress_health(*, force: bool = False) -> Dict[str, Any]:
+    """The tunnel's current exit address, from cache unless forced."""
+    now = time.monotonic()
+    with _egress_probe_lock:
+        fresh = now - _egress_probe_cache["stamped_at"] < EGRESS_PROBE_TTL_SECONDS
+        snapshot = dict(_egress_probe_cache)
+    if force:
+        _egress_probe_now()
+        with _egress_probe_lock:
+            snapshot = dict(_egress_probe_cache)
+        fresh = True
+    elif not fresh:
+        # Never block /health on a dead tunnel. Return the last measured value
+        # with its age and start the refresh; the next scrape gets the answer.
+        _refresh_egress_probe()
+    age = max(0.0, time.monotonic() - (snapshot.get("stamped_at") or 0.0))
+    return {
+        "ip": snapshot.get("ip"),
+        "v6": snapshot.get("v6"),
+        "latency_ms": snapshot.get("latency_ms"),
+        "error": snapshot.get("error"),
+        "stale": not fresh,
+        "age_seconds": round(age, 1),
+        "socks_proxy": (os.environ.get("WARP_SOCKS5_PROXY") or "").strip() or None,
+    }
+
+
+def nym_health(*, force: bool = False) -> Dict[str, Any]:
+    """Whether NymVPN is installed, connected, and on which exit."""
+    now = time.monotonic()
+    if not force:
+        with _nym_status_lock:
+            if now - _nym_status_cache["stamped_at"] < NYM_STATUS_TTL_SECONDS:
+                return dict(_nym_status_cache["data"])
+
+    nym_bin = shutil.which(NYM_BIN) or NYM_BIN
+    available = bool(shutil.which(nym_bin) or os.path.exists(nym_bin))
+    if not available:
+        data = {
+            "available": False,
+            "connected": False,
+            "state": "nym-vpnc not found",
+            "exit": None,
+            "raw": None,
+            "error": f"nym-vpnc not found (looked for {nym_bin})",
+            "checked_at": _iso_now(),
+        }
+    else:
+        rc, out, latency = _quiet_run([nym_bin, "status"], timeout=5)
+        connected, exit_addr = parse_nym_status(out)
+        state = next(
+            (line.strip() for line in out.splitlines() if line.strip().lower().startswith("state:")),
+            "unknown",
+        )
+        data = {
+            "available": True,
+            "connected": connected if rc == 0 else False,
+            "state": state,
+            "exit": exit_addr,
+            "raw": out[:400] or None,
+            "latency_ms": round(latency, 1),
+            "error": None if rc == 0 else f"nym-vpnc status exited {rc}: {out[:200]}",
+            "checked_at": _iso_now(),
+        }
+    with _nym_status_lock:
+        _nym_status_cache["stamped_at"] = time.monotonic()
+        _nym_status_cache["data"] = data
+    return dict(data)
+
+
+def health_probe_health() -> Dict[str, Any]:
+    with _health_probe_lock:
+        return dict(_health_probe_state)
+
+
+def _note_health_probe(*, ok: bool, status_code: Optional[int] = None,
+                       error: Optional[str] = None, latency_ms: Optional[float] = None,
+                       server_error: bool = False, transport_error: bool = False) -> None:
+    with _health_probe_lock:
+        now = _iso_now()
+        _health_probe_state["checked_at"] = now
+        _health_probe_state["status_code"] = status_code
+        _health_probe_state["latency_ms"] = round(latency_ms, 1) if latency_ms is not None else None
+        _health_probe_state["error"] = error
+        _health_probe_state["total_checks"] += 1
+        if ok:
+            _health_probe_state["ok_at"] = now
+            _health_probe_state["consecutive_failures"] = 0
+            _health_probe_state["consecutive_server_errors"] = 0
+            _health_probe_state["consecutive_transport_errors"] = 0
+        else:
+            _health_probe_state["total_failures"] += 1
+            _health_probe_state["consecutive_failures"] += 1
+            if server_error:
+                _health_probe_state["consecutive_server_errors"] += 1
+            if transport_error:
+                _health_probe_state["consecutive_transport_errors"] += 1
+
+
+def _dependency_checks(warp: Dict[str, Any], nym: Dict[str, Any],
+                       egress: Dict[str, Any], probe: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """One named verdict per requirement, with the evidence behind it.
+
+    Statuses are the same vocabulary the audit tool uses (PASS/WARN/FAIL/SKIP)
+    so `diagnose.py` can compare the live /health answer with its own probes
+    instead of maintaining a second definition of "healthy".
+    """
+    checks: Dict[str, Dict[str, Any]] = {}
+
+    if not warp.get("available"):
+        checks["warp_cli"] = {"status": "FAIL", "detail": warp.get("error") or "warp-cli unavailable"}
+    elif not warp.get("reachable"):
+        checks["warp_cli"] = {"status": "FAIL", "detail": warp.get("error") or "warp-svc unreachable"}
+    else:
+        checks["warp_cli"] = {"status": "PASS", "detail": f"warp-cli reachable ({warp.get('latency_ms')}ms)"}
+
+    if warp.get("connected"):
+        detail = f"tunnel connected ({warp.get('state')}"
+        if warp.get("network"):
+            detail += f", network {warp['network']}"
+        detail += ")"
+        checks["warp_tunnel"] = {
+            "status": "WARN" if (warp.get("network") or "").lower() not in ("", "stable") else "PASS",
+            "detail": detail,
+        }
+    else:
+        checks["warp_tunnel"] = {
+            "status": "FAIL",
+            "detail": f"tunnel not connected ({warp.get('state')})",
+        }
+
+    if egress.get("ip"):
+        checks["warp_egress"] = {
+            "status": "PASS",
+            "detail": f"{egress['ip']} ({egress.get('age_seconds')}s old)",
+        }
+    elif egress.get("stale"):
+        checks["warp_egress"] = {"status": "WARN", "detail": "no fresh egress measurement; probe running"}
+    else:
+        checks["warp_egress"] = {
+            "status": "FAIL",
+            "detail": egress.get("error") or "no address measured through the WARP SOCKS egress",
+        }
+
+    if not nym.get("available"):
+        checks["nym_tunnel"] = {"status": "SKIP", "detail": "nym-vpnc not installed"}
+    elif nym.get("connected"):
+        checks["nym_tunnel"] = {
+            "status": "PASS",
+            "detail": f"connected, exit {nym.get('exit')}",
+        }
+    elif nym.get("error"):
+        checks["nym_tunnel"] = {"status": "WARN", "detail": nym.get("error")}
+    else:
+        checks["nym_tunnel"] = {"status": "SKIP", "detail": "not connected (optional layer)"}
+
+    if _consecutive_rotation_failures >= 3:
+        checks["rotation"] = {
+            "status": "FAIL",
+            "detail": f"{_consecutive_rotation_failures} consecutive failures; last {_last_rotation_failure}",
+        }
+    elif _consecutive_rotation_failures:
+        checks["rotation"] = {
+            "status": "WARN",
+            "detail": f"{_consecutive_rotation_failures} consecutive failure(s); last success {_last_successful_rotation}",
+        }
+    else:
+        checks["rotation"] = {
+            "status": "PASS",
+            "detail": f"{rotation_count} rotation(s); last success {_last_successful_rotation or 'never'}",
+        }
+
+    probe_failures = int(probe.get("consecutive_failures") or 0)
+    if probe_failures >= 3:
+        checks["health_probe"] = {
+            "status": "FAIL",
+            "detail": f"{probe_failures} consecutive failures against {probe.get('endpoint')} "
+                      f"(last: {probe.get('error') or probe.get('status_code')})",
+        }
+    elif probe_failures:
+        checks["health_probe"] = {
+            "status": "WARN",
+            "detail": f"{probe_failures} consecutive failure(s); last ok {probe.get('ok_at')}",
+        }
+    elif probe.get("checked_at"):
+        checks["health_probe"] = {
+            "status": "PASS",
+            "detail": f"HTTP {probe.get('status_code')} in {probe.get('latency_ms')}ms at {probe.get('checked_at')}",
+        }
+    else:
+        checks["health_probe"] = {"status": "WARN", "detail": "no health-check response recorded yet"}
+
+    return checks
+
+
+def _overall_health(checks: Dict[str, Dict[str, Any]],
+                    warp: Dict[str, Any], nym: Dict[str, Any]) -> tuple[str, List[str]]:
+    """Combine per-requirement verdicts into one honest status.
+
+    WARP is the layer this service exists to move; Nym is an optional tunnel
+    underneath it. When WARP cannot run but Nym is connected the rotator is
+    still not doing its job, so it reports degraded rather than healthy -- but
+    it is not unhealthy either, because the host still has an egress and the
+    session path can still answer. That distinction is what lets the proxy's
+    composite status stay useful instead of flipping everything to red the
+    moment one layer is off.
+    """
+    reasons: List[str] = []
+    has_fail = False
+    has_warn = False
+    for name, check in checks.items():
+        status = check.get("status")
+        if status == "FAIL":
+            has_fail = True
+            reasons.append(f"{name}: {check.get('detail')}")
+        elif status == "WARN":
+            has_warn = True
+            reasons.append(f"{name}: {check.get('detail')}")
+
+    if has_fail:
+        # A failing WARP layer with a working Nym tunnel is a degraded
+        # rotator, not a dead host. Both layers down is unhealthy.
+        return ("degraded" if nym.get("connected") else "unhealthy"), reasons
+    if has_warn:
+        return "degraded", reasons
+    if not warp.get("connected") and not nym.get("connected"):
+        return "unhealthy", ["no egress tunnel is connected (WARP and Nym are both down)"]
+    return "healthy", reasons
+
+
+def rotation_health(*, deep: bool = False) -> Dict[str, object]:
     """Snapshot of rotation health, shared by /health and /status.
 
-    ``consecutive_failures`` is the actionable field: any non-zero value means
-    the rotator is not actually moving the egress address, which silently
-    defeats the whole point of running it.
+    ``consecutive_failures`` is the actionable rotation field. The dependency
+    checks below answer the different question a healthcheck exists to answer:
+    can this rotator change the egress RIGHT NOW, and what does the last
+    response from the thing it protects actually say.
     """
+    warp = warp_health(force=deep)
+    nym = nym_health(force=deep)
+    egress = egress_health(force=deep)
+    probe = health_probe_health()
+    checks = _dependency_checks(warp, nym, egress, probe)
+    status, status_reasons = _overall_health(checks, warp, nym)
+
     return {
-        "current_ip": _current_ip,
+        "status": status,
+        "status_reasons": status_reasons,
+        "current_ip": _current_ip or egress.get("ip"),
         "rotations": rotation_count,
         "consecutive_failures": _consecutive_rotation_failures,
         "last_failure": _last_rotation_failure,
@@ -827,9 +1257,15 @@ def rotation_health() -> Dict[str, object]:
         "active_flow_leases": count_active_flow_leases(),
         "last_warp_error": _last_warp_error,
         "egress_v6": _current_v6,
-        "nym_exit": _nym_exit,
+        "nym_exit": _nym_exit or nym.get("exit"),
         "nym_rotations": _nym_rotations,
         "last_nym_error": _nym_last_error,
+        # The requirements, each with its own verdict and evidence.
+        "checks": checks,
+        "warp": warp,
+        "nym": nym,
+        "egress": egress,
+        "health_probe": probe,
     }
 
 
@@ -863,18 +1299,31 @@ def health_check_loop(endpoint: str, interval: int, initial_delay: int, max_retr
         # exception escapes, leaving /health green with a dead detector. The
         # outer fence covers the handlers too, since they call rotate_warp.
         try:
+            started = time.monotonic()
             try:
                 req = Request(endpoint, headers={"User-Agent": "WARP-Guard/1.0"}, method="HEAD")
                 with urlopen(req, timeout=10) as resp:
+                    latency = (time.monotonic() - started) * 1000.0
                     if resp.status == 200:
                         retry_count = 0
                         server_error_count = 0
                         transport_error_count = 0
+                        _note_health_probe(ok=True, status_code=resp.status, latency_ms=latency)
+                    else:
+                        _note_health_probe(
+                            ok=False, status_code=resp.status, latency_ms=latency,
+                            error=f"HTTP {resp.status} from {endpoint}",
+                        )
             except HTTPError as e:
                 # The request reached the upstream, so the egress is demonstrably
                 # working; only the response was unwelcome.
                 transport_error_count = 0
+                latency = (time.monotonic() - started) * 1000.0
                 if e.code == 429:
+                    _note_health_probe(
+                        ok=False, status_code=e.code, latency_ms=latency,
+                        error=f"HTTP 429 (rate limited) for {endpoint} ({retry_count + 1}/{max_retries})",
+                    )
                     retry_count += 1
                     if retry_count <= max_retries:
                         handle_rate_limit(retry_count, initial_delay, max_retries)
@@ -892,6 +1341,11 @@ def health_check_loop(endpoint: str, interval: int, initial_delay: int, max_retr
                     # be able to reach. Track it separately and rotate only once it
                     # persists, so a single blip does not churn the address.
                     server_error_count += 1
+                    _note_health_probe(
+                        ok=False, status_code=e.code, latency_ms=latency,
+                        error=f"HTTP {e.code} from {endpoint} ({server_error_count}/{max_retries})",
+                        server_error=True,
+                    )
                     log.warning(
                         "Health check returned HTTP %d (%d/%d); possibly IP-scoped upstream failure.",
                         e.code, server_error_count, max_retries,
@@ -904,6 +1358,10 @@ def health_check_loop(endpoint: str, interval: int, initial_delay: int, max_retr
                         server_error_count = 0
                         rotate_warp(reason=f"Repeated upstream HTTP {e.code}")
                 else:
+                    _note_health_probe(
+                        ok=False, status_code=e.code, latency_ms=latency,
+                        error=f"HTTP {e.code} from {endpoint}",
+                    )
                     log.warning("Health check returned HTTP %d.", e.code)
             except Exception as e:
                 # Everything that is not an HTTPError is a transport failure. This
@@ -912,6 +1370,11 @@ def health_check_loop(endpoint: str, interval: int, initial_delay: int, max_retr
                 # the default INFO level total egress loss produced no record, no
                 # rotation, and a green /health.
                 transport_error_count += 1
+                _note_health_probe(
+                    ok=False, latency_ms=(time.monotonic() - started) * 1000.0,
+                    error=f"{type(e).__name__}: {e}",
+                    transport_error=True,
+                )
                 log.warning(
                     "Health check could not reach %s (%d/%d): %s: %s",
                     endpoint, transport_error_count, max_retries, type(e).__name__, e,
@@ -1021,15 +1484,14 @@ def start_rotator_http_server():
         rotator_app = FastAPI()
         
         @rotator_app.get("/health")
-        def http_health():
-            snapshot = rotation_health()
-            # A wedged rotator must not report healthy: a 200 that says nothing
-            # about a rotation that cannot change the egress address is exactly
-            # the failure mode this endpoint exists to make visible.
-            return {
-                "status": "healthy" if snapshot["consecutive_failures"] == 0 else "degraded",
-                **snapshot,
-            }
+        def http_health(deep: bool = False):
+            # The composed verdict now lives in rotation_health(): status,
+            # status_reasons and the per-requirement checks are computed from
+            # the same observations. The old local override said "healthy"
+            # whenever the rotation failure counter was zero, which stayed true
+            # while warp-svc was dead and the egress probe had never succeeded.
+            # `deep=true` bypasses every cache and re-probes the dependencies.
+            return rotation_health(deep=deep)
 
         @rotator_app.post("/rotate")
         def http_rotate(layer: str = "warp"):
@@ -1107,6 +1569,18 @@ def main() -> None:
     global _current_ip
     _current_ip = get_public_ip()
     log.info(f"Starting IP Rotator Node... Initial Verified Public IP: {_current_ip}")
+    # Seed the dependency-health cache with the startup measurement so the first
+    # /health does not report a null egress beside a tunnel that just answered.
+    # When the seed failed, refresh in the background rather than making the
+    # first scrape pay for two HTTPS timeouts.
+    if _current_ip:
+        with _egress_probe_lock:
+            _egress_probe_cache.update({
+                "stamped_at": time.monotonic(), "ip": _current_ip,
+                "v6": _current_v6, "latency_ms": None, "error": None,
+            })
+    else:
+        _refresh_egress_probe()
     warp_preflight()
 
     stop_event = threading.Event()
