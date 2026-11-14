@@ -46,8 +46,12 @@ in
         base00 = "27292E";
         base01 = "32363d";
         base02 = "4c4f5c";
-        base03 = "A89DB8";
-        base04 = "B0BCCC";
+        # 2026-11-14 brightened dim/secondary text (user: alacritty text too
+        # dark). Terminal bright-black/dim class = base03, GUI secondary
+        # (mOnSurfaceVariant) = base04. Keep luminance base02 < base03 <
+        # base04 < base05 (checked invariant from nine-tweaks Oracle gate).
+        base03 = "C8C0DC";
+        base04 = "C3CFE4";
         base05 = "EAF2FF";
         base06 = "F2F7FF";
         base07 = "ffffff";
@@ -101,12 +105,13 @@ in
         package = pkgs.rose-pine-cursor;
         size = 24;
       };
-      # gw5+10: everything ~10% darker (was 0.40 unified) — terminals
-      # (alacritty/ghostty via targets), apps, desktop, popups.
+      # gw5+10: unified ~10% darker (was 0.40). 2026-11-14: terminal raised to
+      # 0.75 — a 0.5-alpha background let wallpaper through and crushed text
+      # contrast (alacritty is the only terminal target since ghostty left).
       opacity.applications = 0.50;
       opacity.desktop = 0.50;
       opacity.popups = 0.50;
-      opacity.terminal = 0.50;
+      opacity.terminal = 0.75;
     };
     console.enable = false;
     services.kmscon = {

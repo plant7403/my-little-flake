@@ -7,7 +7,7 @@
     "mOnPrimary": "#27292e",
     "mOnSecondary": "#27292e",
     "mOnSurface": "#EAF2FF",
-    "mOnSurfaceVariant": "#B0BCCC",
+    "mOnSurfaceVariant": "#C3CFE4",
     "mOnTertiary": "#27292e",
     "mOutline": "#7A6B7B",
     "mPrimary": "#00eaff",
@@ -19,7 +19,7 @@
     "terminal": {
       "background": "#27292e",
       "bright": {
-        "black": "#685a67",
+        "black": "#C8C0DC",
         "blue": "#00eaff",
         "cyan": "#8265ff",
         "green": "#0badff",
