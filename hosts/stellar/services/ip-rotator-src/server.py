@@ -11,12 +11,13 @@ import signal
 import sqlite3
 import threading
 import time
+import re
 import uuid
 from collections import deque
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, AsyncGenerator, Dict, List, NamedTuple, Optional
+from typing import Any, AsyncGenerator, Dict, List, NamedTuple, Optional, Tuple
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as UrlRequest, urlopen
 
@@ -2782,6 +2783,65 @@ def _system_from_payload(payload: Dict) -> str:
     return "\n\n".join(p for p in parts if p)
 
 
+# tool_choice is ignored: prompt-level emulation cannot force a call.
+_TOOL_CALL_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.DOTALL)
+
+
+def _declared_tools(payload: Dict) -> List[Dict]:
+    """The `function` entries of a chat request's `tools` that carry a name."""
+    tools = payload.get("tools") if isinstance(payload, dict) else None
+    found = []
+    for tool in tools if isinstance(tools, list) else []:
+        fn = tool.get("function") if isinstance(tool, dict) else None
+        if isinstance(fn, dict) and isinstance(fn.get("name"), str) and fn["name"]:
+            found.append(fn)
+    return found
+
+
+def _tool_protocol(tools: List[Dict]) -> str:
+    lines = "\n".join(
+        json.dumps({"name": t["name"], "description": t.get("description", ""),
+                    "parameters": t.get("parameters", {})}, separators=(",", ":"))
+        for t in tools)
+    return (
+        "You can call tools. Available tools (JSON schema):\n"
+        f"<tools>\n{lines}\n</tools>\n"
+        "To call a tool, reply with ONLY one or more blocks and no other text:\n"
+        '<tool_call>{"name": "<tool name>", "arguments": {<arguments per schema>}}</tool_call>\n'
+        "Several blocks in one reply call tools in parallel. Never describe a call instead of "
+        "making it and never invent a result. Results arrive in later messages as "
+        '"tool_result(<id>): ..."; use them to continue or to give the final answer in plain '
+        "text. If no tool is needed, answer in plain text.")
+
+
+def _extract_tool_calls(text: str, tools: List[Dict]) -> Tuple[List[Dict], str]:
+    """Split a reply into validated tool calls and the leftover text.
+
+    A block that is not valid JSON, names an undeclared tool, or has non-object
+    arguments is not a call and stays in the text: a call is never fabricated.
+    """
+    names = {t["name"] for t in tools}
+    calls: List[Dict] = []
+    spans = []
+    for m in _TOOL_CALL_RE.finditer(text):
+        try:
+            obj = json.loads(m.group(1))
+        except ValueError:
+            continue
+        args = obj.get("arguments", {}) if isinstance(obj, dict) else None
+        if not isinstance(args, dict) or obj.get("name") not in names:
+            continue
+        calls.append({"id": f"call_{uuid.uuid4().hex[:24]}", "type": "function",
+                      "function": {"name": obj["name"], "arguments": json.dumps(args)}})
+        spans.append(m.span())
+    rest, pos = [], 0
+    for start, end in spans:
+        rest.append(text[pos:start])
+        pos = end
+    rest.append(text[pos:])
+    return calls, "".join(rest).strip()
+
+
 def _prompt_from_payload(payload: Dict, skip_system: bool = False) -> str:
     """Flatten a request body into the plain prompt a session can be asked.
 
@@ -2807,19 +2867,32 @@ def _prompt_from_payload(payload: Dict, skip_system: bool = False) -> str:
             role = message.get("role", "user")
             if skip_system and role in ("system", "developer"):
                 continue
+            # A tool result carries its call id so the model can match it to its call.
+            label = f"tool_result({message.get('tool_call_id', '')})" if role == "tool" else role
             content = message.get("content")
             if isinstance(content, str):
                 if content:
-                    parts.append(f"{role}: {content}")
+                    parts.append(f"{label}: {content}")
             elif isinstance(content, list):
                 for part in content:
                     text = _part_text(part)
                     if text:
-                        parts.append(f"{role}: {text}")
+                        parts.append(f"{label}: {text}")
             elif "text" in message:
                 text = _part_text(message)
                 if text:
-                    parts.append(f"{role}: {text}")
+                    parts.append(f"{label}: {text}")
+            for call in message.get("tool_calls") or []:
+                fn = call.get("function") if isinstance(call, dict) else None
+                if not isinstance(fn, dict) or not fn.get("name"):
+                    continue
+                args = fn.get("arguments")
+                try:
+                    args = json.loads(args) if isinstance(args, str) else args
+                except ValueError:
+                    pass
+                block = json.dumps({"name": fn["name"], "arguments": args})
+                parts.append(f"{role}: <tool_call>{block}</tool_call>")
         return parts
 
     # `messages` first: when a body carries both, that is the chat shape and
@@ -2897,14 +2970,25 @@ class _ChatWire(_WireShape):
         return (f"data: {json.dumps({'error': {'message': message}})}\n\n",
                 "data: [DONE]\n\n")
 
-    def body(self, text, usage):
+    def tool_calls(self, calls):
+        frames = [
+            f"data: {json.dumps({'choices': [{'index': 0, 'delta': {'tool_calls': [{'index': i, **call}]}}]})}\n\n"
+            for i, call in enumerate(calls)
+        ]
+        frames.append(f"data: {json.dumps({'choices': [{'index': 0, 'delta': {}, 'finish_reason': 'tool_calls'}]})}\n\n")
+        return tuple(frames)
+
+    def body(self, text, usage, calls=None):
+        message = {"role": "assistant", "content": text}
+        if calls:
+            message = {"role": "assistant", "content": text or None, "tool_calls": calls}
         return {
             "id": f"session-{uuid.uuid4().hex[:12]}",
             "object": "chat.completion",
             "created": int(time.time()),
             "model": self.model,
-            "choices": [{"index": 0, "message": {"role": "assistant", "content": text},
-                         "finish_reason": "stop"}],
+            "choices": [{"index": 0, "message": message,
+                         "finish_reason": "tool_calls" if calls else "stop"}],
             "usage": {"prompt_tokens": usage["prompt"], "completion_tokens": usage["completion"],
                       "total_tokens": usage["prompt"] + usage["completion"]},
         }
@@ -3048,6 +3132,10 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
     prompt = _prompt_from_payload(payload, skip_system=bool(system))
     if not prompt:
         return None
+    tools = _declared_tools(payload) if wire == WIRE_CHAT else []
+    if tools:
+        protocol = _tool_protocol(tools)
+        system = f"{system}\n\n{protocol}" if system else protocol
 
     loop = asyncio.get_running_loop()
     credited = False
@@ -3147,6 +3235,12 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                     collected = []
                     reported = None
                     for chunk in zen_session.stream(model_name, prompt, timeout=timeout, system=system or None):
+                        if tools:
+                            # A call is only recognisable in the whole reply, so
+                            # nothing is forwarded until the session has finished.
+                            collected.append(chunk)
+                            reported = getattr(chunk, "usage", None) or reported
+                            continue
                         if not produced:
                             # The opener waits for the first real text: the peek
                             # below treats the first frame as "the session
@@ -3160,6 +3254,19 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
                         reported = getattr(chunk, "usage", None) or reported
                         for frame in shape.delta(chunk):
                             yield frame
+                    if tools and collected:
+                        produced = True
+                        credit()
+                        full = "".join(collected)
+                        calls, rest = _extract_tool_calls(full, tools)
+                        for frame in shape.open():
+                            yield frame
+                        if not calls:
+                            yield from shape.delta(full)
+                        else:
+                            if rest:
+                                yield from shape.delta(rest)
+                            yield from shape.tool_calls(calls)
                     if not produced:
                         # Ended without text and without raising. Same fault as
                         # SessionUnavailable from the client's point of view.
@@ -3278,8 +3385,11 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
         return None
 
     credit()
-    return JSONResponse(content=shape.body(
-        text, _session_usage(prompt, str(text), getattr(text, "usage", None))))
+    usage = _session_usage(prompt, str(text), getattr(text, "usage", None))
+    calls, rest = _extract_tool_calls(str(text), tools) if tools else ([], "")
+    if calls:
+        return JSONResponse(content=shape.body(rest, usage, calls=calls))
+    return JSONResponse(content=shape.body(text, usage))
 
 
 

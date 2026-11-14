@@ -497,6 +497,27 @@ def _run_warp_cli(warp_bin: str, *args: str, check: bool = False):
     return res
 
 
+def _warp_registration_missing(warp_bin: str) -> bool:
+    res = _run_warp_cli(warp_bin, "registration", "show")
+    return res is not None and res.returncode != 0 and "Missing registration" in _warp_output(res)
+
+
+def _repair_warp_registration(warp_bin: str) -> bool:
+    """Recreate a missing registration and reconnect; False when there was nothing to do or it failed."""
+    if not _warp_registration_missing(warp_bin):
+        return False
+    for attempt in range(1, 5):
+        res = _run_warp_cli(warp_bin, "registration", "new")
+        if res is not None and res.returncode == 0:
+            _run_warp_cli(warp_bin, "connect")
+            log.warning("WARP registration was missing; recreated.")
+            return True
+        if attempt < 4:
+            time.sleep(10)
+    log.error("WARP registration was missing and could not be recreated: %s", _last_warp_error)
+    return False
+
+
 def _warp_daemon_reachable(warp_bin: str) -> bool:
     """True only if warp-cli can actually talk to warp-svc.
 
@@ -610,7 +631,11 @@ def rotate_warp(reason: str = "Triggered", *, force: bool = False) -> bool:
                             # Deleting the registration only to fail to recreate it
                             # leaves warp-svc with "registration was none" forever.
                             # If we cannot get a new one, keep what we had.
-                            reg = _run_warp_cli(warp_bin, "registration", "new", check=True)
+                            try:
+                                _run_warp_cli(warp_bin, "registration", "new", check=True)
+                            except RuntimeError:
+                                if not _repair_warp_registration(warp_bin):
+                                    raise
                             time.sleep(1)
 
                             res = _run_warp_cli(warp_bin, "connect", check=True)
@@ -1487,6 +1512,14 @@ def periodic_rotation_loop(interval: int, stop_event: threading.Event) -> None:
     while not stop_event.is_set():
         if stop_event.wait(interval):
             return
+
+        # A lost registration leaves no SOCKS listener and nothing else repairs it,
+        # least of all this loop while NymVPN keeps every rotation skipped below.
+        try:
+            with rotation_lock:  # a rotation removes the registration on purpose between delete and new
+                _repair_warp_registration(get_warp_bin())
+        except Exception:
+            log.exception("WARP registration repair failed; the scheduler continues.")
 
         # WARP proxy mode nested inside NymVPN is ~80% lossy, so a scheduled rotation
         # fails 4x (~4.5 min) while holding the rotation lock. Rotating WARP cannot help

@@ -22,6 +22,15 @@ sys.path.insert(0, str(SRC_DIR))
 import rotator
 
 
+_REAL_REPAIR = rotator._repair_warp_registration
+
+
+@pytest.fixture(autouse=True)
+def no_host_warp(monkeypatch):
+    """The scheduler runs the registration repair every tick; keep it off the host's warp-cli."""
+    monkeypatch.setattr(rotator, "_repair_warp_registration", lambda _bin: False)
+
+
 @pytest.fixture(autouse=True)
 def no_host_nym(monkeypatch):
     """The scheduler skips WARP rotation while NymVPN is connected; these tests must not
@@ -287,6 +296,65 @@ def test_5pgj_control_http_500_still_behaves(monkeypatch):
 
 
 # Cleanup
+
+
+
+# -----------------------------------------------------------------------------
+# WARP registration self-repair
+# -----------------------------------------------------------------------------
+
+
+def _fake_warp_cli(monkeypatch, show_rc, new_results):
+    """Record warp-cli verbs; `registration new` pops its result from new_results."""
+    from types import SimpleNamespace as NS
+    seen = []
+
+    def run(warp_bin, *args, check=False):
+        seen.append(args)
+        if args == ("registration", "show"):
+            return NS(returncode=show_rc, stdout="", stderr="Error: Missing registration" if show_rc else "")
+        if args == ("registration", "new"):
+            return NS(returncode=new_results.pop(0), stdout="", stderr="")
+        return NS(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(rotator, "_run_warp_cli", run)
+    monkeypatch.setattr(rotator.time, "sleep", lambda _s: None)
+    return seen
+
+
+def test_repair_recreates_missing_registration_after_retries(monkeypatch):
+    seen = _fake_warp_cli(monkeypatch, show_rc=1, new_results=[1, 1, 0])
+    assert _REAL_REPAIR("warp-cli") is True
+    assert seen == [("registration", "show"), ("registration", "new"), ("registration", "new"),
+                    ("registration", "new"), ("connect",)]
+
+
+def test_repair_gives_up_after_four_failures(monkeypatch):
+    seen = _fake_warp_cli(monkeypatch, show_rc=1, new_results=[1, 1, 1, 1])
+    assert _REAL_REPAIR("warp-cli") is False
+    assert ("connect",) not in seen
+
+
+def test_repair_is_noop_when_registration_exists(monkeypatch):
+    seen = _fake_warp_cli(monkeypatch, show_rc=0, new_results=[])
+    assert _REAL_REPAIR("warp-cli") is False
+    assert seen == [("registration", "show")]
+
+
+def test_scheduler_repairs_registration_while_nym_skips_rotation(monkeypatch):
+    repaired, rotated = [], []
+    monkeypatch.setattr(rotator, "_nym_status", lambda: (True, "1.2.3.4"))
+    monkeypatch.setattr(rotator, "_repair_warp_registration", lambda b: repaired.append(b) or False)
+    monkeypatch.setattr(rotator, "rotate_warp", lambda *a, **k: rotated.append(1))
+
+    stop_event = threading.Event()
+    t = threading.Thread(target=rotator.periodic_rotation_loop, args=(0.02, stop_event), daemon=True)
+    t.start()
+    time.sleep(0.2)
+    stop_event.set()
+    t.join(timeout=1.0)
+
+    assert repaired and not rotated
 
 
 if __name__ == "__main__":
