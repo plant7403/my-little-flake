@@ -33,7 +33,7 @@ from prometheus_client import Counter, Gauge, Histogram, generate_latest, CONTEN
 from curl_cffi import requests as cffi_requests
 from rate_limits import classify_upstream_429
 import zen_session
-from rotator import flow_lock, active_flows_count, get_public_ip, get_ip_location
+from rotator import flow_lock, active_flows_count, get_public_ip, get_ip_location, nym_health
 
 # -----------------------------------------------------------------------------
 # Constants
@@ -1527,6 +1527,10 @@ SESSION_QUOTA_TTL_SECONDS = float(os.environ.get("SESSION_QUOTA_TTL_SECONDS", "9
 # seconds by zen_session's status watcher, not by this deadline. A session that exceeds it is
 # treated as walled too, so the client gets the upstream 429 instead of a 10 minute wait.
 QUOTA_FALLBACK_TIMEOUT_SECONDS = float(os.environ.get("QUOTA_FALLBACK_TIMEOUT_SECONDS", "300"))
+
+# A tool-bearing turn is a short tool call or a short answer; a session that has not
+# answered in this long is hung, and omp can only fall back to another model once it fails.
+TOOL_SESSION_TIMEOUT_SECONDS = float(os.environ.get("TOOL_SESSION_TIMEOUT_SECONDS", "90"))
 
 # Rotate the nym exit when the session path reports a spent quota (needs the rotator
 # to be able to drive nym-vpnc; the rotator refuses when nym is not connected).
@@ -3141,6 +3145,7 @@ async def session_fallback_response(model_name: str, payload: Dict, is_stream: b
     if tools:
         protocol = _tool_protocol(tools)
         system = f"{system}\n\n{protocol}" if system else protocol
+        timeout = min(timeout, TOOL_SESSION_TIMEOUT_SECONDS)
 
     loop = asyncio.get_running_loop()
     credited = False
@@ -3501,7 +3506,12 @@ async def session_first_when_direct_unusable(model_name: str, payload: Dict, is_
     path IS flagged and the session cannot answer, the direct path cannot either, so the
     client gets a prompt 503 instead of five doomed direct attempts (~60s).
     """
-    if not (SESSION_UPSTREAM_ENABLED and _direct_skipped()):
+    # Nested inside NymVPN the WARP SOCKS path loses ~80% of packets: a direct attempt
+    # costs ~16s of SSL failure (measured 2026-11-14) and the session is the route that works.
+    if not SESSION_UPSTREAM_ENABLED:
+        return None
+    nym_up = await asyncio.to_thread(lambda: nym_health().get("connected"))
+    if not (nym_up or _direct_skipped()):
         return None
     served = await quota_429_session_fallback(model_name, payload, is_stream, wire, from_direct=False)
     if served is not None:

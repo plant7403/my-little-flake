@@ -58,6 +58,28 @@ async def test_hung_session_is_not_retried_per_request_while_skipping(stub_sessi
     assert len(stub_session.calls) == 1, "requests kept retrying the direct path that is known walled"
 
 
+@pytest.mark.asyncio
+async def test_nym_connected_skips_direct_from_the_first_request(monkeypatch, stub_session, session_upstream, fresh_metrics):
+    monkeypatch.setattr(server, "nym_health", lambda: {"connected": True})
+
+    response = await server.chat_completions(StubRequest(dict(CHAT_BODY)))
+
+    assert response.status_code == 200
+    assert len(stub_session.calls) == 0, "a direct attempt was paid while nym is connected"
+
+
+@pytest.mark.asyncio
+async def test_tool_request_session_wait_is_capped(session_upstream):
+    payload = {"model": "m-free", "messages": [{"role": "user", "content": "x"}],
+               "tools": [{"type": "function", "function": {"name": "bash"}}]}
+
+    await server.session_fallback_response("m-free", payload, False, server.WIRE_CHAT, timeout=300)
+    await server.session_fallback_response("m-free", {k: v for k, v in payload.items() if k != "tools"},
+                                           False, server.WIRE_CHAT, timeout=300)
+
+    assert session_upstream.timeouts == [server.TOOL_SESSION_TIMEOUT_SECONDS, 300]
+
+
 def test_probe_cycle_that_measured_nothing_rotates_the_exit(monkeypatch):
     rotations = []
     monkeypatch.setattr(server, "NYM_ROTATE_ON_QUOTA", True)

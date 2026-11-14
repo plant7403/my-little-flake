@@ -166,6 +166,12 @@ def clean_quota_memo():
     server._heal_last_success = -1e9
 
 
+@pytest.fixture(autouse=True)
+def nym_down(monkeypatch):
+    """The direct-path skip reads the host's NymVPN state; tests must not depend on it."""
+    monkeypatch.setattr(server, "nym_health", lambda: {"connected": False})
+
+
 @pytest.fixture(scope="session", autouse=True)
 def test_database():
     """Create the SQLite schema once, in the path ``METRICS_DB_PATH`` points at.
