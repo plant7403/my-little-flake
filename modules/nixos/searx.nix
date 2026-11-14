@@ -60,7 +60,11 @@ in
           bind_address = "127.0.0.1";
           port = 8888;
           secret_key = "$SEARX_SECRET_KEY";
-          limiter = true;
+          # Loopback-only, single-user instance with no reverse proxy in front.
+          # The limiter's proxy path requires X-Forwarded-For/X-Real-IP and
+          # answered every request with 429 ("X-Forwarded-For nor X-Real-IP
+          # header is set!"); the limiter only protects public instances.
+          limiter = false;
           public_instance = false;
           image_proxy = true;
         };
@@ -94,19 +98,9 @@ in
           }
         ];
       };
-      limiterSettings = {
-        real_ip = {
-          x_for = 1;
-          ipv4_prefix = 32;
-          ipv6_prefix = 48;
-        };
-        botdetection = {
-          ip_limit = {
-            filter_link_local = true;
-            link_token = true;
-          };
-        };
-      };
+      # No `limiterSettings`: the limiter is off above, and its `real_ip`
+      # section is deprecated upstream (renamed to botdetection.trusted_proxies)
+      # and only meaningful behind a proxy this host does not run.
     };
 
     # Persist SearXNG + its local redis across reboots (impermanence wipes /var/lib).
