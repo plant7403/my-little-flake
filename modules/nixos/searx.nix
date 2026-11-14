@@ -12,15 +12,17 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # Secret lives in secrets/common.yaml (user-managed via `sops secrets/common.yaml`):
-    #   searx:
-    #     secret_key: <openssl rand -hex 32>
+    # Secret lives in secrets/common.yaml as the pre-existing
+    # `services.searx` entry (a 32-byte hex key, i.e. exactly the
+    # `openssl rand -hex 32` this module wants). Referencing the existing
+    # path avoids adding a new top-level `searx:` key — the reason this
+    # module stayed gated from 2026-09-21 while nothing consumed it.
     # v2 API keys (optional — add when ready, then wire + flip engines below):
     #   searx:
     #     brave_api_key: <from api-dashboard.search.brave.com>
     #     exa_api_key: <from exa.ai dashboard>
     # Tavily is NOT a SearXNG engine (upstream PR #4221 closed unmerged) — skip it.
-    sops.secrets."searx/secret_key" = {
+    sops.secrets."services/searx" = {
       sopsFile = ../../secrets/common.yaml;
       mode = "0440";
       owner = "searx";
@@ -41,7 +43,7 @@ in
       owner = "searx";
       path = "/run/secrets/searx-env";
       content = ''
-        SEARX_SECRET_KEY=${config.sops.placeholder."searx/secret_key"}
+        SEARX_SECRET_KEY=${config.sops.placeholder."services/searx"}
       '';
       # v2: extend with these lines once the keys exist in common.yaml
       # (keep them commented — an uninterpolated $VAR would render empty):
@@ -113,7 +115,9 @@ in
       "/var/lib/redis"
     ];
 
-    # Avoid race: searx-init reads the sops-rendered env file.
-    systemd.services.searx-init.after = [ "sops-nix.service" ];
+    # Avoid race: searx-init reads the sops-rendered env file. The real unit is
+    # sops-install-secrets.service (there is no `sops-nix.service` on this host,
+    # so the previous ordering target was inert).
+    systemd.services.searx-init.after = [ "sops-install-secrets.service" ];
   };
 }

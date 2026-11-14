@@ -31,15 +31,13 @@
     enable = true;
     autologin = false;
   };
-  # GATED 2026-09-21: secrets/common.yaml has no top-level `searx:` key,
-  # so modules.searx's sops.secrets."searx/secret_key" fails the sops manifest
-  # build and blocks EVERY switch (searx never deployed: no live service,
-  # :8888 refused). Owner: `sops secrets/common.yaml` add
-  #   searx: {secret_key: <openssl rand -hex 32>, exa_api_key: ..., brave_api_key: ...}
-  # then re-enable + uncomment hosts/stellar/sops.nix exa decl. Zero regression:
-  # nothing live depends on searx today.
+  # SearXNG on 127.0.0.1:8888 (keyless engines; Brave/Exa API engines stay
+  # inactive until their keys land). The former gate was a path mismatch:
+  # modules.searx asked for `searx/secret_key`, but secrets/common.yaml has
+  # always carried the 32-byte key as `services/searx`. The module now points
+  # at that existing entry, so no sops edit is needed to enable it.
   modules.searx = {
-    enable = false;
+    enable = true;
   };
 
   modules.stylix.enable = true;
