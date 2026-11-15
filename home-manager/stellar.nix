@@ -108,6 +108,20 @@
       };
     };
   };
+  # Alacritty implements no image protocol, so omp (inside herdr) can never
+  # show pictures there. kitty speaks the kitty graphics protocol, which herdr
+  # forwards to its outer terminal. Mod+T launches kitty; alacritty stays for
+  # the btop pane / window-info popups. Palette+opacity again via stylix.
+  stylix.targets.kitty.enable = true;
+  programs.kitty = {
+    enable = true;
+    settings = {
+      font_size = 12;
+      window_padding_width = 15;
+      confirm_os_window_close = 0;
+    };
+    keybindings."ctrl+k" = "send_text all \\x0c"; # form feed, as in alacritty
+  };
   programs.fuzzel.enable = true; # Super+D in the default setting (app launcher)
   # Noctalia owns notifications (its built-in notification daemon claims
   # org.freedesktop.Notifications and keeps toasts + history in the bar).

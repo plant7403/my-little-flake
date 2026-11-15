@@ -108,7 +108,9 @@
             ]
           } \
           --set PI_KNOWLEDGE_AUTO_INJECT true \
-          --set PI_KNOWLEDGE_NODE_PATH ${nodejs_22}/bin/node
+          --set PI_KNOWLEDGE_NODE_PATH ${nodejs_22}/bin/node \
+          --set-default PI_FORCE_IMAGE_PROTOCOL kitty \
+          --set-default PI_NO_KITTY_PLACEHOLDERS 1
       '';
       inherit (oh-my-pi) meta;
     })

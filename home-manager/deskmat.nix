@@ -57,8 +57,8 @@
               - name: "Terminals & Browsers"
                 commands:
                   - cmd: "Super+T"
-                    desc: "alacritty — terminal"
-                    example: "opens Alacritty"
+                    desc: "kitty — terminal"
+                    example: "opens kitty (inline images)"
                   - cmd: "Super+G"
                     desc: "librewolf — browser"
                     example: "opens LibreWolf"

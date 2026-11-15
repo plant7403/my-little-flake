@@ -315,6 +315,7 @@
           wpctl = lib.getExe' pkgs.wireplumber "wpctl";
           brightnessctl = lib.getExe pkgs.brightnessctl;
           alacritty = lib.getExe pkgs.alacritty;
+          kitty = lib.getExe pkgs.kitty;
           fuzzel = lib.getExe pkgs.fuzzel;
           # swaylock = lib.getExe pkgs.swaylock;
           # orca = lib.getExe pkgs.orca;
@@ -361,7 +362,7 @@
               "Mod+Slash".action =
                 spawn "${lib.getExe' inputs.cheatbind.packages.x86_64-linux.default "cheatbind"}";
 
-              "Mod+T".action = spawn "${alacritty}";
+              "Mod+T".action = spawn "${kitty}";
               "Mod+G".action = spawn "${librewolf}";
               "Mod+D".action = spawn "${fuzzel}";
               "Super+Alt+L".action = spawn-sh "noctalia msg session lock";
