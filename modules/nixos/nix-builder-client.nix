@@ -48,7 +48,7 @@ in
     };
     maxJobs = mkOption {
       type = types.int;
-      default = 0;
+      default = 4;
       description = "Stays 0 until the root key is verified live; then raise.";
     };
     speedFactor = mkOption {
@@ -208,7 +208,7 @@ in
     # laptop sits at 100% whenever local builds run (fallback storms), while
     # the 16c worker idles. Scheduler + speedFactor send everything remote;
     # local fallback stays possible, just serial. Desktop-smoothness rule.
-    nix.settings.max-jobs = lib.mkForce 1;
+    nix.settings.max-jobs = cfg.maxJobs;
     # Native host entry first (preferred): roomy disk, direct cache access.
     # Legacy ssh:// protocol: the host runs daemonless nix-portable, and
     # ssh-ng requires a remote nix-daemon. Same features as container entries.

@@ -51,6 +51,8 @@ in
         let
           appsToAvoid = concatStringsSep "|" [
             "Gnome"
+            # The rebuild evaluator (9 GB RSS on stellar) was the top victim; -g then killed the whole rebuild.
+            "nix"
             #"ghostty"
             "cryptsetup"
             "dbus-daemon"
@@ -233,7 +235,7 @@ in
       security.tpm2.tctiEnvironment.enable = true; # TPM2TOOLS_TCTI and TPM2_PKCS11_TCTI env variables
       # security.tpm2.abrmd.enable = true;
       security.tpm2.applyUdevRules = true;
-      boot.initrd.systemd.tpm2.pcrphases.enable = true;
+      boot.initrd.systemd.tpm2.enable = true;
       systemd.tpm2.pcrphases.enable = true;
 
       users.users.inti.extraGroups = [ "tss" ]; # tss group has access to TPM devices
@@ -285,6 +287,27 @@ in
       # services.snapper.configs.home.TIMELINE_LIMIT_WEEKLY = 3;
       services.snapper.configs.home.TIMELINE_LIMIT_YEARLY = 10;
       # services.snapper.filters = true;
+
+      # /persist (@PERSIST) is a separate subvolume, so the `home` snapshots above
+      # skip every bind-mounted secret (sops age keys, .Secret, .DecSync).
+      # Short retention on purpose: the pool is fully allocated and snapshots pin
+      # extents of anything that churns under /persist.
+      services.snapper.configs.persist = {
+        ALLOW_GROUPS = [ "wheel" ];
+        ALLOW_USERS = [ "inti" ];
+        FSTYPE = "btrfs";
+        SUBVOLUME = "/persist";
+        TIMELINE_CLEANUP = true;
+        TIMELINE_CREATE = true;
+        TIMELINE_LIMIT_HOURLY = 4;
+        TIMELINE_LIMIT_DAILY = 4;
+        TIMELINE_LIMIT_WEEKLY = 2;
+        TIMELINE_LIMIT_MONTHLY = 2;
+        TIMELINE_LIMIT_QUARTERLY = 0;
+        TIMELINE_LIMIT_YEARLY = 0;
+      };
+      # snapper needs <subvolume>/.snapshots to be a subvolume; `v` makes one on btrfs.
+      systemd.tmpfiles.rules = [ "v /persist/.snapshots 0700 root root" ];
       services.snapper.persistentTimer = true;
       services.snapper.snapshotInterval = "hourly";
       services.snapper.snapshotRootOnBoot = true;

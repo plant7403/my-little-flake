@@ -1,10 +1,6 @@
 # victorialogs.nix
 {
-  config,
   lib,
-  pkgs,
-  systemSettings,
-  userSettings,
   ...
 }:
 

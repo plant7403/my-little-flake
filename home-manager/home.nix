@@ -27,22 +27,9 @@
     ./sops.nix
 
     ./programs.nix
-    ./music-beets.nix
-    ./pi.nix
-    ./omp.nix
-    # omp auth-broker + auth-gateway: one Claude subscription shared by
-    # every agent on this host (Claude Code, opencode, omp). The broker is
-    # the sole writer of the OAuth refresh token; the gateway fronts it.
-    ./omp-auth-gateway.nix
-    ./hermes.nix
-    # omp-first cutover 2026-10-11: every agent skill deploy moved here,
-    # targeting ~/.agents/skills which omp scans natively (replaces the
-    # ~/.config/opencode/skills customDirectories bridge).
-    ./skills.nix
-    ./opencode.nix
-    ./opencode-orphans.nix
-    ./opencode-agentic.nix
-    ./agent-manager.nix
+    ./omp-mcp.nix
+    ./omp-knowledge.nix
+    ./omp-knowledge-refresh.nix
     ./persist.nix
 
     inputs.direnv-instant.homeModules.direnv-instant

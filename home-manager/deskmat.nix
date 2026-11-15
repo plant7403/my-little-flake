@@ -57,7 +57,7 @@
               - name: "Terminals & Browsers"
                 commands:
                   - cmd: "Super+T"
-                    desc: "alacritty — terminal (Ghostty fallback)"
+                    desc: "alacritty — terminal"
                     example: "opens Alacritty"
                   - cmd: "Super+G"
                     desc: "librewolf — browser"
@@ -80,6 +80,9 @@
                   - cmd: "Super+S"
                     desc: "control-center panel"
                     example: "noctalia control center"
+                  - cmd: "Super+Shift+S"
+                    desc: "unit-status panel"
+                    example: "systemctl status sshd"
                   - cmd: "Super+Comma"
                     desc: "settings toggle"
                     example: "noctalia settings"
@@ -509,12 +512,6 @@
           - title: "Application Keybinds"
             expanded: false
             groups:
-              - name: "Ghostty"
-                commands:
-                  - cmd: "Ctrl+Z"
-                    desc: "close surface (ghostty)"
-                    example: "close tab/split"
-
               - name: "Alacritty"
                 commands:
                   - cmd: "Ctrl+K"

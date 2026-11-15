@@ -1,2 +1,0 @@
-{ callPackage }:
-callPackage ./bitwig.nix { }

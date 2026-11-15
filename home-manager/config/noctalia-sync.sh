@@ -15,6 +15,7 @@
 #   ./noctalia-sync.sh diff          # read-only: unified diff repo vs live
 #   ./noctalia-sync.sh pull --yes    # backup repo file, copy live -> repo, verify
 #   ./noctalia-sync.sh audit         # read-only: full drift audit (noctalia + other apps)
+#   ./noctalia-sync.sh export        # force dmopp/settings-to-nix to rewrite gui-settings.nix now
 #   ./noctalia-sync.sh --help        # this help
 #
 # NOTES:
@@ -23,6 +24,9 @@
 #     in diff output for context but NEVER pulled into the repo.
 #   - diff and audit are read-only. Only `pull --yes` writes, and only after
 #     backing the repo file up to settings.toml.bak-<timestamp>.
+#   - gui-settings.nix (home-manager/config) is the plugin's live mirror of
+#     settings.toml (minus wallpaper paths). It is a restore backup, not a
+#     Nix input; `pull` triggers an export first so it is never stale.
 set -euo pipefail
 
 # Absolute repo path resolution: script dir (home-manager/config) -> repo root.
@@ -31,6 +35,11 @@ REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 REPO_SETTINGS="${REPO_ROOT}/home-manager/config/settings.toml"
 LIVE_SETTINGS="${HOME}/.local/state/noctalia/settings.toml"
 GENERATED_CONFIG="${HOME}/.config/noctalia/config.toml"
+
+cmd_export() {
+    noctalia msg plugin dmopp/settings-to-nix:service all export ||
+        echo "WARN: export IPC failed (noctalia down or plugin not yet installed)" >&2
+}
 
 usage() {
     sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed -e 's/^# \{0,1\}//' -e '$d'
@@ -57,6 +66,7 @@ cmd_diff() {
 }
 
 cmd_pull() {
+    cmd_export
     if [[ "${1:-}" != "--yes" ]]; then
         echo "Refusing to pull without explicit confirmation." >&2
         echo "Re-run as: ./noctalia-sync.sh pull --yes" >&2
@@ -213,9 +223,6 @@ PY
     report_app "zed" \
         "${REPO_ROOT}/home-manager/zed/default.nix" \
         "${HOME}/.config/zed/settings.json"
-    report_app "ghostty" \
-        "${REPO_ROOT}/home-manager/desktop/ghostty.nix" \
-        "${HOME}/.config/ghostty/config"
     report_app "alacritty" \
         "${REPO_ROOT}/home-manager/stellar.nix (programs.alacritty)" \
         "${HOME}/.config/alacritty/alacritty.toml"
@@ -238,6 +245,7 @@ report_app() {
 }
 
 case "${1:-}" in
+    export) cmd_export ;;
     diff) cmd_diff ;;
     pull) cmd_pull "${2:-}" ;;
     audit) cmd_audit ;;

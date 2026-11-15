@@ -1,9 +1,5 @@
 # dashy.nix — personal services dashboard (Dashy static build via nginx)
 {
-  config,
-  pkgs,
-  systemSettings,
-  userSettings,
   ...
 }:
 

@@ -1,4 +1,4 @@
-{ config, ... }: {
+{ ... }: {
   # disko.imageBuilder.imageFormat = "qcow2";
   disko.devices = {
     disk = {

@@ -98,12 +98,34 @@ in
     baseIndex = 1;
     clock24 = true;
     focusEvents = true;
-    newSession = true;
+    # false: `new-session -A -s 0` in tmux.conf spawned an extra session 0 on
+    # every server start (scripts, continuum restore, herdr children).
+    newSession = false;
     disableConfirmationPrompt = true;
+    secureSocket = true;
     extraConfig = ''
-      # Truecolor passthrough so herdr/opencode 256-color themes render
-      # correctly when tmux is the outer terminal.
-      set -as terminal-overrides ',*:Tc'
+      # Truecolor + modern terminal features (tmux 3.4+ style, replaces ',*:Tc').
+      set -as terminal-features ',*:RGB,*:hyperlinks,*:usstyle'
+      set -as terminal-overrides ',*:Smulx=\E[4::%p1%dm'
+      set -g extended-keys on
+      set -g extended-keys-format csi-u
+      set -g allow-passthrough on
+      set -g set-clipboard on
+      set -g detach-on-destroy off
+      set -g display-time 2000
+      set -g monitor-activity on
+      set -g visual-activity off
+
+      # Env hygiene: panes of an old server otherwise keep stale sockets
+      # (agent, wayland, dbus, niri) from whatever started the server.
+      set -g update-environment "DISPLAY WAYLAND_DISPLAY XAUTHORITY SSH_AUTH_SOCK SSH_AGENT_PID SSH_CONNECTION SSH_TTY DBUS_SESSION_BUS_ADDRESS NIRI_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_ID KRB5CCNAME"
+      # Panes open in the current directory; r reloads config.
+      bind c new-window -c "#{pane_current_path}"
+      bind '"' split-window -v -c "#{pane_current_path}"
+      bind % split-window -h -c "#{pane_current_path}"
+      bind r source-file ~/.config/tmux/tmux.conf \; display "reloaded"
+      bind -T copy-mode-vi v send -X begin-selection
+      bind -T copy-mode-vi y send -X copy-selection-and-cancel
 
       # Renumber windows so closing one never leaves gaps.
       set -g renumber-windows on
@@ -116,8 +138,7 @@ in
       # Everything else (resize, split, navigate) honours tilish defaults.
 
       # Keep session/status sane and light for a standby multiplexer.
-      set -g status-interval 5
-      set -g history-limit 50000
+      # (status-interval/history-limit are set below / via historyLimit.)
 
       # Pane spawn must be POSIX: some session managers create panes via
       # `exec bash <env-file>` and wait for the file to be deleted. When
@@ -125,7 +146,8 @@ in
       # shell for pane spawn, keep xonsh as interactive shell via
       # default-command.
       set -g default-shell "${pkgs.bash}/bin/bash"
-      set -g default-command "${pkgs.xonsh}/bin/xonsh"
+      # System-wrapped xonsh (xontribs installed); bare pkgs.xonsh fails xontrib loads.
+      set -g default-command "/run/current-system/sw/bin/xonsh"
       # Pane indexing: keep window at 1, force pane to 0 (some tooling
       # targets ^.0 before per-session overrides).
       set -g pane-base-index 0

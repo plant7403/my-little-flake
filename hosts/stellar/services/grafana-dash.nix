@@ -3,8 +3,6 @@
   config,
   pkgs,
   lib,
-  systemSettings,
-  userSettings,
   ...
 }:
 
@@ -90,11 +88,10 @@
     mode = "0400";
   };
 
-  # Provision dashboards: vendored dashboards (dashboards/) + opencode dashboard
+  # Provision dashboards: vendored dashboards (dashboards/)
   system.activationScripts.grafana-dashboards = ''
     mkdir -p /var/lib/grafana-dashboards
     cp ${./dashboards}/*.json /var/lib/grafana-dashboards/
-    cp ${./opencode-dashboard.json} /var/lib/grafana-dashboards/opencode-dashboard.json
     chown grafana:grafana /var/lib/grafana-dashboards/*.json
   '';
 }

@@ -10,8 +10,7 @@ let
   # user of restore-root.nix module HAS ACTUALLY SET.
   # cfg is a typical convention.
   cfg = config.modules.impermanence;
-  inherit (lib) filterAttrs mkIf;
-  regularSecrets = filterAttrs (_n: v: !v.neededForUsers) config.sops.secrets;
+  inherit (lib) mkIf;
 in
 {
   # Declare what settings a user of this "restore-root.nix" module CAN SET.
@@ -49,6 +48,7 @@ in
             "/var/lib/libvirt"
             "/var/lib/opencode-ip-rotator"
             "/var/lib/cloudflare-warp"
+            "/var/lib/private/ollama" # DynamicUser: /var/lib/ollama is a symlink to it
             "/var/spool"
             "/var/log/journal"
             "/srv"
@@ -87,7 +87,7 @@ in
 
       boot.initrd = {
         enable = true;
-        systemd.enable = true;
+        # systemd.enable = true;
         supportedFilesystems = [
           "btrfs"
           "encfs"

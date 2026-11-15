@@ -1184,6 +1184,7 @@ enabled = [
     "knyrps/nix-search",
     "ahmedhossamdev/reading-list",
     "srounce/systemd",
+    "inti/unit-status",
     "mindnbytes/nix-status",
     "davemhammer/gocryptfs",
     "davemhammer/tailscale",

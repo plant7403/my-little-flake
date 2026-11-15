@@ -1,7 +1,0 @@
-{
-  "database": "dolt",
-  "backend": "dolt",
-  "dolt_mode": "embedded",
-  "dolt_database": "my_little_flake",
-  "project_id": "54438f5c-c816-4671-a1dc-8f040a38161c"
-}

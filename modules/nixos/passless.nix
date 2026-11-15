@@ -106,11 +106,70 @@ in
             echo "edge -> $(git rev-parse --short refs/heads/edge)"
           fi
         '';
+        # Reader for the rebuild-agent phase file written by
+        # nixos-rebuild-agent-start (see modules/nixos/passless.nix).
+        # Surfaces the approximate rebuild progress for scripts, bars, agents.
+        phaseStatus = pkgs.writeShellScriptBin "nixos-rebuild-phase" ''
+          # nixos-rebuild-phase — show nixos-rebuild-agent progress state.
+          # Usage: nixos-rebuild-phase [--raw]
+          #   default: "build 42% (hello-2.12 (3/12); running 4m13s)"
+          #   --raw:   the machine-readable key=value state line
+          # Exit: 0 = a rebuild state exists, 1 = idle (no rebuild this boot).
+          set -euo pipefail
+          f=''${REBUILD_PHASE_DIR:-/run/nixos-rebuild-agent}/phase
+          if [ ! -f "$f" ]; then
+            if [ "''${1:-}" = --raw ]; then
+              echo "phase=idle"
+            else
+              echo "idle (no rebuild since last boot)"
+            fi
+            exit 1
+          fi
+          line=$(< "$f")
+          [ -n "$line" ] || { echo "idle (empty state)"; exit 1; }
+          if [ "''${1:-}" = --raw ]; then
+            echo "$line"
+            exit 0
+          fi
+          # detail is always the last field; everything before it splits cleanly.
+          detail=''${line#*detail=}
+          head_part=''${line%% detail=*}
+          phase= pct= started=
+          for kv in $head_part; do
+            case $kv in
+              phase=*) phase=''${kv#phase=} ;;
+              pct=*) pct=''${kv#pct=} ;;
+              started=*) started=''${kv#started=} ;;
+            esac
+          done
+          if [ "$phase" = done ] || [ "$phase" = failed ]; then
+            echo "$phase $pct% ($detail)"
+            exit 0
+          fi
+          case $started in ""|*[!0-9]*)
+            echo "$phase $pct% ($detail)"
+            exit 0
+            ;;
+          esac
+          now=$(${pkgs.coreutils}/bin/date +%s)
+          s=$((now - started))
+          if [ "$s" -ge 3600 ]; then
+            age=$(printf '%dh%02dm' $((s / 3600)) $(((s % 3600) / 60)))
+          else
+            age=$(printf '%dm%02ds' $((s / 60)) $((s % 60)))
+          fi
+          echo "$phase $pct% ($detail; running $age)"
+        '';
       in
       {
         # On-demand NixOS rebuild without interactive FIDO/pinpam.
         # Usage:  sudo systemctl start nixos-rebuild-agent
         #         journalctl -u nixos-rebuild-agent -f
+        # Progress (approximate phases snapshot -> probe -> eval -> build ->
+        # switch -> done/failed; see set_phase/classify_output in ExecStart):
+        #         nixos-rebuild-phase                            # state file reader
+        #         systemctl show -p StatusText nixos-rebuild-agent
+        #         journalctl -u nixos-rebuild-agent | grep 'rebuild phase:'
         systemd.services.nixos-rebuild-agent = {
           description = "NixOS System Rebuild (on-demand, agent-triggered)";
           documentation = [ "https://github.com/nix-community/nh" ];
@@ -148,9 +207,125 @@ in
               in
               pkgs.writeShellScript "nixos-rebuild-agent-start" ''
                 set -u
+                set -o pipefail
+
+                # --- Rebuild phase tracking (approximate progress) ---------------
+                # Phases: snapshot -> probe -> eval -> build -> switch -> done/failed.
+                # classify_output streams nixos-rebuild output to the journal
+                # untouched while watching for phase markers, so the file never
+                # diverges from what the journal shows. pct is a rough weight
+                # (eval/build dominate differently per run; nothing here is exact).
+                # Surfaces:
+                #   /run/nixos-rebuild-agent/phase  key=value line (pollers read it)
+                #   systemctl show -p StatusText nixos-rebuild-agent
+                #   journalctl -u nixos-rebuild-agent | grep 'rebuild phase:'
+                # REBUILD_PHASE_DIR is overridable so the logic stays unit-testable.
+                REBUILD_START=$(${pkgs.coreutils}/bin/date +%s)
+                PHASE_DIR=''${REBUILD_PHASE_DIR:-/run/nixos-rebuild-agent}
+                PHASE_FILE=$PHASE_DIR/phase
+                ${pkgs.coreutils}/bin/mkdir -p "$PHASE_DIR"
+                set_phase() { # name pct detail
+                  local now detail
+                  now=$(${pkgs.coreutils}/bin/date +%s)
+                  detail=''${3:--}
+                  printf 'phase=%s pct=%s started=%s at=%s detail=%s\n' \
+                    "$1" "$2" "$REBUILD_START" "$now" "$detail" > "$PHASE_FILE.tmp"
+                  ${pkgs.coreutils}/bin/mv -f "$PHASE_FILE.tmp" "$PHASE_FILE"
+                  ${pkgs.systemd}/bin/systemd-notify \
+                    --status="rebuild: $1 ($2%)''${detail:+ | }$detail" 2>/dev/null || true
+                  echo "rebuild phase: $1 ($2%)''${detail:+ | }$detail" >&2
+                }
+                fmt_elapsed() {
+                  local s=$(( $(${pkgs.coreutils}/bin/date +%s) - REBUILD_START ))
+                  if [ "$s" -ge 3600 ]; then
+                    printf '%dh%02dm' $((s / 3600)) $(((s % 3600) / 60))
+                  else
+                    printf '%dm%02ds' $((s / 60)) $((s % 60))
+                  fi
+                }
+                # stdin: merged nixos-rebuild output; every line is forwarded
+                # verbatim to fd2 (journal). Markers matched on this box:
+                #   nix 2.34:   "these N derivations will be built:",
+                #               "building '/nix/store/...drv'...", "copying path '...'"
+                #   stc (rust): "switching to system configuration ...",
+                #               "activating the configuration...", "stopping/
+                #               restarting/starting the following units: ...",
+                #               "finished switching to system configuration ..."
+                #   ng:         "Done. The new configuration is <path>"
+                classify_output() {
+                  local cur=eval total=0 built=0 name rest pct
+                  while IFS= read -r line || [ -n "$line" ]; do
+                    printf '%s\n' "$line" >&2
+                    case "$line" in
+                      *"finished switching to system configuration"*)
+                        # must precede the generic 'switching to system
+                        # configuration' branch below: it is a substring of it
+                        [ "$cur" = switch ] && set_phase switch 98 "switched"
+                        ;;
+                      *"switching to system configuration"*|*"activating the configuration"*)
+                        if [ "$cur" != switch ] && [ "$cur" != done ]; then
+                          cur=switch
+                          set_phase switch 90 "activation"
+                        fi
+                        ;;
+                      *"stopping the following units"*)
+                        [ "$cur" = switch ] && set_phase switch 92 "stopping units"
+                        ;;
+                      *"restarting the following"*)
+                        [ "$cur" = switch ] && set_phase switch 94 "restarting units"
+                        ;;
+                      *"starting the following units"*)
+                        [ "$cur" = switch ] && set_phase switch 96 "starting units"
+                        ;;
+                      *"Done. The new configuration is"*)
+                        if [ "$cur" != done ]; then
+                          cur=done
+                          set_phase done 100 "switched"
+                        fi
+                        ;;
+                    esac
+                    # Build markers are ignored once activation has started.
+                    if [ "$cur" != switch ] && [ "$cur" != done ]; then
+                      case "$line" in
+                        *"will be built"*)
+                          case "$line" in
+                            *"these "*) rest=''${line#*these }; total=''${rest%% *} ;;
+                            *) total=1 ;;
+                          esac
+                          case $total in ""|*[!0-9]*) total=0 ;; esac
+                          built=0
+                          cur=build
+                          set_phase build 25 "$total drv queued"
+                          ;;
+                        *"will be fetched"*|*"will be copied"*|*"copying path"*)
+                          if [ "$cur" = eval ]; then
+                            cur=build
+                            set_phase build 30 "transferring"
+                          fi
+                          ;;
+                        *"building"*/nix/store/*.drv*)
+                          rest=''${line#*/nix/store/}
+                          rest=''${rest%%.drv*}
+                          name=''${rest#*-}
+                          built=$((built + 1))
+                          if [ "$total" -gt 0 ]; then
+                            pct=$((25 + (60 * built) / total))
+                            [ "$pct" -gt 85 ] && pct=85
+                          else
+                            pct=45
+                          fi
+                          cur=build
+                          set_phase build "$pct" "$name ($built/$total)"
+                          ;;
+                      esac
+                    fi
+                  done
+                }
+
                 build_args=()
                 flake_ref=${flake}
                 rev=
+                set_phase snapshot 4 "agent started"
                 if ref=$(git -C ${flake} config --get rebuild.ref); then
                   if [ "$ref" = edge ]; then
                     ${pkgs.util-linux}/bin/runuser -u inti -- ${edgeSnapshot}/bin/edge-snapshot >&2 || exit 1
@@ -168,6 +343,7 @@ in
                   ${pkgs.systemd}/bin/systemctl stop ollama.service
                   trap '${pkgs.systemd}/bin/systemctl start ollama.service' EXIT
                 fi
+                set_phase probe 8 "probing remote builder"
                 if probe_out=$(ssh -o BatchMode=yes -o ConnectTimeout=15 nix-builder-native true 2>&1); then
                   echo "builder nix-builder-native (c2r19s1 host) reachable: offloading with --build-host" >&2
                   build_args+=(--build-host egkuznet@nix-builder-native)
@@ -182,8 +358,9 @@ in
                 # destination cannot substitute. Biggest available transfer
                 # win for --build-host (single-stream `nix copy`, no
                 # parallel-copy knob exists in Nix 2.34).
+                set_phase eval 15 "nix eval + build started"
                 # shellcheck disable=SC2086
-                ${rebuild} --flake "$flake_ref#${config.networking.hostName}" -s ''${build_args[@]}
+                { ${rebuild} --flake "$flake_ref#${config.networking.hostName}" -s ''${build_args[@]} ; } 2>&1 | classify_output
                 rc=$?
                 if [ $rc -eq 0 ]; then
                   echo "rebuild done (exit 0), disconnecting from nix-builder" >&2
@@ -191,8 +368,20 @@ in
                     ${pkgs.util-linux}/bin/runuser -u inti -- git -C ${flake} update-ref refs/heads/main "$rev" \
                       && echo "main -> ''${rev:0:8}" >&2
                   fi
+                  set_phase done 100 "ok (total $(fmt_elapsed))"
                 else
+                  # Keep the pct the run died at. NOTE: `$(< file 2>/dev/null)`
+                  # loses bash's special read-file form (empty output); check
+                  # -f first and use the plain form.
+                  old_pct=50
+                  if [ -f "$PHASE_FILE" ]; then
+                    cur=$(< "$PHASE_FILE")
+                    old_pct=''${cur##*pct=}
+                    old_pct=''${old_pct%% *}
+                    case $old_pct in ""|*[!0-9]*) old_pct=50 ;; esac
+                  fi
                   echo "rebuild FAILED (exit $rc)" >&2
+                  set_phase failed "$old_pct" "exit $rc (total $(fmt_elapsed))"
                 fi
                 exit $rc
               '';
@@ -211,10 +400,28 @@ in
             StandardOutput = "journal";
             StandardError = "journal";
             SyslogIdentifier = "nixos-rebuild-agent";
+            # sd_notify STATUS= updates from the ExecStart script and its
+            # pipeline children feed `systemctl show -p StatusText` (cosmetic
+            # only: Type=oneshot lifecycle is unchanged). 'all' is required
+            # because systemd-notify runs as a grandchild of the main PID.
+            NotifyAccess = "all";
+            # Keep done/failed visible; if the run was interrupted
+            # (stop/kill/reboot mid-switch), retire the stale phase file so
+            # pollers see idle instead of a live phase. This runs on EVERY
+            # deactivation, hence the grep guard.
+            ExecStopPost = pkgs.writeShellScript "nixos-rebuild-agent-stop" ''
+              p=''${REBUILD_PHASE_DIR:-/run/nixos-rebuild-agent}/phase
+              if [ -f "$p" ] && ! ${pkgs.gnugrep}/bin/grep -Eq '^phase=(done|failed)' "$p"; then
+                ${pkgs.coreutils}/bin/mv -f "$p" "$p.stale"
+              fi
+            '';
           };
         };
 
-        environment.systemPackages = [ edgeSnapshot ];
+        environment.systemPackages = [
+          edgeSnapshot
+          phaseStatus
+        ];
 
         # Root-run nixos-rebuild reads this repo via libgit2, which refuses
         # repos not owned by the current user (fpe). Trust the flake path in

@@ -1,7 +1,6 @@
 {
   pkgs,
   inputs,
-  lib,
   ...
 }:
 {
@@ -123,62 +122,6 @@
               "https://github.com/uBlockOrigin/*"
               "https://ublockorigin.github.io/*"
               "https://*.reddit.com/r/uBlockOrigin/*"
-            ];
-          };
-          "keepassxc-browser@keepassxc.org".settings = {
-            force = false;
-            settings = {
-              force = true;
-              "autoReconnect" = true;
-              "afterFillSorting" = "sortByMatchingCredentials";
-              "afterFillSortingTotp" = "sortByRelevantEntry";
-              "autoCompleteUsernames" = true;
-              "autoFillAndSend" = true;
-              "autoFillSingleEntry" = true;
-              "autoFillRelevantCredential" = true;
-              "autoFillSingleTotp" = true;
-              "autoRetrieveCredentials" = true;
-              "autoSubmit" = false;
-              "bannerPosition" = 1;
-              "checkUpdateKeePassXC" = 0;
-              "clearCredentialsTimeout" = 10;
-              "colorTheme" = "system";
-              "credentialSorting" = "sortByGroupAndTitle";
-              "debugLogging" = false;
-              "defaultGroup" = "";
-              "defaultPasskeyGroup" = "";
-              "defaultPasswordManager" = true;
-              "defaultGroupAlwaysAsk" = false;
-              "downloadFaviconAfterSave" = true;
-              "passkeys" = true;
-              "passkeysFallback" = true;
-              "redirectAllowance" = 1;
-              "saveDomainOnly" = true;
-              "showGettingStartedGuideAlert" = true;
-              "showGroupNameInAutocomplete" = true;
-              "showLoginFormIcon" = true;
-              "showLoginNotifications" = true;
-              "showNotifications" = true;
-              "showOTPIcon" = true;
-              "showTroubleshootingGuideAlert" = true;
-              "useCompactMode" = false;
-              "useMonochromeToolbarIcon" = false;
-              "useObserver" = true;
-              "usePredefinedSites" = true;
-              "usePasswordGeneratorIcons" = true;
-              # "sitePreferences" = [ ];
-            };
-            permissions = [
-              "alarms"
-              "dns"
-              "menus"
-              "privacy"
-              "storage"
-              "tabs"
-              "unlimitedStorage"
-              "webNavigation"
-              "webRequest"
-              "webRequestBlocking"
             ];
           };
           # "7esoorv3@alefvanoon.anonaddy.me".settings = {
