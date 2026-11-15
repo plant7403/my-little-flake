@@ -478,11 +478,11 @@
     },
     "ip-rotator": {
       "locked": {
-        "lastModified": 1794705940,
-        "narHash": "sha256-49eSFDcYg3SOFEQKQ/Meb2FPLZbH2FhDSPMftQsAH9k=",
+        "lastModified": 1794724499,
+        "narHash": "sha256-V6I48NlfE7ivgQiP7alXJPINOsaLTnXhTbyJxWW9O3I=",
         "ref": "refs/heads/main",
-        "rev": "e030d6d9ba1823a86365c5b5a46e44602e622fb8",
-        "revCount": 1,
+        "rev": "7688f3efd303180af6658af234da7b71699d72d7",
+        "revCount": 2,
         "type": "git",
         "url": "file:///home/inti/Projects/ip-rotator"
       },
