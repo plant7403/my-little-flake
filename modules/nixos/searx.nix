@@ -100,6 +100,48 @@ in
             timeout = 5.0; # Exa auto p50 ~1.2s; default 3.0s is tight
             inactive = true;
           }
+          # Overrides of upstream defaults (merged by name). Egress is the Nym
+          # exit (shared datacenter IP). Measured 2026-11-15: html DuckDuckGo
+          # answers every query with its CAPTCHA form and, with suspended_time=0,
+          # is retried every time, so it is turned off; its `duckduckgo web`
+          # endpoint, bing, yandex and privacywall answered on 4+ queries each.
+          # brave/wikipedia 429, google/qwant/yep 403, gmx CAPTCHA, gitlab crash:
+          # left as upstream defaults / off.
+          {
+            name = "duckduckgo";
+            disabled = true;
+          }
+          {
+            name = "duckduckgo web";
+            disabled = false;
+          }
+          {
+            name = "bing";
+            disabled = false;
+          }
+          {
+            name = "yandex";
+            disabled = false;
+          }
+          {
+            name = "privacywall";
+            disabled = false;
+          }
+          # `it`-category extras: only queried when that category is selected
+          # (Firefox @sx UI, `!nixw`/`!crates`/`!hn` bangs), never for omp's
+          # default general search.
+          {
+            name = "nixos wiki";
+            disabled = false;
+          }
+          {
+            name = "crates.io";
+            disabled = false;
+          }
+          {
+            name = "hackernews";
+            disabled = false;
+          }
         ];
       };
       # No `limiterSettings`: the limiter is off above, and its `real_ip`
