@@ -195,6 +195,11 @@ with lib;
 
         $XONSH_COLOR_STYLE = 'rrt'
 
+        # User-installed tools (cover, hermes, ...) live in ~/.local/bin; appended
+        # so nix-provided binaries keep precedence. Without it omp plugins that
+        # shell out to them (cover-plugin) report the tool as missing.
+        $PATH.append($HOME + "/.local/bin")
+
         # # the foreground/background colors of the prompt-fields can be configured as below.
         # # This works for custom fields as well
         # # The format is `<prompt-field-name>__pl_colors`. It can be a function returning `tuple[str, str]`
