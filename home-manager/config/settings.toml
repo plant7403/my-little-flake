@@ -1201,7 +1201,8 @@ enabled = [
     "levi/warp",
     "vn1k/icons",
     "miixz/reaction",
-    "demencia89/androidconnect"
+    "demencia89/androidconnect",
+    "lowcache/dropkitty",
 ]
 
     [[plugins.source]]
