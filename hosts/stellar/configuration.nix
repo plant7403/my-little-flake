@@ -399,6 +399,10 @@
 
   hardware.uinput.enable = true;
 
+  # omp `computer` AX tree on Wayland goes through AT-SPI; without this the module
+  # sets GTK_A11Y=none and no org.a11y.Bus exists (capabilities().ax=false).
+  services.gnome.at-spi2-core.enable = true;
+
   services.cloudflare-warp.enable = true;
 
   services.cloudflare-warp.openFirewall = true;
