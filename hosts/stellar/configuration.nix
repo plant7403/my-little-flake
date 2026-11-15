@@ -403,36 +403,14 @@
   # sets GTK_A11Y=none and no org.a11y.Bus exists (capabilities().ax=false).
   services.gnome.at-spi2-core.enable = true;
 
-  services.cloudflare-warp.enable = true;
-
-  services.cloudflare-warp.openFirewall = true;
-
-  # `/run/cloudflare-warp` is created by systemd (RuntimeDirectory=) and the
-  # daemon binds its control socket at `/run/cloudflare-warp/warp_service`.
-  # systemd removes a RuntimeDirectory when the unit stops, so any restart of
-  # cloudflare-warp.service can delete the socket path while warp-svc still
-  # holds it -- leaving a LISTEN socket on a deleted inode and no directory.
-  # Every `warp-cli` call then fails ENOENT ("Unable to connect to the
-  # CloudflareWARP daemon"), the rotator skips all 4 rotation attempts, and the
-  # proxy reports `degraded` with last_success=None. Preserving the directory
-  # means a restart rebinds the same path instead of orphaning it.
-  # NOTE: this MUST go through serviceConfig — NixOS exposes no
-  # `systemd.services.<name>.RuntimeDirectoryPreserve` option (a bare
-  # assignment like that fails flake eval for the WHOLE system). serviceConfig
-  # is the freeform passthrough that emits the real systemd unit directive
-  # `RuntimeDirectoryPreserve=yes` in the [Service] section. systemd accepts
-  # no/yes/restart; "yes" keeps the directory across a stop/start.
-  systemd.services.cloudflare-warp.serviceConfig = {
-    RuntimeDirectoryPreserve = "yes";
-    # After the daemon starts, switch to proxy mode so WARP provides a local
-    # SOCKS5 listener (127.0.0.1:40000) instead of capturing host routing.
-    # This keeps the host's egress IP unchanged while giving ip-rotator its own
-    # rotating WARP identity. The --accept-tos flag avoids the non-interactive
-    # TOS prompt that would otherwise block the oneshot.
-    # Retries up to 6 times (30s total) for the daemon socket to be ready.
-    # Only exits 0 on success; failure logs to journal for visibility.
-    ExecStartPost = "${pkgs.bash}/bin/bash -c 'for i in 1 2 3 4 5 6; do if ${pkgs.cloudflare-warp}/bin/warp-cli --accept-tos mode proxy; then exit 0; fi; sleep 5; done; exit 1'";
-  };
+  # WARP was dropped from ip-rotator on 2026-11-15: while NymVPN is up, WARP in
+  # proxy mode (SOCKS5 127.0.0.1:40000) is nested inside the Nym tunnel and that
+  # path loses ~80% of packets with no IPv4 egress at all. Nym is the only
+  # egress now, so the daemon, its firewall port and the proxy-mode
+  # ExecStartPost (which used to switch warp-cli to proxy mode) are removed.
+  # The RuntimeDirectoryPreserve workaround that used to live here no longer
+  # applies.
+  services.cloudflare-warp.enable = false;
   # Deploy the failure-notify script to /etc
   environment.etc."failure-notify.sh" = {
     source = ./failure-notify.sh;
