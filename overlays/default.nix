@@ -38,18 +38,25 @@
       ) old.nativeBuildInputs;
     });
 
-    # btop: elide Nix store hashes in the process Command column so that
-    # /nix/store/6qqq5prql4952z0wfm5ymjfr7cx4ab7z-systemd-262/lib/... reads as
-    # /nix/store/...ab7z-systemd-262/lib/... (last 4 hash chars kept).
-    # Display-only: filtering, sorting and the detailed view use the original
-    # command. Upstream has no option for this (btop#657; PRs #1859/#1924
-    # unmerged), so patch the one drawing call. --replace-fail makes a
-    # nixpkgs bump that moves the anchor break the build loudly, not silently.
+    # btop: in the process list, show only the program name (no Command
+    # column) at normal popup/split widths. btop already does this below 56
+    # columns, but then gives the name a tiny 8-char field; raise that cutoff
+    # to 160 columns and let the name column absorb the reclaimed space. At
+    # fullscreen/maximized width the normal Program + Command layout returns.
+    # Upstream has no option for this (btop#657), so patch the two layout
+    # lines. --replace-fail makes a nixpkgs bump that moves an anchor break
+    # the build loudly, not silently.
     btop = prev.btop.overrideAttrs (old: {
       postPatch = (old.postPatch or "") + ''
         substituteInPlace src/btop_draw.cpp --replace-fail \
-          'const auto san_cmd = replace_ascii_control(p.cmd);' \
-          'const auto san_cmd = replace_ascii_control([](std::string s) { for (size_t p = 0; (p = s.find("/nix/store/", p)) != std::string::npos;) { const size_t h = p + 11; if (h + 33 <= s.size() and s[h + 32] == 45) { s.replace(h, 32, "..." + s.substr(h + 28, 4)); p = h + 7; } else p = h; } return s; }(p.cmd));'
+          'prog_size = (width > 70 ? 16 : ( width > 55 ? 8 : width - user_size - thread_size - 33));' \
+          'prog_size = (width >= 160 ? 16 : width - user_size - thread_size - 33);'
+        substituteInPlace src/btop_draw.cpp --replace-fail \
+          'cmd_size = (width > 55 ? width - prog_size - user_size - thread_size - 33 : -1);' \
+          'cmd_size = (width >= 160 ? width - prog_size - user_size - thread_size - 33 : -1);'
+        substituteInPlace src/btop_draw.cpp --replace-fail \
+          'cmd_size += 5;' \
+          'if (cmd_size > 0) cmd_size += 5;'
       '';
     });
 
