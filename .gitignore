@@ -37,8 +37,7 @@ tests/vms/rotator-watchdog-key
 .slim/deepwork/
 # END oh-my-opencode-slim worktrees
 
-# Python bytecode from the ip-rotator service sources (run as a service,
-# written next to the .py files).
+# Python bytecode.
 __pycache__/
 *.py[cod]
 

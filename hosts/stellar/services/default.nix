@@ -1,4 +1,5 @@
 # TODO - Same with immortal's default
+{ inputs, ... }:
 {
   imports = [
     #./../../common/global/hardening.nix
@@ -11,7 +12,7 @@
     ./grafana-logs.nix
     ./grafana-metrics.nix
     ./dashy.nix
-    ./ip-rotator-proxy.nix
-    ./ip-warp-rotator.nix
+    # ip-rotator proxy (:8000) + WARP rotation loop (:8001): units from the ip-rotator flake.
+    inputs.ip-rotator.nixosModules.default
   ];
 }

@@ -1,12 +1,13 @@
 # ip-rotator knowledge (pointer)
 
-This flake's vendored tree is the **only live and canonical source**:
-`hosts/stellar/services/ip-rotator-src/` (session-backed relay via `zen_session.py`, ~4k-line
+The standalone flake at `~/Projects/ip-rotator` is the **only live and canonical source**:
+`src/` (session-backed relay via `zen_session.py`, ~4k-line
 `server.py`). `~/Projects/opencode-ip-rotator` is archived reference only — it lacks
 `zen_session.py` and its `docs/RECOVERY-PLAN.md` defect register (2026-09-30) describes the
 pre-session direct-relay design; use it for methodology, not as a current defect list.
+This flake consumes it as input `ip-rotator` (`git+file:///home/inti/Projects/ip-rotator` while the remote is down), pinned by rev in `flake.lock`.
 
-- **Live audit tool:** `hosts/stellar/services/ip-rotator-src/diagnose.py` (scoreboard; exit 0 = no FAIL).
+- **Live audit tool:** `~/Projects/ip-rotator/src/diagnose.py` (scoreboard; exit 0 = no FAIL).
 - **Quota wall:** the Zen free tier is an *account/anonymous-install* quota, not a proxy fault. When
   it is spent, every `opencode/*-free` turn through `opencode serve` completes with `parts=[]`, no
   `info.error`; the only evidence is `GET 127.0.0.1:3000/session/status`
@@ -19,8 +20,7 @@ files above and the live audit tool.
 
 ## What this host runs
 
-`hosts/stellar/services/ip-rotator-proxy.nix` + `ip-warp-rotator.nix`, from the vendored fork
-snapshot at `hosts/stellar/services/ip-rotator-src`.
+Units come from the `ip-rotator` flake (`nixos/ip-rotator-proxy.nix` + `nixos/ip-warp-rotator.nix`, via `inputs.ip-rotator.nixosModules.default` imported in `hosts/stellar/services/default.nix`).
 
 - proxy: `0.0.0.0:8000` — **no auth on any endpoint**, so the bind *is* the access control.
   Reachable on LAN and tailnet ⇒ spendable Zen quota over the rotating WARP identity.
@@ -65,8 +65,8 @@ contradicts a FAIL/WARN check.
 
 ## The restart trap (costs hours if forgotten)
 
-`src = ./ip-rotator-src` + `ExecStart` interpolation means the unit is pinned to the immutable
-store path of the last build. `systemctl restart` re-executes the **old bytes**; only a rebuild
+`src = ../src` (inside the ip-rotator flake) + `ExecStart` interpolation means the unit is pinned to the immutable
+store path of the last build, and the flake input is pinned by rev in `flake.lock`: a commit in `~/Projects/ip-rotator` ships nothing until `nix flake update ip-rotator` + a rebuild. `systemctl restart` re-executes the **old bytes**; only a rebuild
 ships source.
 
 ```bash
@@ -79,20 +79,20 @@ Direction was established by diffing the files, not by guessing from the store p
 
 ```bash
 LIVE=$(systemctl show ip-rotator-proxy.service -p ExecStart --value | tr ' ' '\n' | grep server.py)
-diff -u "$LIVE" hosts/stellar/services/ip-rotator-src/server.py | head -40
-diff -u "$LIVE" hosts/stellar/services/ip-rotator-src/zen_session.py | wc -l   # 0 = identical
+diff -u "$LIVE" ~/Projects/ip-rotator/src/server.py | head -40
+diff -u "$LIVE" ~/Projects/ip-rotator/src/zen_session.py | wc -l   # 0 = identical
 ```
 
 Result: the tree is **newer** — it carries a flow-lease redesign (`MAX_FLOW_LEASES`, `flow_key`
 lease column, rewritten `acquire_flow_lease`) the live build lacks; `zen_session.py` is identical.
 
-Those tree changes were **uncommitted** at that moment — a concurrent lane was mid-edit. So:
+A rebuild ships the rev locked in `flake.lock`, never the ip-rotator worktree. Before rebuilding:
 
 ```bash
-git status --porcelain -- hosts/stellar/services/ip-rotator-src   # before rebuilding, not after
+git -C ~/Projects/ip-rotator rev-parse HEAD
+jq -r '.nodes["ip-rotator"].locked.rev' ~/my-little-flake/flake.lock   # must match
+git -C ~/Projects/ip-rotator status --porcelain   # M = uncommitted work, NOT shipped
 ```
-
-`M server.py` / `M rotator.py` there means a rebuild would ship another lane's unfinished work.
 
 Other flake-side traps:
 
@@ -102,7 +102,7 @@ Other flake-side traps:
 - `MAX_RETRIES_ON_429=3` is deliberate: the default 8-attempt loop outlasts every client timeout.
 - SIGTERM is ignored for the full 90 s `TimeoutStopUSec` then SIGKILL — a **shutdown** hang. Requests
   in flight during a rebuild die rather than drain; do not debug it as a boot fault.
-- Never `pkill -f ip-rotator-src/server.py`: it matches the live nix-store build too.
+- Never `pkill -f server.py`: it matches the live nix-store build too; kill by PID.
 - Quota verdicts need the 429 + header + body triple; a status code alone is not a verdict.
 
 ## Evidence packs
@@ -113,6 +113,4 @@ they describe was **retired** 2026-09-29 — nothing runs, so do not go looking 
 
 ## Known open item
 
-`~/Projects/opencode-ip-rotator` and `hosts/stellar/services/ip-rotator-src` have diverged code
-(the Projects tree has `zen_session.py` absent upstream; the vendored copy carries the SSE
-verbatim-replay backport and the per-model probe-verdict fixes). Reconciling them is unresolved.
+`~/Projects/opencode-ip-rotator` (the old standalone checkout) is not on disk as of 2026-11-15; `~/Projects/ip-rotator` is the only tree.
