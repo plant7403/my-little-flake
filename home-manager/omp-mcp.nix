@@ -9,6 +9,9 @@
 # so take the nixpkgs package: pinned, hermetic, no npm download at startup,
 # and no API key needed for the anonymous rate limit.
 #
+# deepwiki is a hosted Streamable-HTTP server (no API key, public GitHub repos
+# only); omp schema: { type = "http"; url = ...; }. Not "sse": compat-only.
+#
 # sops-mcp (on PATH via systemPackages) gets only the age PUBLIC key; mutation
 # tools need the owner to export SOPS_AGE_KEY in the omp launch env.
 { pkgs, ... }:
@@ -20,6 +23,10 @@
       };
       context7 = {
         command = pkgs.lib.getExe pkgs.context7-mcp;
+      };
+      deepwiki = {
+        type = "http";
+        url = "https://mcp.deepwiki.com/mcp";
       };
       sops-mcp = {
         command = "sops-mcp";
