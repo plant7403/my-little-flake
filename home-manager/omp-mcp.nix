@@ -8,6 +8,9 @@
 # { type = "local"; command = [ ... ]; }. npx/node are not on this host's PATH,
 # so take the nixpkgs package: pinned, hermetic, no npm download at startup,
 # and no API key needed for the anonymous rate limit.
+#
+# sops-mcp (on PATH via systemPackages) gets only the age PUBLIC key; mutation
+# tools need the owner to export SOPS_AGE_KEY in the omp launch env.
 { pkgs, ... }:
 {
   home.file.".omp/agent/mcp.json".text = builtins.toJSON {
@@ -17,6 +20,10 @@
       };
       context7 = {
         command = pkgs.lib.getExe pkgs.context7-mcp;
+      };
+      sops-mcp = {
+        command = "sops-mcp";
+        env.SOPS_MCP_AGE_PUBLIC_KEY = "age1e7cxv78jqty3v8rxv7uzerz7eef0fyqj9wafg30thm20xa8lpyaq9sr3us";
       };
     };
   };

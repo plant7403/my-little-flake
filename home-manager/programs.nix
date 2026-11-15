@@ -76,6 +76,7 @@
     gtop
     gping
     procs
+    psmisc # fuser, killall, pstree
     htop
     smartmontools
     perf
