@@ -1,0 +1,29 @@
+# Unit Status — a small Noctalia panel that shows `systemctl status` for one unit.
+
+id = "inti/unit-status"
+name = "Unit Status"
+version = "0.1.0"
+plugin_api = 24
+author = "inti"
+license = "MIT"
+icon = "settings-automation"
+description = "Inspect a systemd unit from a Noctalia panel."
+tags = ["panel", "system", "utility"]
+dependencies = ["systemctl"]
+
+[[setting]]
+key = "unit"
+type = "string"
+label_key = "settings.unit.label"
+description_key = "settings.unit.description"
+default = "sshd.service"
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 720
+height = 460
+placement = "floating"
+position = "center"
+open_near_click = false
+keyboard_focus = "on_demand"

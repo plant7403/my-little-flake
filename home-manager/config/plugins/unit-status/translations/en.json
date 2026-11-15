@@ -1,0 +1,4 @@
+{
+  "settings.unit.label": "Unit",
+  "settings.unit.description": "systemd unit to inspect, for example sshd.service."
+}
