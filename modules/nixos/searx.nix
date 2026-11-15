@@ -70,6 +70,10 @@ in
         };
         search = {
           safe_search = 1;
+          formats = [
+            "html"
+            "json"
+          ];
           autocomplete = "duckduckgo";
         };
         # v2 API engines: SearXNG merges user entries by name over its defaults,
