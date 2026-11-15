@@ -184,6 +184,16 @@ file matches no rule and `sops encrypt` fails until a rule is added. `admin_yubi
   ("unsupported type"). Use the `.#attr` installable form.
 - `btrfs subvolume list` needs root; use `findmnt`/`mount`. `file(1)` is not installed.
 - `sudo -n true` is not a valid sudo probe — only the `nixos-rebuild-agent` NOPASSWD rule exists.
+- **Agent shells are in a user namespace** (2026-11-13, live-proven): root-owned files all stat as
+  `65534:65534` (overflow uid) from an agent shell, and setuid bits are *ignored for unmapped owners* —
+  so every `sudo` from a shell tool fails with "debe ser propiedad del uid 0" even though the wrappers
+  and sudoers rule are healthy. inti is not in `wheel` and the polkit `manage-units` rule is wheel-only,
+  so there is no other direct escalation. Sanctioned rebuild trigger from an agent shell:
+  `XDG_RUNTIME_DIR=/run/user/1000 systemd-run --user --collect --unit=manual-rebuild-trigger \
+  --setenv=PATH=/run/wrappers/bin:/run/current-system/sw/bin:/usr/bin:/bin \
+  /etc/profiles/per-user/inti/bin/lock-rebuild.sh` (the user manager runs outside the namespace,
+  `lock-rebuild.sh` is the flock + exact-argv wrapper). Read-only watching from the shell works:
+  `systemctl is-active/show`, `readlink /run/current-system`, `ollama.service` transitions.
 - Rebuild progress (2026-11-13): `nixos-rebuild-agent` streams an approximate phase
   (`phase=… pct=… started=… at=… detail=…`, atomic single line) to
   `/run/nixos-rebuild-agent/phase` — `nixos-rebuild-phase` reads it,
