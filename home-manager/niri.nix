@@ -534,6 +534,9 @@
               "Mod+Shift+V".action = spawn-sh "noctalia msg panel-toggle clipboard";
               # local plugin: systemctl status for one unit (default sshd).
               "Mod+Shift+S".action = spawn-sh "${noctalia} msg panel-toggle inti/unit-status:panel";
+              # local QuickAsk fork: streaming answers from the loopback
+              # ip-rotator proxy (http://127.0.0.1:8000).
+              "Mod+Alt+A".action = spawn-sh "noctalia msg panel-toggle inti/quickask:panel";
               "Mod+Shift+N".action = spawn-sh "noctalia msg panel-toggle noctalia/notes:panel";
               # my-little-flake-kouk: niri-animations picker (floating panel).
               "Mod+Shift+A".action =

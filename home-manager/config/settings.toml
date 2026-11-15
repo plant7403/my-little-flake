@@ -1109,6 +1109,12 @@ presets_dir = "/home/inti/.config/niri/animations"
 reload_command = "niri msg action load-config-file"
 target_file = "/home/inti/.config/niri/animations.kdl"
 
+[plugin_settings."inti/quickask"]
+endpoint = "http://127.0.0.1:8000/v1/chat/completions"
+follow_up = true
+model = "longcat-2.5-free"
+provider = "openai-compatible"
+
 [plugin_settings."kenn/keybind-cheatsheet"]
 hyprland_config = ""
 hyprland_lua_config = ""
@@ -1185,6 +1191,7 @@ enabled = [
     "ahmedhossamdev/reading-list",
     "srounce/systemd",
     "inti/unit-status",
+    "inti/quickask",
     "mindnbytes/nix-status",
     "davemhammer/gocryptfs",
     "davemhammer/tailscale",
@@ -1192,7 +1199,6 @@ enabled = [
     "arrifat346afs/systempulse",
     "umedbazarov/crashes",
     "levi/warp",
-    "yusuferdemyamali/quickask",
     "vn1k/icons",
     "miixz/reaction",
     "demencia89/androidconnect"
