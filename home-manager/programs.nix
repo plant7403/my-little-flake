@@ -145,8 +145,9 @@
       exit "$code"
     '')
 
-    # opencode 2.x. The 1.x copy in ~/.nix-profile (manual `nix profile install`)
-    # shadows this in PATH until `nix profile remove opencode` is run.
+    # opencode 2.x. The old 1.x copy that used to be `nix profile install`ed
+    # into ~/.nix-profile (and shadowed this in PATH) has been removed with
+    # `nix profile remove opencode`.
     # `opencode2` is kept as an alias that always resolves to this package.
     opencode
     (writeShellScriptBin "opencode2" ''

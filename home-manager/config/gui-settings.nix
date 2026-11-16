@@ -653,7 +653,7 @@ let
           placement_width = 1920.0;
           rotation = 0.0;
           settings.background = false;
-          type = "fel/agent-glow:glow";
+          type = "inti/agent-glow:glow";
         };
         desktop-widget-000000000000001a = {
           box_height = 160.0;
@@ -672,7 +672,7 @@ let
             background = false;
             grid_layout = false;
           };
-          type = "yocraft/desktop-launcher:widget";
+          type = "inti/desktop-launcher:widget";
         };
         desktop-widget-000000000000001b = {
           box_height = 224.0;
@@ -1190,7 +1190,7 @@ let
         device_alias = "Pixel 8";
         panel_placement = "floating";
       };
-      "icefish/phone-operate" = {
+      "inti/phone-operate" = {
         battery_display = "percent";
         migrated_notice = "123";
       };
@@ -1542,7 +1542,7 @@ let
         capsule = false;
         type = "nightwatch75/file-search:file-search";
       };
-      indicator.type = "fel/agent-glow:indicator";
+      indicator.type = "inti/agent-glow:indicator";
       keyboard_layout.show_glyph = false;
       launcher = {
         capsule = true;
@@ -1602,7 +1602,7 @@ let
         hide_when_empty = true;
         type = "aristides/udiskie:status";
       };
-      status_2.type = "icefish/phone-operate:status";
+      status_2.type = "inti/phone-operate:status";
       status_3 = {
         capsule = false;
         type = "tiobaka/vm-manager:status";

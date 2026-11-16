@@ -226,6 +226,15 @@ in
         # xserver.enable = true;
         dbus.enable = true;
         dbus.implementation = "broker";
+        # mDNS for KDE Connect device discovery (icefish/phone-connect,
+        # demencia89/androidconnect) — those plugins shell out to
+        # `gdbus`/`avahi-browse`, which need a running daemon, not just the
+        # avahi package on PATH.
+        avahi = {
+          enable = true;
+          nssmdns4 = true;
+          openFirewall = true;
+        };
         # NOTE: nothing belongs here — this override is deliberately absent.
         # Only packages NOT auto-registered by their own NixOS modules may be
         # added. dconf (programs.dconf), udisks (services.udisks2) and

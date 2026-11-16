@@ -104,7 +104,6 @@
       freeglut
       libjpeg
       libpng
-      libpng12
       libsamplerate
       libmikmod
       libtheora
@@ -128,10 +127,8 @@
       libvdpau
       # ...
       # Some more libraries that I needed to run programs
-      openssl_4_0
-      openssl_4_0.dev
-      openssl_4_0.bin
-      openssl_4_0.debug
+      # openssl_4_0 was dropped from nixpkgs (upstream EOL); the default
+      # `openssl` below already provides libssl/libcrypto for nix-ld.
       rustls-libssl
       pkg-config
 

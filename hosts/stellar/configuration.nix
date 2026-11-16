@@ -610,10 +610,12 @@
     127.0.0.2 quora.com
   '';
 
-  services.scx = {
+  # The 2026-11-15 nixpkgs bump replaced `services.scx` with `scx_loader`,
+  # which owns the per-scheduler flags now. Default mode Auto maps lavd's old
+  # `--autopower` to `--autopilot --pinned-slice-us 500`.
+  services.scx-loader = {
     enable = true;
-    scheduler = "scx_lavd";
-    extraArgs = [ "--autopower" ];
+    config.default_sched = "scx_lavd";
   };
   # services.systemd-lock-handler.enable = true; # TODO(iqy): evaluate for suspend/resume housekeeping tasks
   environment.sessionVariables = {
