@@ -208,9 +208,12 @@
       # build-time `niri validate` passes (absolute /home paths only
       # exist at runtime; the generated config.kdl lives in the store,
       # so relative includes would resolve to the store, not ~).
-      includes = with config.lib.niri.include; [
-        (optional "${config.home.homeDirectory}/.config/niri/base-animations.kdl")
-        (optional "${config.home.homeDirectory}/.config/niri/animations.kdl")
+      # niri-flake caa08a2 (2026-11-15 bump) dropped `lib.niri.include`;
+      # `includes` now takes paths directly and marks non-store paths
+      # optional by default, which is the behaviour `optional` gave us.
+      includes = [
+        "${config.home.homeDirectory}/.config/niri/base-animations.kdl"
+        "${config.home.homeDirectory}/.config/niri/animations.kdl"
       ];
 
       window-rules = [
@@ -554,6 +557,34 @@
               "Mod+Shift+4".action = spawn "${power-tier-switch}" "full-beautiful";
               "Mod+Shift+B".action = spawn "${power-tier-switch}" "cycle";
               "Mod+Shift+O".action = spawn-sh "noctalia msg panel-toggle dunarand/bookmarks:panel";
+
+              # Noctalia plugin panels that no bar widget exposes. One chord
+              # each so every enabled plugin's UI is reachable; Mod+Alt+<key>
+              # was free except A/I/O (quickask, window-info, window-json).
+              "Mod+Alt+C".action = spawn-sh "${noctalia} msg panel-toggle yuuto/calculator:panel";
+              "Mod+Alt+J".action = spawn-sh "${noctalia} msg panel-toggle nightwatch75/file-search:panel";
+              "Mod+Alt+E".action = spawn-sh "${noctalia} msg panel-toggle liamwh/emoji-picker:wide";
+              "Mod+Alt+R".action = spawn-sh "${noctalia} msg panel-toggle ahmedhossamdev/reading-list:panel";
+              "Mod+Alt+G".action = spawn-sh "${noctalia} msg panel-toggle davemhammer/gocryptfs:manager";
+              "Mod+Alt+Q".action = spawn-sh "${noctalia} msg panel-toggle dmopp/settings-to-nix:panel";
+              "Mod+Alt+L".action = spawn-sh "${noctalia} msg panel-toggle kaler/synced-lyrics:lyrics-panel";
+              "Mod+Alt+M".action = spawn-sh "${noctalia} msg panel-toggle tranzem/media-lyrics:panel";
+              "Mod+Alt+H".action = spawn-sh "${noctalia} msg panel-toggle icefish/phone-connect:details";
+              "Mod+Alt+K".action =
+                spawn-sh "${noctalia} msg panel-toggle johnnyp0t/niri-workspace-stack:navigator";
+              "Mod+Alt+V".action = spawn-sh "${noctalia} msg panel-toggle davemhammer/obsidian:manager";
+              "Mod+Alt+F".action = spawn-sh "${noctalia} msg panel-toggle umedbazarov/webapp-maker:panel";
+
+              # lowcache/dropkitty ships its own helper and expects the
+              # compositor (not noctalia) to bind it.
+              "Mod+Return".action =
+                spawn-sh "$HOME/.local/state/noctalia/plugins/materialized/community/dropkitty/bin/dropkitty toggle";
+              "Mod+Shift+Return".action =
+                spawn-sh "$HOME/.local/state/noctalia/plugins/materialized/community/dropkitty/bin/dropkitty position";
+              "Mod+Alt+Return".action =
+                spawn-sh "$HOME/.local/state/noctalia/plugins/materialized/community/dropkitty/bin/dropkitty size";
+              "Mod+Ctrl+Return".action =
+                spawn-sh "$HOME/.local/state/noctalia/plugins/materialized/community/dropkitty/bin/dropkitty orientation";
 
               # Window info
               "Mod+Alt+I".action =
