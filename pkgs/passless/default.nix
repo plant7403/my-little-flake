@@ -10,6 +10,7 @@
   tpm2-tss,
   systemd,
   git,
+  libgit2,
 }:
 let
   version = "0.19.0";
@@ -38,6 +39,10 @@ rustPlatform.buildRustPackage {
     zlib
     tpm2-tss
     systemd
+    # The 2026-11-13 nixpkgs bump sets LIBGIT2_NO_VENDOR=1 in the cargo env, so
+    # libgit2-sys aborts instead of vendoring ("no compatible system libgit2
+    # could be found"). nixpkgs' own passless 0.20.2 carries the same input.
+    libgit2
   ];
 
   cargoBuildFlags = "--package passless-rs --features tpm,agent";
