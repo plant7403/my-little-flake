@@ -500,11 +500,11 @@
     },
     "ip-rotator": {
       "locked": {
-        "lastModified": 1794833479,
-        "narHash": "sha256-4rCH+b9FqGdaL3ZO8ob6Uv0sdRWKBfFSVLSBLr2wGDs=",
+        "lastModified": 1795110455,
+        "narHash": "sha256-rJ0Hmq75EqauNyBCg03lAnW0SMeHe3mcqqM8E0hpZhQ=",
         "ref": "refs/heads/main",
-        "rev": "7de52cd7b972ed9ac0f56ef8f239b427049e8be3",
-        "revCount": 16,
+        "rev": "57635cdf17704fbef8196968da999360337a4159",
+        "revCount": 21,
         "type": "git",
         "url": "file:///home/inti/Projects/ip-rotator"
       },
