@@ -128,9 +128,8 @@ in
 
         ON-DEMAND SERVICES (attached to boot — start automatically)
           # System services:
-          #   cloudflare-warp     # WARP tunnel (SOCKS5 :40000)
-          #   ip-warp-rotator     # WARP rotation loop (:8001 status)
-          #   ip-rotator-proxy    # Opencode proxy with rotating WARP
+          #   ip-warp-rotator     # Nym exit rotator (:8001 status)
+          #   ip-rotator-proxy    # Opencode proxy over the Nym exit
           # User services:
           #   herdr               # Herdr agent dashboard
           #   niri                # Graphical compositor (runs in full-beautiful)

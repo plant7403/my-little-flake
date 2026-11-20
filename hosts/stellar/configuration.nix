@@ -320,9 +320,8 @@
       # ip-rotator proxy, bound 0.0.0.0 (ip-rotator flake, nixos/ip-rotator-proxy.nix).
       # Owner opened it to the LAN 2026-10-02; tailscale0 needs no entry
       # (trustedInterfaces). Upstream has no auth on any endpoint, so
-      # reachable == spendable: anything routing here burns the Zen quota
-      # through the rotating WARP identity. Drop both to return to
-      # loopback-only.
+      # reachable == spendable: anything routing here burns free quota over
+      # the Nym exit. Drop both to return to loopback-only.
       8000
     ];
     #allowedUDPPorts = [

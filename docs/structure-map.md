@@ -86,8 +86,8 @@ Home layer (79 dirs, 2 files):
 
 ## 4. Persisted inventory (merged)
 
-**System — 29 dirs.** `/etc/NetworkManager/system-connections`, `/root`, `/srv`,
-`/var/lib/{NetworkManager,bluetooth,btrfs,fprint,fwupd,immich,lastlog,libvirt,nixos,opencode-ip-rotator,passless-agent,passless-agent/audit,pcrlock.d,power-profiles-daemon,private/gitea-runner,sbctl,sess-s0,sops-nix,systemd/coredump,systemd/rfkill,systemd/timers,tailscale,upower,usbguard}`,
+**System — 28 dirs.** `/etc/NetworkManager/system-connections`, `/root`, `/srv`,
+`/var/lib/{NetworkManager,bluetooth,btrfs,fprint,fwupd,immich,lastlog,libvirt,nixos,passless-agent,passless-agent/audit,pcrlock.d,power-profiles-daemon,private/gitea-runner,sbctl,sess-s0,sops-nix,systemd/coredump,systemd/rfkill,systemd/timers,tailscale,upower,usbguard}`,
 `/var/log/journal`, `/var/spool`. **Files:** `/etc/machine-id` (symlink), `/var/cache/locatedb`.
 
 **Home — 80 dirs.** `.BitwigStudio .claude .DecSync .Secret .cache/{opencode,tealdeer,thumbnails}

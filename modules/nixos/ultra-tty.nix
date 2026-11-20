@@ -56,7 +56,7 @@ in
 
       # ═══ AGENT HARNESSES — ON-DEMAND (INSTALLED, OFF AT BOOT) ═══
       # Units stay installed but are detached from boot targets; start by hand:
-      #   sudo systemctl start cloudflare-warp ip-warp-rotator ip-rotator-proxy
+      #   sudo systemctl start ip-warp-rotator ip-rotator-proxy
       #   systemctl --user start herdr
       # Deliberately NOT `enable = false`: NixOS renders that as an EMPTY unit
       # file, which systemd reports as `masked`, so `systemctl start` refuses.
@@ -136,10 +136,9 @@ in
           power-tier-switch auto         # Restore automatic AC/BAT switching
 
         ON-DEMAND SERVICES (installed, off at boot — start manually when needed)
-          # System services (need sudo; start warp first, proxy last):
-          sudo systemctl start cloudflare-warp     # WARP tunnel (SOCKS5 :40000)
-          sudo systemctl start ip-warp-rotator     # WARP rotation loop (:8001 status)
-          sudo systemctl start ip-rotator-proxy    # Opencode proxy with rotating WARP
+          # System services (need sudo; start the rotator before the proxy):
+          sudo systemctl start ip-warp-rotator     # Nym exit rotator (:8001 status)
+          sudo systemctl start ip-rotator-proxy    # Opencode proxy over the Nym exit
 
           # User services (no sudo):
           systemctl --user start herdr             # Herdr agent dashboard

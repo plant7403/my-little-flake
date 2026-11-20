@@ -3,7 +3,7 @@
 Vendored from `noctalia-dev/community-plugins/quickask` v0.3.0 (MIT, see
 `LICENSE`). The only code change is in `lib/config.luau`: it accepts plain
 HTTP for loopback hosts (`127.0.0.1`, `localhost`, `[::1]`), because the
-OpenAI-compatible endpoint is the local `opencode-ip-rotator` proxy at
+OpenAI-compatible endpoint is the local `ip-rotator` proxy at
 `http://127.0.0.1:8000`. Non-loopback endpoints still require HTTPS, exactly
 as upstream enforces.
 
