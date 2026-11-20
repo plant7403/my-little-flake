@@ -500,17 +500,14 @@
     },
     "ip-rotator": {
       "locked": {
-        "lastModified": 1795183499,
-        "narHash": "sha256-eF/uU8BsPRiAJoZvpFwa6MiShNx/R7OTQo16W7rIW3k=",
-        "ref": "refs/heads/main",
-        "rev": "c70068836fa283137eac098e44f9ecce60a8f992",
-        "revCount": 22,
-        "type": "git",
-        "url": "file:///home/inti/Projects/ip-rotator"
+        "lastModified": 1795195675,
+        "narHash": "sha256-wZjtoGua1lZ21I1TiWCWPGKK53Lun0eS3gMEf61tjYg=",
+        "path": "/home/inti/Projects/ip-rotator",
+        "type": "path"
       },
       "original": {
-        "type": "git",
-        "url": "file:///home/inti/Projects/ip-rotator"
+        "path": "/home/inti/Projects/ip-rotator",
+        "type": "path"
       }
     },
     "lanzaboote": {

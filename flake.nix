@@ -96,9 +96,9 @@
     };
     # ip-rotator proxy + WARP rotation loop: sources, tests and NixOS modules live
     # in their own repo. The remote is down, so this is the local checkout; it is
-    # pinned by rev in flake.lock, so uncommitted edits there are NOT deployed:
-    # commit in ~/Projects/ip-rotator, then `nix flake update ip-rotator` here.
-    ip-rotator.url = "git+file:///home/inti/Projects/ip-rotator";
+    # path: input: deploys the current working tree, including uncommitted edits.
+    # refresh the narHash in flake.lock with `nix flake update ip-rotator`.
+    ip-rotator.url = "path:/home/inti/Projects/ip-rotator";
   };
   outputs =
     {
