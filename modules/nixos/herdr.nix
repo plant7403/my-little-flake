@@ -214,15 +214,18 @@ let
     [advanced]
     scrollback_limit_bytes = ${toString scrollbackBytes}
 
-    # Keybindings: mirror tilish Ctrl+Alt modifier, prefix ctrl+alt+a.
+    # Keybindings: tmux-style prefix ctrl+a, direct tab/workspace shortcuts
+    # keep the tilish Ctrl+Alt modifier. Bare ctrl+a is readline's
+    # beginning-of-line; herdr consumes it as prefix, the same tradeoff as
+    # tmux.
     # NOTE: rename_tab and reload_config were both ctrl+alt+r (conflict);
     # reload moved to prefix+shift+r (upstream default), rename to ctrl+alt+t.
-    # NOTE: herdr prefix was ctrl+alt+p (shadowed opencode TUI command_list,
-    # home-manager/opencode.nix) and interfered with tmux; moved to
-    # ctrl+alt+a. Outer herdr wins when opencode runs inside herdr; use
+    # NOTE: prefix was ctrl+alt+p (shadowed opencode's command_list), then
+    # ctrl+alt+a; moved again to ctrl+a on owner request for tmux muscle
+    # memory. Outer herdr wins when opencode runs inside herdr; use
     # opencode's sidebar/command palette instead in that case.
     [keys]
-    prefix = "ctrl+alt+a"
+    prefix = "ctrl+a"
     help = "prefix+?"
     settings = "prefix+s"
     open_notification_target = "prefix+o"
@@ -244,11 +247,11 @@ let
     workspace_picker = "ctrl+alt+e"
     new_worktree = "prefix+shift+g"
 
-    # Pane focus (tilish h/j/k/l)
-    focus_pane_left = "prefix+h"
-    focus_pane_down = "prefix+j"
-    focus_pane_up = "prefix+k"
-    focus_pane_right = "prefix+l"
+    # Pane focus: tmux-style prefix+arrows.
+    focus_pane_left = "prefix+left"
+    focus_pane_down = "prefix+down"
+    focus_pane_up = "prefix+up"
+    focus_pane_right = "prefix+right"
     cycle_pane_next = "prefix+tab"
     cycle_pane_previous = "prefix+shift+tab"
     focus_agent = "prefix+alt+1..9"
