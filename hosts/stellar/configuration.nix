@@ -174,6 +174,15 @@
       # the port. First run: `node src/launcher.js setup` in the plugin dir to
       # mint the token/VAPID keys.
       "victorymt/herdr-mobile-bridge"
+      # Info-dense TUI panels (2026-11-20): agent command grid, per-shell
+      # progress and a session triage board. Grid downloads a SHA256-checked
+      # binary; shell-progress builds with cargo and whosup needs nodejs 22.13+
+      # for node:sqlite — all on the installer PATH in herdr.nix.
+      "jeffarese/herdr-agent-grid"
+      "bayoudhi/herdr-shell-progress"
+      "fivetaku/whosup"
+      # eliasstravik/herdr-agent-progress is macOS-only (platforms=["macos"]):
+      # herdr skips its build here, leaving no binary. Checked 2026-11-20.
       # BLOCKED — declared plugins that can never install here, so they are
       # NOT in the list above. Each one costs two failed clones + a 5s retry
       # on every activation and emits a WARN, for a plugin that has never
