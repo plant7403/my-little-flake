@@ -8,6 +8,7 @@
 
       ".config/Bitwarden"
       ".config/Signal"
+      ".local/share/Grayjay/"
       ".local/share/DBeaverData"
       ".local/share/Steam"
       ".steam"

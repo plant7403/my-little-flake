@@ -1113,6 +1113,7 @@ target_file = "/home/inti/.config/niri/animations.kdl"
 endpoint = "http://127.0.0.1:8000/v1/chat/completions"
 follow_up = true
 model = "longcat-2.5-free"
+panel_position = "auto"
 provider = "openai-compatible"
 
 [plugin_settings."kenn/keybind-cheatsheet"]

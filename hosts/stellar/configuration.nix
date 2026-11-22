@@ -625,7 +625,7 @@
     enable = true;
     config.default_sched = "scx_lavd";
   };
-  # services.systemd-lock-handler.enable = true; # TODO(iqy): evaluate for suspend/resume housekeeping tasks
+  # Wayland-first; Xwayland covers X11-only apps (modules/nixos/niri.nix).
   environment.sessionVariables = {
     XDG_SESSION_TYPE = "wayland"; # absolutly force wayland
     QT_QPA_PLATFORM = "wayland";
@@ -634,6 +634,7 @@
     LIBVA_DRIVER_NAME = "iHD"; # Prefer the modern iHD backend
     VDPAU_DRIVER = "va_gl"; # Only if using libvdpau-va-gl
   };
+  # services.systemd-lock-handler.enable = true; # TODO(iqy): evaluate for suspend/resume housekeeping tasks
   environment.variables = {
     # Workaround: GPU HANG: ecode 12:1:85dffdfb, in CanvasRenderer [4408]
     #             See https://gitlab.freedesktop.org/mesa/mesa/-/issues/7755

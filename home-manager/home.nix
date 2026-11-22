@@ -1,15 +1,9 @@
-# This is your home-manager configuration file
-# Use this to configure your home environment (it replaces ~/.config/nixpkgs/home.nix)
+{ outputs, inputs, ... }:
 {
-  outputs,
-  inputs,
-  ...
-}:
-
-{
+  # This is your home-manager configuration file
+  # Use this to configure your home environment (it replaces ~/.config/nixpkgs/home.nix)
   # You can import other home-manager modules here
   imports = [
-
     # ./desktop/vscode.nix
     # ./desktop/firefox.nix
     # ./desktop/extensions.nix
@@ -33,7 +27,6 @@
     ./persist.nix
 
     inputs.direnv-instant.homeModules.direnv-instant
-
   ]
   ++ (builtins.attrValues outputs.homeManagerModules);
 

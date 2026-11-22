@@ -21,6 +21,7 @@
   #   nix profile install nixpkgs#dbeaver-bin
   #   nix profile install nixpkgs#signal-desktop
   # Restored 2026-09-04 (no user-level copy found): rnote, mpvpaper.
+  # mpv added 2026-11-22: declarative, replaces the broken 0.41 profile pin.
   # thunderbird stays via programs.thunderbird (desktop/thunderbird.nix);
   # ffmpeg stays imperative (already in ~/.nix-profile).
 
@@ -45,6 +46,7 @@
       # pkgs.gst_all_1.gst-plugins-rs
       rnote
       mpvpaper
+      mpv
       #bitwarden-desktop
 
       #gnome-boxes

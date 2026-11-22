@@ -23,12 +23,10 @@
   adv-tty = import ./adv-tty.nix;
   searx = import ./searx.nix;
   session-sandbox = import ./session-sandbox.nix;
-  persist-backup = import ./persist-backup.nix;
 
   system = import ./system/system.nix;
   hardware = import ./system/hardware.nix;
   frameworks = import ./system/frameworks.nix;
-  yoyoyo = import ./system/yoyoyo.nix;
   wireless-audit = import ./wireless-audit.nix;
 
 }

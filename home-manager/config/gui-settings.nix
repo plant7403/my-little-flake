@@ -7,9 +7,7 @@
 #   $(nix-build --no-out-link ./gui-settings.nix)/bin/noctalia-restore-settings
 # It replaces settings.toml (the old one is kept as settings.toml.bak-<time>).
 # Then restart Noctalia; it installs the plugins listed here again on startup.
-{
-  pkgs ? import <nixpkgs> { },
-}:
+{ pkgs ? import <nixpkgs> { } }:
 let
   settings = {
     audio = {
@@ -25,8 +23,7 @@ let
         background_opacity = 0.82999998144805431;
         border = "primary";
         border_width = 3.0;
-        capsule_border = "tertiary";
-        capsule_foreground = "primary";
+        capsule = true;
         capsule_group = [
           {
             accordion = true;
@@ -36,13 +33,7 @@ let
             enabled = true;
             fill = "on_primary";
             id = "g2";
-            members = [
-              "wallpaper"
-              "mpvpaper"
-              "wallhaven"
-              "bar_4"
-              "toggle"
-            ];
+            members = [ "wallpaper" "mpvpaper" "wallhaven" "bar_6" "bar_4" "toggle" ];
             opacity = 0.10000000149011612;
             padding = 4.0;
             radius = 8.0;
@@ -66,22 +57,29 @@ let
               "battery"
             ];
             opacity = 0.40000000596046448;
-            padding = 8.0;
+            padding = 4.0;
+            widget_spacing = 4;
           }
           {
-            accordion = false;
+            accordion = true;
             accordion_direction = "end";
+            border = "tertiary";
             border_width = 1.0;
             enabled = true;
             fill = "on_primary";
+            foreground = "primary";
             id = "g5";
             members = [
+              "summary_2"
+              "bar_12"
               "status_2"
               "status"
+              "bar_13"
               "privacy"
+              "status_6"
             ];
             opacity = 0.20000000298023224;
-            padding = 20.0;
+            padding = 8.0;
           }
           {
             accordion = false;
@@ -92,35 +90,21 @@ let
             fill = "on_tertiary";
             foreground = "tertiary";
             id = "g1";
-            members = [
-              "widget_3"
-              "cpu"
-              "temp"
-              "GPU"
-              "ram"
-              "SWAP"
-              "status_4"
-            ];
+            members = [ "widget_3" "cpu" "temp" "GPU" "ram" "SWAP" "status_4" ];
             opacity = 0.20000000298023224;
             padding = 8.0;
             radius = 8.0;
             widget_spacing = 8;
           }
           {
-            accordion = true;
+            accordion = false;
             accordion_direction = "end";
             border = "";
             border_width = 1.0;
             enabled = true;
-            fill = "on_tertiary";
+            fill = "on_primary";
             id = "g6";
-            members = [
-              "tray"
-              "widget_2"
-              "bar_3"
-              "warp"
-              "bar_2"
-            ];
+            members = [ "tray" "widget_2" "bar_3" "warp" "bar_2" ];
             opacity = 0.10000000149011612;
             padding = 8.0;
             radius = 16.0;
@@ -133,11 +117,7 @@ let
             fill = "on_primary";
             foreground = "primary";
             id = "g3";
-            members = [
-              "indicator"
-              "bar_5"
-              "omp-launcher"
-            ];
+            members = [ "indicator" "bar_5" "omp-launcher" ];
             opacity = 0.099999994039535522;
             padding = 8.0;
             radius = 16.0;
@@ -166,37 +146,21 @@ let
             radius = 8.0;
           }
           {
-            accordion = false;
-            accordion_direction = "end";
-            border = "tertiary";
-            border_width = 1.0;
-            enabled = true;
-            fill = "primary_container";
-            foreground = "primary";
-            id = "g8";
-            members = [
-              "summary_2"
-              "status_6"
-            ];
-            opacity = 0.51999998092651367;
-            padding = 8.0;
-            radius = 16.0;
-          }
-          {
-            accordion = false;
-            accordion_delay_ms = 450;
+            accordion = true;
+            accordion_delay_ms = 225;
             accordion_direction = "end";
             accordion_duration = 225;
             border = "tertiary";
             border_width = 0.5;
             enabled = true;
-            fill = "primary_container";
+            fill = "on_primary";
             foreground = "primary";
             id = "g9";
             members = [
-              "cat"
-              "widget_5"
+              "cat_2"
               "cmd_runner_2"
+              "widget_9"
+              "widget_10"
               "widget_6"
               "status_3"
             ];
@@ -209,30 +173,59 @@ let
             border = "tertiary";
             border_width = 1.0;
             enabled = true;
-            fill = "primary_container";
+            fill = "on_primary";
             foreground = "primary";
             id = "g10";
-            members = [
-              "bar_11"
-              "warp_2"
-              "status_5"
-            ];
+            members = [ "tray" "bar_7" "bar_11" ];
             opacity = 0.51999998092651367;
             padding = 8.0;
-            radius = 16.0;
+          }
+          {
+            accordion = true;
+            accordion_direction = "end";
+            border = "tertiary";
+            border_width = 1.0;
+            enabled = true;
+            fill = "surface_container";
+            foreground = "primary";
+            id = "g11";
+            members = [ "lyrics_2" "widget_11" ];
+            opacity = 1.0;
+            padding = 6.0;
+            radius = 8.0;
+          }
+          {
+            accordion = true;
+            accordion_direction = "end";
+            border = "tertiary";
+            border_width = 1.0;
+            enabled = false;
+            fill = "surface_container";
+            foreground = "primary";
+            id = "g12";
+            members = [ "current" "menubar" "network_2" "widget_4" "bar_8" "widget_7" ];
+            opacity = 1.0;
+            padding = 6.0;
+            radius = 8.0;
+          }
+          {
+            accordion = true;
+            accordion_direction = "end";
+            border = "tertiary";
+            border_width = 1.0;
+            enabled = true;
+            fill = "surface_container";
+            foreground = "primary";
+            id = "g14";
+            members = [ "niri-media-idle" "bar_15" "launcher_2" "special-workspaces" ];
+            opacity = 1.0;
+            padding = 6.0;
+            radius = 8.0;
           }
         ];
-        capsule_radius = 16;
+        capsule_radius = 8;
         capsule_thickness = 0.64999998919665813;
-        center = [
-          "bar_12"
-          "group:g5"
-          "group:g3"
-          "clock"
-          "group:g9"
-          "lyrics_2"
-        ];
-        color = "primary";
+        center = [ "group:g5" "group:g3" "clock" "group:g9" "group:g11" ];
         concave_edge_corners = false;
         contact_shadow = true;
         dead_zone.actions = {
@@ -242,15 +235,9 @@ let
           scroll_right = "media next";
           scroll_up = "wallpaper-previous";
         };
-        end = [
-          "tray"
-          "group:g10"
-          "group:g7"
-          "session"
-        ];
+        end = [ "group:g10" "group:g7" "session" "group:g12" ];
         font_family = "SauceCodePro NFM";
         font_weight = 600;
-        icon_color = "primary";
         margin_ends = 45;
         padding = 16;
         radius = 40;
@@ -258,10 +245,12 @@ let
         radius_top_right = 10;
         start = [
           "workspaces"
-          "group:g8"
+          "menubar_2"
           "group:g1"
           "group:g2"
-          "file-search"
+          "group:g14"
+          "bar_16"
+          "special_workspaces_2"
         ];
         thickness = 30;
         widget_spacing = 8;
@@ -280,7 +269,7 @@ let
       enabled = true;
       refresh_minutes = 240;
     };
-    config_version = 16;
+    config_version = 20;
     control_center = {
       shortcuts = [
         {
@@ -296,13 +285,14 @@ let
           type = "power_profile";
         }
         {
-          type = "nightlight";
+          type = "vn1k/icons:shortcut";
         }
         {
-          type = "notification";
+          type = "session";
         }
       ];
-      width = 720;
+      sidebar = "full";
+      sidebar_section = "full";
     };
     desktop_widgets = {
       grid = {
@@ -653,7 +643,7 @@ let
           placement_width = 1920.0;
           rotation = 0.0;
           settings.background = false;
-          type = "inti/agent-glow:glow";
+          type = "fel/agent-glow:glow";
         };
         desktop-widget-000000000000001a = {
           box_height = 160.0;
@@ -665,14 +655,11 @@ let
           placement_width = 1920.0;
           rotation = 0.0;
           settings = {
-            apps = [
-              "librewolf"
-              "Grayjay"
-            ];
+            apps = [ "librewolf" "Grayjay" ];
             background = false;
             grid_layout = false;
           };
-          type = "inti/desktop-launcher:widget";
+          type = "yocraft/desktop-launcher:widget";
         };
         desktop-widget-000000000000001b = {
           box_height = 224.0;
@@ -768,12 +755,7 @@ let
           timeout = 1200.0;
         };
       };
-      behavior_order = [
-        "Idle"
-        "lock"
-        "screen-off"
-        "lock-and-suspend"
-      ];
+      behavior_order = [ "Idle" "lock" "screen-off" "lock-and-suspend" ];
     };
     location.address = "Europe/Madrid";
     lockscreen = {
@@ -812,6 +794,7 @@ let
             show_keyboard_layout = true;
             show_login_button = true;
             show_media = true;
+            show_media_controls = true;
             show_password_reveal = true;
             show_session_buttons = true;
             show_unlock_hint = true;
@@ -840,6 +823,7 @@ let
             show_keyboard_layout = true;
             show_login_button = true;
             show_media = true;
+            show_media_controls = true;
             show_password_reveal = true;
             show_session_buttons = true;
             show_unlock_hint = true;
@@ -868,6 +852,7 @@ let
             show_keyboard_layout = true;
             show_login_button = true;
             show_media = true;
+            show_media_controls = true;
             show_password_reveal = true;
             show_session_buttons = true;
             show_unlock_hint = true;
@@ -1140,21 +1125,38 @@ let
       ];
     };
     notification = {
-      background_opacity = 0.32999999262392521;
-      filter.filter = {
-        allow_permanent = false;
-        allowed_urgencies = [ "critical" ];
-        bypass_dnd = false;
-        enabled = true;
-        match = "noctalia";
-        match_content = "Lid Guard";
-        play_sound = false;
-        save_history = false;
-        show_toast = false;
+      background_opacity = 0.80999998189508915;
+      border_color = "primary";
+      border_width = 2.0;
+      filter = {
+        filter = {
+          allow_permanent = false;
+          allowed_urgencies = [ "critical" ];
+          bypass_dnd = false;
+          enabled = true;
+          match = "noctalia";
+          match_content = "Lid Guard";
+          play_sound = false;
+          save_history = false;
+          show_toast = false;
+        };
+        filter-2 = {
+          allow_permanent = false;
+          allowed_urgencies = [ "low" ];
+          bypass_dnd = false;
+          enabled = true;
+          match = "tauon";
+          play_sound = false;
+          save_history = false;
+          show_toast = false;
+        };
       };
-      filter_order = [ "filter" ];
-      offset_x = 60;
-      offset_y = 40;
+      filter_order = [ "filter" "filter-2" ];
+      follow_focused_output = true;
+      max_visible = 2;
+      offset_x = 30;
+      offset_y = 10;
+      width = 500;
     };
     osd = {
       offset_y = 10;
@@ -1162,6 +1164,8 @@ let
       position_vertical = "top_left";
     };
     plugin_settings = {
+      "alexander/screen-toolkit".panel_position = "auto";
+      "amancode22/global-menu".show_app_name = false;
       "aristides/udiskie".manager_position = "center";
       "arrifat346afs/systempulse" = {
         panel_background_opacity = 0.48999999999999999;
@@ -1171,6 +1175,8 @@ let
         clean_command = "nh clean all";
         panel_card_opacity = 10;
       };
+      "demencia89/androidconnect".panel_placement = "floating";
+      "faminec/lyrics-carousel".active_scale = 1.2;
       "h465855hgg/lyrics" = {
         double_line = false;
         lyrics_offset_ms = 300;
@@ -1190,7 +1196,7 @@ let
         device_alias = "Pixel 8";
         panel_placement = "floating";
       };
-      "inti/phone-operate" = {
+      "icefish/phone-operate" = {
         battery_display = "percent";
         migrated_notice = "123";
       };
@@ -1200,6 +1206,19 @@ let
         reload_command = "niri msg action load-config-file";
         target_file = "/home/inti/.config/niri/animations.kdl";
       };
+      "inti/quickask" = {
+        endpoint = "http://127.0.0.1:8000/v1/chat/completions";
+        follow_up = true;
+        model = "longcat-2.5-free";
+        panel_position = "auto";
+        provider = "openai-compatible";
+      };
+      "inti/unit-status".unit = "nixos-rebuild-agent.service";
+      "ishan0121/wallpaper-deck" = {
+        wallhaven_api_key = "8U6Tnpccq6vmwMeCoCnZtDfV53iodtEX";
+        wallhaven_download_dir = "~/Pictures/Wallpapers";
+        wallhaven_hires_preview = true;
+      };
       "kenn/keybind-cheatsheet" = {
         hyprland_config = "";
         hyprland_lua_config = "";
@@ -1208,7 +1227,12 @@ let
         show_actions = true;
         show_undescribed = false;
       };
+      "levi/warp".panel_placement = "floating";
       "mdj2812/thunderbird-companion".notify_new = true;
+      "miixz/reaction" = {
+        sticker_dir = "/home/inti/Pictures/gifs";
+        sticker_path = "/home/inti/Pictures/gifs/1dTC.gif";
+      };
       "mindnbytes/nix-status" = {
         flake_dir = "/home/inti/my-little-flake";
         nixos_configuration = "stellar";
@@ -1225,8 +1249,9 @@ let
         video_directory = "/home/inti/Videos";
       };
       "noctalia/wallhaven" = {
+        api_key = "8U6Tnpccq6vmwMeCoCnZtDfV53iodtEX";
         browser_open_near_click = true;
-        browser_placement = "floating";
+        browser_placement = "attached";
         download_dir = "/home/inti/Pictures/Wallpapers";
       };
       "nomadcxx/gslapper".video_directory = "/home/inti/Downloads";
@@ -1238,6 +1263,11 @@ let
         server_url = "http://127.0.0.1:3000";
         show_reasoning = true;
         ui_mode = "full";
+      };
+      "yocraft/qrcode" = {
+        keep_on_close = true;
+        panel_open_near_click = true;
+        panel_position = "auto";
       };
     };
     plugins = {
@@ -1262,24 +1292,54 @@ let
         "alexander/screen-toolkit"
         "nocode-96/cmd-runner"
         "liamwh/emoji-picker"
-        "tordex/processes"
         "tiobaka/vm-manager"
-        "remo/noctes"
         "knyrps/nix-search"
         "ahmedhossamdev/reading-list"
         "srounce/systemd"
-        "inti/unit-status"
         "mindnbytes/nix-status"
         "davemhammer/gocryptfs"
         "davemhammer/tailscale"
         "dmopp/settings-to-nix"
-        "arrifat346afs/systempulse"
-        "umedbazarov/crashes"
         "levi/warp"
-        "yusuferdemyamali/quickask"
-        "vn1k/icons"
-        "miixz/reaction"
         "demencia89/androidconnect"
+        "luochen1990/niri-ribbon"
+        "inti/unit-status"
+        "inti/quickask"
+        "muhammadessam/network-control"
+        "mdj2812/thunderbird-companion"
+        "rylos/tailnet"
+        "kaler/synced-lyrics"
+        "ishan0121/wallpaper-deck"
+        "snowballons/grabit"
+        "amancode22/global-menu"
+        "prponkshe/umbriel-displays"
+        "yocraft/qrcode"
+        "tranzem/media-lyrics"
+        "omerfuyar/process-manager"
+        "yocraft/custom-shortcut"
+        "thaer99ob/default-apps"
+        "icefish/phone-connect"
+        "goldesquemoon/screen-mirror"
+        "lowcache/dropkitty"
+        "soulmanyes/workspace-restore"
+        "faminec/lyrics-carousel"
+        "rylos/usb-manager"
+        "mhdomer/kumacat"
+        "nickh/maildir"
+        "johnnyp0t/niri-workspace-stack"
+        "faminec/terminal-widgets"
+        "zhangdm-520/niri-media-idle"
+        "mera/localsend"
+        "yuki/lunar-workspaces"
+        "davemhammer/obsidian"
+        "tordex/stdout"
+        "notfinaldev/web-search"
+        "dotnetrob/cat"
+        "pk/geoip-monitor"
+        "pulser/hover-widgets"
+        "jamesfeeder/special-workspaces"
+        "baizhu/input-echo-bar"
+        "umedbazarov/webapp-maker"
       ];
       source = [
         {
@@ -1328,13 +1388,13 @@ let
         border_width = 3.0;
         clipboard_position = "center";
         control_center_placement = "floating";
-        list_item_background = false;
+        list_item_background = true;
         open_near_click_clipboard = true;
         open_near_click_control_center = true;
         open_near_click_session = true;
         open_near_click_wallpaper = true;
         shadow = false;
-        transparency_mode = "soft";
+        transparency_mode = "glass";
         wallpaper_placement = "floating";
         wallpaper_position = "center";
       };
@@ -1404,11 +1464,11 @@ let
         enable_builtin_templates = false;
         enable_community_templates = false;
       };
-      wallpaper_scheme = "dysfunctional";
+      wallpaper_scheme = "m3-fruit-salad";
     };
     wallpaper = {
       automation = {
-        enabled = true;
+        enabled = false;
         interval_seconds = 180;
         pause_on_fullscreen = true;
         recursive = true;
@@ -1455,7 +1515,6 @@ let
         capsule_opacity = 0.0;
         capsule_padding = 5;
         capsule_radius = 8;
-        enabled = false;
         max_length = 100;
         min_length = 100;
         show_empty_label = true;
@@ -1477,6 +1536,9 @@ let
       };
       bar_11.type = "rylos/syncthing:bar";
       bar_12.type = "demencia89/androidconnect:bar";
+      bar_13.type = "rylos/usb-manager:bar";
+      bar_15.type = "rylos/usb-manager:bar";
+      bar_16.type = "soulmanyes/workspace-restore:bar";
       bar_2 = {
         color = "tertiary";
         icon_color = "tertiary";
@@ -1489,38 +1551,41 @@ let
         type = "noctalia/wallpaper_depth:bar";
       };
       bar_5.type = "hy4ri/herdr:bar";
+      bar_6.type = "ishan0121/wallpaper-deck:bar";
+      bar_7 = {
+        color = "primary";
+        icon_color = "primary";
+        show_count = false;
+        type = "rylos/tailnet:bar";
+      };
+      bar_8.type = "prponkshe/umbriel-displays:bar";
       battery = {
         capsule = true;
         capsule_fill = "primary";
         color = "on_surface";
         device = "/org/freedesktop/UPower/devices/battery_BAT0";
         icon_color = "on_surface";
+        peek = true;
       };
       bluetooth = {
         capsule_radius = "auto";
         show_label = false;
       };
       brightness.show_label = false;
-      cat = {
-        actions = {
-          left = "media toggle";
-          right = "panel-toggle control-center media";
-          scroll_down = "volume-down";
-          scroll_left = "media previous";
-          scroll_right = "media next";
-          scroll_up = "volume-up";
-        };
+      cat_2 = {
         audio_spectrum = true;
-        capsule = false;
-        capsule_radius = 8;
-        input_devices = [ "/dev/input/event4" ];
+        font_scale = 1.3;
+        input_devices = [ "/dev/input/by-id/*-event-*" ];
         rave_mode = true;
-        scale = 2.0;
+        scale = 1.3;
         tappy_mode = true;
         type = "noctalia/bongocat:cat";
       };
       clock = {
-        actions.left = "panel-toggle control-center";
+        actions = {
+          left = "panel-toggle control-center";
+          right = "panel-toggle umedbazarov/crashes:panel";
+        };
         anchor = true;
         capsule_border = "tertiary";
         capsule_opacity = 0.20000000000000001;
@@ -1531,6 +1596,8 @@ let
         timezone = "Europe/Madrid";
       };
       cmd_runner_2 = {
+        color = "primary";
+        icon_color = "primary";
         show_label = false;
         type = "nocode-96/cmd-runner:cmd-runner";
       };
@@ -1538,11 +1605,8 @@ let
         stat = "cpu_usage";
         type = "sysmon";
       };
-      file-search = {
-        capsule = false;
-        type = "nightwatch75/file-search:file-search";
-      };
-      indicator.type = "inti/agent-glow:indicator";
+      current.type = "thaer99ob/default-apps:current";
+      indicator.type = "fel/agent-glow:indicator";
       keyboard_layout.show_glyph = false;
       launcher = {
         capsule = true;
@@ -1551,6 +1615,7 @@ let
         capsule_radius = 8;
         enabled = true;
       };
+      launcher_2.type = "faminec/terminal-widgets:launcher";
       lid-guard = {
         capsule = true;
         capsule_border = "primary";
@@ -1567,7 +1632,9 @@ let
         type = "h465855hgg/lyrics:lyrics";
       };
       lyrics_2 = {
+        force_karaoke = true;
         max_lines = 2;
+        scale = 0.69999999999999996;
         secondary_line_mode = "romanization";
         settings_page = "karaoke";
         show_glyph = true;
@@ -1581,11 +1648,20 @@ let
         min_length = 79;
         title_scroll = "on_hover";
       };
+      menubar.type = "amancode22/global-menu:menubar";
+      menubar_2 = {
+        bar_max_width = 200;
+        capsule = false;
+        max_menus = 4;
+        type = "amancode22/global-menu:menubar";
+      };
       mpvpaper.type = "noctalia/mpvpaper:mpvpaper";
       network = {
         show_label = false;
         show_vpn_label = true;
       };
+      network_2.type = "muhammadessam/network-control:network";
+      niri-media-idle.type = "zhangdm-520/niri-media-idle:niri-media-idle";
       notifications.actions.right = "notification-dnd-toggle";
       omp-launcher.type = "emiliovenegas/omp-launcher:omp-launcher";
       privacy.hide_inactive = true;
@@ -1597,28 +1673,27 @@ let
         anchor = true;
         font_weight = 400;
       };
+      special-workspaces.type = "jamesfeeder/special-workspaces:special-workspaces";
+      special_workspaces_2.type = "jamesfeeder/special-workspaces:special-workspaces";
       status = {
         capsule = false;
         hide_when_empty = true;
         type = "aristides/udiskie:status";
       };
-      status_2.type = "inti/phone-operate:status";
+      status_2.type = "icefish/phone-operate:status";
       status_3 = {
         capsule = false;
         type = "tiobaka/vm-manager:status";
       };
       status_4.type = "mindnbytes/nix-status:status";
-      status_5 = {
-        capsule = true;
-        show_counts = false;
-        type = "davemhammer/tailscale:status";
-      };
       status_6.type = "mindnbytes/nix-status:status";
       summary_2 = {
         actions.right = "exec btop-pane";
         activity_color = "tertiary";
         show_cpu_details_in_tooltip = true;
+        show_download = false;
         show_separators = false;
+        show_upload = false;
         type = "tmelik/system-monitor:summary";
       };
       sysmon.stat = "cpu_temp";
@@ -1635,21 +1710,18 @@ let
         type = "0lucasmatheus/awwwall:toggle";
       };
       tray = {
-        anchor = true;
+        anchor = false;
         capsule = false;
+        detached_panel = true;
         drawer = true;
-        drawer_columns = 2;
-        drawer_item_size = 20.0;
-        match_adjacent_spacing = true;
+        match_adjacent_spacing = false;
         pinned = [
           "Syncthing Tray"
           "systray_664600"
           "udiskie"
           "Anywherelan"
           "Element * | pak-matrix"
-          "easyeffects"
           "tray-icon tray app main"
-          "KeePassXC"
           "nym-vpn-app"
         ];
       };
@@ -1671,15 +1743,18 @@ let
         capsule_border = "surface";
       };
       warp.type = "levi/warp:warp";
-      warp_2.type = "levi/warp:warp";
       widget.type = "blackbartblues/audio-switcher:widget";
+      widget_10.type = "snowballons/grabit:widget";
+      widget_11.type = "faminec/lyrics-carousel:widget";
       widget_2.type = "weinguyen/opencode-companion:widget";
       widget_3 = {
         icon_only = true;
         type = "weinguyen/procmon:widget";
       };
-      widget_5.type = "tordex/processes:widget";
+      widget_4.type = "yocraft/qrcode:widget";
       widget_6.type = "alexander/screen-toolkit:widget";
+      widget_7.type = "omerfuyar/process-manager:widget";
+      widget_9.type = "mera/localsend:widget";
       workspaces = {
         active_pill_size = 2.5;
         capsule = false;
@@ -1689,9 +1764,12 @@ let
         empty_color = "#F9E9B4";
         focused_color = "#82ECFF";
         focused_output_only = true;
+        hide_when_empty = true;
         inactive_pill_size = 1.1000000000000001;
         max_label_chars = 5;
         occupied_color = "#F368FF";
+        show_labels = false;
+        style = "focus_hint";
         urgent_color = "#FF0000";
       };
     };
@@ -1722,7 +1800,4 @@ in
   touch "$dir/.setup-complete"
   echo "Noctalia settings restored to $dir/settings.toml."
   echo "Restart Noctalia so it installs the plugins from the restored settings."
-'')
-// {
-  inherit settings;
-}
+'') // { inherit settings; }

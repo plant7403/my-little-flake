@@ -58,7 +58,6 @@ in
       # Override any `wantedBy = [ ]` set by a previous tier.
       systemd.services.ip-rotator-proxy.wantedBy = lib.mkForce [ "graphical.target" ];
       systemd.services.ip-warp-rotator.wantedBy = lib.mkForce [ "graphical.target" ];
-      systemd.services.cloudflare-warp.wantedBy = lib.mkForce [ "graphical.target" ];
       systemd.user.services.herdr.wantedBy = lib.mkForce [ "graphical.target" ];
 
       # ═══ COMPOSITOR — FULL GUI (niri stays ON, dual monitor) ═══
