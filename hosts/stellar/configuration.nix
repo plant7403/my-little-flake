@@ -181,6 +181,9 @@
       "jeffarese/herdr-agent-grid"
       "bayoudhi/herdr-shell-progress"
       "fivetaku/whosup"
+      # Suspend one tab (layout + agent sessions) into a parked snapshot and
+      # revive it later; python3 stdlib only, no build step.
+      "frega/herdr-suspenders"
       # eliasstravik/herdr-agent-progress is macOS-only (platforms=["macos"]):
       # herdr skips its build here, leaving no binary. Checked 2026-11-20.
       # BLOCKED — declared plugins that can never install here, so they are
