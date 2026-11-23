@@ -301,8 +301,11 @@ in
         # fewer distractions
         unsetopt beep nomatch notify
 
-        # neofetch
-        cat /var/lib/rust-motd/motd
+        # MOTD is for human logins only. Agent CLIs mark every shell they spawn;
+        # printing there leaks the banner into tool output and agent context.
+        if [[ -t 0 ]] && [[ -z ''${OMPCODE:-} && -z ''${CLAUDECODE:-} && -z ''${AGENT:-} && -z ''${PI_SESSION_ID:-} && -z ''${CODEX_THREAD_ID:-} ]] && [[ -r /var/lib/rust-motd/motd ]]; then
+          cat /var/lib/rust-motd/motd
+        fi
       '')
       ''
         # disable sort when completing `git checkout`

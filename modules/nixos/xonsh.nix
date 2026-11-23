@@ -108,12 +108,17 @@ with lib;
         # non-tty stdin (ssh exec, pipe, CI) that pollutes the command's
         # stdout, which breaks every tool framing the channel (NDJSON, etc.).
         # A pty keeps the banner, so interactive startup is unchanged.
-        import shutil as _shutil, sys as _sys
+        # Agent CLIs mark every shell they spawn; skip it there so the banner
+        # never leaks into their tool output.
+        import shutil as _shutil, sys as _sys, os as _os_motd
         from pathlib import Path as _Path
         _motd_file = _Path("/var/lib/rust-motd/motd")
-        if _sys.stdin.isatty() and _shutil.which("xonsh-cat") and _motd_file.is_file():
+        _agent_env = ("OMPCODE", "CLAUDECODE", "AGENT", "PI_SESSION_ID", "CODEX_THREAD_ID")
+        if (_sys.stdin.isatty()
+                and not any(_os_motd.environ.get(k) for k in _agent_env)
+                and _shutil.which("xonsh-cat") and _motd_file.is_file()):
             xonsh-cat /var/lib/rust-motd/motd
-        del _sys, _shutil, _Path, _motd_file
+        del _sys, _shutil, _os_motd, _Path, _motd_file, _agent_env
 
         xontrib load coreutils
 

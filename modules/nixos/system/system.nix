@@ -148,43 +148,24 @@ in
       users.motdFile = lib.mkIf cfg.desktop (lib.mkForce null);
 
       programs.rust-motd.enable = lib.mkIf cfg.desktop true;
+      # rust-motd's own timer is the only refresh mechanism: stats stay fresh
+      # without an agent in the loop or a new systemd unit.
+      programs.rust-motd.refreshInterval = "*:0/5";
       programs.rust-motd.settings = {
         banner = {
           color = "light_magenta";
           command = ''
             cat ${../Fonts/banner.txt}
+            printf '  %s\n' "$(uname -snr)"
             systemctl --failed --legend false --no-pager
           '';
         };
-
-        # cg_stats = {
-        #   state_file = "cg_stats.toml";
-        #   threshold = 0.01;
-        # };
-        /*
-          docker = {
-            "/nginx-nginx-1" = "Nginx";
-          };
-          docker_compose = {
-            "~/code/rust_motd/../rust_motd" = "Rust Motd";
-          };
-        */
-        /*
-          fail_2_ban = {
-            jails = [
-              "sshd"
-            ];
-          };
-        */
         filesystems = {
           root = "/";
         };
         memory = {
           swap_pos = "beside";
         };
-        # load_avg = {
-        #   format = "Load (1, 5, 15 min.): {one:.02}, {five:.02}, {fifteen:.02}";
-        # };
         global = {
           progress_empty_character = "=";
           progress_full_character = "=";
@@ -198,38 +179,13 @@ in
         last_run = {
           nixos-upgrade = 1;
         };
-
         service_status = {
-          # Accounts = "accounts-daemon";
-          # Cron = "cronie";
-          # Beesd = "beesd@root";
-          # Tailscale = "tailscaled";
           Auto-Upgrade = "nixos-upgrade";
         };
-        #user-service-status = {
-        #  Syncthing = "syncthing";
-        #};
-        /*
-          ssl_certificates = {
-            sort_method = "alphabetical";
-            certs = {
-              "example.com" = "./cert.pem";
-            };
-          };
-        */
         uptime = {
           prefix = "Up";
-
         };
-        /*
-          weather = {
-            loc = "Toronto,Canada";
-          };
-        */
       };
-      #programs.rust-motd.refreshInterval
-      #programs.rust-motd.order = lib.mkAfter [''']
-      #programs.rust-motd.enableMotdInSSHD
 
       # Enable networking
       networking.networkmanager.enable = true;
