@@ -301,10 +301,10 @@ in
         # fewer distractions
         unsetopt beep nomatch notify
 
-        # MOTD is for human logins outside tmux only. Agent CLIs mark every
-        # shell they spawn, and TMUX is set in every pane; printing there
-        # leaks the banner into tool output and clutters new panes.
-        if [[ -t 0 ]] && [[ -z ''${OMPCODE:-} && -z ''${CLAUDECODE:-} && -z ''${AGENT:-} && -z ''${PI_SESSION_ID:-} && -z ''${CODEX_THREAD_ID:-} && -z ''${TMUX:-} ]] && [[ -r /var/lib/rust-motd/motd ]]; then
+        # MOTD is for plain human logins only. Agent CLIs, tmux and herdr all
+        # mark their shells (or panes); printing there leaks the banner into
+        # tool output and clutters every new pane.
+        if [[ -t 0 ]] && [[ -z ''${OMPCODE:-} && -z ''${CLAUDECODE:-} && -z ''${AGENT:-} && -z ''${PI_SESSION_ID:-} && -z ''${CODEX_THREAD_ID:-} && -z ''${TMUX:-} && -z ''${HERDR_ENV:-} ]] && [[ -r /var/lib/rust-motd/motd ]]; then
           cat /var/lib/rust-motd/motd
         fi
       '')
