@@ -104,6 +104,11 @@ in
     # org.freedesktop.UPower.PowerProfiles. tlp-pd implements that D-Bus
     # interface with TLP as backend — PPD stays off, single backend kept.
     services.tlp.pd.enable = true;
+    # nixpkgs starts tlp-pd but does not install its polkit action XML —
+    # without it Noctalia's button fails with "Action ... switch-profile
+    # is not registered".
+    environment.etc."polkit-1/actions/tlp-pd.policy".source =
+      "${config.services.tlp.pd.package}/share/polkit-1/actions/tlp-pd.policy";
     services.power-profiles-daemon.enable = false;
     services.auto-cpufreq.enable = false;
 
