@@ -100,6 +100,10 @@ in
     # assertion), so PPD is explicitly disabled here, not merely left
     # at its default.
     services.tlp.enable = true;
+    # Noctalia's control-center `power_profile` button speaks
+    # org.freedesktop.UPower.PowerProfiles. tlp-pd implements that D-Bus
+    # interface with TLP as backend — PPD stays off, single backend kept.
+    services.tlp.pd.enable = true;
     services.power-profiles-daemon.enable = false;
     services.auto-cpufreq.enable = false;
 
@@ -310,82 +314,5 @@ in
       # options iwlwifi power_save=1  # todo 6 decides; NM/TLP/modprobe pick one
     '';
 
-    # ── Tier-helper passwordless tlp (todo 8 flag) ──
-    # power-tier-switch (pkgs/power-tier-switch.nix) shells out to
-    # `tlp bat|ac|start`, which needs root. This rule lets wheel run the tlp
-    # binary passwordless for interactive keybind use. Path form is
-    # /run/current-system/sw/bin/tlp (NOT /nix/store/…-tlp-…/bin/tlp) so the
-    # rule survives rebuilds. Base `execWheelOnly = true` + passless TPM
-    # backend are untouched (agent-side constraints live there, not here).
-    security.sudo.extraRules = [
-      {
-        groups = [ "wheel" ];
-        commands = [
-          {
-            command = "/run/current-system/sw/bin/tlp";
-            options = [ "NOPASSWD" ];
-          }
-        ];
-      }
-      # ── Tier-helper specialisation switches (todo 8) ──
-      # power-tier-switch (pkgs/power-tier-switch.nix) enters a tier by running
-      # switch-to-configuration from inside that specialisation's own /run tree
-      # and leaves it by re-activating the parent configuration. A
-      # specialisation has no systemd target, so these two paths are the ONLY
-      # supported entry/exit points (see
-      # nixos/modules/system/activation/specialisation.nix).
-      #
-      # Each rule is scoped to an exact absolute path (so it survives rebuilds
-      # — /nix/store/…-nixos-system-… would not) AND to the exact action
-      # argument: switch-to-configuration is a shell script, and sudo refuses to
-      # pass arguments to a script unless the sudoers entry spells them out, so
-      # the bare path would run with no action and only print usage. No bare
-      # switch-to-configuration/systemctl/ALL grant.
-      {
-        groups = [ "wheel" ];
-        commands = [
-          {
-            command = "/run/current-system/specialisation/ultra-tty/bin/switch-to-configuration test";
-            options = [ "NOPASSWD" ];
-          }
-        ];
-      }
-      {
-        groups = [ "wheel" ];
-        commands = [
-          {
-            command = "/run/current-system/specialisation/adv-tty/bin/switch-to-configuration test";
-            options = [ "NOPASSWD" ];
-          }
-        ];
-      }
-      {
-        groups = [ "wheel" ];
-        commands = [
-          {
-            command = "/run/current-system/specialisation/basic-gui/bin/switch-to-configuration test";
-            options = [ "NOPASSWD" ];
-          }
-        ];
-      }
-      {
-        groups = [ "wheel" ];
-        commands = [
-          {
-            command = "/run/current-system/specialisation/full-beautiful/bin/switch-to-configuration test";
-            options = [ "NOPASSWD" ];
-          }
-        ];
-      }
-      {
-        groups = [ "wheel" ];
-        commands = [
-          {
-            command = "/run/current-system/bin/switch-to-configuration switch";
-            options = [ "NOPASSWD" ];
-          }
-        ];
-      }
-    ];
   };
 }

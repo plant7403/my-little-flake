@@ -5,6 +5,7 @@
   libnotify,
   brightnessctl,
   tlp,
+  systemd,
 }:
 writeShellApplication {
   name = "power-tier-switch";
@@ -13,6 +14,7 @@ writeShellApplication {
     libnotify
     brightnessctl
     tlp
+    systemd
   ];
   text = ''
     # power-tier-switch — manual battery-profile tier switching (battery-profiles todo 8).
@@ -22,9 +24,9 @@ writeShellApplication {
     # systemd target — see nixos/modules/system/activation/specialisation.nix).
     # That re-activates /etc from the tier's extended configuration, so its
     # services.tlp.settings and its `wantedBy = [ ]` detach of the agent units
-    # take effect together. The tlp(8) CLI accepts bat|ac —
-    # performance|balanced|power-saver are UPower/noctalia profile names, NOT tlp
-    # args, and are refused with an explanatory error.
+    # take effect together. tlp(8) itself accepts performance|balanced|power-saver
+    # as well as bat|ac, but this helper's interface uses tier names only; those
+    # profile names are refused with an explanatory error.
     #
     # 'tlp bat' is re-applied explicitly after every switch on purpose: a unit
     # restart is not guaranteed by switch-to-configuration, so the freshly
@@ -68,7 +70,7 @@ writeShellApplication {
 
     SPECIALISATIONS (ultra-tty, adv-tty)
       Entering one of those tiers runs
-        sudo -n /run/current-system/specialisation/<tier>/bin/switch-to-configuration test
+        systemd-run --system --wait --collect /run/current-system/specialisation/<tier>/bin/switch-to-configuration test
       which re-activates /etc from the tier's extended configuration, so its
       services.tlp.settings and its `wantedBy = [ ]` detach of the agent units
       (cloudflare-warp, ip-warp-rotator, ip-rotator-proxy, herdr, niri) take
@@ -83,7 +85,7 @@ writeShellApplication {
 
     LEAVING A TIER — AND WHY A REBOOT IS THE CLEAN EXIT
       'auto' runs
-        sudo -n /run/current-system/bin/switch-to-configuration switch
+        systemd-run --system --wait --collect /run/current-system/bin/switch-to-configuration switch
       which re-activates the parent configuration — undoing the specialisation's
       tlp settings and re-attaching the units its `wantedBy = [ ]` detached —
       and then runs 'tlp start' to clear MANUAL mode. It is the documented way
@@ -95,14 +97,14 @@ writeShellApplication {
     power-source changes until reboot or 'tlp start'. After forcing a tier,
     run 'power-tier-switch auto' to hand control back to automatic switching.
 
-    the switches and tlp need root, so this helper calls 'sudo -n ...'
-    (fail-fast, no TTY prompt, so keybind invocation never hangs). Keybind use
-    needs the passwordless sudo rules wired in modules/nixos/power.nix; from a
-    terminal you can also run the same commands with plain 'sudo'.
+    the switches and tlp need root, so this helper runs them through
+    'systemd-run --system --wait --collect' (fail-fast, no TTY prompt, so
+    keybind invocation never hangs). Root access is granted by the polkit rule
+    in modules/nixos/niri.nix.
 
-    performance|balanced|power-saver are NOT accepted: those are
-    UPower/noctalia power-profile names ('noctalia msg power-set'), not tlp
-    arguments. This helper only ever passes bat|ac (plus 'start') to tlp.
+    performance|balanced|power-saver are NOT accepted by this helper: its
+    interface uses tier names, not TLP profile names. TLP itself accepts them;
+    this helper only ever passes bat|ac (plus 'start') to tlp.
     USAGE
     }
 
@@ -112,31 +114,26 @@ writeShellApplication {
     }
 
     # Absolute switch paths. /run/current-system survives rebuilds (a
-    # /nix/store/…-nixos-system-… path would not). The sudoers rules that make
-    # these work live in modules/nixos/power.nix and are scoped to these exact
-    # paths AND to the exact action argument: switch-to-configuration is a shell
-    # script, and sudo only passes arguments to a script when the sudoers entry
-    # spells them out.
+    # /nix/store/…-nixos-system-… path would not). Root execution goes through
+    # systemd-run --system, authorized by the polkit rule in modules/nixos/niri.nix.
     SPEC_ROOT="/run/current-system/specialisation"
     PARENT_SWITCH="/run/current-system/bin/switch-to-configuration"
 
-    run_sudo_failfast() {
-      # Fail-fast sudo: never block on a password prompt under a keybind.
+    run_root() {
+      # Fail-fast root execution: no TTY prompt, so keybind invocation never hangs.
       # NOTE: rc is captured in the else branch — a bare 'if' with a false
       # condition and no else returns 0, so 'rc=$?' after 'fi' would lie.
-      if sudo -n "$@"; then
+      if systemd-run --system --wait --collect "$@"; then
         return 0
       else
         rc=$?
-        echo "power-tier-switch: 'sudo -n $*' failed (rc=$rc)." >&2
-        echo "  From a terminal run: sudo $*" >&2
-        echo "  Keybind use needs a passwordless sudo rule for it (modules/nixos/power.nix)." >&2
+        echo "power-tier-switch: 'systemd-run --system --wait --collect $*' failed (rc=$rc)." >&2
         return $rc
       fi
     }
 
     run_tlp() {
-      run_sudo_failfast tlp "$@"
+      run_root tlp "$@"
     }
 
     record_tier() {
@@ -153,7 +150,7 @@ writeShellApplication {
           # the on-demand units. A failed switch aborts the tier change and the
           # tier is NOT recorded: the config was never activated, so claiming
           # otherwise would make 'cycle' and 'status' lie.
-          run_sudo_failfast "$SPEC_ROOT/$tier/bin/switch-to-configuration" test || return 1
+          run_root "$SPEC_ROOT/$tier/bin/switch-to-configuration" test || return 1
           run_tlp bat || return 1
           ;;
         basic-gui)
@@ -161,13 +158,13 @@ writeShellApplication {
           # config: CPU clamp 50%, agents detached, bluetooth off, USB autosuspend).
           # Then tlp bat applies the power profile. A failed switch aborts and the
           # tier is NOT recorded.
-          run_sudo_failfast "$SPEC_ROOT/basic-gui/bin/switch-to-configuration" test || return 1
+          run_root "$SPEC_ROOT/basic-gui/bin/switch-to-configuration" test || return 1
           run_tlp bat || return 1
           ;;
         full-beautiful)
           # Enter the full-beautiful specialisation (restores full CPU, re-attaches
           # all agent units, bluetooth on, USB autosuspend off). Then tlp ac.
-          run_sudo_failfast "$SPEC_ROOT/full-beautiful/bin/switch-to-configuration" test || return 1
+          run_root "$SPEC_ROOT/full-beautiful/bin/switch-to-configuration" test || return 1
           run_tlp ac || return 1
           ;;
         *)
@@ -227,7 +224,7 @@ writeShellApplication {
       # `wantedBy = [ ]` detached. Then 'tlp start' re-applies the profile
       # matching the CURRENT power source and clears MANUAL mode — automatic
       # AC/BAT switching resumes.
-      run_sudo_failfast "$PARENT_SWITCH" switch || return 1
+      run_root "$PARENT_SWITCH" switch || return 1
       run_tlp start || return 1
       # Tier is gone: drop the recorded state so 'cycle' restarts at ultra-tty
       # and 'status' reports unknown instead of a tier that is no longer active.
@@ -300,9 +297,9 @@ writeShellApplication {
       auto) do_auto ;;
       status) do_status ;;
       performance | balanced | power-saver)
-        echo "power-tier-switch: '$1' is a UPower/noctalia power-profile name, NOT a tlp argument." >&2
-        echo "  tlp only accepts bat|ac. Use one of: ultra-tty adv-tty basic-gui full-beautiful" >&2
-        echo "  (or 'noctalia msg power-set $1' for the UPower profile path)." >&2
+        echo "power-tier-switch: '$1' is a TLP/UPower profile name; this helper uses tier names instead." >&2
+        echo "  Use one of: ultra-tty adv-tty basic-gui full-beautiful" >&2
+        echo "  (or set the profile directly with 'tlp $1' / 'noctalia msg power-set $1')." >&2
         exit 2
         ;;
       "")
