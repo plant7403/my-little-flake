@@ -360,6 +360,8 @@ in
       # curl: manifest_check + version_check shell out to curl; the user
       # service PATH is otherwise minimal (log showed ENOENT on every check).
       # tailscale: bridgeLanProxy resolves the tailnet IPv4 for bridge.json.
+      # ~/.nix-profile: imperative `nix profile` tools (omp + ~420 others)
+      # live only there; without it every herdr pane says "omp not found".
       # /run/wrappers (setuid sudo) + system/user profiles: panes inherit this
       # PATH, and without them sudo/nixos-rebuild/etc. are "not found".
       path = [
@@ -368,6 +370,7 @@ in
         "/run/wrappers"
         "/run/current-system/sw"
         "/etc/profiles/per-user/inti"
+        "/home/inti/.nix-profile"
       ];
       serviceConfig = {
         Type = "simple";
