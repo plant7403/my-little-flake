@@ -146,6 +146,11 @@ in
         # duplicate-name spam: Documents/Desktop/PermissionStore/gtk/gnome,
         # plus wlr/termfilechooser impl names).
       ];
+
+      # Home Manager installs KeePassXC into the user profile, which polkitd
+      # does not scan for .policy files. Register Quick Unlock system-wide.
+      environment.etc."polkit-1/actions/org.keepassxc.KeePassXC.policy".source =
+        "${pkgs.keepassxc}/share/polkit-1/actions/org.keepassxc.KeePassXC.policy";
       #++ builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
 
       # services.sysprof.enable = true;
