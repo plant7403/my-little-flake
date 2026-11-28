@@ -105,8 +105,14 @@ in
           # answers every query with its CAPTCHA form and, with suspended_time=0,
           # is retried every time, so it is turned off; its `duckduckgo web`
           # endpoint, bing, yandex and privacywall answered on 4+ queries each.
-          # brave/wikipedia 429, google/qwant/yep 403, gmx CAPTCHA, gitlab crash:
+          # wikipedia 429, google/qwant/yep 403, gmx CAPTCHA, gitlab crash:
           # left as upstream defaults / off.
+          # brave scraper returns result URLs like `http:///go/v1/...` (no host)
+          # from this egress; those render as dead links in the web UI.
+          {
+            name = "brave";
+            disabled = true;
+          }
           {
             name = "duckduckgo";
             disabled = true;
