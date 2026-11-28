@@ -36,6 +36,12 @@ with lib;
       jj-starship
       # NOTE: jupyterlab/notebook/jupyter-core/jupyter-client removed — use devShell instead
       coreutils-prefixed
+      # Python coding tools (declarative; no imperative uv tool installs).
+      python314Packages.ipython
+      python314Packages.ptpython
+      marimo
+      basedpyright
+      uv
       # python314Packages.euporie
       # (lib.meta.lowPrio python314)
     ];
@@ -192,6 +198,9 @@ with lib;
         alias ls="gls --color"
         alias ocs='opencode -c'
         alias ocss='opencode session list'
+        alias ipy='ipython'
+        alias pypy='ptpython'
+        alias mrb='marimo edit'
         $BASE16_SHELL = $HOME + "/.config/base16-shell/"
         # xontrib load base16_shell
         #./xonsh-prewarmed-zellij
