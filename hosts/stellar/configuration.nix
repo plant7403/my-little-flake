@@ -342,16 +342,16 @@
     # Tailscale's table 52 rule 5270, so tailnet SSH never reaches tailscale0.
     # Pin tailnet src/dst to Tailscale's table early; both directions.
     extraCommands = ''
-      ${pkgs.iproute2}/bin/ip -4 rule add from 100.64.0.12/32 lookup 52 pref 5100 2>/dev/null || true
-      ${pkgs.iproute2}/bin/ip -4 rule add to 100.64.0.0/10 lookup 52 pref 5101 2>/dev/null || true
-      ${pkgs.iproute2}/bin/ip -6 rule add from fd7a:115c:a1e0::c/128 lookup 52 pref 5100 2>/dev/null || true
-      ${pkgs.iproute2}/bin/ip -6 rule add to fd7a:115c:a1e0::/48 lookup 52 pref 5101 2>/dev/null || true
+      ${pkgs.iproute2}/bin/ip -4 rule add from 100.64.0.12/32 lookup 52 pref 100 2>/dev/null || true
+      ${pkgs.iproute2}/bin/ip -4 rule add to 100.64.0.0/10 lookup 52 pref 101 2>/dev/null || true
+      ${pkgs.iproute2}/bin/ip -6 rule add from fd7a:115c:a1e0::c/128 lookup 52 pref 100 2>/dev/null || true
+      ${pkgs.iproute2}/bin/ip -6 rule add to fd7a:115c:a1e0::/48 lookup 52 pref 101 2>/dev/null || true
     '';
     extraStopCommands = ''
-      ${pkgs.iproute2}/bin/ip -4 rule del from 100.64.0.12/32 lookup 52 pref 5100 2>/dev/null || true
-      ${pkgs.iproute2}/bin/ip -4 rule del to 100.64.0.0/10 lookup 52 pref 5101 2>/dev/null || true
-      ${pkgs.iproute2}/bin/ip -6 rule del from fd7a:115c:a1e0::c/128 lookup 52 pref 5100 2>/dev/null || true
-      ${pkgs.iproute2}/bin/ip -6 rule del to fd7a:115c:a1e0::/48 lookup 52 pref 5101 2>/dev/null || true
+      ${pkgs.iproute2}/bin/ip -4 rule del from 100.64.0.12/32 lookup 52 pref 100 2>/dev/null || true
+      ${pkgs.iproute2}/bin/ip -4 rule del to 100.64.0.0/10 lookup 52 pref 101 2>/dev/null || true
+      ${pkgs.iproute2}/bin/ip -6 rule del from fd7a:115c:a1e0::c/128 lookup 52 pref 100 2>/dev/null || true
+      ${pkgs.iproute2}/bin/ip -6 rule del to fd7a:115c:a1e0::/48 lookup 52 pref 101 2>/dev/null || true
     '';
   };
 
