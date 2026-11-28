@@ -28,6 +28,12 @@
         type = "http";
         url = "https://mcp.deepwiki.com/mcp";
       };
+      # Haven runs on the phone; its local endpoint is down until the SSH
+      # reverse tunnel is up. Pairing is consent-gated on the phone.
+      haven = {
+        type = "http";
+        url = "http://127.0.0.1:8730/mcp";
+      };
       sops-mcp = {
         command = "sops-mcp";
         env.SOPS_MCP_AGE_PUBLIC_KEY = "age1e7cxv78jqty3v8rxv7uzerz7eef0fyqj9wafg30thm20xa8lpyaq9sr3us";
