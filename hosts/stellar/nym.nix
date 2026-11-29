@@ -20,6 +20,31 @@ let
   allowedNymVpnUsers = [
     "inti"
   ];
+
+  # Nym's nftables output/input chains end in `reject` / policy drop, so
+  # tailnet packets never reach tailscale0. Re-add the two exceptions each
+  # time the daemon recreates its table on connect.
+  tailnetBypass = pkgs.writeShellScript "tailscale-nym-firewall" ''
+    set -eu
+    NFT=${pkgs.nftables}/bin/nft
+
+    apply() {
+      $NFT list table inet nym >/dev/null 2>&1 || return 0
+      if ! $NFT list chain inet nym output 2>/dev/null | grep -Fq 'ip daddr 100.64.0.0/10 accept'; then
+        $NFT insert rule inet nym output position 0 ip daddr 100.64.0.0/10 accept
+      fi
+      if ! $NFT list chain inet nym input 2>/dev/null | grep -Fq 'iif "tailscale0" accept'; then
+        $NFT insert rule inet nym input position 0 iif tailscale0 accept
+      fi
+    }
+
+    apply
+    $NFT monitor | while read -r line; do
+      case "$line" in
+        *'add table inet nym'*) apply ;;
+      esac
+    done
+  '';
 in
 {
   # =========================================================
@@ -151,6 +176,17 @@ in
   xdg.mime.defaultApplications = {
     "x-scheme-handler/nymvpn" = "nym-vpn.desktop";
     "x-scheme-handler/nym-vpn" = "nym-vpn.desktop";
+  };
+
+  # Runs as root so it can write the nym table; idle until a table appears.
+  systemd.services.tailscale-nym-firewall = {
+    description = "Allow Tailscale traffic through the NymVPN firewall";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "simple";
+      Restart = "always";
+      ExecStart = "${tailnetBypass}";
+    };
   };
 
   # =========================================================
