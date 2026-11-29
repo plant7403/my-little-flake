@@ -76,7 +76,7 @@
   # already local (pi-knowledge, multilingual-e5-small), so only generation needs this.
   # shortcut: 4B model for speed; swap for qwen2.5-coder:7b if answers are too weak.
   services.ollama = {
-    enable = true;
+    enable = false;
     loadModels = [ "qwen3:4b-instruct-2507-q4_K_M" ];
     environmentVariables = {
       OLLAMA_NUM_PARALLEL = "1";

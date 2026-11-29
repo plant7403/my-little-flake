@@ -337,12 +337,6 @@ in
                 else
                   echo "rebuild.ref unset: deploying dirty working tree" >&2
                 fi
-                # Eval peaks at 5-9 GB; ollama's resident model (~2.4 GB) pushes the
-                # 15 GB box into swap and stretches eval from minutes to ~25 min.
-                if ${pkgs.systemd}/bin/systemctl is-active --quiet ollama.service; then
-                  ${pkgs.systemd}/bin/systemctl stop ollama.service
-                  trap '${pkgs.systemd}/bin/systemctl start ollama.service' EXIT
-                fi
                 set_phase probe 8 "probing remote builder"
                 if probe_out=$(ssh -o BatchMode=yes -o ConnectTimeout=15 nix-builder-native true 2>&1); then
                   echo "builder nix-builder-native (c2r19s1 host) reachable: offloading with --build-host" >&2
