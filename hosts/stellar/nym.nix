@@ -26,10 +26,14 @@ let
   # time the daemon recreates its table on connect.
   tailnetBypass = pkgs.writeShellScript "tailscale-nym-firewall" ''
     set -eu
+    IP=${pkgs.iproute2}/bin/ip
     NFT=${pkgs.nftables}/bin/nft
 
     apply() {
       $NFT list table inet nym >/dev/null 2>&1 || return 0
+      # Nym's pref-0 rule sends unmarked packets to table 333 and refreshes
+      # its default route on each connect; restore just the tailnet there.
+      $IP route replace 100.64.0.0/10 dev tailscale0 table 333 2>/dev/null || true
       if ! $NFT list chain inet nym output 2>/dev/null | grep -Fq 'ip daddr 100.64.0.0/10 accept'; then
         $NFT insert rule inet nym output position 0 ip daddr 100.64.0.0/10 accept
       fi
