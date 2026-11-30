@@ -8,10 +8,10 @@
   config,
   inputs,
   ...
-  # Stylix's zed target sets buffer_font_size unconditionally; keep the
 }:
 {
-  # user-chosen size from home-manager/zed/default.nix authoritative.
+  # Stylix's zed target sets font sizes unconditionally; keep the user-chosen
+  # size from home-manager/zed/default.nix authoritative.
   home-manager.users.inti.programs.zed-editor.userSettings.buffer_font_size = lib.mkForce 14.0;
   home-manager.users.inti.programs.zed-editor.userSettings.ui_font_size = lib.mkForce 14.0;
   imports = [

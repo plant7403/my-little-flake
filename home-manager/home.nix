@@ -52,8 +52,8 @@
     automatic = true;
     dates = "16:20";
     persistent = true;
+    randomizedDelaySec = "30m";
   };
-  systemd.user.timers.nix-gc.Timer.RandomizedDelaySec = "30m";
   /*
     xdg.userDirs.extraConfig = {
       LC_ALL = "es_ES.UTF-8";
