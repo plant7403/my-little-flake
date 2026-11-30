@@ -1235,7 +1235,7 @@ let
       };
       "mindnbytes/nix-status" = {
         flake_dir = "/home/inti/my-little-flake";
-        nixos_configuration = "stellar";
+        nixos_configuration = "";
         use_themed_logos = true;
       };
       "nightwatch75/file-search" = {

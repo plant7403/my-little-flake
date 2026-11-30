@@ -526,6 +526,7 @@
       notifempty = true;
     };
   };
+  systemd.timers.logrotate.timerConfig.RandomizedDelaySec = "15m";
 
   # NOTE (my-little-flake-8wsp, 2026-09-16): host is Lenovo IdeaPad Flex 5
   # 14IIL05 (DMI product_name 81X1), NOT a ThinkPad. thinkpad_acpi does not

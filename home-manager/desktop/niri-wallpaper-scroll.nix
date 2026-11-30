@@ -27,6 +27,8 @@
         "NWS_STEPS=6"
         "NWS_DURATION_MS=120"
       ];
+      Nice = 10;
+      IOSchedulingClass = "idle";
       Restart = "on-failure";
       RestartSec = "5s";
     };

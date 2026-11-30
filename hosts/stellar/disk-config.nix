@@ -48,7 +48,7 @@
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
-                "discard"
+                "discard=async"
               ];
             };
             "/@HOME" = {
@@ -56,7 +56,7 @@
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
-                "discard"
+                "discard=async"
               ];
             };
             "/@NIX" = {
@@ -64,7 +64,7 @@
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
-                "discard"
+                "discard=async"
 
               ];
             };
@@ -73,7 +73,7 @@
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
-                "discard"
+                "discard=async"
               ];
             };
             "/@LOG" = {
@@ -81,7 +81,7 @@
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
-                "discard"
+                "discard=async"
               ];
             };
             "/@SNAPSHOTS" = {
@@ -89,7 +89,7 @@
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
-                "discard"
+                "discard=async"
               ];
             };
             "/@HOME/.snapshots" = {
@@ -99,7 +99,7 @@
                 "nofail"
                 "compress=zstd:1"
                 "noatime"
-                "discard"
+                "discard=async"
                 # nofail
               ];
             };
@@ -108,7 +108,7 @@
               mountOptions = [
                 "compress=zstd:1"
                 "noatime"
-                "discard"
+                "discard=async"
               ];
             };
             "/@SWAP" = {

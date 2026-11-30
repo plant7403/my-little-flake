@@ -150,7 +150,7 @@ in
       programs.rust-motd.enable = lib.mkIf cfg.desktop true;
       # rust-motd's own timer is the only refresh mechanism: stats stay fresh
       # without an agent in the loop or a new systemd unit.
-      programs.rust-motd.refreshInterval = "*:0/5";
+      programs.rust-motd.refreshInterval = "*:0/30";
       programs.rust-motd.settings = {
         banner = {
           color = "light_magenta";

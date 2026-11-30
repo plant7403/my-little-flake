@@ -53,6 +53,7 @@
     dates = "16:20";
     persistent = true;
   };
+  systemd.user.timers.nix-gc.Timer.RandomizedDelaySec = "30m";
   /*
     xdg.userDirs.extraConfig = {
       LC_ALL = "es_ES.UTF-8";

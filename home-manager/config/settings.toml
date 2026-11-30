@@ -1129,7 +1129,7 @@ notify_new = true
 
 [plugin_settings."mindnbytes/nix-status"]
 flake_dir = "/home/inti/my-little-flake"
-nixos_configuration = "stellar"
+nixos_configuration = ""
 use_themed_logos = true
 
 [plugin_settings."nightwatch75/file-search"]

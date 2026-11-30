@@ -231,10 +231,6 @@
 
           # Clips window contents to the rounded corner boundaries.
           clip-to-geometry = true;
-          background-effect = {
-            blur = true;
-            xray = true;
-          };
           # opacity 0.2
           draw-border-with-background = false;
         }

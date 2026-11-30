@@ -310,6 +310,7 @@ in
       systemd.tmpfiles.rules = [ "v /persist/.snapshots 0700 root root" ];
       services.snapper.persistentTimer = true;
       services.snapper.snapshotInterval = "hourly";
+      systemd.timers.snapper-timeline.timerConfig.RandomizedDelaySec = "20m";
       services.snapper.snapshotRootOnBoot = true;
 
       # zramSwap = {
