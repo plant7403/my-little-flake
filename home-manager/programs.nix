@@ -21,6 +21,7 @@
 
     grayjay
 
+    transmission_4-gtk
     # opencode-benchmark-dashboard runtime + SOPS/age MCP server
     bun
     sops-mcp

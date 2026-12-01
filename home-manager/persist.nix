@@ -23,6 +23,7 @@
       ".config/VirtualBox/"
       ".local/share/PrismLauncher"
       "Downloads"
+      ".config/transmission"
 
       "Projects"
       "Pak-Unity"
