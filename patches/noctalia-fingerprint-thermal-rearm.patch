@@ -1,9 +1,6 @@
 --- a/src/auth/fingerprint_authenticator.cpp
 +++ b/src/auth/fingerprint_authenticator.cpp
-@@ -324,9 +324,13 @@
-   case MatchResult::RemoveAndRetry:
-     retryInPlace = true;
-     emitStatus(i18n::tr("auth.fingerprint.remove-and-retry"), false);
+@@ -327,8 +327,12 @@
      break;
    case MatchResult::Disconnected:
      stopVerify();
@@ -16,3 +13,5 @@
 +    ownsRestart = true;
 +    m_retryTimer.start(std::chrono::minutes(10), [this] { startVerify(false); });
      break;
+   case MatchResult::UnknownError:
+     stopVerify();
