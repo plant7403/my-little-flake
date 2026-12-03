@@ -8,6 +8,10 @@
 with lib;
 let
   cfg = config.modules.niri;
+  # Local patch overrides the cachix binary; expect a source build on each bump.
+  noctalia = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+    patches = (old.patches or []) ++ [ ../../patches/noctalia-fingerprint-thermal-rearm.patch ];
+  });
 in
 {
   options.modules.niri = {
@@ -112,9 +116,8 @@ in
         enable = true;
         systemd.enable = true;
         recommendedServices.enable = true;
-        # Flake stable (cachix-cached). Module default is pkgs.noctalia
-        # (beta, no binary cache -> 30+ min source rebuild every bump).
-        package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        # Patched local build: thermal rearm fix for long lock sessions.
+        package = noctalia;
       };
 
       nix.settings = {
@@ -134,9 +137,8 @@ in
         wofi-emoji
         pcscliteWithPolkit.out
         glib
-        # Flake stable (cachix-cached). Do NOT use pkgs.noctalia (beta,
-        # no binary cache -> 30+ min source rebuild every bump).
-        inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
+        # Same patched derivation as programs.noctalia.package.
+        noctalia
         eog
 
         # NOTE: no xdg-desktop-portal* packages here. They are registered

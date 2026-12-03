@@ -6,6 +6,12 @@
   ...
 }:
 let
+  # The home-manager service wraps programs.noctalia.package independently of
+  # the NixOS module, so apply the same thermal-rearm patch here.
+  patchedNoctalia = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+    patches = (old.patches or []) ++ [ ../patches/noctalia-fingerprint-thermal-rearm.patch ];
+  });
+
   # Plugins that shell out to `python3` (tordex/processes stats.py, remo/noctes,
   # ahmedhossamdev/reading-list, inti/agent-glow, amancode22/global-menu, miixz/
   # reaction) need a richer interpreter than the system one: gi (PyGObject),
@@ -130,6 +136,7 @@ in
   programs.noctalia = {
     enable = true;
     systemd.enable = true;
+    package = patchedNoctalia;
 
     # mkForce (lk9e): our TOML is the complete app-managed config and matches
     # the live system. Since the nixpkgs_2 bump to b4fd65b the input module
