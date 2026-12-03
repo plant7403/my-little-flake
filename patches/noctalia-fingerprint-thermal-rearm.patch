@@ -1,17 +1,18 @@
 --- a/src/auth/fingerprint_authenticator.cpp
 +++ b/src/auth/fingerprint_authenticator.cpp
-@@ -333,10 +333,8 @@
-   case MatchResult::UnknownError:
+@@ -324,9 +324,13 @@
+   case MatchResult::RemoveAndRetry:
+     retryInPlace = true;
+     emitStatus(i18n::tr("auth.fingerprint.remove-and-retry"), false);
+     break;
+   case MatchResult::Disconnected:
      stopVerify();
-     ownsRestart = true;
--    if (m_retries >= kMaxRetries) {
--      emitStatus(i18n::tr("auth.fingerprint.too-many-attempts"), true);
--    } else {
--      emitStatus(i18n::tr("auth.fingerprint.error"), true);
--      m_retryTimer.start(kRetryDelay, [this] { startVerify(true); });
--    }
+-    m_abort = true;
+-    emitStatus(i18n::tr("auth.fingerprint.disconnected"), true);
++    // libfprint reports its recoverable TOO_HOT cutoff as verify-disconnected.
++    // Release the claim so fprintd can cool, then re-arm after a conservative cooldown.
++    releaseDevice();
 +    emitStatus(i18n::tr("auth.fingerprint.error"), true);
-+    // libfprint's TOO_HOT cutoff arrives as verify-unknown-error. Retrying in
-+    // 250 ms just spins against the cooling sensor; wait long enough to cool.
-+    m_retryTimer.start(std::chrono::minutes(4), [this] { startVerify(false); });
++    ownsRestart = true;
++    m_retryTimer.start(std::chrono::minutes(10), [this] { startVerify(false); });
      break;
