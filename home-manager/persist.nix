@@ -84,9 +84,6 @@
       # Task 8 ORACLE-HARDENING (c): btrfs rollback must not wipe failure memory.
       ".local/state/lock-agent"
 
-      # lemma MCP memory server state (lemma.db, sessions, logs)
-      ".lemma"
-
       # pi agent state (sessions, installed npm/git packages, auth.json,
       # models-store.json). Config itself is declarative (home-manager/pi.nix);
       # the directory must persist so sessions + packages survive rollback.
@@ -97,18 +94,6 @@
       # (home-manager/omp.nix); directory persists so sessions survive
       # btrfs rollback (same pattern as .pi above).
       ".omp"
-
-      # `lemma` only — NOT all of ~/.agents. Persisting the whole ~/.agents
-      # dir makes it a bind-mount, which shadows ~/.agents/skills/<name> and
-      # silently defeats home-manager/skills.nix: HM renders those skills into
-      # the store but cannot write through the mount, so omp sees none of them
-      # (verified 2026-10-11: all 14 absent while present in
-      # home-manager-files). Narrow the mount to the one path HM does not
-      # manage — lemma's live dir, written by lemma's own updater — so it
-      # survives a btrfs rollback without shadowing the Nix-managed skills.
-      # terminal-browser is a symlink into ~/.local/share/terminal-browser and
-      # is re-created by that tool's installer, so it needs no persist entry.
-      ".agents/skills/lemma"
 
       # claude (Claude Code) agent state (history.jsonl, projects/,
       # sessions/, file-history/, backups/, plugins/). Config is a real
