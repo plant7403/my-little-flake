@@ -104,6 +104,10 @@ in
     disableConfirmationPrompt = true;
     secureSocket = true;
     extraConfig = ''
+      # Right-click menus must survive mouse release; tmux's MouseDown3
+      # bindings omit -O, so they vanish as soon as the button is released.
+      # Idempotent: skip bindings already carrying -O (config reloads).
+      run-shell 'tmux list-keys -T root | sed -n "/MouseDown3/ { /display-menu -O/!s/display-menu /display-menu -O /; p; }" | tmux source-file /dev/stdin'
       # Truecolor + modern terminal features (tmux 3.4+ style, replaces ',*:Tc').
       set -as terminal-features ',*:RGB,*:hyperlinks,*:usstyle'
       set -as terminal-overrides ',*:Smulx=\E[4::%p1%dm'
