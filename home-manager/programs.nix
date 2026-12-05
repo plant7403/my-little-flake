@@ -1,9 +1,10 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 {
   home.packages = with pkgs; [
     mcp-nixos
     dnsutils
     oh-my-logo
+    (lib.hiPrio oh-my-pi)
     color-banner
 
     nixfmt
