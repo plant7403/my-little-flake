@@ -268,31 +268,32 @@
 
   modules.yubikey.enable = true;
   modules.adb.enable = true;
-  # Pinpam-specific configurations can go here
+  # Auth policy:
+  # - first boot (greetd): PIN AND fingerprint, PIN first;
+  # - unlock/login: YubiKey, PIN or password (Noctalia verifies fingerprints
+  #   itself over D-Bus and unlocks via logind);
+  # - polkit and sudo: any single method, fingerprint first.
+  # - the TPM PIN also stamps the master key that unlocks the keyrings.
   security.pinpam = {
     auth = {
       enable = true;
       services = [
         "sudo"
         "login"
-        "polkit"
+        "polkit-1"
       ];
     };
     masterKey = {
       enable = true;
       services.login = {
         enable = true;
-        # Auth methods whose success should route into the master-key stage.
-        # Each is copied into the decision substack as `sufficient` and disabled
-        # in the parent stack. List exactly the methods you use; add network /
-        # identity methods (e.g. "systemd_home", "ldap", "sss") here too.
+        # Noctalia claims the reader itself; pam_fprintd here would race for it and
+        # add a 5 s delay to every typed unlock.
         successRules = [
           "u2f"
           "pinpam"
           "unix"
         ];
-        # Keyring rules moved to run after master-key so they capture the
-        # stamped token. Defaults to the common keyring/secret modules.
         postAuthRules = [
           "kwallet"
           "gnome_keyring"
@@ -302,15 +303,8 @@
     };
   };
 
-  # noctalia's lock screen authenticates the typed password against the `login`
-  # PAM service (hardcoded, upstream noctalia#3277) and drives the fingerprint
-  # reader itself over D-Bus. pam_fprintd in `login` blocks every password
-  # attempt for ~30 s ("Verification timed out") before pam_unix sees it, so
-  # it is disabled there. Lock-screen fingerprint still works; TTY login is
-  # password/u2f/PIN only.
-  # sudo/polkit keep fprintd (finger > YubiKey), but PAM is sequential: the PIN
-  # prompt only appears after pam_fprintd gives up (default 30 s). timeout=5
-  # max-tries=1 gives the finger one short window, then PIN/password.
+  # Fingerprint sorts before PIN in sudo/polkit-1. `login` deliberately has no
+  # pam_fprintd rule: Noctalia owns the reader at the lock screen.
   security.pam.services = {
     login.fprintAuth = false;
     sudo.rules.auth.fprintd = {
@@ -327,8 +321,49 @@
         "max-tries=1"
       ];
     };
+
+    # Two factors at first boot: PIN first, then fingerprint. Both are
+    # `requisite` so they abort before the master-key and keyring stages,
+    # which must only run after a successful authentication. TTY login stays
+    # single-factor as a recovery path; fingerprint keeps priority in sudo,
+    # polkit-1 and unlock.
+    greetd.rules.auth = lib.mkForce {
+      pinpam = {
+        control = "requisite";
+        modulePath = "${config.security.pinpam.package}/lib/security/libpinpam.so";
+        order = 10000;
+      };
+      fprintd = {
+        control = "requisite";
+        modulePath = "${config.services.fprintd.package}/lib/security/pam_fprintd.so";
+        args = [
+          "timeout=10"
+          "max-tries=3"
+        ];
+        order = 10100;
+      };
+      pinpamMasterKey = {
+        control = "optional";
+        modulePath = "${config.security.pinpam.package}/lib/security/libpinpam_master_key.so";
+        order = 10200;
+      };
+      gnome_keyring = {
+        control = "optional";
+        modulePath = "${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so";
+        order = 10300;
+      };
+    };
   };
 
+  # pinpam opens TPM access for the polkit helper as the string "no"; nixpkgs
+  # sets the boolean false for the same systemd meaning. Force the boolean so
+  # the two definitions don't collide during evaluation.
+  systemd.services."polkit-agent-helper@".serviceConfig.PrivateDevices = lib.mkForce false;
+
+  # ip-rotator ships PROXY_HOST=127.0.0.1; override it so tailscale0 (a trusted
+  # interface) reaches :8000. Keep 8000 out of allowedTCPPorts: the proxy has
+  # no auth, so LAN reachability means LAN clients can spend the free quota.
+  systemd.services.ip-rotator-proxy.environment.PROXY_HOST = lib.mkForce "0.0.0.0";
   networking.firewall = {
     allowedTCPPorts = [
       #11434
