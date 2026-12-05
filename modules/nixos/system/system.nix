@@ -411,7 +411,7 @@ in
         openFirewall = true;
         settings.PasswordAuthentication = false;
         settings.challengeResponseAuthentication = false;
-        extraConfig = ''
+        extraConfig = lib.mkAfter ''
           # syntax: sh
           AllowTcpForwarding no
           X11Forwarding no
@@ -420,6 +420,11 @@ in
           AuthenticationMethods publickey
           X11UseLocalhost no
           StreamLocalBindUnlink no
+
+          # Haven MCP reverse tunnel from the paired phone only.
+          Match User inti Address 100.64.0.17/32
+            AllowTcpForwarding remote
+            PermitListen 127.0.0.1:8730 localhost:8730
         '';
       };
     })
