@@ -156,7 +156,9 @@
       };
 
       blur = {
-        passes = 2;
+        # qy72: one pass instead of two on Intel iGPU; blur still visible
+        # under translucent windows, ~half the per-frame texture work.
+        passes = 1;
         offset = 4.0;
         noise = 0.02;
         saturation = 2.0;
