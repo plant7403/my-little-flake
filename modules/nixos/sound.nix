@@ -23,8 +23,6 @@ in
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      # If you want to use JACK applications, uncomment this
-      jack.enable = true;
     };
     services.pipewire.extraConfig.pipewire."92-low-latency" = {
       "context.properties" = {
