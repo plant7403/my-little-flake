@@ -39,7 +39,7 @@
     nativeMessagingHosts = with pkgs; [ pkgs.keepassxc ];
     policies = {
       SearchEngines = {
-        Default = "qwant";
+        Default = "searxng";
       };
     };
     profiles.default = {
@@ -132,9 +132,9 @@
 
       search = {
         force = true;
-        default = "qwant";
-        privateDefault = "qwant";
-        order = [ "qwant" ];
+        default = "searxng";
+        privateDefault = "searxng";
+        order = [ "searxng" ];
         engines = {
           "ddg" = {
             name = "qwant";
@@ -213,7 +213,7 @@
           };
 
           searxng = {
-            name = "SearXNG (localhost)";
+            name = "searxng";
             urls = [ { template = "http://127.0.0.1:8888/search?q={searchTerms}"; } ];
             definedAliases = [ "@sx" ];
           };
