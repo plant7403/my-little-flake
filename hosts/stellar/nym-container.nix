@@ -121,8 +121,16 @@ in
         nixpkgs.pkgs = pkgs;
         system.stateVersion = "25.11";
         networking.hostName = "nymvpn";
-        # nixos-container copies the host's /etc/resolv.conf (Stubby on
-        # 127.9.56.98) into the private netns, where it has no listener.
+        # nixos-container's stage-2 boot script does a ONE-TIME copy of the
+        # host's /etc/resolv.conf into the private netns (nixpkgs#162686,
+        # still open) when networking.useHostResolvConf defaults to true,
+        # silently ignoring networking.nameservers below. Worse, it goes
+        # stale: observed 2026-12-05 the host's resolved stub address and
+        # search domain changed (network/VPN reconnect) and the container
+        # kept the old, now-unreachable one, breaking all DNS until this was
+        # set. Disabling it makes the static nameserver actually render and
+        # stay put.
+        networking.useHostResolvConf = false;
         networking.nameservers = [ "1.1.1.1" ];
         # The container's own networking.firewall (standard NixOS, distinct
         # from nym-vpnd's "inet nym" killswitch table) drops unsolicited
