@@ -1,0 +1,51 @@
+import sys as _fast_sys
+if not __xonsh__.env.get("XONSH_INTERACTIVE", False) or not _fast_sys.stdin.isatty():
+    import os as _fast_os, shutil as _fast_shutil, subprocess as _fast_sp
+    import json as _fast_json, builtins as _fast_builtins, xontrib.direnv as _fast_direnv
+
+    def _command_alias(args, stdin=None, stdout=None, stderr=None, spec=None, stack=None):
+        if args and args[0] in ('-v', '-V', '-p'):
+            _rc = 0
+            for _n in args[1:]:
+                _p = _fast_shutil.which(_n)
+                if _p:
+                    print(_p, file=stdout)
+                else:
+                    _rc = 1
+            return _rc
+        if not args:
+            return 0
+        try:
+            _rc = _fast_sp.call(args, stdout=stdout, stderr=stderr)
+        except OSError:
+            print('command not found: ' + args[0], file=stderr)
+            _rc = 127
+        return _rc
+
+    aliases['command'] = _command_alias
+    for _k in ("XONSH_HISTORY_BACKEND", "XONTRIB_LOOSEENE_LOADED"):
+        _fast_os.environ.pop(_k, None)
+        if _k in __xonsh__.env:
+            del __xonsh__.env[_k]
+    def _fast_direnv_apply():
+        _env = _fast_builtins.__xonsh__.env
+        for _k in ("DIRENV_DIFF", "DIRENV_DIR", "DIRENV_WATCHES", "VIRTUAL_ENV", "VIRTUAL_ENV_PROMPT"):
+            if _k in _env:
+                del _env[_k]
+            _fast_os.environ.pop(_k, None)
+        _out = $(direnv export json)
+        if _out:
+            for _k, _v in _fast_json.loads(_out).items():
+                if _v is None:
+                    if _k in _env:
+                        del _env[_k]
+                else:
+                    _env[_k] = _v
+    _fast_direnv.__direnv = _fast_direnv_apply
+    _fast_direnv_apply()
+    $PATH.append($HOME + "/.local/bin")
+else:
+    from xonsh.built_ins import XSH
+    with open("/etc/xonsh/xonshrc.full") as _fast_f:
+        _fast_code = _fast_f.read()
+    XSH.execer.exec(_fast_code, glbs=globals(), filename="/etc/xonsh/xonshrc.full")
