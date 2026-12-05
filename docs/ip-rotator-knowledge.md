@@ -22,10 +22,10 @@ them; details are in the canonical `AGENTS.md`.
 
 ## What this host runs
 
-- proxy: `0.0.0.0:8000`, no auth on any endpoint, so the bind is the access
-  control. LAN/tailnet reachability means spendable free quota over the Nym
-  exit. Re-close it with a loopback bind and by dropping port `8000` from
-  `allowedTCPPorts` in `hosts/stellar/configuration.nix`.
+- proxy: `0.0.0.0:8000`, no auth on any endpoint. `tailscale0` is a firewall
+  trusted interface, so the tailnet reaches it; `8000` is absent from
+  `allowedTCPPorts`, so the LAN cannot spend the free quota. The upstream
+  loopback bind is overridden in `hosts/stellar/configuration.nix`.
 - rotator control: `127.0.0.1:8001`, local only. It reconnects the Nym tunnel,
   which interrupts every connection on the host. The unit name
   `ip-warp-rotator` is historical and stays because tier modules override it

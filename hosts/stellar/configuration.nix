@@ -372,12 +372,9 @@
       6150
       80
       443
-      # ip-rotator proxy, bound 0.0.0.0 (ip-rotator flake, nixos/ip-rotator-proxy.nix).
-      # Owner opened it to the LAN 2026-10-02; tailscale0 needs no entry
-      # (trustedInterfaces). Upstream has no auth on any endpoint, so
-      # reachable == spendable: anything routing here burns free quota over
-      # the Nym exit. Drop both to return to loopback-only.
-      8000
+      # ip-rotator proxy listens on 0.0.0.0:8000; tailscale0 is trusted, so
+      # the tailnet reaches it without a firewall entry. No endpoint has auth,
+      # so 8000 stays closed to the LAN: reachable == spendable free quota.
     ];
     #allowedUDPPorts = [
     #];
