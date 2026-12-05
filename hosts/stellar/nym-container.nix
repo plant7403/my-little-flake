@@ -121,15 +121,19 @@ in
         nixpkgs.pkgs = pkgs;
         system.stateVersion = "25.11";
         networking.hostName = "nymvpn";
-        # nixos-container's stage-2 boot script does a ONE-TIME copy of the
-        # host's /etc/resolv.conf into the private netns (nixpkgs#162686,
-        # still open) when networking.useHostResolvConf defaults to true,
-        # silently ignoring networking.nameservers below. Worse, it goes
-        # stale: observed 2026-12-05 the host's resolved stub address and
-        # search domain changed (network/VPN reconnect) and the container
-        # kept the old, now-unreachable one, breaking all DNS until this was
-        # set. Disabling it makes the static nameserver actually render and
-        # stay put.
+        # WRONG EARLIER FIX (2026-12-05, f0769fe8): useHostResolvConf=false
+        # does NOT stop this. The actual culprit is nixpkgs's host-side
+        # nixos-container start script, which unconditionally does
+        # `cp --remove-destination /etc/resolv.conf "$root/etc/resolv.conf"`
+        # on every container (re)start — no option gates it (nixpkgs#162686).
+        # It snapshots whatever the HOST's resolv.conf says at that exact
+        # moment, which can be a transient/unsettled value seconds into
+        # boot (observed 2026-12-05: a dead 127.x stub frozen in after a
+        # cold reboot, while the host's own resolver was fine moments
+        # later). A manual container restart only "fixes" it by luck, when
+        # the host's file happens to be stable at that instant. The
+        # `nymvpn-fix-resolv` service below re-asserts a static resolver
+        # after boot so the guest never depends on that snapshot's timing.
         networking.useHostResolvConf = false;
         networking.nameservers = [ "1.1.1.1" ];
         # The container's own networking.firewall (standard NixOS, distinct
@@ -225,6 +229,19 @@ in
             fi
             "$NYM" connect -w
             "$NYM" lan set allow
+          '';
+        };
+
+        systemd.services.nymvpn-fix-resolv = {
+          description = "Re-pin resolv.conf after the host's one-shot copy (see comment above networking.nameservers)";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "tinyproxy.service" ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script = ''
+            echo "nameserver 1.1.1.1" > /etc/resolv.conf
           '';
         };
 
