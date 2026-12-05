@@ -140,6 +140,7 @@ let
               "lid_guard_2"
               "brightness"
               "battery"
+              "disk"
             ];
             opacity = 0.15000000596046448;
             padding = 8.0;
@@ -1606,6 +1607,10 @@ let
         type = "sysmon";
       };
       current.type = "thaer99ob/default-apps:current";
+      disk = {
+        stat = "disk_used_pct";
+        type = "sysmon";
+      };
       indicator.type = "fel/agent-glow:indicator";
       keyboard_layout.show_glyph = false;
       launcher = {
