@@ -7,6 +7,12 @@
       url = "github:NixOS/nixos-hardware";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Connected test MicroVM: `nix run .#microvm-test` then ssh root@localhost -p 2222.
+    # Host /nix/store is shared via 9p so no store image is built.
+    microvm = {
+      url = "github:microvm-nix/microvm.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -110,6 +116,7 @@
       stylix,
       home-manager,
       nixos-hardware,
+      microvm,
       ...
     }@inputs:
     let
@@ -222,7 +229,55 @@
             inputs.nixos-hardware.nixosModules.raspberry-pi-4
           ];
         };
+        # Minimal test guest for VM-requiring checks (connected to this flake).
+        microvm-test = nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = { inherit inputs outputs; };
+          modules = [
+            microvm.nixosModules.microvm
+            {
+              networking.hostName = "microvm-test";
+              system.stateVersion = lib.trivial.release;
+              users.users.root.password = "microvm-test";
+              services.openssh = {
+                enable = true;
+                settings.PermitRootLogin = "yes";
+              };
+              networking.firewall.allowedTCPPorts = [ 22 ];
+              microvm = {
+                mem = 512;
+                vcpu = 1;
+                hypervisor = "qemu";
+                interfaces = [
+                  {
+                    type = "user";
+                    id = "microvm";
+                    mac = "02:00:00:00:00:01";
+                  }
+                ];
+                forwardPorts = [
+                  {
+                    from = "host";
+                    host.port = 2222;
+                    guest.port = 22;
+                  }
+                ];
+                shares = [
+                  {
+                    proto = "9p";
+                    tag = "ro-store";
+                    source = "/nix/store";
+                    mountPoint = "/nix/.ro-store";
+                  }
+                ];
+                socket = "control.socket";
+              };
+            }
+          ];
+        };
       };
+      packages.x86_64-linux.microvm-test =
+        self.nixosConfigurations.microvm-test.config.microvm.declaredRunner;
 
       # Standalone home-manager for the remote build user egkuznet@c2r19s1
       # (Ubuntu + nix-portable, no NixOS). Build the activation package with
