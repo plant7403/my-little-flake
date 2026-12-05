@@ -341,13 +341,16 @@ while true; do
 
             # Dynamic threshold: higher when pause dialog is open
             if is_trusted_network; then
-                if [[ "$dialog_open" == true ]]; then
-                    threshold=$BT_MISS_HOME_DIALOG
-                    context="Trusted network — dialog open (extended budget)"
-                else
-                    threshold=$BT_MISS_HOME
-                    context="Trusted network — ~80s grace period"
-                fi
+                trusted=true
+            else
+                trusted=false
+            fi
+            if [[ "$dialog_open" == true ]]; then
+                threshold=$BT_MISS_HOME_DIALOG
+                context="Pause dialog open (~100s to answer)"
+            elif [[ "$trusted" == true ]]; then
+                threshold=$BT_MISS_HOME
+                context="Trusted network — ~80s grace period"
             else
                 threshold=$BT_MISS_AWAY
                 context="Unknown network — strict (~40s)"

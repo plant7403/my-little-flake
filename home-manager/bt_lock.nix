@@ -8,7 +8,8 @@ let
   lanInterface = "";
   systemUser = "inti";
   # Space-separated "SSID|BSSID" pairs — both must match (Evil Twin protection)
-  trustedNetworks = "Eventos|5c:5a:c7:29:7a:6f";
+  # Home AP mesh roams across BSSIDs; list every known one.
+  trustedNetworks = "Eventos|5c:5a:c7:29:7a:6f Eventos|5c:5a:c7:1e:e6:4f Eventos|5c:5a:c7:f2:78:af Eventos|5c:5a:c7:f2:78:a0 Eventos|5c:5a:c7:e2:35:af Eventos|5c:5a:c7:e2:35:a0 Eventos|5c:5a:c7:ea:8b:6f";
   trustedRouterIp = "192.168.1.1";
   trustedRouterMac = "AA:BB:CC:DD:EE:FF";
 in
