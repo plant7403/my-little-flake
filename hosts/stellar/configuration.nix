@@ -21,6 +21,7 @@
     ./disk-config.nix
     ./clevis.nix
     ./nym.nix
+    ./nym-container.nix
 
     ./../common/users/inti.nix
     ./../common/users/root.nix
