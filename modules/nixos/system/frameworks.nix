@@ -110,6 +110,12 @@ in
           #NIX_COUNT_CALLS=1
         };
       };
+      # Builds yield CPU/IO to niri and omp while those stay at default weight.
+      # Cgroup weights, not ionice idle: idle starved nix-daemon and still stuttered.
+      systemd.services.nix-daemon.serviceConfig = {
+        CPUWeight = 10;
+        IOWeight = 10;
+      };
       nixpkgs = {
         config.allowUnfree = true;
         overlays = [

@@ -190,6 +190,10 @@ in
           ];
           serviceConfig = {
             Type = "oneshot";
+            # Same low-priority class as nix-daemon: rebuild eval/build must not
+            # steal CPU/IO from the compositor or agent sessions.
+            CPUWeight = 10;
+            IOWeight = 10;
             # Use nixos-rebuild directly (nh 4.x refuses to run as root).
             # Flake path from config.programs.nh.flake (still the source of truth).
             # Branches: edge = auto-snapshot of the working tree (every rebuild),
