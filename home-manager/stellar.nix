@@ -87,7 +87,7 @@
   programs.alacritty.enable = true; # Mod+T launches Alacritty
   programs.alacritty = {
     settings = {
-      font.size = 12;
+      font.size = pkgs.lib.mkForce 11;
       keyboard = {
         bindings = [
           {
@@ -118,7 +118,7 @@
   programs.kitty = {
     enable = true;
     settings = {
-      font_size = 12;
+      font_size = 11;
       window_padding_width = 15;
       confirm_os_window_close = 0;
     };
