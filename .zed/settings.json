@@ -7,5 +7,5 @@
   "completion_menu_item_kind": "symbol",
   "document_folding_ranges": "on",
   "document_symbols": "on",
-  "zshow_wrap_guides": true,
+  "show_wrap_guides": true
 }
