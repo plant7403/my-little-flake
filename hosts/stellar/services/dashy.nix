@@ -32,16 +32,34 @@
         footer = "stellar · tailnet + localhost · static build (config via Nix, not UI)";
       };
       appConfig = {
-        theme = "thebe";
-        dayTheme = "material";
-        nightTheme = "thebe";
+        theme = "liquid-glass";
+        dayTheme = "liquid-glass";
+        nightTheme = "liquid-glass";
         startingView = "home";
         defaultOpeningMethod = "newtab";
-        layout = "auto";
-        iconSize = "medium";
+        layout = "masonry";
+        iconSize = "large";
         language = "en";
         enableFontAwesome = true;
         enableMaterialDesignIcons = false;
+        customColors."liquid-glass" = {
+          primary = "#b187f5";
+          background = "#0b0e1a";
+          background-darker = "#060913";
+          foreground = "#e8e9f3";
+        };
+        customCss = ''
+          #dashy {
+            background-image:
+              radial-gradient(1200px 600px at 85% -10%, #3b2a63 0%, transparent 60%),
+              linear-gradient(160deg, #0b0e1a 0%, #101426 55%, #060913 100%);
+            background-attachment: fixed;
+          }
+          .item-group-container { --col-count: 8 !important; max-width: 95% !important; }
+          .item { transition: transform .18s ease, box-shadow .18s ease; backdrop-filter: blur(8px); }
+          .item:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+          .clock p.time { font-size: 3rem !important; }
+        '';
         # Client-side fetch dots; 0 = check once on load (fast, no polling).
         statusCheck = true;
         statusCheckInterval = 0;
@@ -58,7 +76,7 @@
           };
         };
         hideComponents = {
-          hideHeading = false;
+          hideHeading = true;
           hideNav = false;
           hideSearch = true;
           hideSettings = false;
@@ -73,7 +91,7 @@
       sections = [
         {
           name = "Monitoring";
-          icon = "fas fa-chart-line";
+          icon = "si-grafana";
           displayData = {
             cols = 2;
             rows = 1;
@@ -94,14 +112,14 @@
               title = "Grafana";
               description = "Dashboards (VictoriaMetrics + VictoriaLogs) :2345";
               url = "http://100.64.0.12:2345";
-              icon = "fas fa-chart-line";
+              icon = "si-grafana";
               statusCheck = true;
             }
             {
               title = "Metrics";
               description = "VictoriaMetrics VMUI :8428";
               url = "http://100.64.0.12:8428/select/0/vmui";
-              icon = "fas fa-database";
+              icon = "si-prometheus";
               statusCheck = true;
             }
             {
@@ -122,7 +140,7 @@
         }
         {
           name = "Services";
-          icon = "fas fa-server";
+          icon = "si-syncthing";
           displayData = {
             cols = 1;
             rows = 1;
@@ -132,7 +150,7 @@
               title = "Syncthing";
               description = "File sync :8384";
               url = "http://localhost:8384";
-              icon = "fas fa-sync";
+              icon = "si-syncthing";
               statusCheck = true;
             }
             {
@@ -153,7 +171,7 @@
         }
         {
           name = "NixOS refs";
-          icon = "fas fa-book";
+          icon = "si-nixos";
           displayData = {
             cols = 1;
             rows = 1;
@@ -163,14 +181,14 @@
               title = "NixOS opts";
               description = "search.nixos.org options";
               url = "https://search.nixos.org/options";
-              icon = "fas fa-cog";
+              icon = "si-nixos";
               statusCheck = false;
             }
             {
               title = "Nixpkgs";
               description = "search.nixos.org packages";
               url = "https://search.nixos.org/packages";
-              icon = "fas fa-box";
+              icon = "si-nixos";
               statusCheck = false;
             }
             {
