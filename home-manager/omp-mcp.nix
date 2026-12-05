@@ -28,11 +28,12 @@
         type = "http";
         url = "https://mcp.deepwiki.com/mcp";
       };
-      # Haven runs on the phone; its local endpoint is down until the SSH
-      # reverse tunnel is up. Pairing is consent-gated on the phone.
-      haven = {
+      # rish-mcp: phone shell over MCP. AI_TOKEN stays in relay.env; omp reads
+      # it at connect time via !command, so no secret is committed here.
+      phone = {
         type = "http";
-        url = "http://127.0.0.1:8730/mcp";
+        url = "http://127.0.0.1:8080/mcp";
+        headers.Authorization = "!printf 'Bearer %s' \"$(sed -n 's/^AI_TOKEN=//p' /home/inti/.config/rish-mcp/relay.env | head -1)\"";
       };
       sops-mcp = {
         command = "sops-mcp";
