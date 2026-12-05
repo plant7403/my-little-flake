@@ -25,6 +25,7 @@
     ./omp-knowledge.nix
     ./omp-knowledge-refresh.nix
     ./persist.nix
+    ./herdr-client.nix
 
     inputs.direnv-instant.homeModules.direnv-instant
   ]

@@ -214,16 +214,13 @@ let
     [advanced]
     scrollback_limit_bytes = ${toString scrollbackBytes}
 
-    # Keybindings: tmux-style prefix ctrl+a, direct tab/workspace shortcuts
-    # keep the tilish Ctrl+Alt modifier. Bare ctrl+a is readline's
-    # beginning-of-line; herdr consumes it as prefix, the same tradeoff as
-    # tmux.
-    # NOTE: rename_tab and reload_config were both ctrl+alt+r (conflict);
-    # reload moved to prefix+shift+r (upstream default), rename to ctrl+alt+t.
-    # NOTE: prefix was ctrl+alt+p (shadowed opencode's command_list), then
-    # ctrl+alt+a; moved again to ctrl+a on owner request for tmux muscle
-    # memory. Outer herdr wins when opencode runs inside herdr; use
-    # opencode's sidebar/command palette instead in that case.
+    # Keybindings: tmux-style prefix ctrl+a. Outer herdr owns ctrl+a; nested
+    # tmux keeps its default ctrl+b, so the prefixes never collide.
+    # Prefix history: ctrl+alt+p shadowed opencode's command_list, then
+    # ctrl+alt+a; moved to ctrl+a on owner request for tmux muscle memory
+    # (bare ctrl+a is readline's beginning-of-line, same tradeoff as tmux).
+    # rename_tab left ctrl+alt+r (clashed with reload); now tmux's prefix+comma.
+    # Outer herdr wins with opencode inside; use its palette there.
     [keys]
     prefix = "ctrl+a"
     help = "prefix+?"
@@ -231,12 +228,12 @@ let
     open_notification_target = "prefix+o"
     remote_image_paste = "ctrl+v"
 
-    # Tab / workspace management (tilish-style)
-    new_tab = "ctrl+alt+c"
-    close_tab = "ctrl+alt+w"
-    next_tab = "ctrl+alt+n"
-    previous_tab = "ctrl+alt+space"
-    rename_tab = "ctrl+alt+t"
+    # Tab / workspace management (prefix for tmux-style actions; ctrl+alt kept for workspaces)
+    new_tab = "prefix+c"
+    close_tab = "prefix+shift+x"
+    next_tab = "prefix+n"
+    previous_tab = "prefix+p"
+    rename_tab = "prefix+comma"
     switch_tab = "prefix+1..9"
     switch_workspace = "prefix+shift+1..9"
     move_tab_previous = "alt+shift+left"
@@ -256,24 +253,24 @@ let
     cycle_pane_previous = "prefix+shift+tab"
     focus_agent = "prefix+alt+1..9"
 
-    # Pane splits (tilish-style)
-    split_vertical = "prefix+\\"
-    split_horizontal = "prefix+-"
+    # Pane splits (tmux-style)
+    split_vertical = "prefix+percent"
+    split_horizontal = "prefix+quote"
     close_pane = "prefix+x"
     rename_pane = "prefix+shift+p"
 
     # Resize mode
-    resize_mode = "prefix+z"
+    resize_mode = "prefix+r"
 
     # Sidebar
     toggle_sidebar = "prefix+b"
 
     # Misc
     goto = "prefix+g"
-    detach = "ctrl+alt+d"
+    detach = "prefix+d"
     copy_mode = "prefix+["
     edit_scrollback = "prefix+e"
-    zoom = "ctrl+alt+f"
+    zoom = "prefix+z"
     reload_config = "prefix+shift+r"
 
     # Popups: session-modal terminals, layout untouched. btop via
@@ -291,6 +288,15 @@ let
     command = "btop"
     width = "80%"
     height = "80%"
+    [[keys.command]]
+    key = "prefix+a"
+    type = "shell"
+    command = "herdr plugin action invoke annotate.capture --plugin annotate"
+
+    [[keys.command]]
+    key = "prefix+shift+d"
+    type = "shell"
+    command = "herdr plugin action invoke herdr-dagr.open --plugin herdr-dagr"
 
     # Sounds stay off: noctalia/system toasts already cover background agents.
     [ui.sound]
