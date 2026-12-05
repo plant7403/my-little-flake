@@ -60,10 +60,15 @@ let
     hex=$(grim -g "$geom" -t png - | magick png:- -format '%[hex:p{0,0}]' info:-) || exit 1
     printf '#%s\n' "$hex"
   '';
+  # faminec/terminal-widgets drives windows through Hyprland's `hyprctl`;
+  # this shim maps the subset it uses onto `niri msg` (no plugin fork).
+  hyprctlNiri = pkgs.writeShellScriptBin "hyprctl" ''
+    exec ${pkgs.python3}/bin/python3 ${./hyprctl-niri.py} "$@"
+  '';
 
   # Binaries the enabled plugins declare in their manifest `dependencies`
-  # and that were missing from the session PATH. `hyprctl` is deliberately
-  # absent (this host runs niri; `hyprpicker` is covered by the shim above).
+  # and that were missing from the session PATH. `hyprctl` is now a
+  # niri-backed shim for terminal-widgets; `hyprpicker` is covered above.
   # `umbriel` is a compositor, `grabit` is an out-of-tree proprietary app,
   # `nvidia-smi` needs an NVIDIA GPU (this box is Intel Iris Plus).
   pluginDeps = with pkgs; [
@@ -100,6 +105,7 @@ let
     unimatrix
     pipes
     lavat
+    hyprctlNiri
     # umedbazarov/webapp-maker
     file
     # umedbazarov/webapp-maker — refresh the icon cache and desktop database
