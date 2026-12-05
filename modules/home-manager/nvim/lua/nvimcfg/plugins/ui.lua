@@ -144,8 +144,8 @@ pcall(function()
   if ok then
     catppuccin.setup({
       flavour = vim.o.background == "light" and "latte" or "mocha",
-      -- The terminal owns opacity (see home-manager/desktop/ghostty.nix and the
-      -- alacritty settings); a transparent editor background here would fight it.
+      -- The terminal owns opacity (see the alacritty settings); a transparent
+      -- editor background here would fight it.
       transparent_background = false,
       -- Only integrations that exist in the installed catppuccin 2.0.0 AND have
       -- their plugin present are listed. 2.0.0 dropped `bufferline`, `comment`,

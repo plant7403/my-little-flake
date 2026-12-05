@@ -37,8 +37,7 @@ in
       # which intentionally defines no scheme of its own). Terminals keep
       # manual transparency overrides on top of the stylix palette instead of
       # disabling their stylix target (alacritty in home-manager/stellar.nix,
-      # ghostty in home-manager/desktop/ghostty.nix, zed in
-      # home-manager/zed/default.nix).
+      # zed in home-manager/zed/default.nix).
       base16Scheme = {
         slug = "metheme";
         scheme = "Theme by me";
