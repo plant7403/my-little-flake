@@ -232,17 +232,36 @@ in
           '';
         };
 
+        # UPDATE (still 2026-12-06): a plain one-shot write wasn't enough
+        # either — /etc/resolv.conf kept reverting to a dead 127.x stub
+        # (group owner `resolvconf`, mtime moving) seconds after this unit
+        # wrote it, even though nothing in `systemctl list-units --state
+        # running` owns DNS. Root cause not fully pinned down (openresolv
+        # present per `which resolvconf`; likely triggered by nspawn's own
+        # resolv-conf handling or the guest's network-local-commands
+        # calling `resolvconf -u` against a stale registered entry) — not
+        # worth chasing further. Fix reactively instead: a path unit
+        # re-triggers this oneshot on every write to the file, converging
+        # back to the static value within fractions of a second no matter
+        # what else touches it.
         systemd.services.nymvpn-fix-resolv = {
-          description = "Re-pin resolv.conf after the host's one-shot copy (see comment above networking.nameservers)";
+          description = "Re-pin resolv.conf whenever something else rewrites it (see comment above networking.nameservers)";
           wantedBy = [ "multi-user.target" ];
           before = [ "tinyproxy.service" ];
           serviceConfig = {
             Type = "oneshot";
-            RemainAfterExit = true;
           };
           script = ''
-            echo "nameserver 1.1.1.1" > /etc/resolv.conf
+            want="nameserver 1.1.1.1"
+            if [ "$(cat /etc/resolv.conf 2>/dev/null)" != "$want" ]; then
+              printf '%s\n' "$want" > /etc/resolv.conf
+            fi
           '';
+        };
+        systemd.paths.nymvpn-fix-resolv = {
+          wantedBy = [ "multi-user.target" ];
+          before = [ "tinyproxy.service" ];
+          pathConfig.PathModified = "/etc/resolv.conf";
         };
 
         # Nym's own SOCKS5 exit is a Network Requester on a separate rotation
