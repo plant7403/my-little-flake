@@ -38,6 +38,13 @@
       ) old.nativeBuildInputs;
     });
 
+    # nixpkgs' cargoSetupHook now exports AWS_LC_SYS_USE_SYSTEM=1 for every
+    # cargo package; firecracker has no system AWS-LC in buildInputs and its
+    # aws-lc-sys 0.44.0 treats that as a hard failure. Build the bundled copy.
+    firecracker = prev.firecracker.overrideAttrs (_old: {
+      dontCargoUseSystemLibs = true;
+    });
+
     # btop: in the process list, show only the program name (no Command
     # column) at normal popup/split widths. btop already does this below 56
     # columns, but then gives the name a tiny 8-char field; raise that cutoff

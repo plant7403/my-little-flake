@@ -23,6 +23,8 @@
   adv-tty = import ./adv-tty.nix;
   searx = import ./searx.nix;
   session-sandbox = import ./session-sandbox.nix;
+  grain = import ./grain.nix;
+  firecrab = import ./firecrab.nix;
 
   system = import ./system/system.nix;
   hardware = import ./system/hardware.nix;

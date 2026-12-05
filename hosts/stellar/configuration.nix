@@ -43,6 +43,10 @@
   modules.searx = {
     enable = true;
   };
+  # MicroVM tooling: grain daemon (user inti) and FireCrab host API/helper.
+  # Both keep their APIs on loopback; no firewall ports are opened.
+  modules.grain.enable = true;
+  modules.firecrab.enable = true;
 
   modules.stylix.enable = true;
 
@@ -399,6 +403,8 @@
     pkgs.nh-eval-profile
     pkgs.sops-mcp
     pkgs.nix-mcp
+    pkgs.grain
+    pkgs.firecrab
   ];
   #services.homed.enable = true;
   # LAPTOP STUFF - NEW

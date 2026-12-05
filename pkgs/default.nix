@@ -34,6 +34,8 @@ in
   power-tier-switch = pkgs.callPackage ./power-tier-switch.nix { };
   oh-my-logo = pkgs.callPackage ./oh-my-logo.nix { };
   color-banner = pkgs.callPackage ./color-banner.nix { };
+  grain = pkgs.callPackage ./grain.nix { };
+  firecrab = pkgs.callPackage ./firecrab.nix { };
 }
 # ARCHIVED 2026-10-01 (slim-the-build, owner: unused): aoe (pkgs/aoe
 # deleted), showagent, gridbash, wt, tu, schliff, agentdiff, jcode,
