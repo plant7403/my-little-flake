@@ -95,6 +95,7 @@
         documentViewer = "org.pwmt.zathura.desktop";
         imageViewer = "org.gnome.eog.desktop";
         emailClient = "thunderbird.desktop";
+        mediaPlayer = "mpv.desktop";
         # fileManager = "org.gnome.nemo.desktop";
         # Real desktop ID shipped by zed-editor: dev.zed.Zed.desktop
         # ("zed.desktop" does not exist in any XDG data dir, so text/plain
@@ -122,6 +123,8 @@
         "image/png" = imageViewer;
         "image/webp" = imageViewer;
         "image/svg+xml" = imageViewer;
+        "video/matroska" = mediaPlayer;
+        "video/x-matroska" = mediaPlayer;
 
         "text/plain" = textEditor;
         "application/octet-stream" = textEditor;
