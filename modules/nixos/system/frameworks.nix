@@ -110,12 +110,14 @@ in
           #NIX_COUNT_CALLS=1
         };
       };
-      # Builds yield CPU/IO to niri and omp while those stay at default weight.
-      # Cgroup weights, not ionice idle: idle starved nix-daemon and still stuttered.
-      systemd.services.nix-daemon.serviceConfig = {
+      # Slice, not just service weights: services stay in system.slice (weight 100)
+      # and would still get half the CPU against user.slice when alone. A dedicated
+      # sibling slice keeps ordinary `nix build` low too, not only rebuilds.
+      systemd.slices.nix-low.sliceConfig = {
         CPUWeight = 10;
         IOWeight = 10;
       };
+      systemd.services.nix-daemon.serviceConfig.Slice = "nix-low.slice";
       nixpkgs = {
         config.allowUnfree = true;
         overlays = [
