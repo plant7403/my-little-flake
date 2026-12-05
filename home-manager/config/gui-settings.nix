@@ -160,7 +160,6 @@ let
             members = [
               "cat_2"
               "cmd_runner_2"
-              "widget_9"
               "widget_10"
               "widget_6"
               "status_3"
@@ -1330,7 +1329,6 @@ let
         "johnnyp0t/niri-workspace-stack"
         "faminec/terminal-widgets"
         "zhangdm-520/niri-media-idle"
-        "mera/localsend"
         "yuki/lunar-workspaces"
         "davemhammer/obsidian"
         "tordex/stdout"
@@ -1759,7 +1757,6 @@ let
       widget_4.type = "yocraft/qrcode:widget";
       widget_6.type = "alexander/screen-toolkit:widget";
       widget_7.type = "omerfuyar/process-manager:widget";
-      widget_9.type = "mera/localsend:widget";
       workspaces = {
         active_pill_size = 2.5;
         capsule = false;
