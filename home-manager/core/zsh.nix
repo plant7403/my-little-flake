@@ -155,6 +155,12 @@ in
       # Pane indexing: keep window at 1, force pane to 0 (some tooling
       # targets ^.0 before per-session overrides).
       set -g pane-base-index 0
+      # Agent panes: keep output when a command exits, keep names stable for
+      # scripts targeting windows, and survive sessions being churned.
+      set -g remain-on-exit on
+      set -g automatic-rename off
+      set -g allow-rename off
+      set -g exit-empty off
 
       # Status-right: battery/load/hostname (tmuxStatusInfo script) + clock.
       # Refreshed every 15s so the energy-saving TTY/herdr tiers still have
