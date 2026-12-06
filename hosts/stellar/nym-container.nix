@@ -136,6 +136,14 @@ in
         # after boot so the guest never depends on that snapshot's timing.
         networking.useHostResolvConf = false;
         networking.nameservers = [ "1.1.1.1" ];
+        # Actual culprit for the flapping below: NixOS's own openresolv
+        # integration (default-enabled) re-triggers a "resolvconf update"
+        # job every time /etc/resolv.conf changes, regenerating it from its
+        # own registered interface entries (which held the same dead 127.x
+        # stub) and fighting the nymvpn-fix-resolv guard in a live loop.
+        # Disabling it removes the opponent; the guard below then only has
+        # to beat the host's one-shot cp once per boot, not forever.
+        networking.resolvconf.enable = false;
         # The container's own networking.firewall (standard NixOS, distinct
         # from nym-vpnd's "inet nym" killswitch table) drops unsolicited
         # inbound connections by default, including the proxy forwardPort.
