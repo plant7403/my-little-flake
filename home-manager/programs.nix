@@ -4,6 +4,7 @@
     mcp-nixos
     dnsutils
     oh-my-logo
+    free-coding-models
     (lib.hiPrio oh-my-pi)
     color-banner
 

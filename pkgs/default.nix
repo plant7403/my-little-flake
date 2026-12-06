@@ -33,6 +33,7 @@ in
   niri-wallpaper-scroll = pkgs.callPackage ./niri-wallpaper-scroll.nix { };
   power-tier-switch = pkgs.callPackage ./power-tier-switch.nix { };
   oh-my-logo = pkgs.callPackage ./oh-my-logo.nix { };
+  free-coding-models = pkgs.callPackage ./free-coding-models.nix { };
   color-banner = pkgs.callPackage ./color-banner.nix { };
   grain = pkgs.callPackage ./grain.nix { };
   firecrab = pkgs.callPackage ./firecrab.nix { };
