@@ -361,10 +361,6 @@
   # the two definitions don't collide during evaluation.
   systemd.services."polkit-agent-helper@".serviceConfig.PrivateDevices = lib.mkForce false;
 
-  # ip-rotator ships PROXY_HOST=127.0.0.1; override it so tailscale0 (a trusted
-  # interface) reaches :8000. Keep 8000 out of allowedTCPPorts: the proxy has
-  # no auth, so LAN reachability means LAN clients can spend the free quota.
-  systemd.services.ip-rotator-proxy.environment.PROXY_HOST = lib.mkForce "0.0.0.0";
   networking.firewall = {
     allowedTCPPorts = [
       #11434
@@ -373,9 +369,6 @@
       6150
       80
       443
-      # ip-rotator proxy listens on 0.0.0.0:8000; tailscale0 is trusted, so
-      # the tailnet reaches it without a firewall entry. No endpoint has auth,
-      # so 8000 stays closed to the LAN: reachable == spendable free quota.
     ];
     #allowedUDPPorts = [
     #];

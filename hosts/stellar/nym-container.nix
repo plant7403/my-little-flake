@@ -1,35 +1,15 @@
-{ pkgs, lib, ... }:
+{ pkgs, lib, inputs, ... }:
 
 let
   name = "nymvpn";
   hostAddr = "192.168.101.1";
   localAddr = "192.168.101.10";
   subnet = "192.168.101.0/24";
-  proxyPort = 8899;
   hostState = "/var/lib/nym-vpnd";
   seedMount = "/host-nym-state";
   containerState = "/var/lib/nym-vpnd";
   persistedState = "/var/lib/nymvpn-egress";
   nym = "${pkgs.nym-vpn-core}/bin/nym-vpnc";
-  nc = "${pkgs.nixos-container}/bin/nixos-container";
-
-  # ip-rotator spawns this as root on the host; run the same nym-vpnc inside the
-  # container so a rotation moves only the container exit.
-  wrapper = pkgs.writeShellScriptBin "nym-vpnc-in-container" ''
-    set -eu
-    NYM=${nym}
-    NC=${nc}
-    case "''${1:-}" in
-      reconnect|gateway)
-        st=$("$NC" run ${name} -- "$NYM" status 2>&1 || true)
-        case "$st" in
-          *"State: Connected"*) ;;
-          *) "$NC" run ${name} -- "$NYM" connect -w >/dev/null ;;
-        esac
-        ;;
-    esac
-    exec "$NC" run ${name} -- "$NYM" "$@"
-  '';
 in
 {
   boot.enableContainers = true;
@@ -86,24 +66,6 @@ in
     '';
   };
 
-  # Only HTTPS_PROXY: proxy.js:293 calls http://127.0.0.1:8001/rotate and must
-  # stay direct. Bun reads HTTPS_PROXY per fetch and tunnels HTTPS via CONNECT.
-  # Points at the container's own address, not a host-forwarded 127.0.0.1
-  # port: systemd's io.systemd.nat "output" chain explicitly excludes
-  # 127.0.0.0/8 from DNAT (`ip daddr != 127.0.0.0/8`), so a loopback-forwarded
-  # port is unreachable from the host's own loopback-originated connections;
-  # direct container-IP access uses plain routing (already fixed above) and
-  # needs no forwarding at all.
-  systemd.services.ip-rotator-proxy.environment.HTTPS_PROXY = "http://${localAddr}:${toString proxyPort}";
-  systemd.services.ip-warp-rotator.environment.NYM_VPNC_BIN = "${wrapper}/bin/nym-vpnc-in-container";
-  # Measured 2026-12-06: with no pin (Nym's own "Auto" picker), 8 plain reconnects on this account
-  # returned only 3 distinct exits -- Auto narrows hard to a small high-score set, and all 3 got
-  # walled under heavy load. Pinning a country (tested US/DE/FR/NL/JP) always returned a fresh,
-  # previously-unseen IP from that country's own pool (counts per `nym-vpnc gateway list wg`: NL 82,
-  # US 59, FR 51, DE 25, JP 12, SG 11, CA 11, IN 13, GB 13 -- 266 gateways across these 9). The
-  # rotator picks one of these at random each rotation (src/rotator.js pickCountry).
-  systemd.services.ip-warp-rotator.environment.NYM_EXIT_COUNTRIES = lib.mkForce "NL,US,FR,DE,JP,SG,CA,IN,GB";
-
   containers.${name} = {
     autoStart = true;
     privateNetwork = true;
@@ -123,6 +85,8 @@ in
     config =
       { ... }:
       {
+        imports = [ inputs.ip-rotator.nixosModules.default ];
+
         # nym-vpn-core (and its polkit policy) come from the host's overlays;
         # plain container nixpkgs does not have them.
         nixpkgs.pkgs = pkgs;
@@ -153,8 +117,9 @@ in
         networking.resolvconf.enable = false;
         # The container's own networking.firewall (standard NixOS, distinct
         # from nym-vpnd's "inet nym" killswitch table) drops unsolicited
-        # inbound connections by default, including the proxy forwardPort.
-        networking.firewall.allowedTCPPorts = [ proxyPort ];
+        # inbound connections by default; 8000 is the ip-rotator proxy,
+        # reached from the host at this container's own address.
+        networking.firewall.allowedTCPPorts = [ 8000 ];
         environment.systemPackages = [
           pkgs.nym-vpn-core
           pkgs.nym-vpnd-polkit-policy
@@ -262,7 +227,6 @@ in
         systemd.services.nymvpn-fix-resolv = {
           description = "Re-pin resolv.conf whenever something else rewrites it (see comment above networking.nameservers)";
           wantedBy = [ "multi-user.target" ];
-          before = [ "tinyproxy.service" ];
           serviceConfig = {
             Type = "oneshot";
           };
@@ -275,23 +239,20 @@ in
         };
         systemd.paths.nymvpn-fix-resolv = {
           wantedBy = [ "multi-user.target" ];
-          before = [ "tinyproxy.service" ];
           pathConfig.PathModified = "/etc/resolv.conf";
         };
 
-        # Nym's own SOCKS5 exit is a Network Requester on a separate rotation
-        # cycle; its HTTP listener is JSON-RPC, not a CONNECT forward proxy.
-        services.tinyproxy = {
-          enable = true;
-          settings = {
-            Port = proxyPort;
-            Listen = "0.0.0.0";
-            Allow = [ "127.0.0.1" hostAddr ];
-            ConnectPort = 443;
-            Timeout = 300;
-            MaxClients = 100;
-          };
-        };
+        # ip-rotator proxy + rotator, now native inside this container (no
+        # tinyproxy bridge needed: proxy.js's outbound HTTPS already rides
+        # this container's own Nym tunnel as its default route).
+        systemd.services.ip-rotator-proxy.environment.PROXY_HOST = lib.mkForce "0.0.0.0";
+        # Measured 2026-12-06: with no pin (Nym's own "Auto" picker), 8 plain reconnects on this account
+        # returned only 3 distinct exits -- Auto narrows hard to a small high-score set, and all 3 got
+        # walled under heavy load. Pinning a country (tested US/DE/FR/NL/JP) always returned a fresh,
+        # previously-unseen IP from that country's own pool (counts per `nym-vpnc gateway list wg`: NL 82,
+        # US 59, FR 51, DE 25, JP 12, SG 11, CA 11, IN 13, GB 13 -- 266 gateways across these 9). The
+        # rotator picks one of these at random each rotation (src/rotator.js pickCountry).
+        systemd.services.ip-warp-rotator.environment.NYM_EXIT_COUNTRIES = lib.mkForce "NL,US,FR,DE,JP,SG,CA,IN,GB";
       };
   };
 }
