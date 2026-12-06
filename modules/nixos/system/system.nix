@@ -80,7 +80,7 @@ in
       nixpkgs.hostPlatform.system = cfg.info.platform;
       networking.hostName = cfg.info.hostname;
       time.timeZone = "Europe/Madrid";
-      i18n.defaultLocale = "es_ES.UTF-8";
+      i18n.defaultLocale = "en_US.UTF-8";
 
       # android-tools is phone pairing — desktop only. Appended as a list
       # because `lib.optional` inside the list yields a nested list, which
