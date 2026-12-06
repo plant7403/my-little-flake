@@ -66,6 +66,22 @@ in
     '';
   };
 
+  # 127.0.0.1:8000 for host clients (omp, opencode, quickask, dashy): the proxy lives in the
+  # container at ${localAddr}:8000. A userspace forwarder, not nat DNAT, because the nat `output`
+  # chain skips 127.0.0.0/8, so a container port forwarded to host loopback never answers.
+  systemd.sockets.ip-rotator-forward = {
+    wantedBy = [ "sockets.target" ];
+    listenStreams = [ "127.0.0.1:8000" ];
+  };
+  systemd.services.ip-rotator-forward = {
+    description = "Forward host 127.0.0.1:8000 to the ip-rotator proxy in the ${name} container";
+    serviceConfig = {
+      ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd ${localAddr}:8000";
+      DynamicUser = true;
+      PrivateTmp = true;
+    };
+  };
+
   containers.${name} = {
     autoStart = true;
     privateNetwork = true;
@@ -207,6 +223,8 @@ in
               "$NYM" device reset
               touch ${containerState}/.device-reset
             fi
+            # A pin lives in the persisted daemon state; clear whatever an earlier allow-list left.
+            "$NYM" gateway set --entry-random --exit-random
             "$NYM" connect -w
             "$NYM" lan set allow
           '';
@@ -246,13 +264,10 @@ in
         # tinyproxy bridge needed: proxy.js's outbound HTTPS already rides
         # this container's own Nym tunnel as its default route).
         systemd.services.ip-rotator-proxy.environment.PROXY_HOST = lib.mkForce "0.0.0.0";
-        # Measured 2026-12-06: with no pin (Nym's own "Auto" picker), 8 plain reconnects on this account
-        # returned only 3 distinct exits -- Auto narrows hard to a small high-score set, and all 3 got
-        # walled under heavy load. Pinning a country (tested US/DE/FR/NL/JP) always returned a fresh,
-        # previously-unseen IP from that country's own pool (counts per `nym-vpnc gateway list wg`: NL 82,
-        # US 59, FR 51, DE 25, JP 12, SG 11, CA 11, IN 13, GB 13 -- 266 gateways across these 9). The
-        # rotator picks one of these at random each rotation (src/rotator.js pickCountry).
-        systemd.services.ip-warp-rotator.environment.NYM_EXIT_COUNTRIES = lib.mkForce "NL,US,FR,DE,JP,SG,CA,IN,GB";
+        # No exit-country pin (owner's call, 2026-12-06). The 9-country allow-list starved
+        # nym-vpnd: on a pinned GB exit 6 of its 13 gateways were blacklisted for failed
+        # registration and the tunnel sat in ConnectionAttemptsExceeded for hours. Rotations are
+        # plain reconnects onto Nym's random exit (NYM_EXIT_COUNTRIES stays empty in the module).
       };
   };
 }
