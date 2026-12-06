@@ -263,8 +263,11 @@
     nativePort = 2222;
     nativeHostKey = "";
     nativePublicHostKeyBlob = "";
-    maxJobs = 16;
-    speedFactor = 8;
+    # Local builds stay serial: eval alone uses ~6 GB RSS and the box swaps under
+    # concurrent builds. This knob also caps the optional remote builder;
+    # speedFactor 1 keeps remote non-preferred.
+    maxJobs = 1;
+    speedFactor = 1;
   };
 
   modules.yubikey.enable = true;
@@ -849,6 +852,9 @@
     "https://cache.nixos.org/"
     "https://nix-community.cachix.org/"
   ];
+  # A dead narinfo must not burn 300s x 5 retries during eval.
+  nix.settings.stalled-download-timeout = 60;
+  nix.settings.cores = 1;
 
   environment.persistence."/persist" = {
     directories = [
