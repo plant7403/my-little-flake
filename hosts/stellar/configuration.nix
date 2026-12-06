@@ -326,9 +326,11 @@
       ];
     };
 
-    # Two factors at first boot: PIN first, then fingerprint. Both are
-    # `requisite` so they abort before the master-key and keyring stages,
-    # which must only run after a successful authentication. TTY login stays
+    # Two factors at first boot: PIN, then fingerprint OR typed password. PIN
+    # is requisite; fingerprint is tried first and, on success, ends the stack.
+    # A failed fingerprint (sensor unavailable at boot) falls through to the
+    # password. Master-key and keyring stages run after PIN, before the second
+    # factor, so both paths get the same wallet unlock. TTY login stays
     # single-factor as a recovery path; fingerprint keeps priority in sudo,
     # polkit-1 and unlock.
     greetd.rules.auth = lib.mkForce {
@@ -337,24 +339,29 @@
         modulePath = "${config.security.pinpam.package}/lib/security/libpinpam.so";
         order = 10000;
       };
+      pinpamMasterKey = {
+        control = "optional";
+        modulePath = "${config.security.pinpam.package}/lib/security/libpinpam_master_key.so";
+        order = 10100;
+      };
+      gnome_keyring = {
+        control = "optional";
+        modulePath = "${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so";
+        order = 10200;
+      };
       fprintd = {
-        control = "requisite";
+        control = "sufficient";
         modulePath = "${config.services.fprintd.package}/lib/security/pam_fprintd.so";
         args = [
           "timeout=10"
           "max-tries=3"
         ];
-        order = 10100;
-      };
-      pinpamMasterKey = {
-        control = "optional";
-        modulePath = "${config.security.pinpam.package}/lib/security/libpinpam_master_key.so";
-        order = 10200;
-      };
-      gnome_keyring = {
-        control = "optional";
-        modulePath = "${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so";
         order = 10300;
+      };
+      unix = {
+        control = "required";
+        modulePath = "${pkgs.pam}/lib/security/pam_unix.so";
+        order = 10400;
       };
     };
   };
