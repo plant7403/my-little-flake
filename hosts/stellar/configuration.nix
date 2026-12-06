@@ -854,6 +854,8 @@
   ];
   # A dead narinfo must not burn 300s x 5 retries during eval.
   nix.settings.stalled-download-timeout = 60;
+  # Direct cap: the builder-client option is inert when that module is disabled.
+  nix.settings.max-jobs = lib.mkForce 1;
   nix.settings.cores = 1;
 
   environment.persistence."/persist" = {
