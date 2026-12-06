@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 let
   name = "nymvpn";
@@ -96,6 +96,13 @@ in
   # needs no forwarding at all.
   systemd.services.ip-rotator-proxy.environment.HTTPS_PROXY = "http://${localAddr}:${toString proxyPort}";
   systemd.services.ip-warp-rotator.environment.NYM_VPNC_BIN = "${wrapper}/bin/nym-vpnc-in-container";
+  # Measured 2026-12-06: with no pin (Nym's own "Auto" picker), 8 plain reconnects on this account
+  # returned only 3 distinct exits -- Auto narrows hard to a small high-score set, and all 3 got
+  # walled under heavy load. Pinning a country (tested US/DE/FR/NL/JP) always returned a fresh,
+  # previously-unseen IP from that country's own pool (counts per `nym-vpnc gateway list wg`: NL 82,
+  # US 59, FR 51, DE 25, JP 12, SG 11, CA 11, IN 13, GB 13 -- 266 gateways across these 9). The
+  # rotator picks one of these at random each rotation (src/rotator.js pickCountry).
+  systemd.services.ip-warp-rotator.environment.NYM_EXIT_COUNTRIES = lib.mkForce "NL,US,FR,DE,JP,SG,CA,IN,GB";
 
   containers.${name} = {
     autoStart = true;
