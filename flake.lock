@@ -499,8 +499,8 @@
     },
     "ip-rotator": {
       "locked": {
-        "lastModified": 1796574626,
-        "narHash": "sha256-ToSxEd3R7594fueswG++DFscQbvJ9CUFuwKzKPsaago=",
+        "lastModified": 1796584673,
+        "narHash": "sha256-QOa/FWds58ZzRs5YKxoB007U/2qFZk8WsVW4MTb2PtE=",
         "path": "/home/inti/Projects/ip-rotator",
         "type": "path"
       },
