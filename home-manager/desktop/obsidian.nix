@@ -1,3 +1,84 @@
+{ pkgs, lib, ... }:
+let
+  fetchRelease =
+    name: sha256:
+    pkgs.fetchurl {
+      url = "https://github.com/tejado/obsidian-gpgCrypt/releases/download/0.6.0/${name}";
+      inherit sha256;
+    };
+  gpgCrypt = pkgs.stdenv.mkDerivation {
+    pname = "obsidian-gpg-crypt";
+    version = "0.6.0";
+    src = fetchRelease "main.js" "sha256-Tc20ZeGJRNkQQUAFA9T8mzAISXSRFMNZcV3OrXO6m74=";
+    manifest = fetchRelease "manifest.json" "sha256-Hvl4fpByxRv6Om73tvEhRrbEGFgLQsQGr13CGIV3Rr0=";
+    styles = fetchRelease "styles.css" "sha256-7SXgd4y5JFAvrMIXY/6580ICl4T5GRQdOgZPz2yiaIo=";
+    dontUnpack = true;
+    installPhase = ''
+      mkdir -p "$out"
+      cp "$src" "$out/main.js"
+      cp "$manifest" "$out/manifest.json"
+      cp "$styles" "$out/styles.css"
+    '';
+  };
+  piperVoice = pkgs.stdenv.mkDerivation {
+    pname = "piper-voice-en-us-amy";
+    version = "1.0.0";
+    dontUnpack = true;
+    installPhase = ''
+      mkdir -p "$out"
+      cp ${
+        pkgs.fetchurl {
+          url = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/amy/medium/en_US-amy-medium.onnx";
+          hash = "sha256-s6bke1e4x/vmoM4lGBYaUPWanN2KUINcAssCvdYgbBg=";
+        }
+      } "$out/en_US-amy-medium.onnx"
+      cp ${
+        pkgs.fetchurl {
+          url = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/amy/medium/en_US-amy-medium.onnx.json";
+          hash = "sha256-laI+tNQpCdON9zu5rH9F9Zfb/N4tG/lSb96vVGaXfXc=";
+        }
+      } "$out/en_US-amy-medium.onnx.json"
+    '';
+  };
+  jsonFormat = pkgs.formats.json { };
+  communityPlugins = [
+    "obsidian-icon-folder"
+    "homepage"
+    "nldates-obsidian"
+    "obsidian-link-embed"
+    "realclaudian"
+    "obsidian-admonition"
+    "obshomepages"
+    "gpg-crypt"
+    "local-tts-reader"
+    "voice"
+    "note-narrator"
+  ];
+  gpgCryptSettings = {
+    firstLoad = false;
+    encryptAll = false;
+    renameToGpg = false;
+    foldersToEncrypt = [ "Archive" ];
+    fileRecovery = "encrypted";
+    compatibilityMode = false;
+    backend = "wrapper";
+    backendNative = {
+      publicKeyPath = "public.asc";
+      privateKeyPath = "private.asc";
+    };
+    backendWrapper = {
+      executable = "/etc/profiles/per-user/inti/bin/gpg";
+      recipient = "F7263E0249224DA0";
+      trustModelAlways = true;
+      compression = false;
+      cache = false;
+      showDecryptModal = true;
+    };
+    askPassphraseOnStartup = false;
+    passphraseTimeout = 300;
+    resetPassphraseTimeoutOnWrite = false;
+  };
+in
 {
 
   programs.obsidian.enable = true;
@@ -16,6 +97,35 @@
     ];
     files = [
     ];
+  };
+
+  home.file.".Secret/Main/.obsidian/plugins/gpg-crypt" = {
+    source = gpgCrypt;
+    recursive = true;
+  };
+
+  home.activation.obsidianEncryption = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    mkdir -p "$HOME/.Secret/Main/.obsidian/plugins/gpg-crypt"
+    install -m 600 ${jsonFormat.generate "community-plugins.json" communityPlugins} \
+      "$HOME/.Secret/Main/.obsidian/community-plugins.json"
+    install -m 600 ${jsonFormat.generate "gpg-crypt-data.json" gpgCryptSettings} \
+      "$HOME/.Secret/Main/.obsidian/plugins/gpg-crypt/data.json"
+  '';
+
+  home.activation.obsidianOfflineTts = lib.hm.dag.entryAfter [ "obsidianEncryption" ] ''
+    cfg="$HOME/.Secret/Main/.obsidian/plugins/local-tts-reader/data.json"
+    if [ -f "$cfg" ]; then
+      ${pkgs.jq}/bin/jq '.settings.engine = "piper" | .settings.voiceId = "piper:en_US-amy-medium" | .settings.offlinePreferred = true' "$cfg" > "$cfg.tmp"
+      chmod 600 "$cfg.tmp"
+      mv "$cfg.tmp" "$cfg"
+    fi
+  '';
+
+  systemd.user.services.piper-tts = {
+    Unit.Description = "Local Piper TTS HTTP server";
+    Service.ExecStart = "${pkgs.python3.withPackages (_: [ pkgs.piper-tts ])}/bin/python3 -m piper.http_server --host 127.0.0.1 --port 5011 --model ${piperVoice}/en_US-amy-medium.onnx --data-dir ${piperVoice}";
+    Service.Restart = "on-failure";
+    Install.WantedBy = [ "default.target" ];
   };
 }
 
