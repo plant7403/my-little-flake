@@ -123,7 +123,7 @@ in
 
   systemd.user.services.piper-tts = {
     Unit.Description = "Local Piper TTS HTTP server";
-    Service.ExecStart = "${pkgs.python3.withPackages (_: [ pkgs.piper-tts ])}/bin/python3 -m piper.http_server --host 127.0.0.1 --port 5011 --model ${piperVoice}/en_US-amy-medium.onnx --data-dir ${piperVoice}";
+    Service.ExecStart = "${pkgs.python3.withPackages (p: [ (p.toPythonModule pkgs.piper-tts) ])}/bin/python3 -m piper.http_server --host 127.0.0.1 --port 5011 --model ${piperVoice}/en_US-amy-medium.onnx --data-dir ${piperVoice}";
     Service.Restart = "on-failure";
     Install.WantedBy = [ "default.target" ];
   };
