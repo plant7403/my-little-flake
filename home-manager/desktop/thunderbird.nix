@@ -1,10 +1,26 @@
-{ pkgs, ... }: {
+{ pkgs, ... }:
+let
+  # Birdtray substitutes %NEW% in advanced/runProcessOnChange. Write the
+  # integer to a fixed file so the Noctalia widget never parses Mork itself.
+  birdtrayUnreadHook = pkgs.writeShellScriptBin "birdtray-unread-hook" ''
+    set -euo pipefail
+    count="''${1:-}"
+    [[ "$count" =~ ^[0-9]+$ ]] || exit 1
+    dir=/home/inti/.local/state/noctalia
+    mkdir -p "$dir"
+    tmp="$dir/birdtray-unread.tmp"
+    printf '%s\n' "$count" > "$tmp"
+    mv -f "$tmp" "$dir/birdtray-unread"
+  '';
+in
+{
   # # # # # # #
   # # you can do it
   # # # # # # #
 
   home.packages = with pkgs; [
     python3
+    birdtray
   ];
 
   programs.thunderbird = {
@@ -25,9 +41,8 @@
       # (upstream ask: Bug 899913, still open). On Linux/Niri hideWindow() is
       # effectively a no-op, so these prefs are set for forward-compat (they
       # activate automatically if the Linux backend ever implements it) and
-      # cost nothing when inert. Tray presence itself comes from the already
-      # enabled mdj2812/thunderbird-companion Noctalia plugin (unread badge),
-      # NOT from Thunderbird (it exposes no StatusNotifierItem on Linux).
+      # cost nothing when inert. Tray unread badges come from Birdtray's
+      # StatusNotifierItem, not Thunderbird (no SNI on Linux).
       # Full "no foreground window steal" needs a niri window-rule
       # (open-focused=false lane) — deliberately NOT done here (niri.nix is
       # out of scope for this hunk); see .omo/notepads/tray-mix/.
@@ -39,6 +54,46 @@
       '';
     };
     nativeMessagingHosts = [ ];
+  };
+
+  # Birdtray reads Thunderbird's Mork files directly: no extension or native
+  # messaging host is involved. Both IMAP inboxes are watched.
+  home.file.".config/birdtray-config.json".text = builtins.toJSON {
+    accounts = [
+      {
+        path = "/home/inti/.thunderbird/default/ImapMail/disroot.org/INBOX.msf";
+        color = "#e01b24";
+      }
+      {
+        path = "/home/inti/.thunderbird/default/ImapMail/imap.purelymail.com/INBOX.msf";
+        color = "#3584e4";
+      }
+    ];
+    "common/defaultcolor" = "#0000FF";
+    "common/notificationfontweight" = 50;
+    "advanced/notificationfontminsize" = 4;
+    "advanced/notificationfontmaxsize" = 512;
+    "common/showunreademailcount" = true;
+    "common/showDialogIfNoAccountsConfigured" = false;
+    "advanced/updateOnStartup" = false;
+    hasReadInstallConfig = true;
+    "advanced/runProcessOnChange" = "${birdtrayUnreadHook}/bin/birdtray-unread-hook %NEW%";
+  };
+
+  systemd.user.services.birdtray = {
+    Unit = {
+      Description = "Birdtray Thunderbird mail notifier";
+      After = [ "graphical-session.target" "thunderbird.service" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "simple";
+      ExecStart = "${pkgs.birdtray}/bin/birdtray";
+      Restart = "on-failure";
+    };
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
   };
 
   systemd.user.services.thunderbird = {
@@ -60,6 +115,7 @@
   home.persistence."/persist" = {
     directories = [
       ".thunderbird"
+      # Retired companion bridge files, kept on disk by user request.
       ".local/share/noctalia-thunderbird-companion"
     ];
     files = [

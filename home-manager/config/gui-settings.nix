@@ -176,7 +176,7 @@ let
             fill = "on_primary";
             foreground = "primary";
             id = "g10";
-            members = [ "tray" "bar_7" "bar_11" ];
+            members = [ "tray" "bar_7" "bar_11" "birdtray" ];
             opacity = 0.51999998092651367;
             padding = 8.0;
           }
@@ -1228,7 +1228,6 @@ let
         show_undescribed = false;
       };
       "levi/warp".panel_placement = "floating";
-      "mdj2812/thunderbird-companion".notify_new = true;
       "miixz/reaction" = {
         sticker_dir = "/home/inti/Pictures/gifs";
         sticker_path = "/home/inti/Pictures/gifs/1dTC.gif";
@@ -1306,7 +1305,7 @@ let
         "inti/unit-status"
         "inti/quickask"
         "muhammadessam/network-control"
-        "mdj2812/thunderbird-companion"
+        "inti/birdtray"
         "rylos/tailnet"
         "kaler/synced-lyrics"
         "ishan0121/wallpaper-deck"
@@ -1593,6 +1592,9 @@ let
         scale = 1.1000000000000001;
         scroll_repeat = "steps";
         timezone = "Europe/Madrid";
+      };
+      birdtray = {
+        type = "inti/birdtray:bar";
       };
       cmd_runner_2 = {
         color = "primary";

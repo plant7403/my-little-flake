@@ -154,7 +154,7 @@ order = [ "main" ]
         fill = "on_primary"
         foreground = "primary"
         id = "g10"
-        members = [ "tray", "bar_7", "bar_11" ]
+        members = [ "tray", "bar_7", "bar_11", "birdtray" ]
         opacity = 0.51999998092651367
         padding = 8.0
 
@@ -1032,9 +1032,6 @@ show_undescribed = false
 [plugin_settings."levi/warp"]
 panel_placement = "floating"
 
-[plugin_settings."mdj2812/thunderbird-companion"]
-notify_new = true
-
 [plugin_settings."miixz/reaction"]
 sticker_dir = "/home/inti/Pictures/gifs"
 sticker_path = "/home/inti/Pictures/gifs/1dTC.gif"
@@ -1112,7 +1109,7 @@ enabled = [
     "dmopp/settings-to-nix",
     "demencia89/androidconnect",
     "inti/quickask",
-    "mdj2812/thunderbird-companion",
+    "inti/birdtray",
     "amancode22/global-menu",
     "prponkshe/umbriel-displays",
     "yocraft/qrcode",
@@ -1419,6 +1416,9 @@ timezone = "Europe/Madrid"
     [widget.clock.actions]
     left = "panel-toggle control-center"
     right = "panel-toggle umedbazarov/crashes:panel"
+
+[widget.birdtray]
+type = "inti/birdtray:bar"
 
 [widget.cmd_runner_2]
 color = "primary"

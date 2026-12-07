@@ -1,0 +1,14 @@
+id          = "inti/birdtray"
+name        = "Birdtray Unread"
+version     = "0.1.0"
+plugin_api  = 26
+author      = "inti"
+license     = "MIT"
+icon        = "mail"
+tags        = ["bar", "mail"]
+description = "Bar widget showing Birdtray's unread count from the bridge state file."
+dependencies = ["birdtray"]
+
+[[widget]]
+id    = "bar"
+entry = "bar.luau"
