@@ -326,12 +326,17 @@
       ];
     };
 
-    # First-boot greeter: fingerprint first (priority), typed password as the
-    # fallback. pinpam is intentionally absent: it prompts interactively for a
-    # PIN and consumes the auth data before pam_unix can check a typed
-    # password, so it blocks password login. PIN remains available via sudo
-    # and polkit-1. TTY login stays single-factor as a recovery path.
+    # Greeter: typed password first (sufficient, immediate), fingerprint
+    # fallback (sufficient). pinpam is intentionally absent: it prompts
+    # interactively for a PIN and consumes the one-shot auth data, blocking
+    # password login. PIN remains available via sudo/polkit-1; TTY login is
+    # single-factor recovery.
     greetd.rules.auth = lib.mkForce {
+      unix = {
+        control = "sufficient";
+        modulePath = "${pkgs.pam}/lib/security/pam_unix.so";
+        order = 10000;
+      };
       fprintd = {
         control = "sufficient";
         modulePath = "${config.services.fprintd.package}/lib/security/pam_fprintd.so";
@@ -339,11 +344,6 @@
           "timeout=10"
           "max-tries=3"
         ];
-        order = 10000;
-      };
-      unix = {
-        control = "required";
-        modulePath = "${pkgs.pam}/lib/security/pam_unix.so";
         order = 10100;
       };
     };
