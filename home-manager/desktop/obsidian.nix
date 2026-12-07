@@ -40,6 +40,10 @@ let
       } "$out/en_US-amy-medium.onnx.json"
     '';
   };
+  piperEnv = pkgs.python3.withPackages (p: [ (p.toPythonModule pkgs.piper-tts) ]);
+  piperCli = pkgs.writeShellScriptBin "piper-tts" ''
+    exec ${piperEnv}/bin/python3 -m piper "$@"
+  '';
   jsonFormat = pkgs.formats.json { };
   communityPlugins = [
     "obsidian-icon-folder"
@@ -91,6 +95,9 @@ in
     target = "Pak-Unity/Obsidian";
   };
 
+  # piper-tts ships a binary also named `piper`, which collides with the
+  # libratbag mouse GUI. Keep TTS reachable under an unambiguous name.
+  home.packages = [ piperCli ];
   home.persistence."/persist" = {
     directories = [
       ".config/obsidian"
@@ -115,7 +122,14 @@ in
   home.activation.obsidianOfflineTts = lib.hm.dag.entryAfter [ "obsidianEncryption" ] ''
     cfg="$HOME/.Secret/Main/.obsidian/plugins/local-tts-reader/data.json"
     if [ -f "$cfg" ]; then
-      ${pkgs.jq}/bin/jq '.settings.engine = "piper" | .settings.voiceId = "piper:en_US-amy-medium" | .settings.offlinePreferred = true' "$cfg" > "$cfg.tmp"
+      ${pkgs.jq}/bin/jq '
+        .settings.offlinePreferred = true
+        | .settings.piperPort = (.settings.piperPort // 5011)
+        | .settings.kokoroDevice = (.settings.kokoroDevice // "auto")
+        | .settings.kokoroThreads = (.settings.kokoroThreads // 4)
+        | .settings.kokoroWeights = (.settings.kokoroWeights // "fast")
+        | if .settings.engine == null then .settings.engine = "auto" else . end
+      ' "$cfg" > "$cfg.tmp"
       chmod 600 "$cfg.tmp"
       mv "$cfg.tmp" "$cfg"
     fi
@@ -123,7 +137,7 @@ in
 
   systemd.user.services.piper-tts = {
     Unit.Description = "Local Piper TTS HTTP server";
-    Service.ExecStart = "${pkgs.python3.withPackages (p: [ (p.toPythonModule pkgs.piper-tts) ])}/bin/python3 -m piper.http_server --host 127.0.0.1 --port 5011 --model ${piperVoice}/en_US-amy-medium.onnx --data-dir ${piperVoice}";
+    Service.ExecStart = "${piperEnv}/bin/python3 -m piper.http_server --host 127.0.0.1 --port 5011 --sentence-silence 0.2 --model ${piperVoice}/en_US-amy-medium.onnx --data-dir ${piperVoice}";
     Service.Restart = "on-failure";
     Install.WantedBy = [ "default.target" ];
   };
