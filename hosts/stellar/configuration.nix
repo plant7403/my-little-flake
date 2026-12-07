@@ -683,10 +683,12 @@
     VDPAU_DRIVER = "va_gl"; # Only if using libvdpau-va-gl
     # omp TTS uses oto, which dlopens libpulse-simple.so.0 / libasound.so.2 by
     # soname at runtime; store libs are not on the stock loader path. JACK
-    # clients use pkgs.pipewire.jack through pw-jack instead.
+    # clients use pkgs.pipewire.jack through pw-jack instead. mnemopi embeddings
+    # (onnx worker) dlopen libstdc++.so.6.
     LD_LIBRARY_PATH = [
       "${pkgs.alsa-lib}/lib"
       "${pkgs.libpulseaudio}/lib"
+      "${pkgs.stdenv.cc.cc.lib}/lib"
     ];
   };
   # services.systemd-lock-handler.enable = true; # TODO(iqy): evaluate for suspend/resume housekeeping tasks

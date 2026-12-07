@@ -1,7 +1,7 @@
 # Installs the pi-knowledge omp plugin idempotently on activation. KBs are NOT
 # created here: `knowledge_add` exists only as an agent tool, so bootstrap them
-# once from an omp session. Runtime env (auto-inject, watch, Node 22) is pinned
-# in the omp wrapper in programs.nix.
+# once from an omp session. Node 24 must match the better-sqlite3 build under
+# ~/.omp/plugins (ABI 137); the refresh unit pins the same Node.
 {
   config,
   lib,
@@ -16,7 +16,7 @@ in
     export PATH=${
       lib.makeBinPath [
         config.home.path
-        pkgs.nodejs_22
+        pkgs.nodejs_24
         pkgs.bun
         pkgs.gcc
         pkgs.gnumake
