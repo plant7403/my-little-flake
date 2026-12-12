@@ -9,7 +9,7 @@ programs that may coexist for the same objective.
 | --- | --- | --- | --- |
 | Terminal | kitty | alacritty, ghostty, dropkitty | `home-manager/niri.nix` binds `Mod+T` to kitty; `home-manager/desktop/extensions.nix` sets the Cinnamon/Nemo terminal `exec` to alacritty |
 | Shell | xonsh | bash (system default and tmux pane shell), zsh | `modules/nixos/xonsh.nix` sets xonsh as `inti`'s login shell; `home-manager/core/zsh.nix` keeps tmux panes on bash |
-| Media player | vlc | mpv (video), tauon (music) | `pkgs.vlc` (3.0.24) exists in pinned nixpkgs but has no `home.packages` entry or XDG media handler here |
+| Media player | vlc | mpv (video), tauon (music) | `home-manager/stellar.nix` installs `vlc` (and keeps `mpv`/`mpvpaper`); `home-manager/desktop/extensions.nix` sets `mediaPlayer` (`video/matroska`, `video/x-matroska`) to `vlc.desktop` |
 | Torrent client | transmission | — | `home-manager/programs.nix` installs `transmission_4-gtk`; `home-manager/persist.nix` keeps `.config/transmission` |
 | Web browser | librewolf | Brave Origin (installed via chromium module), headless Chromium (automation only) | `home-manager/desktop/extensions.nix` sets all `x-scheme-handler/*` and `text/html` handlers to `librewolf.desktop`; `home-manager/desktop/firefox.nix` owns librewolf; `home-manager/desktop/chromium.nix` owns Brave Origin |
 Brave Origin is Brave's stripped-down, privacy-focused variant. The pinned

@@ -47,6 +47,7 @@
       rnote
       mpvpaper
       mpv
+      vlc
       #bitwarden-desktop
 
       #gnome-boxes

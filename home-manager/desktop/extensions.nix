@@ -95,7 +95,7 @@
         documentViewer = "org.pwmt.zathura.desktop";
         imageViewer = "org.gnome.eog.desktop";
         emailClient = "thunderbird.desktop";
-        mediaPlayer = "mpv.desktop";
+        mediaPlayer = "vlc.desktop";
         # fileManager = "org.gnome.nemo.desktop";
         # Real desktop ID shipped by zed-editor: dev.zed.Zed.desktop
         # ("zed.desktop" does not exist in any XDG data dir, so text/plain
