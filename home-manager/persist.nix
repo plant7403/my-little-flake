@@ -23,7 +23,8 @@
       ".config/VirtualBox/"
       ".local/share/PrismLauncher"
       "Downloads"
-      ".config/transmission"
+      ".config/qBittorrent"
+      ".local/share/qBittorrent"
 
       "Projects"
       "Pak-Unity"
