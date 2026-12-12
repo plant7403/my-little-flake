@@ -8,7 +8,7 @@
     final: _prev:
     (import ../pkgs final)
     // {
-      sops-mcp = final.callPackage ../pkgs/sops-mcp { };
+      # sops-mcp comes from ../pkgs (pkgs/sops-mcp.nix); override only nix-mcp.
       nix-mcp = inputs.nix-mcp.packages.${final.stdenv.hostPlatform.system}.default;
     };
 
