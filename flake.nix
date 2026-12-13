@@ -87,8 +87,7 @@
     # Low-footprint Go MCP server for the Nix ecosystem (bin: nix-mcp);
     # exposed as pkgs.nix-mcp via overlays/default.nix `additions`.
     nix-mcp = {
-      url = "github:stubbedev/nix-mcp";
-      inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:whitestrake/nix-mcp";
     };
     cheatbind = {
       url = "github:Xhelliom/cheatbind";

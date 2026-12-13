@@ -47,7 +47,10 @@
         "omp-acp" = {
           "type" = "custom";
           "command" = "npx";
-          "args" = ["-y" "omp-acp"];
+          "args" = [
+            "-y"
+            "omp-acp"
+          ];
           "env" = {
             "OMP_ACP_RUNTIME_COMMAND" = "omp";
             # PI_CONFIG_FILES is required by the live omp-acp agent server.
@@ -74,7 +77,7 @@
       "base_keymap" = "VSCode";
       "autosave" = "on_focus_change";
       "format_on_save" = "modifications_if_available";
-      "show_completions_on_input" = false;
+      "show_completions_on_input" = true;
       "buffer_font_size" = 14.0;
       "ui_font_size" = 14.0;
       "terminal" = {

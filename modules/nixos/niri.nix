@@ -10,7 +10,7 @@ let
   cfg = config.modules.niri;
   # Local patch overrides the cachix binary; expect a source build on each bump.
   noctalia = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-    patches = (old.patches or []) ++ [ ../../patches/noctalia-fingerprint-thermal-rearm.patch ];
+    patches = (old.patches or [ ]) ++ [ ../../patches/noctalia-fingerprint-thermal-rearm.patch ];
   });
 in
 {
@@ -167,6 +167,10 @@ in
           }
         ];
         allowedUDPPortRanges = allowedTCPPortRanges;
+        # VLC Chromecast: the TV pulls the stream over HTTP from this host
+        # (sout-chromecast-http-port, default 8010). mDNS discovery works
+        # without this (avahi opens 5353); playback stalls without it.
+        allowedTCPPorts = [ 8010 ];
       };
 
       programs.seahorse.enable = true; # enable the graphical frontend
