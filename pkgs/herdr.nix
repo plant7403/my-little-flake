@@ -5,10 +5,10 @@
   installShellFiles,
 }:
 let
-  version = "0.9.1";
+  version = "0.9.5";
   src = fetchurl {
     url = "https://github.com/herdrdev/herdr/releases/download/v${version}/herdr-linux-x86_64";
-    hash = "sha256-KgL+0WvrZR7wBuHUPwSPZSyk3FitBTzS1ERQVj1cVLc=";
+    hash = "sha256-FNnovItKngEY13wyJm921GHwm0A0LrI3UpYL2J9Zkp0=";
   };
 in
 stdenvNoCC.mkDerivation {
