@@ -257,7 +257,6 @@ let
         widget_spacing = 8;
       };
       order = [ "main" ];
-      spare.enabled = false;
     };
     battery.device."/org/freedesktop/UPower/devices/phone_dev_94_45_60_42_A7_99".warning_threshold = 10;
     bluetooth.connect_when_enabled = true;

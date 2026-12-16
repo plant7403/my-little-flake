@@ -200,9 +200,6 @@ order = [ "main" ]
         padding = 6.0
         radius = 8.0
 
-    [bar.spare]
-    enabled = false
-
 [battery.device."/org/freedesktop/UPower/devices/phone_dev_94_45_60_42_A7_99"]
 warning_threshold = 10
 
