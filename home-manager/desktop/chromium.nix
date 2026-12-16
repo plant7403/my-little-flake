@@ -8,14 +8,15 @@ let
   # Brave loads the omp relay extension and permits its debugger use only with these
   # command-line flags; without them the extension is dropped on every launch.
   ompRelayExtension = "${config.home.homeDirectory}/.omp/browser-relay/extension";
-in
-{
-  programs.chromium.commandLineArgs = [
+  braveArgs = [
     "--enable-logging=stderr"
     "--ignore-gpu-blocklist"
     "--load-extension=${ompRelayExtension}"
     "--silent-debugger-extension-api"
   ];
+in
+{
+  programs.chromium.commandLineArgs = braveArgs;
   programs.chromium.dictionaries = [ pkgs.hunspellDictsChromium.en_US ];
   programs.chromium.enable = true;
   /*
@@ -58,6 +59,22 @@ in
       RestartSec = 5;
     };
     Install.WantedBy = [ "default.target" ];
+  };
+
+  # Opens Brave at graphical login with the relay flags, so omp's relay has a browser to
+  # attach to without a manual launch. omp cannot spawn Brave itself when the relay is down.
+  systemd.user.services.brave-origin = {
+    Unit = {
+      Description = "Brave Origin with the omp relay extension";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${pkgs.brave-origin}/bin/brave-origin ${lib.escapeShellArgs braveArgs}";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
   };
 
   # Brave loads ~/.omp/browser-relay/extension, which only `omp browser-relay install`
