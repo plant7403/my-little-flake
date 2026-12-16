@@ -71,7 +71,7 @@ order = [ "main" ]
         fill = "on_primary"
         foreground = "primary"
         id = "g5"
-        members = [ "summary_2", "bar_12", "status_2", "status", "bar_13", "privacy", "status_6" ]
+        members = [ "summary_2", "bar_12", "status_2", "status", "rebuild_status", "bar_13", "privacy", "status_6" ]
         opacity = 0.20000000298023224
         padding = 8.0
 
@@ -1110,6 +1110,7 @@ enabled = [
     "demencia89/androidconnect",
     "inti/quickask",
     "inti/birdtray",
+    "inti/rebuild-status",
     "amancode22/global-menu",
     "prponkshe/umbriel-displays",
     "yocraft/qrcode",
@@ -1536,6 +1537,9 @@ type = "jamesfeeder/special-workspaces:special-workspaces"
 capsule = false
 hide_when_empty = true
 type = "aristides/udiskie:status"
+
+[widget.rebuild_status]
+type = "inti/rebuild-status:bar"
 
 [widget.status_2]
 type = "icefish/phone-operate:status"

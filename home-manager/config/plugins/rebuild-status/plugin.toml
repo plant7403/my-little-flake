@@ -1,0 +1,13 @@
+id = "inti/rebuild-status"
+name = "Rebuild Status"
+version = "0.1.0"
+plugin_api = 26
+author = "inti"
+license = "MIT"
+icon = "settings-automation"
+tags = ["bar", "system"]
+description = "Bar widget showing nixos-rebuild-agent phase and progress."
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"

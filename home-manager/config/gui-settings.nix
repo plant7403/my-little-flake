@@ -74,6 +74,7 @@ let
               "bar_12"
               "status_2"
               "status"
+              "rebuild_status"
               "bar_13"
               "privacy"
               "status_6"
@@ -1306,6 +1307,7 @@ let
         "inti/quickask"
         "muhammadessam/network-control"
         "inti/birdtray"
+        "inti/rebuild-status"
         "rylos/tailnet"
         "kaler/synced-lyrics"
         "ishan0121/wallpaper-deck"
@@ -1686,6 +1688,7 @@ let
         type = "aristides/udiskie:status";
       };
       status_2.type = "icefish/phone-operate:status";
+      rebuild_status.type = "inti/rebuild-status:bar";
       status_3 = {
         capsule = false;
         type = "tiobaka/vm-manager:status";
