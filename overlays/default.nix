@@ -94,33 +94,34 @@
   };
 
   # omp (oh-my-pi) from the omp-nix flake input -> pkgs.oh-my-pi.
-  # Pinned to 19.7.0: upstream flake input may lag; keep explicit pin current.
-  # Previous 19.0.1 pin worked around herdr-app Kitty scrollback placement
-  # cleanup (upstream #19749) — verify after deploy.
+  # Pinned to 19.0.1: 19.7.0 removed @earendil-works/pi-tui compat that
+  # pi-lens/workflow plugins still import, breaking plugin load. 19.0.1 also
+  # keeps the Kitty scrollback-placement cleanup fix (upstream #19749).
+  # Revisit when pi-lens + @quintinshaw/pi-dynamic-workflows ship 19.7.0 compat.
   omp =
     final: _prev:
     let
       upstream = inputs.omp-nix.overlays.default final _prev;
       pin = {
         x86_64-linux = {
-          version = "19.7.0";
-          url = "https://github.com/can1357/oh-my-pi/releases/download/v19.7.0/omp-linux-x64";
-          nixHash = "sha256-EFmJWDIR3dsTqcVsDmcfOA4z8Vq39+SgQlDn6qRBohY=";
+          version = "19.0.1";
+          url = "https://github.com/can1357/oh-my-pi/releases/download/v19.0.1/omp-linux-x64";
+          nixHash = "sha256-bO7wRDCFG7EFDG/aOvRnQS60ShHfCm/4Eh/mAQE8VBU=";
         };
         aarch64-linux = {
-          version = "19.7.0";
-          url = "https://github.com/can1357/oh-my-pi/releases/download/v19.7.0/omp-linux-arm64";
-          nixHash = "sha256-APMF5MHyM/+WiT7Qwkg6AMqitzJ32gh+PWKExMk3JDU=";
+          version = "19.0.1";
+          url = "https://github.com/can1357/oh-my-pi/releases/download/v19.0.1/omp-linux-arm64";
+          nixHash = "sha256-I37eD0mU1h9SOALEz1YtTki650wYit15LQbQUbkHzs8=";
         };
         x86_64-darwin = {
-          version = "19.7.0";
-          url = "https://github.com/can1357/oh-my-pi/releases/download/v19.7.0/omp-darwin-x64";
-          nixHash = "sha256-mR7zCS9QEAzPnXD0LwGlLNX1tvM+DLXK8LOlRR2rvio=";
+          version = "19.0.1";
+          url = "https://github.com/can1357/oh-my-pi/releases/download/v19.0.1/omp-darwin-x64";
+          nixHash = "sha256-jWJQLu3ox6QzEXmENNCjGhwCSjq8Vr7cTaIAzM+U/qE=";
         };
         aarch64-darwin = {
-          version = "19.7.0";
-          url = "https://github.com/can1357/oh-my-pi/releases/download/v19.7.0/omp-darwin-arm64";
-          nixHash = "sha256-85IUfvg23hmCN12Ds0Sb85T8re8PW4ScAI5mDheupqs=";
+          version = "19.0.1";
+          url = "https://github.com/can1357/oh-my-pi/releases/download/v19.0.1/omp-darwin-arm64";
+          nixHash = "sha256-L+Qgu9APgYmYFuUcvuuVk6+lnZNo1iydPnhTXVQOMvY=";
         };
       };
       system = final.stdenv.hostPlatform.system;
