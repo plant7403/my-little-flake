@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Brave loads the omp relay extension and permits its debugger use only with these
   # command-line flags; without them the extension is dropped on every launch.
@@ -54,6 +59,13 @@ in
     };
     Install.WantedBy = [ "default.target" ];
   };
+
+  # Brave loads ~/.omp/browser-relay/extension, which only `omp browser-relay install`
+  # writes. Run it on every switch so the extension always matches this omp build.
+  home.activation.ompBrowserRelayInstall = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    $DRY_RUN_CMD ${pkgs.oh-my-pi}/bin/omp browser-relay install >/dev/null \
+      || echo "ompBrowserRelayInstall: install failed; rerun: omp browser-relay install" >&2
+  '';
   /*
     home.packages = with pkgs; [
       ungoogled-chromium
