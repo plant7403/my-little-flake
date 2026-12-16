@@ -2,6 +2,8 @@
 -- nixos-rebuild-agent status: reads /run/nixos-rebuild-agent/phase (key=value).
 
 local PHASE_FILE = "/run/nixos-rebuild-agent/phase"
+local SPINNER = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
+local frame = 1
 
 local function readPhase()
 	if not noctalia.fileExists(PHASE_FILE) then
@@ -54,14 +56,19 @@ local function labelFor(phase, pct)
 	if phase == "failed" then
 		return "fail"
 	end
+	local spin = SPINNER[frame]
 	if pct ~= "" and pct ~= "0" then
-		return pct .. "%"
+		return spin .. " " .. pct .. "%"
 	end
-	return phase
+	return spin .. " " .. phase
 end
 
 local function render()
 	local phase, pct, detail = readPhase()
+	local active = phase ~= "idle" and phase ~= "done" and phase ~= "failed"
+	if active then
+		frame = (frame % #SPINNER) + 1
+	end
 	barWidget.setGlyph(glyphFor(phase))
 	barWidget.setGlyphColor(colorFor(phase))
 	barWidget.setText(labelFor(phase, pct))
@@ -73,10 +80,10 @@ local function render()
 		tip = tip .. "\n" .. detail
 	end
 	barWidget.setTooltip(tip)
+	noctalia.setUpdateInterval(active and 200 or 5000)
 end
 
 function update()
-	noctalia.setUpdateInterval(5000)
 	render()
 end
 
