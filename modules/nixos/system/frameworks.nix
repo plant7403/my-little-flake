@@ -53,6 +53,10 @@ in
     {
       nix = {
         nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
+        # Pin the flake registry so `nixpkgs` resolves to the system's locked
+        # nixpkgs. Project dev envs MUST use `inputs.nixpkgs.url = "nixpkgs";`
+        # and direnv MUST override nixpkgs to the registry (see AGENTS rule).
+        registry.nixpkgs.flake = inputs.nixpkgs;
         settings = {
           experimental-features = [
             "flakes"
