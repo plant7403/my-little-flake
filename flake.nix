@@ -277,6 +277,7 @@
       };
       packages.x86_64-linux.microvm-test =
         self.nixosConfigurations.microvm-test.config.microvm.declaredRunner;
+      packages.x86_64-linux.color-banner = pkgs.color-banner;
 
       # Standalone home-manager for the remote build user egkuznet@c2r19s1
       # (Ubuntu + nix-portable, no NixOS). Build the activation package with

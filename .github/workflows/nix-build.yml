@@ -1,0 +1,39 @@
+  pre-cache-color-banner:
+    name: Pre-cache color-banner (x86_64-linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+            experimental-features = nix-command flakes
+
+      - name: Cache Nix store
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+
+      - name: Stub local-only flake input (ip-rotator)
+        run: |
+          mkdir -p "$RUNNER_TEMP/empty-ip-rotator"
+          printf '{ outputs = _: { }; }\n' > "$RUNNER_TEMP/empty-ip-rotator/flake.nix"
+          echo "IPR_OVERRIDE=path:$RUNNER_TEMP/empty-ip-rotator" >> "$GITHUB_ENV"
+
+      - name: Build color-banner
+        run: nix build -L --no-link --no-write-lock-file --override-input ip-rotator "$IPR_OVERRIDE" --out-link ./result-color-banner .#packages.x86_64-linux.color-banner
+
+      - name: Push to noctalia cachix
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          if [ -n "${CACHIX_AUTH_TOKEN:-}" ]; then
+            nix run nixpkgs#cachix -- push noctalia ./result-color-banner
+          else
+            echo "CACHIX_AUTH_TOKEN not set; skipping push"
+          fi
