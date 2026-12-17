@@ -351,7 +351,7 @@ in
       documentation.man.enable = true;
       documentation.man.man-db.enable = true;
       documentation.man.cache.enable = true;
-      documentation.man.generateCaches = true;
+      # Cache built by systemd.services.mandb at runtime, not during rebuild.
       documentation.man.cache.generateAtRuntime = true;
     })
     (lib.mkIf cfg.vmtest {
