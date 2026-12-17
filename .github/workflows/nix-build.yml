@@ -81,12 +81,13 @@ jobs:
       - name: Build color-banner
         run: nix build -L --no-link --no-write-lock-file --override-input ip-rotator "$IPR_OVERRIDE" --out-link ./result-color-banner .#packages.x86_64-linux.color-banner
 
-      - name: Push to noctalia cachix
+      - name: Push to cake-cache (Cachix)
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          CACHIX_SIGNING_KEY: ${{ secrets.CACHIX_SIGNING_KEY }}
         run: |
-          if [ -n "${CACHIX_AUTH_TOKEN:-}" ]; then
-            nix run nixpkgs#cachix -- push noctalia ./result-color-banner
+          if [ -n "${CACHIX_AUTH_TOKEN:-}" ] && [ -n "${CACHIX_SIGNING_KEY:-}" ]; then
+            nix run nixpkgs#cachix -- push cake-cache ./result-color-banner
           else
-            echo "CACHIX_AUTH_TOKEN not set; skipping push"
+            echo "CACHIX_AUTH_TOKEN/CACHIX_SIGNING_KEY not set; skipping push"
           fi

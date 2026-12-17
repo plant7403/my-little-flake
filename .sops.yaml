@@ -42,6 +42,16 @@ creation_rules:
       - *admin_home_m
       - *server_stellar
 
+  # Cachix cake-cache signing keypair (admin-only). Public key must be
+  # registered by cache owner/admin; per-cache write token cannot register it.
+  - path_regex: ^secrets/stellar/cachix-cake-cache\.yaml$
+    key_groups:
+    - pgp:
+      - *admin_yubikey
+      age:
+      - *admin_root
+      - *admin_home_m
+
   # Dormant luna host file. No nixosConfiguration, no hosts/luna, no live refs;
   # recipients pinned to the file's current set so `sops updatekeys` resolves
   # instead of failing. Do not extend.

@@ -831,14 +831,16 @@
   # Verify post-rebuild: zgrep RTW88_8812AU /proc/config.gz (RTL8812AU USB wifi).
   boot.kernelPackages = inputs.chaotic.legacyPackages.x86_64-linux.linuxPackages_cachyos;
 
-  # CachyOS kernel binary cache. Only nyx remains; noctalia is unrelated.
+  # CachyOS/noctalia/cake-cache binary caches.
   nix.settings.extra-substituters = [
     "https://nyx-cache.chaotic.cx/"
     "https://noctalia.cachix.org"
+    "https://cake-cache.cachix.org"
   ];
   nix.settings.extra-trusted-public-keys = [
     "nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk="
     "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+    "cake-cache.cachix.org-1:Z9UXRucfc5KIKf9jmMmbX48rdEA+OjIkDwb5pfQ3s3c="
   ];
   nix.settings.trusted-substituters = [
     "https://cache.nixos.org/"
