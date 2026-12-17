@@ -11,6 +11,7 @@
     ./grafana-dash.nix
     ./grafana-logs.nix
     ./grafana-metrics.nix
+    ./victoriatraces.nix
     ./dashy.nix
   ];
 }

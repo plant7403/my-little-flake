@@ -9,8 +9,8 @@
   services.victorialogs = {
     enable = true;
     extraOptions = [
-      "-retentionPeriod=14d"
-      "-memory.allowedPercent=40"
+      "-retentionPeriod=7d"
+      "-memory.allowedPercent=25"
     ];
   };
 

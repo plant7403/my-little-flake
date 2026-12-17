@@ -282,13 +282,14 @@ in
     # VM ingests its own metrics internally via self-scrape (bypasses HTTP auth,
     # produces job="victoriametrics" series). The old HTTP scrape job ("victoriametrics")
     # and the copy-paste "btrfs" job (both targeted the same /metrics URL) are removed.
+    # Low profile: infrequent self-scrape, small memory cap, 14d retention.
     extraOptions = [
-      "-selfScrapeInterval=30s"
+      "-selfScrapeInterval=60s"
       "-selfScrapeJob=victoriametrics"
       "-selfScrapeInstance=localhost:8428"
-      "-memory.allowedPercent=40"
+      "-memory.allowedPercent=25"
+      "-retentionPeriod=14d"
     ];
-
     prometheusConfig = {
       global = {
         #     scrape_intervals = "10s";

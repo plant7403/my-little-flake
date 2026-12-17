@@ -51,6 +51,15 @@
             url = "http://127.0.0.1:9428";
             isDefault = false;
           }
+
+          {
+            name = "VictoriaTraces";
+            uid = "victoriatraces";
+            type = "jaeger";
+            access = "proxy";
+            url = "http://127.0.0.1:10428/select/jaeger";
+            isDefault = false;
+          }
         ];
       };
     };
@@ -67,9 +76,10 @@
   # 5 failures in 5 minutes so the failure stays visible instead of
   # scrolling the journal at 96k lines/boot.
   # On-demand 2026-10-01 (slim-the-build): no auto-start. Grafana needs
-  # victoriametrics + victorialogs for data. Start everything with:
-  #   sudo systemctl start victorialogs victoriametrics grafana
-  # Stop with: sudo systemctl stop grafana victoriametrics victorialogs
+  # victoriametrics + victorialogs for data; victoriatraces is optional.
+  # Start everything with:
+  #   sudo systemctl start victorialogs systemd-journal-upload victoriametrics victoriatraces grafana
+  # Stop with: sudo systemctl stop grafana victoriatraces victoriametrics systemd-journal-upload victorialogs
   systemd.services.grafana = {
     wantedBy = lib.mkForce [ ];
     unitConfig = {
