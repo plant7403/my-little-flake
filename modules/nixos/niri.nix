@@ -128,7 +128,12 @@ in
       };
 
       environment.systemPackages = with pkgs; [
-        (python314.withPackages (ps: with ps; [ pip ]))
+        (python314.withPackages (
+          ps: with ps; [
+            pip
+            ipykernel
+          ]
+        ))
         libsecret
         gtk4
         ddcutil
