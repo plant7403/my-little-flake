@@ -91,7 +91,7 @@
     enable = true;
     defaultApplications =
       let
-        browser = "librewolf.desktop";
+        browser = "brave-origin.desktop";
         documentViewer = "org.pwmt.zathura.desktop";
         imageViewer = "org.gnome.eog.desktop";
         emailClient = "thunderbird.desktop";

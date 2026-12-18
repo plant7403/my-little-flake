@@ -265,11 +265,18 @@
         {
           matches = [
             {
-              app-id = "librewolf$";
-              title = "^Picture-in-Picture$";
+              app-id = "brave-origin$";
+              title = "^Picture.in.[Pp]icture$";
             }
           ];
           open-floating = true;
+        }
+        {
+          matches = [
+            { app-id = "brave-origin$"; }
+          ];
+          # Whole-window opacity (includes web content); no native Brave chrome transparency on Wayland/niri.
+          opacity = 0.92;
         }
         {
           matches = [
@@ -320,7 +327,7 @@
           fuzzel = lib.getExe pkgs.fuzzel;
           # swaylock = lib.getExe pkgs.swaylock;
           # orca = lib.getExe pkgs.orca;
-          librewolf = lib.getExe pkgs.librewolf-bin;
+          braveOrigin = "${config.home.profileDirectory}/bin/brave-origin";
           niri = lib.getExe pkgs.niri;
           jq = lib.getExe pkgs.jq;
           noctalia = lib.getExe inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
@@ -363,7 +370,7 @@
                 spawn "${lib.getExe' inputs.cheatbind.packages.x86_64-linux.default "cheatbind"}";
 
               "Mod+T".action = spawn "${kitty}";
-              "Mod+G".action = spawn "${librewolf}";
+              "Mod+G".action = spawn "${braveOrigin}";
               "Mod+D".action = spawn "${fuzzel}";
               "Super+Alt+L".action = spawn-sh "noctalia msg session lock";
 
