@@ -10,6 +10,7 @@
   home.packages = with pkgs; [
     # GNOME Shell extensions purged 2026-09-19 (Niri is the compositor now).
     # See gtk-dconf.nix header for what was deliberately dropped.
+    file-roller
 
     gst_all_1.gstreamer
     gst_all_1.gst-libav
@@ -42,7 +43,7 @@
 
   xdg.desktopEntries.nemo = {
     name = "Nemo";
-    exec = "${pkgs.nemo-with-extensions}/bin/nemo";
+    exec = "${pkgs.nemo-with-extensions.override { extensions = [ pkgs.nemo-fileroller ]; }}/bin/nemo";
   };
   gtk.gtk3 = {
     bookmarks = [
@@ -71,12 +72,18 @@
       "org/nemo/preferences" = {
         click-policy = "double";
         date-format = "iso";
+        quick-renames-with-pause-in-between = true;
         show-advanced-permissions = true;
+        show-full-path-titles = true;
         show-hidden-files = true;
+        show-new-folder-icon-toolbar = true;
+        show-open-in-terminal-toolbar = true;
+        show-reload-icon-toolbar = true;
         show-toggle-extra-pane-toolbar = true;
         size-prefixes = "base-10";
         tooltips-in-icon-view = true;
         tooltips-in-list-view = true;
+        click-double-parent-folder = true;
       };
       "org/nemo/preferences/menu-config" = {
         selection-menu-open-as-root = true;
