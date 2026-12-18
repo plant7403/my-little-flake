@@ -238,6 +238,8 @@ let
     switch_workspace = "prefix+shift+1..9"
     move_tab_previous = "alt+shift+left"
     move_tab_next = "alt+shift+right"
+    next_workspace = "ctrl+alt+n"
+    previous_workspace = "ctrl+alt+p"
     new_workspace = "ctrl+alt+s"
     close_workspace = "ctrl+alt+shift+w"
     rename_workspace = "ctrl+alt+shift+r"
@@ -272,6 +274,11 @@ let
     edit_scrollback = "prefix+e"
     zoom = "prefix+z"
     reload_config = "prefix+shift+r"
+    # Direct number navigation (no prefix): alt+1..9 tabs, ctrl+alt+1..9 workspaces.
+    [keys.indexed]
+    tabs = "alt"
+    workspaces = "ctrl+alt"
+
 
     # Popups: session-modal terminals, layout untouched. btop via
     # programs.btop; lazygit for git status in any workspace.
@@ -288,15 +295,7 @@ let
     command = "btop"
     width = "80%"
     height = "80%"
-    [[keys.command]]
-    key = "prefix+a"
-    type = "shell"
-    command = "herdr plugin action invoke annotate.capture --plugin annotate"
 
-    [[keys.command]]
-    key = "prefix+shift+d"
-    type = "shell"
-    command = "herdr plugin action invoke herdr-dagr.open --plugin herdr-dagr"
 
     # Sounds stay off: noctalia/system toasts already cover background agents.
     [ui.sound]
@@ -393,6 +392,13 @@ in
         ProtectKernelTunables = true;
         ProtectKernelModules = true;
         ProtectControlGroups = true;
+        # 16GiB host: herdr+omp sessions+MCP sidecars hit 3.7G RSS / 2.8G swap and thrashed.
+        MemoryHigh = "8G";
+        MemoryMax = "10G";
+        MemorySwapMax = "2G";
+        TasksMax = 800;
+        ManagedOOMMemoryPressure = "kill";
+        ManagedOOMMemoryPressureLimit = "60%";
       };
       environment = {
         # Point herdr at the declarative config; do NOT override XDG_CONFIG_HOME

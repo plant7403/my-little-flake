@@ -106,7 +106,12 @@ def _direnv_apply():
         if _k in _env:
             del _env[_k]
         _dos.environ.pop(_k, None)
-    _out = $(direnv export json)
+    try:
+        import subprocess as _dsp
+        _r = _dsp.run(['direnv', 'export', 'json'], capture_output=True, text=True, timeout=10)
+        _out = _r.stdout.strip() if _r.returncode == 0 else ''
+    except Exception:
+        _out = ''
     if _out:
         for _k, _v in _djson.loads(_out).items():
             if _v is None:
