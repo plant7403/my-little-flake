@@ -11,6 +11,7 @@
 #
 # deepwiki is a hosted Streamable-HTTP server (no API key, public GitHub repos
 # only); omp schema: { type = "http"; url = ...; }. Not "sse": compat-only.
+# appwrite is the hosted Appwrite MCP endpoint (project/workspace auth handled by the server).
 #
 # sops-mcp (on PATH via systemPackages) gets only the age PUBLIC key; mutation
 # tools need the owner to export SOPS_AGE_KEY in the omp launch env.
@@ -27,6 +28,15 @@
       deepwiki = {
         type = "http";
         url = "https://mcp.deepwiki.com/mcp";
+      };
+      appwrite = {
+        type = "http";
+        url = "https://mcp.appwrite.io";
+      };
+      # sentry is the hosted Sentry MCP endpoint (OAuth handled by the server).
+      sentry = {
+        type = "http";
+        url = "https://mcp.sentry.dev/mcp";
       };
       # rish-mcp: phone shell over MCP. AI_TOKEN stays in relay.env; omp reads
       # it at connect time via !command, so no secret is committed here.
