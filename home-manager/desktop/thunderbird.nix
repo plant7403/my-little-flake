@@ -64,10 +64,6 @@ in
         path = "/home/inti/.thunderbird/default/ImapMail/disroot.org/INBOX.msf";
         color = "#e01b24";
       }
-      {
-        path = "/home/inti/.thunderbird/default/ImapMail/imap.purelymail.com/INBOX.msf";
-        color = "#3584e4";
-      }
     ];
     "common/defaultcolor" = "#0000FF";
     "common/notificationfontweight" = 50;
@@ -83,7 +79,10 @@ in
   systemd.user.services.birdtray = {
     Unit = {
       Description = "Birdtray Thunderbird mail notifier";
-      After = [ "graphical-session.target" "thunderbird.service" ];
+      After = [
+        "graphical-session.target"
+        "thunderbird.service"
+      ];
       PartOf = [ "graphical-session.target" ];
     };
     Service = {
