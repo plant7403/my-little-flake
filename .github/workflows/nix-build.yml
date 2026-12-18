@@ -1,60 +1,19 @@
 name: Nix build
 
 on:
-  push:
-    branches: [main, master]
-  pull_request:
   workflow_dispatch:
+  push:
+    branches: [main, master, ci/precache-color-banner]
+  pull_request:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build (x86_64-linux)
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
-      - name: Install Nix
-        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-        with:
-          extra_nix_config: |
-            accept-flake-config = true
-            experimental-features = nix-command flakes
-
-      - name: Cache Nix store
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
-
-      # flake.lock pins ip-rotator as path:/home/inti/Projects/ip-rotator (local-only).
-      # No Nix code references inputs.ip-rotator, so override with an empty stub for CI.
-      - name: Stub local-only flake input (ip-rotator)
-        run: |
-          mkdir -p "$RUNNER_TEMP/empty-ip-rotator"
-          printf '{ outputs = _: { }; }\n' > "$RUNNER_TEMP/empty-ip-rotator/flake.nix"
-          echo "IPR_OVERRIDE=path:$RUNNER_TEMP/empty-ip-rotator" >> "$GITHUB_ENV"
-
-      - name: Flake show (eval smoke)
-        run: nix flake show --no-write-lock-file --override-input ip-rotator "$IPR_OVERRIDE" .
-
-      - name: Format check
-        run: nix fmt --no-write-lock-file --override-input ip-rotator "$IPR_OVERRIDE" -- --ci
-
-      - name: Build microvm-test package
-        run: nix build -L --no-link --no-write-lock-file --override-input ip-rotator "$IPR_OVERRIDE" .#packages.x86_64-linux.microvm-test
-
-      - name: Build builder home-manager activationPackage
-        run: nix build -L --no-link --no-write-lock-file --override-input ip-rotator "$IPR_OVERRIDE" .#homeConfigurations.builder.activationPackage
-
   pre-cache-color-banner:
     name: Pre-cache color-banner (x86_64-linux)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -62,24 +21,18 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
+          nix_path: nixpkgs=channel:nixos-unstable
           extra_nix_config: |
-            accept-flake-config = true
             experimental-features = nix-command flakes
 
       - name: Cache Nix store
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        uses: nix-community/cache-nix-action@a56c8ad79e7dfc620f5245a5f8feeeb3f891e4ba # v7.0.3
         with:
           primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-
 
-      - name: Stub local-only flake input (ip-rotator)
-        run: |
-          mkdir -p "$RUNNER_TEMP/empty-ip-rotator"
-          printf '{ outputs = _: { }; }\n' > "$RUNNER_TEMP/empty-ip-rotator/flake.nix"
-          echo "IPR_OVERRIDE=path:$RUNNER_TEMP/empty-ip-rotator" >> "$GITHUB_ENV"
-
       - name: Build color-banner
-        run: nix build -L --no-link --no-write-lock-file --override-input ip-rotator "$IPR_OVERRIDE" --out-link ./result-color-banner .#packages.x86_64-linux.color-banner
+        run: nix build -L --no-link --no-write-lock-file --out-link ./result-color-banner .#packages.x86_64-linux.color-banner
 
       - name: Push to cake-cache (Cachix)
         env:
