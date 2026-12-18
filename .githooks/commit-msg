@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+msg_file="$1"
+subject=$(sed -n '1p' "$msg_file")
+# allow generated merge/revert/fixup/squash subjects
+case "$subject" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *|amend!\ *) exit 0 ;;
+esac
+# conventional/prefixed subject: type(scope)!: summary  OR type: summary
+# types include repo-native prefixes seen in history (host, desktop, shell, pkgs, omp, niri, home, modules, system, secrets)
+if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|chore|refactor|docs|test|build|ci|perf|style|revert|secrets|host|desktop|shell|pkgs|omp|niri|home|modules|system|flake|pkgs|tests)(\([A-Za-z0-9._/-]+\))?!?: [^ ].+'; then
+  echo "commit-msg: bad subject: '$subject'" >&2
+  echo "expected: type(scope): summary  (example: host/stellar: drop stale service)" >&2
+  exit 1
+fi
+# length (soft cap 72)
+len=$(printf '%s' "$subject" | wc -m)
+if [ "$len" -gt 72 ]; then
+  echo "commit-msg: subject too long ($len > 72 chars)" >&2
+  exit 1
+fi
+# no trailing period
+if printf '%s' "$subject" | grep -Eq '\.$'; then
+  echo "commit-msg: subject must not end with a period" >&2
+  exit 1
+fi
