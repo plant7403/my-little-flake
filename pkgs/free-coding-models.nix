@@ -5,16 +5,16 @@
 }:
 buildNpmPackage rec {
   pname = "free-coding-models";
-  version = "0.6.2";
+  version = "0.6.5";
 
   src = fetchFromGitHub {
     owner = "vava-nessa";
     repo = "free-coding-models";
     rev = "v${version}";
-    hash = "sha256-VvpnVTpWEHmNLFeOvyMKdWqyJjN1PYQUWYc2FF22psU=";
+    hash = "sha256-3OB/Yd0u3QbhrHGCTeoiTEN/3qSVosRanOtnF0OGWTI=";
   };
 
-  # 0.6.2 package.json drifted from the shipped 0.5.98 lockfile; npm ci is
+  # 0.6.5 package.json drifted from the shipped 0.5.98 lockfile; npm ci is
   # offline here, so pin the manifest to exactly what the lockfile caches.
   npmDepsFetcherVersion = 2;
   npmDepsHash = "sha256-idXw/5epHv3X/lN6U0vGX3m6WK8Gwv/FpL0EQw2jEVM=";
