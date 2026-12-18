@@ -7,7 +7,9 @@
 #   $(nix-build --no-out-link ./gui-settings.nix)/bin/noctalia-restore-settings
 # It replaces settings.toml (the old one is kept as settings.toml.bak-<time>).
 # Then restart Noctalia; it installs the plugins listed here again on startup.
-{ pkgs ? import <nixpkgs> { } }:
+{
+  pkgs ? import <nixpkgs> { },
+}:
 let
   settings = {
     audio = {
@@ -33,7 +35,14 @@ let
             enabled = true;
             fill = "on_primary";
             id = "g2";
-            members = [ "wallpaper" "mpvpaper" "wallhaven" "bar_6" "bar_4" "toggle" ];
+            members = [
+              "wallpaper"
+              "mpvpaper"
+              "wallhaven"
+              "bar_6"
+              "bar_4"
+              "toggle"
+            ];
             opacity = 0.10000000149011612;
             padding = 4.0;
             radius = 8.0;
@@ -91,7 +100,15 @@ let
             fill = "on_tertiary";
             foreground = "tertiary";
             id = "g1";
-            members = [ "widget_3" "cpu" "temp" "GPU" "ram" "SWAP" "status_4" ];
+            members = [
+              "widget_3"
+              "cpu"
+              "temp"
+              "GPU"
+              "ram"
+              "SWAP"
+              "status_4"
+            ];
             opacity = 0.20000000298023224;
             padding = 8.0;
             radius = 8.0;
@@ -105,7 +122,13 @@ let
             enabled = true;
             fill = "on_primary";
             id = "g6";
-            members = [ "tray" "widget_2" "bar_3" "warp" "bar_2" ];
+            members = [
+              "tray"
+              "widget_2"
+              "bar_3"
+              "warp"
+              "bar_2"
+            ];
             opacity = 0.10000000149011612;
             padding = 8.0;
             radius = 16.0;
@@ -118,7 +141,11 @@ let
             fill = "on_primary";
             foreground = "primary";
             id = "g3";
-            members = [ "indicator" "bar_5" "omp-launcher" ];
+            members = [
+              "indicator"
+              "bar_5"
+              "omp-launcher"
+            ];
             opacity = 0.099999994039535522;
             padding = 8.0;
             radius = 16.0;
@@ -142,6 +169,7 @@ let
               "brightness"
               "battery"
               "disk"
+              "cpu_freq"
             ];
             opacity = 0.15000000596046448;
             padding = 8.0;
@@ -177,7 +205,12 @@ let
             fill = "on_primary";
             foreground = "primary";
             id = "g10";
-            members = [ "tray" "bar_7" "bar_11" "birdtray" ];
+            members = [
+              "tray"
+              "bar_7"
+              "bar_11"
+              "birdtray"
+            ];
             opacity = 0.51999998092651367;
             padding = 8.0;
           }
@@ -190,7 +223,10 @@ let
             fill = "surface_container";
             foreground = "primary";
             id = "g11";
-            members = [ "lyrics_2" "widget_11" ];
+            members = [
+              "lyrics_2"
+              "widget_11"
+            ];
             opacity = 1.0;
             padding = 6.0;
             radius = 8.0;
@@ -204,7 +240,14 @@ let
             fill = "surface_container";
             foreground = "primary";
             id = "g12";
-            members = [ "current" "menubar" "network_2" "widget_4" "bar_8" "widget_7" ];
+            members = [
+              "current"
+              "menubar"
+              "network_2"
+              "widget_4"
+              "bar_8"
+              "widget_7"
+            ];
             opacity = 1.0;
             padding = 6.0;
             radius = 8.0;
@@ -218,7 +261,12 @@ let
             fill = "surface_container";
             foreground = "primary";
             id = "g14";
-            members = [ "niri-media-idle" "bar_15" "launcher_2" "special-workspaces" ];
+            members = [
+              "niri-media-idle"
+              "bar_15"
+              "launcher_2"
+              "special-workspaces"
+            ];
             opacity = 1.0;
             padding = 6.0;
             radius = 8.0;
@@ -226,7 +274,13 @@ let
         ];
         capsule_radius = 8;
         capsule_thickness = 0.64999998919665813;
-        center = [ "group:g5" "group:g3" "clock" "group:g9" "group:g11" ];
+        center = [
+          "group:g5"
+          "group:g3"
+          "clock"
+          "group:g9"
+          "group:g11"
+        ];
         concave_edge_corners = false;
         contact_shadow = true;
         dead_zone.actions = {
@@ -236,7 +290,12 @@ let
           scroll_right = "media next";
           scroll_up = "wallpaper-previous";
         };
-        end = [ "group:g10" "group:g7" "session" "group:g12" ];
+        end = [
+          "group:g10"
+          "group:g7"
+          "session"
+          "group:g12"
+        ];
         font_family = "SauceCodePro NFM";
         font_weight = 600;
         margin_ends = 45;
@@ -655,7 +714,10 @@ let
           placement_width = 1920.0;
           rotation = 0.0;
           settings = {
-            apps = [ "librewolf" "Grayjay" ];
+            apps = [
+              "brave-origin"
+              "Grayjay"
+            ];
             background = false;
             grid_layout = false;
           };
@@ -711,7 +773,7 @@ let
       launcher_position = "start";
       magnification_scale = 1.3500000052154064;
       pinned = [
-        "librewolf"
+        "brave-origin"
         "com.mitchellh.ghostty"
         "org.gnome.Nautilus"
         "dev.zed.Zed"
@@ -755,7 +817,12 @@ let
           timeout = 1200.0;
         };
       };
-      behavior_order = [ "Idle" "lock" "screen-off" "lock-and-suspend" ];
+      behavior_order = [
+        "Idle"
+        "lock"
+        "screen-off"
+        "lock-and-suspend"
+      ];
     };
     location.address = "Europe/Madrid";
     lockscreen = {
@@ -1151,7 +1218,10 @@ let
           show_toast = false;
         };
       };
-      filter_order = [ "filter" "filter-2" ];
+      filter_order = [
+        "filter"
+        "filter-2"
+      ];
       follow_focused_output = true;
       max_visible = 2;
       offset_x = 30;
@@ -1371,7 +1441,7 @@ let
         category_icons_only = true;
         fetch_exchange_rates = false;
         pinned = [
-          "librewolf"
+          "brave-origin"
           "tauonmb"
           "org.keepassxc.KeePassXC"
           "Grayjay"
@@ -1607,6 +1677,10 @@ let
         stat = "cpu_usage";
         type = "sysmon";
       };
+      cpu_freq = {
+        stat = "cpu_freq";
+        type = "sysmon";
+      };
       current.type = "thaer99ob/default-apps:current";
       disk = {
         stat = "disk_used_pct";
@@ -1806,4 +1880,7 @@ in
   touch "$dir/.setup-complete"
   echo "Noctalia settings restored to $dir/settings.toml."
   echo "Restart Noctalia so it installs the plugins from the restored settings."
-'') // { inherit settings; }
+'')
+// {
+  inherit settings;
+}

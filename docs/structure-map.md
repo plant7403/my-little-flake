@@ -80,7 +80,7 @@ Home layer (79 dirs, 2 files):
 |---|---|
 | `home-manager/persist.nix` | the bulk (44 dirs) |
 | `home-manager/core/{direnv,git-sync,git,gpg,radicle,ssh,syncthing,zsh}.nix` | per-module `home.persistence."/persist"` blocks |
-| `home-manager/desktop/{chromium,easyeffects,element,ffpwa,firefox,freetube}.nix` | per-module blocks |
+| `home-manager/desktop/{easyeffects,element,ffpwa,firefox,freetube}.nix` | per-module blocks |
 | `home-manager/deskmat.nix` | per-module block |
 | `home-manager/sops.nix:57-63` | the only home **files** entry: `.config/sops/age/keys.txt` |
 
@@ -146,7 +146,7 @@ Unpersisted and stateful (>5MB):
 - **Arguable:** `.omo` 354M (plan/evidence store) · `.local/share/terminal-browser` 332M ·
   `.pi-lens` 87M · `.opencode` 55M
 - **Regenerable caches — deliberately not persisted:** `.local/share/containers` 12.1G · `.bun` 1.96G ·
-  `.config/chromium-headless` 1.67G · `vm-boot-img` 1.62G · `.npm` 931M · `.cargo` 425M ·
+  `vm-boot-img` 1.62G · `.npm` 931M · `.cargo` 425M ·
   `.local/share/uv` 110M · `.nix-portable` 220M · `.local/share/Grayjay` 547M · `.local/share/krita` 92M ·
   `.var` 10M (flatpak re-installs)
 

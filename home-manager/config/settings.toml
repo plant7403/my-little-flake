@@ -125,7 +125,7 @@ order = [ "main" ]
         fill = "on_tertiary"
         foreground = "tertiary"
         id = "g7"
-        members = [ "notifications", "bar_10", "network", "bluetooth", "volume", "lid_guard_2", "brightness", "battery", "disk" ]
+        members = [ "notifications", "bar_10", "network", "bluetooth", "volume", "lid_guard_2", "brightness", "battery", "disk", "cpu_freq" ]
         opacity = 0.15000000596046448
         padding = 8.0
         radius = 8.0
@@ -461,7 +461,7 @@ widget_order = [
     type = "yocraft/desktop-launcher:widget"
 
         [desktop_widgets.widget.desktop-widget-000000000000001a.settings]
-        apps = [ "librewolf", "Grayjay" ]
+        apps = [ "brave-origin", "Grayjay" ]
         background = false
         grid_layout = false
 
@@ -488,7 +488,7 @@ border_width = 1.0
 icon_size = 55
 launcher_position = "start"
 magnification_scale = 1.3500000052154064
-pinned = [ "librewolf", "com.mitchellh.ghostty", "org.gnome.Nautilus", "dev.zed.Zed", "tauonmb" ]
+pinned = [ "brave-origin", "com.mitchellh.ghostty", "org.gnome.Nautilus", "dev.zed.Zed", "tauonmb" ]
 reserve_space = false
 
 [hot_corners]
@@ -1160,7 +1160,7 @@ settings_window_translucent = true
     auto_paste = "ctrl_shift_v"
     category_icons_only = true
     fetch_exchange_rates = false
-    pinned = [ "librewolf", "tauonmb", "org.keepassxc.KeePassXC", "Grayjay", "dev.zed.Zed" ]
+    pinned = [ "brave-origin", "tauonmb", "org.keepassxc.KeePassXC", "Grayjay", "dev.zed.Zed" ]
     show_app_actions = true
     width = 720
 
@@ -1426,6 +1426,10 @@ type = "nocode-96/cmd-runner:cmd-runner"
 
 [widget.cpu]
 stat = "cpu_usage"
+type = "sysmon"
+
+[widget.cpu_freq]
+stat = "cpu_freq"
 type = "sysmon"
 
 [widget.current]

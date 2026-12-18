@@ -26,12 +26,12 @@
     # firefoxpwa
   ];
 
-  # Single-browser policy: LibreWolf (configured in firefox.nix) is the only
-  # enabled browser. Firefox stays disabled so profiles and policies don't
-  # double up and collide.
+  # Brave Origin is the default browser (extensions.nix). LibreWolf remains
+  # installed as an alternative; Firefox stays disabled so profiles and
+  # policies don't double up and collide.
   programs.firefox.enable = false;
 
-  # PWA host wiring for the remaining browser. firefox.nix owns
+  # PWA host wiring for LibreWolf. firefox.nix owns
   # programs.librewolf.enable and its profiles; only extend nativeMessagingHosts
   # here (list options merge by concatenation).
   programs.librewolf.nativeMessagingHosts = [ pkgs.firefoxpwa ];

@@ -64,7 +64,6 @@ in
           appsToPrefer = concatStringsSep "|" [
             "Web Content"
             "Isolated Web Co"
-            "chromium"
             "electron"
             ".*.exe"
             "java"
@@ -249,7 +248,7 @@ in
       services.beesd.filesystems."root".workDir = "/.beeshome";
       services.beesd.filesystems."root".hashTableSizeMB = 64; # 2048;
       services.beesd.filesystems."root".verbosity = "info"; # crit
-      # tuned for laptop desktop responsiveness
+      # tuned for laptop desktop responsiveness (bees throttles when loadavg > target)
       services.beesd.filesystems."root".extraOptions = [
         "--loadavg-target"
         "2.0"

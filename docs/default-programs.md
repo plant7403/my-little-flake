@@ -11,14 +11,14 @@ programs that may coexist for the same objective.
 | Shell | xonsh | bash (system default and tmux pane shell), zsh | `modules/nixos/xonsh.nix` sets xonsh as `inti`'s login shell; `home-manager/core/zsh.nix` keeps tmux panes on bash |
 | Media player | vlc | mpv (video), tauon (music) | `home-manager/stellar.nix` installs `vlc` (and keeps `mpv`/`mpvpaper`); `home-manager/desktop/extensions.nix` sets `mediaPlayer` (`video/matroska`, `video/x-matroska`) to `vlc.desktop` |
 | Torrent client | transmission | — | `home-manager/programs.nix` installs `transmission_4-gtk`; `home-manager/persist.nix` keeps `.config/transmission` |
-| Web browser | librewolf | Brave Origin (installed via chromium module), headless Chromium (automation only) | `home-manager/desktop/extensions.nix` sets all `x-scheme-handler/*` and `text/html` handlers to `librewolf.desktop`; `home-manager/desktop/firefox.nix` owns librewolf; `home-manager/desktop/chromium.nix` owns Brave Origin |
+| Web browser | Brave Origin | librewolf (installed, not default) | `home-manager/desktop/extensions.nix` sets all `x-scheme-handler/*` and `text/html` handlers to `brave-origin.desktop`; `home-manager/desktop/chromium.nix` owns Brave Origin and its relay/service; `home-manager/desktop/firefox.nix` owns librewolf |
 Brave Origin is Brave's stripped-down, privacy-focused variant. The pinned
 nixpkgs provides `pkgs.brave-origin` (1.99.56) with desktop IDs
 `brave-origin.desktop` and `com.brave.Origin.desktop`; it is installed through
 `programs.chromium` (`home-manager/desktop/chromium.nix`), not directly in
-`home.packages`. It is an installable alternative, not the default: adding
-it must not replace librewolf in XDG handlers or keybindings unless explicitly
-asked. `pkgs.brave` is a separate, full Brave build.
+`home.packages`. librewolf remains installed as an alternative; it is not the
+default handler/keybinding unless explicitly asked. `pkgs.brave` is a separate,
+full Brave build.
 
 ## Compatibility rule
 
