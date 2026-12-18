@@ -15,24 +15,21 @@ let
     marker: terminator: text:
     let
       parts = splitString marker text;
-      parts' = assert builtins.length parts == 2; parts;
+      parts' =
+        assert builtins.length parts == 2;
+        parts;
       parts2 = splitString terminator (builtins.elemAt parts' 1);
-      parts2' = assert builtins.length parts2 >= 2; parts2;
+      parts2' =
+        assert builtins.length parts2 >= 2;
+        parts2;
     in
     builtins.head parts2';
 
-  agentRaw = slice
-    "pkgs.writeShellScript \"nixos-rebuild-agent-start\" ''\n"
-    "\n              '';\n"
-    src;
-  stopRaw = slice
-    "pkgs.writeShellScript \"nixos-rebuild-agent-stop\" ''\n"
-    "\n            '';\n"
-    src;
-  helperRaw = slice
-    "pkgs.writeShellScriptBin \"nixos-rebuild-phase\" ''\n"
-    "\n        '';\n"
-    src;
+  agentRaw =
+    slice "pkgs.writeShellScript \"nixos-rebuild-agent-start\" ''\n" "\n              '';\n"
+      src;
+  stopRaw = slice "pkgs.writeShellScript \"nixos-rebuild-agent-stop\" ''\n" "\n            '';\n" src;
+  helperRaw = slice "pkgs.writeShellScriptBin \"nixos-rebuild-phase\" ''\n" "\n        '';\n" src;
 
   # readFile gives the RAW source: nix's `''$` string escapes are still in
   # place. Unescape them the way nix evaluation would before handing the
@@ -91,7 +88,7 @@ let
         echo "building '/nix/store/ghi-rustc-1.0.drv'..."
         echo "switching to system configuration /nix/store/new-system"
         echo "activating the configuration..."
-        echo "stopping the following units: ollama.service"
+        echo "stopping the following units:"
         echo "restarting the following units: foo.service"
         echo "starting the following units: bar.service"
         echo "the following new units were started: bar.service"
@@ -103,36 +100,33 @@ let
     esac
   '';
 
-  agentScript = replaceStrings
-    [
-      "\${pkgs.coreutils}"
-      "\${pkgs.systemd}"
-      "\${pkgs.util-linux}"
-      "\${edgeSnapshot}"
-      "\${flake}"
-      "\${rebuild}"
-      "\${config.networking.hostName}"
-    ]
-    [
-      "${pkgs.coreutils}"
-      "${fakeSystemd}"
-      "${pkgs.util-linux}"
-      "${edgeSnapshot}"
-      "/tmp/opencode/phase-test/fakeflake"
-      "${stubRebuild}/bin/rebuild-stub switch"
-      "stellar"
-    ]
-    (unescape agentRaw);
+  agentScript =
+    replaceStrings
+      [
+        "\${pkgs.coreutils}"
+        "\${pkgs.systemd}"
+        "\${pkgs.util-linux}"
+        "\${edgeSnapshot}"
+        "\${flake}"
+        "\${rebuild}"
+        "\${config.networking.hostName}"
+      ]
+      [
+        "${pkgs.coreutils}"
+        "${fakeSystemd}"
+        "${pkgs.util-linux}"
+        "${edgeSnapshot}"
+        "/tmp/opencode/phase-test/fakeflake"
+        "${stubRebuild}/bin/rebuild-stub switch"
+        "stellar"
+      ]
+      (unescape agentRaw);
 
-  stopScript = replaceStrings
-    [ "\${pkgs.gnugrep}" "\${pkgs.coreutils}" ]
-    [ "${pkgs.gnugrep}" "${pkgs.coreutils}" ]
-    (unescape stopRaw);
+  stopScript =
+    replaceStrings [ "\${pkgs.gnugrep}" "\${pkgs.coreutils}" ] [ "${pkgs.gnugrep}" "${pkgs.coreutils}" ]
+      (unescape stopRaw);
 
-  helperScript = replaceStrings
-    [ "\${pkgs.coreutils}" ]
-    [ "${pkgs.coreutils}" ]
-    (unescape helperRaw);
+  helperScript = replaceStrings [ "\${pkgs.coreutils}" ] [ "${pkgs.coreutils}" ] (unescape helperRaw);
 in
 {
   agent = pkgs.writeShellScript "nixos-rebuild-agent-test" agentScript;

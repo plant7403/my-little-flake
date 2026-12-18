@@ -64,10 +64,7 @@
 
   # Single-location power policy lives in modules/nixos/power.nix (todo 2).
   modules.power.enable = true;
-  modules.ultra-tty.enable = true;
-  modules.adv-tty.enable = true;
-  modules.basic-gui.enable = true;
-  modules.full-beautiful.enable = true;
+  modules.wireless-audit.auditSpecialisation = false;
 
   # Prototype (mx2a): per-session container sandbox, own WARP egress IP.
   # Remove with the module if rejected.
@@ -80,131 +77,18 @@
     enableAgent = true;
   };
 
-  # Offline chat model for omp (discovered implicitly at 127.0.0.1:11434).
-  # CPU-only: i7-1065G7 iGPU is not a usable compute target. Retrieval is
-  # already local (pi-knowledge, multilingual-e5-small), so only generation needs this.
-  # shortcut: 4B model for speed; swap for qwen2.5-coder:7b if answers are too weak.
-  services.ollama = {
-    enable = false;
-    loadModels = [ "qwen3:4b-instruct-2507-q4_K_M" ];
-    environmentVariables = {
-      OLLAMA_NUM_PARALLEL = "1";
-      OLLAMA_MAX_LOADED_MODELS = "1";
-      OLLAMA_KEEP_ALIVE = "30m";
-      # plain omp sends ~16k tokens/turn; 32k + q8 KV is ~2.4GB (f16 would be ~4.7GB and got swapped).
-      OLLAMA_CONTEXT_LENGTH = "32768";
-      OLLAMA_FLASH_ATTENTION = "1";
-      OLLAMA_KV_CACHE_TYPE = "q8_0";
-    };
-  };
-
-  # ollama defaults to 8 threads (SMT) on this 4-core CPU: measured 0.39 tok/s decode vs 2.34 at 4.
-  # No env knob exists, so bake it into a derived model; select it in omp as ollama/qwen3-4b-fast:latest.
-  systemd.services.ollama-fast-model = {
-    description = "Create qwen3-4b-fast (num_thread 4) ollama model";
-    after = [ "ollama-model-loader.service" ];
-    requires = [ "ollama-model-loader.service" ];
-    wantedBy = [ "ollama.service" ];
-    environment = {
-      OLLAMA_HOST = "127.0.0.1:11434";
-      HOME = "/tmp"; # ollama CLI panics resolving ~/.ollama without HOME
-    };
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      DynamicUser = true;
-      Restart = "on-failure";
-      RestartSec = "10s";
-    };
-    path = [ config.services.ollama.package ];
-    script = ''
-      printf 'FROM qwen3:4b-instruct-2507-q4_K_M\nPARAMETER num_thread 4\nPARAMETER num_ctx 32768\n' > /tmp/Modelfile
-      ollama create qwen3-4b-fast -f /tmp/Modelfile
-    '';
-  };
-
   services.herdr = {
     enable = true;
     # Reopen what the previous boot was working on, as labelled tabs. Run
     # `herdr-resume --dry-run` first; it is deliberately not wired to a boot
     # timer (see modules/nixos/herdr-resume.nix).
     resume.enable = true;
-    # Fancy plugin set (research 2026-09-19): Tier 0 essentials + Tier 1
-    # complete. Marketplace is unreviewed upstream — trim here + rebuild to
-    # drop (removal from disk is manual: `herdr plugin uninstall <name>`).
+    # Minimal plugin set (trimmed on request). Re-add from git history.
     plugins = [
-      # Tier 0 — essentials (workspace, browser, editor, DAG, kanban,
-      # layouts, worktrees, quota, navigator)
       "cloudmanic/herdr-plus"
-      "zenbu-labs/terminal-browser/herdr-plugin"
-      "zenbu-labs/terminal-code/herdr-plugin"
-      "nelsonPires5/herdr-board"
-      "yuk1ty/herdr-spreader"
-      "devashish2203/herdr-worktrunk"
-      "levi-qiao/herdr-agent-usage"
       "thanhdat77/herdr-navigator"
-      # Tier 1 — productivity (viewer, review, hunks, annotate, editor, nvim,
-      # vim-nav, isolated lane runner)
-      "smarzban/herdr-file-viewer"
-      "persiyanov/herdr-reviewr"
-      "jhochenbaum/herdr-hunk-diff"
-      "plannotator/herdr-annotate"
+      "devashish2203/herdr-worktrunk"
       "ChmaraX/herdr-nvim"
-      "paulbkim-dev/vim-herdr-navigation"
-      # Tier 1 — eye-candy + orchestration (radar, lantern, swarm DAG,
-      # transcript search, workflows, auth, coordinator, titles, gh TUI)
-      "hhdebb/herdr-radar"
-      "aigorahub/herdr-lantern"
-      "aemrebarut/herdr-dagr"
-      "nicosuave/memex"
-      "osolmaz/pi-workflows"
-      "uwuclxdy/clauth/herdr-plugin"
-      "eliasstravik/herdr-projects"
-      "kryptamine/herdr-auto-title"
-      "osolmaz/ghzinga/plugins/herdr"
-      # Tier 1 — nix-native + remote (direnv/mise worktree setup, nixos-vm
-      # pane, local+remote mirror, terminal onto another host, mobile PWA)
-      "tdi/herdr-worktree-setup"
-      "Slimydog21/herdr-nixos-vm"
-      "nikok6/herdr-mirror"
-      "AltanS/collie"
-      # Parity with cluster, which has this one and stellar does not
-      # (thoughts: reviews/2026-10-01-vm-proxy-cutover.md:86). Go-built via
-      # `sh build.sh`, so it needs pkgs.go on the installer PATH — already
-      # listed in modules/nixos/herdr.nix for herdr-auto-title.
-      "Poor-Plebs/herdr-remote-panes"
-      # Mobile bridge — authenticated localhost dashboard + Web Push for agent
-      # status. Node plugin with no [[build]] step, so the installer script in
-      # modules/nixos/herdr.nix runs `pnpm install` for it explicitly.
-      # Listens on 127.0.0.1:8787 and 8787 is deliberately absent from
-      # allowedTCPPorts below, so it is reachable on loopback and over
-      # tailscale0 (trustedInterfaces) but NOT from the LAN. Its LAN proxy and
-      # Web Push need an HTTPS origin — reach it via tailscale, not by opening
-      # the port. First run: `node src/launcher.js setup` in the plugin dir to
-      # mint the token/VAPID keys.
-      "victorymt/herdr-mobile-bridge"
-      # Info-dense TUI panels (2026-11-20): agent command grid, per-shell
-      # progress and a session triage board. Grid downloads a SHA256-checked
-      # binary; shell-progress builds with cargo and whosup needs nodejs 22.13+
-      # for node:sqlite — all on the installer PATH in herdr.nix.
-      "jeffarese/herdr-agent-grid"
-      "bayoudhi/herdr-shell-progress"
-      "fivetaku/whosup"
-      # Suspend one tab (layout + agent sessions) into a parked snapshot and
-      # revive it later; python3 stdlib only, no build step.
-      "frega/herdr-suspenders"
-      # eliasstravik/herdr-agent-progress is macOS-only (platforms=["macos"]):
-      # herdr skips its build here, leaving no binary. Checked 2026-11-20.
-      # BLOCKED — declared plugins that can never install here, so they are
-      # NOT in the list above. Each one costs two failed clones + a 5s retry
-      # on every activation and emits a WARN, for a plugin that has never
-      # once installed. Uncomment a line once its prerequisite exists:
-      #   "furkankly/zoetrope/herdr-plugin"  needs `zoetrope` CLI on PATH
-      #     (cargo install zoetrope / brew; NOT in nixpkgs — checked 2026-10-04)
-      #   "eugenioenko/ttt/herdr-plugin"     upstream release URL returns
-      #     curl (22) 403; asset is gone or gated, not a local PATH problem
-      #   "openclaw/crabbox/plugins/herdr"   needs a `crabbox` executable on
-      #     PATH (https://crabbox.sh); NOT in nixpkgs — checked 2026-10-04
     ];
   };
 
@@ -326,25 +210,55 @@
       ];
     };
 
-    # Greeter: typed password first (sufficient, immediate), fingerprint
-    # fallback (sufficient). pinpam is intentionally absent: it prompts
-    # interactively for a PIN and consumes the one-shot auth data, blocking
-    # password login. PIN remains available via sudo/polkit-1; TTY login is
+    # Greeter: typed password first (sufficient), fingerprint fallback
+    # (sufficient). pinpam is intentionally absent: it prompts interactively
+    # for a PIN and consumes the one-shot auth data, blocking password
+    # login. PIN remains available via sudo/polkit-1; TTY login is
     # single-factor recovery.
+    #
+    # Auth methods live in a substack so a successful password/fingerprint
+    # returns to this stack and pam_gnome_keyring can capture the password
+    # token (unlocking login.keyring). A bare `sufficient` would short-circuit
+    # the whole greetd auth stack and skip gnome_keyring.
     greetd.rules.auth = lib.mkForce {
-      unix = {
-        control = "sufficient";
-        modulePath = "${pkgs.pam}/lib/security/pam_unix.so";
+      decide = {
+        control = "substack";
+        modulePath = "greetd-auth-decide";
         order = 10000;
       };
-      fprintd = {
-        control = "sufficient";
-        modulePath = "${config.services.fprintd.package}/lib/security/pam_fprintd.so";
-        args = [
-          "timeout=10"
-          "max-tries=3"
-        ];
+      gnome_keyring = {
+        control = "optional";
+        modulePath = "${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so";
         order = 10100;
+      };
+    };
+    greetd-auth-decide = {
+      useDefaultRules = false;
+      rules.auth = {
+        unix = {
+          control = "sufficient";
+          modulePath = "${pkgs.pam}/lib/security/pam_unix.so";
+          args = [
+            "likeauth"
+            "nullok"
+            "try_first_pass"
+          ];
+          order = 10000;
+        };
+        fprintd = {
+          control = "sufficient";
+          modulePath = "${config.services.fprintd.package}/lib/security/pam_fprintd.so";
+          args = [
+            "timeout=10"
+            "max-tries=3"
+          ];
+          order = 10100;
+        };
+        deny = {
+          control = "requisite";
+          modulePath = "${pkgs.pam}/lib/security/pam_deny.so";
+          order = 10200;
+        };
       };
     };
   };

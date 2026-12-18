@@ -47,7 +47,6 @@ in
             "/var/lib/upower"
             "/var/lib/libvirt"
             "/var/lib/cloudflare-warp"
-            "/var/lib/private/ollama" # DynamicUser: /var/lib/ollama is a symlink to it
             "/var/spool"
             "/var/log/journal"
             "/srv"

@@ -193,7 +193,7 @@ file matches no rule and `sops encrypt` fails until a rule is added. `admin_yubi
   --setenv=PATH=/run/wrappers/bin:/run/current-system/sw/bin:/usr/bin:/bin \
   /etc/profiles/per-user/inti/bin/lock-rebuild.sh` (the user manager runs outside the namespace,
   `lock-rebuild.sh` is the flock + exact-argv wrapper). Read-only watching from the shell works:
-  `systemctl is-active/show`, `readlink /run/current-system`, `ollama.service` transitions.
+  `systemctl is-active/show`, `readlink /run/current-system`.
 - Rebuild progress (2026-11-13): `nixos-rebuild-agent` streams an approximate phase
   (`phase=… pct=… started=… at=… detail=…`, atomic single line) to
   `/run/nixos-rebuild-agent/phase` — `nixos-rebuild-phase` reads it,

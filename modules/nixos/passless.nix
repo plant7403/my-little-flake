@@ -176,7 +176,7 @@ in
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
           # The unit runs the switch itself: without this, switch-to-configuration
-          # SIGTERMs it mid-switch (spurious failure, no post-success steps, ollama left stopped).
+          # SIGTERMs it mid-switch (spurious failure, no post-success steps).
           restartIfChanged = false;
           stopIfChanged = false;
           # nh shells out to nix/git — must be on the unit PATH (fails with util.rs:210 otherwise).
