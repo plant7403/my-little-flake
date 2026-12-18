@@ -1,0 +1,144 @@
+name: Nix build
+
+on:
+  push:
+    branches: [dev, main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (x86_64-linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install Nix
+        if: ${{ runner.environment != 'self-hosted' }}
+        uses: >-
+          cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+            experimental-features = nix-command flakes
+
+      - name: Cache Nix store
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: >-
+          nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+
+      - name: Check flake health
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: >-
+          DeterminateSystems/flake-checker-action@786422608c7bded2bbc9741ad9f91356842bf520
+
+      # ip-rotator is a local-only path input on dev; stub when present.
+      - name: Stub local-only flake input (ip-rotator)
+        id: ipr
+        shell: bash
+        run: |
+          args=()
+          meta=$(nix flake metadata --json 2>/dev/null || true)
+          if printf '%s' "$meta" | grep -q '"ip-rotator"'; then
+            mkdir -p "$RUNNER_TEMP/empty-ip-rotator"
+            printf '{ outputs = _: { }; }\n' \
+              > "$RUNNER_TEMP/empty-ip-rotator/flake.nix"
+            args=(--override-input ip-rotator \
+              "path:$RUNNER_TEMP/empty-ip-rotator")
+          fi
+          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Flake show (eval smoke)
+        run: >
+          nix flake show --no-write-lock-file
+          ${{ steps.ipr.outputs.args }} .
+
+      - name: Flake check (no build)
+        run: >
+          nix flake check --no-build --no-write-lock-file
+          ${{ steps.ipr.outputs.args }}
+
+      - name: Format check
+        run: >
+          nix fmt --no-write-lock-file
+          ${{ steps.ipr.outputs.args }} -- --ci
+
+      - name: Build microvm-test package
+        run: >
+          nix build -L --no-link --no-write-lock-file
+          ${{ steps.ipr.outputs.args }}
+          .#packages.x86_64-linux.microvm-test
+
+      - name: Build builder home-manager activationPackage
+        run: >
+          nix build -L --no-link --no-write-lock-file
+          ${{ steps.ipr.outputs.args }}
+          .#homeConfigurations.builder.activationPackage
+
+  pre-cache-color-banner:
+    name: Pre-cache color-banner (x86_64-linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install Nix
+        if: ${{ runner.environment != 'self-hosted' }}
+        uses: >-
+          cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+            experimental-features = nix-command flakes
+
+      - name: Cache Nix store
+        if: ${{ runner.environment == 'github-hosted' }}
+        uses: >-
+          nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+
+      - name: Stub local-only flake input (ip-rotator)
+        id: ipr
+        shell: bash
+        run: |
+          args=()
+          meta=$(nix flake metadata --json 2>/dev/null || true)
+          if printf '%s' "$meta" | grep -q '"ip-rotator"'; then
+            mkdir -p "$RUNNER_TEMP/empty-ip-rotator"
+            printf '{ outputs = _: { }; }\n' \
+              > "$RUNNER_TEMP/empty-ip-rotator/flake.nix"
+            args=(--override-input ip-rotator \
+              "path:$RUNNER_TEMP/empty-ip-rotator")
+          fi
+          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Build color-banner
+        run: >
+          nix build -L --no-link --no-write-lock-file
+          ${{ steps.ipr.outputs.args }}
+          --out-link ./result-color-banner
+          .#packages.x86_64-linux.color-banner
+
+      - name: Push to cake-cache (Cachix)
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          CACHIX_SIGNING_KEY: ${{ secrets.CACHIX_SIGNING_KEY }}
+        run: |
+          if [ -n "${CACHIX_AUTH_TOKEN:-}" ] && \
+             [ -n "${CACHIX_SIGNING_KEY:-}" ]; then
+            nix run nixpkgs#cachix -- push \
+              cake-cache ./result-color-banner
+          else
+            echo "CACHIX_AUTH_TOKEN/CACHIX_SIGNING_KEY not set; skipping push"
+          fi

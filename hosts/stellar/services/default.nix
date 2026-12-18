@@ -13,5 +13,6 @@
     ./grafana-metrics.nix
     ./victoriatraces.nix
     ./dashy.nix
+    ./forgejo-runner.nix
   ];
 }
