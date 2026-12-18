@@ -116,7 +116,7 @@ in
     services.kmscon = {
       enable = true;
       config = {
-        font-name = "SauceCodePro Nerd Font Mono";
+        font-name = lib.mkForce "SauceCodePro Nerd Font Mono";
       };
       config.hwaccel = true;
       useXkbConfig = true;
