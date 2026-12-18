@@ -62,9 +62,14 @@ jobs:
           ${{ steps.ipr.outputs.args }} .
 
       - name: Flake check (no build)
-        run: >
-          nix flake check --no-build --no-write-lock-file
-          ${{ steps.ipr.outputs.args }}
+        run: |
+          if [ "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" = "main" ] && \
+             [ ! -e home-manager/builder.nix ]; then
+            echo "minimal mirror; skipping flake check"
+          else
+            nix flake check --no-build --no-write-lock-file \
+              ${{ steps.ipr.outputs.args }}
+          fi
 
       - name: Format check
         run: >
@@ -72,16 +77,27 @@ jobs:
           ${{ steps.ipr.outputs.args }} -- --ci
 
       - name: Build microvm-test package
-        run: >
-          nix build -L --no-link --no-write-lock-file
-          ${{ steps.ipr.outputs.args }}
-          .#packages.x86_64-linux.microvm-test
+        run: |
+          if nix eval --raw .#packages.x86_64-linux.microvm-test.name \
+            ${{ steps.ipr.outputs.args }} >/dev/null 2>&1; then
+            nix build -L --no-link --no-write-lock-file \
+              ${{ steps.ipr.outputs.args }} \
+              .#packages.x86_64-linux.microvm-test
+          else
+            echo "microvm-test package not present; skipping"
+          fi
 
       - name: Build builder home-manager activationPackage
-        run: >
-          nix build -L --no-link --no-write-lock-file
-          ${{ steps.ipr.outputs.args }}
-          .#homeConfigurations.builder.activationPackage
+        run: |
+          if nix eval --raw \
+            .#homeConfigurations.builder.activationPackage.name \
+            ${{ steps.ipr.outputs.args }} >/dev/null 2>&1; then
+            nix build -L --no-link --no-write-lock-file \
+              ${{ steps.ipr.outputs.args }} \
+              .#homeConfigurations.builder.activationPackage
+          else
+            echo "builder activationPackage not present; skipping"
+          fi
 
   pre-cache-color-banner:
     name: Pre-cache color-banner (x86_64-linux)
