@@ -30,8 +30,8 @@
     ];
   };
 
-  # Runner state/registration survives impermanence.
+  # DynamicUser services keep real state in /var/lib/private; /var/lib/gitea-runner is a symlink.
   environment.persistence."/persist".directories = [
-    "/var/lib/gitea-runner"
+    "/var/lib/private/gitea-runner"
   ];
 }
