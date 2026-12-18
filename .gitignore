@@ -60,3 +60,6 @@ __pycache__/
 # curl/model checks (contents: a lone "PONG" envelope) -- never repo content.
 .lab/
 /*.json
+
+# Local hardware/vendor clones (nested git repos); never commit.
+/hardware/
