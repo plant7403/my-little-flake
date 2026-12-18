@@ -77,16 +77,16 @@ in
 
       fonts = {
         sansSerif = {
-          package = pkgs.nerd-fonts.sauce-code-pro;
-          name = lib.mkForce "SauceCodePro Nerd Font Mono";
+          package = pkgs.inter;
+          name = lib.mkForce "Inter";
         };
         serif = {
-          package = pkgs.nerd-fonts.sauce-code-pro;
-          name = lib.mkForce "SauceCodePro Nerd Font Mono";
+          package = pkgs.inter;
+          name = lib.mkForce "Inter";
         };
         monospace = {
-          package = pkgs.nerd-fonts.sauce-code-pro;
-          name = lib.mkForce "SauceCodePro Nerd Font Mono";
+          package = pkgs.nerd-fonts.jetbrains-mono;
+          name = lib.mkForce "JetBrainsMono Nerd Font Mono";
         };
         emoji = {
           package = pkgs.noto-fonts-color-emoji;

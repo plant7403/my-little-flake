@@ -296,10 +296,10 @@ let
           "session"
           "group:g12"
         ];
-        font_family = "SauceCodePro NFM";
+        font_family = "Inter";
         font_weight = 600;
-        margin_ends = 45;
-        padding = 16;
+        margin_ends = 32;
+        padding = 12;
         radius = 40;
         radius_top_left = 10;
         radius_top_right = 10;
@@ -312,8 +312,8 @@ let
           "bar_16"
           "special_workspaces_2"
         ];
-        thickness = 30;
-        widget_spacing = 8;
+        thickness = 28;
+        widget_spacing = 6;
       };
       order = [ "main" ];
     };
@@ -1431,7 +1431,7 @@ let
     shell = {
       app_icon_color = "primary";
       external_ip_enabled = true;
-      font_family = "SauceCodePro Nerd Font Mono";
+      font_family = "JetBrainsMono Nerd Font Mono";
       greeter_sync.auto_sync = true;
       lang = "en";
       launch_apps_as_systemd_services = true;

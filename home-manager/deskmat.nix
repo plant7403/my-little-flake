@@ -26,7 +26,7 @@
       border: "#4c4f5c"
       border_dim: "#32363d"
 
-    font_family: "SauceCodePro Nerd Font Mono"
+    font_family: "JetBrainsMono Nerd Font Mono"
     # gw5+10: ~10% darker with the system (was 0.40).
     opacity: 0.50
 
