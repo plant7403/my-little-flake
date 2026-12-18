@@ -430,6 +430,9 @@
         };
       };
 
+      packages.x86_64-linux.color-banner =
+        (import nixpkgs { system = "x86_64-linux"; }).callPackage ./pkgs/color-banner.nix { };
+
       # This is highly advised, and will prevent many possible mistakes
       #checks = builtins.mapAttrs (_system: deployLib: deployLib.deployChecks self.deploy) deploy-rs.lib;
 
