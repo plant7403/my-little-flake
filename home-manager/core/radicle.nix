@@ -8,7 +8,7 @@
     #programs.radicle.uri.rad.browser.preferredNode
     #radicle.uri.rad.zeditor.enable = true;
     #programs.radicle.uri.rad.zeditor.extension
-    radicle.uri.web-rad.browser = "librewolf.desktop";
+    radicle.uri.web-rad.browser = "brave-origin.desktop";
     radicle.uri.web-rad.enable = true;
   };
   services.radicle = {
