@@ -104,6 +104,11 @@
     # path: input: deploys the current working tree, including uncommitted edits.
     # refresh the narHash in flake.lock with `nix flake update ip-rotator`.
     ip-rotator.url = "path:/home/inti/Projects/ip-rotator";
+    # Native Matrix desktop client (Qt/Rust SDK). No nixpkgs follows: upstream
+    # pins its own build inputs.
+    lightning-matrix = {
+      url = "git+https://github.com/lightning-matrix/lightning";
+    };
   };
   outputs =
     {
@@ -278,6 +283,8 @@
       packages.x86_64-linux.microvm-test =
         self.nixosConfigurations.microvm-test.config.microvm.declaredRunner;
       packages.x86_64-linux.color-banner = pkgs.color-banner;
+      packages.x86_64-linux.lightning-matrix-client =
+        inputs.lightning-matrix.packages.x86_64-linux.lightning-matrix-client;
 
       # Standalone home-manager for the remote build user egkuznet@c2r19s1
       # (Ubuntu + nix-portable, no NixOS). Build the activation package with

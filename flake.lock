@@ -920,7 +920,8 @@
         "omp-nix": "omp-nix",
         "pinpam": "pinpam",
         "sops-nix": "sops-nix",
-        "stylix": "stylix"
+        "stylix": "stylix",
+        "lightning-matrix": "lightning-matrix"
       }
     },
     "rust-overlay": {
@@ -1173,6 +1174,93 @@
         "repo": "xwayland-satellite",
         "type": "github"
       }
+    },
+    "lightning-matrix": {
+      "inputs": {
+        "flake-compat": "flake-compat_lightning-matrix",
+        "flake-parts": "flake-parts_lightning-matrix",
+        "nixpkgs": "nixpkgs_lightning-matrix"
+      },
+      "locked": {
+        "lastModified": 1798062757,
+        "narHash": "sha256-uyhJe7NsF0yeo5mA+eg7iqiJ8omyBH6lqG/3kP1NwzE=",
+        "ref": "refs/heads/main",
+        "rev": "4deefe9e0518f8baa8248e185f37a042e6853d86",
+        "revCount": 10098,
+        "type": "git",
+        "url": "https://github.com/lightning-matrix/lightning"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://github.com/lightning-matrix/lightning"
+      }
+    },
+    "flake-compat_lightning-matrix": {
+      "locked": {
+        "lastModified": 1767039857,
+        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
+        "owner": "edolstra",
+        "repo": "flake-compat",
+        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
+        "type": "github"
+      },
+      "original": {
+        "owner": "edolstra",
+        "repo": "flake-compat",
+        "type": "github"
+      },
+      "inputs": {}
+    },
+    "flake-parts_lightning-matrix": {
+      "inputs": {
+        "nixpkgs-lib": "nixpkgs-lib_lightning-matrix"
+      },
+      "locked": {
+        "lastModified": 1788450739,
+        "narHash": "sha256-glZLQlzIn1fXH6PazR2iUmTo7kzzyYSshrWhLS9TqCU=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "31729ca8cbdb4fa927b34e5f4353e6a83f39e993",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "nixpkgs_lightning-matrix": {
+      "locked": {
+        "lastModified": 1789921291,
+        "narHash": "sha256-Ft/BRnIqw1MywFoXydKobjjWmDFgDdYtSpJliE8+yUw=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "44a91898084f46797b5fac650c7e8c9ac38c43d4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      },
+      "inputs": {}
+    },
+    "nixpkgs-lib_lightning-matrix": {
+      "locked": {
+        "lastModified": 1788057806,
+        "narHash": "sha256-DTQSMxzDWmT0zhguthvegnVkn7CFqGCv4IHCzk5ZUpM=",
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "rev": "596e2e3940e09b2abbeb03f75fa1828c57fcd72c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "type": "github"
+      },
+      "inputs": {}
     }
   },
   "root": "root",
