@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# lane - git-only lane workflow for my-little-flake (see docs/git-jj-lanes.md)
+set -euo pipefail
+
+PRIMARY="${LANE_PRIMARY:-/home/inti/my-little-flake}"
+PARENT="${LANE_PARENT:-$(dirname "$PRIMARY")}"
+REMOTE="${LANE_REMOTE:-ssh://git.disroot.org/me/my-little-flake.git}"
+
+die() { printf 'lane: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOF'
+lane - git-only lanes for my-little-flake
+
+Usage:
+  lane new NAME                  clone a shallow (depth 1) lane on branch lane/NAME
+  lane land NAME [path...]       commit paths (if given) in the lane, then fast-forward-push HEAD:dev
+  lane status                    one line per lane sibling: branch, attached?, unpushed, dirty
+  lane help
+
+Notes:
+  - Lanes are shallow clones (--depth 1). History beyond the tip is fetched on demand;
+    if a rebase needs more history, deepen the lane fetch first. Never rewrite dev.
+  - Land is fast-forward only: it checks origin/dev is an ancestor of HEAD and pushes
+    plain `git push origin HEAD:dev`. A divergent lane is rejected, never overwritten.
+  - No jj inside lanes. Commits are real git commits, so .githooks fire.
+  - Env: LANE_REMOTE (default ssh://git.disroot.org/me/my-little-flake.git),
+    LANE_DIR (exact lane dir for new/land), LANE_PARENT (default: primary's parent),
+    LANE_PRIMARY (default /home/inti/my-little-flake), LANE_COMMIT_MSG.
+EOF
+}
+
+guard_primary() {
+  case "$PWD/" in
+    "$PRIMARY"/*) die "refusing to run inside primary tree $PRIMARY; run from a lane sibling or elsewhere" ;;
+  esac
+}
+
+lane_dir() {
+  local name="$1"
+  if [ -n "${LANE_DIR:-}" ]; then
+    printf '%s\n' "$LANE_DIR"
+  else
+    printf '%s\n' "$PARENT/my-little-flake-$name"
+  fi
+}
+
+cmd_new() {
+  local name="${1:-}"
+  [ -n "$name" ] || die "usage: lane new NAME"
+  guard_primary
+  local dir
+  dir="$(lane_dir "$name")"
+  [ "$dir" != "$PRIMARY" ] || die "refusing to clone over primary tree $PRIMARY"
+  [ ! -e "$dir" ] || die "lane dir already exists: $dir"
+  git clone --depth 1 --branch dev "$REMOTE" "$dir"
+  git -C "$dir" checkout -b "lane/$name"
+  git -C "$dir" config core.hooksPath .githooks
+  printf 'lane %s\npath %s\nbranch %s\nHEAD %s\n' \
+    "$name" "$dir" "$(git -C "$dir" symbolic-ref HEAD)" "$(git -C "$dir" rev-parse HEAD)"
+}
+
+cmd_land() {
+  local name="${1:-}"
+  [ -n "$name" ] || die "usage: lane land NAME [path...]"
+  shift
+  guard_primary
+  local dir
+  dir="$(lane_dir "$name")"
+  [ -d "$dir/.git" ] || die "no lane dir for '$name' at $dir (run: lane new $name)"
+  local head_ref
+  head_ref="$(git -C "$dir" symbolic-ref -q HEAD || true)"
+  [ "$head_ref" = "refs/heads/lane/$name" ] || \
+    die "lane '$name' HEAD must be attached at refs/heads/lane/$name, got ${head_ref:-detached} in $dir"
+  git -C "$dir" fetch origin dev
+  git -C "$dir" rev-parse --verify -q origin/dev >/dev/null || die "origin/dev not found after fetch in $dir"
+  if ! git -C "$dir" merge-base --is-ancestor origin/dev HEAD; then
+    die "origin/dev is not an ancestor of HEAD in $dir; rebase origin/dev first (lane-local, e.g. git -C $dir rebase origin/dev)"
+  fi
+  if [ "$#" -gt 0 ]; then
+    git -C "$dir" add -- "$@"
+    git -C "$dir" commit -m "${LANE_COMMIT_MSG:-chore(lane): land $name}"
+  else
+    if git -C "$dir" diff --cached --quiet; then
+      if [ -n "$(git -C "$dir" status --porcelain)" ]; then
+        die "nothing staged but lane '$name' is dirty; specify paths: lane land $name <path...>"
+      fi
+    fi
+  fi
+  local old new
+  old="$(git -C "$dir" rev-parse origin/dev)"
+  new="$(git -C "$dir" rev-parse HEAD)"
+  [ "$old" != "$new" ] || die "nothing to land: HEAD already equals origin/dev in $dir"
+  git -C "$dir" push origin HEAD:dev
+  printf 'landed dev %s..%s\n' "$old" "$new"
+  printf 'lane %s HEAD %s\n' "$name" "$(git -C "$dir" symbolic-ref HEAD)"
+}
+
+cmd_status() {
+  guard_primary
+  local found=0 d branch attached unpushed dirty
+  for d in "$PARENT"/my-little-flake-*; do
+    [ -d "$d/.git" ] || continue
+    found=1
+    if branch="$(git -C "$d" symbolic-ref --short -q HEAD 2>/dev/null)"; then
+      attached=yes
+    else
+      branch=DETACHED; attached=no
+    fi
+    unpushed="$(git -C "$d" rev-list --count origin/dev..HEAD 2>/dev/null || echo '?')"
+    dirty="$(git -C "$d" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+    printf '%s branch=%s attached=%s unpushed=%s dirty=%s\n' "$d" "$branch" "$attached" "$unpushed" "$dirty"
+  done
+  [ "$found" = 1 ] || printf 'no lanes in %s\n' "$PARENT"
+}
+
+main() {
+  local cmd="${1:-help}"
+  case "$cmd" in
+    new) shift; cmd_new "$@" ;;
+    land) shift; cmd_land "$@" ;;
+    status) cmd_status ;;
+    help|-h|--help) usage ;;
+    *) die "unknown subcommand '$cmd' (try: lane help)" ;;
+  esac
+}
+
+main "$@"
