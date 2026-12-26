@@ -6,6 +6,11 @@ PRIMARY="${LANE_PRIMARY:-/home/inti/my-little-flake}"
 PARENT="${LANE_PARENT:-$(dirname "$PRIMARY")}"
 REMOTE="${LANE_REMOTE:-ssh://git.disroot.org/me/my-little-flake.git}"
 
+canon() { realpath -m "$1" 2>/dev/null || printf '%s\n' "$1"; }
+PRIMARY="$(canon "$PRIMARY")"
+PARENT="$(canon "$PARENT")"
+PWD_CANON="$(canon "$PWD")"
+
 die() { printf 'lane: %s\n' "$*" >&2; exit 1; }
 
 usage() {
@@ -15,25 +20,44 @@ lane - git-only lanes for my-little-flake
 Usage:
   lane new NAME                  clone a shallow (depth 1) lane on branch lane/NAME
   lane land NAME [path...]       commit paths (if given) in the lane, then fast-forward-push HEAD:dev
-  lane status                    one line per lane sibling: branch, attached?, unpushed, dirty
+  lane rebase NAME               deepen shallow history as needed, then rebase lane/NAME onto origin/dev
+  lane status                    one line per lane sibling: branch, attached?, shallow?, unpushed, dirty
   lane help
 
 Notes:
+  - NAME must match ^[a-z0-9][a-z0-9._-]{0,62}$ and contain no '..'.
+    Extra arguments to new/rebase/status/help are rejected.
   - Lanes are shallow clones (--depth 1). History beyond the tip is fetched on demand;
-    if a rebase needs more history, deepen the lane fetch first. Never rewrite dev.
-  - Land is fast-forward only: it checks origin/dev is an ancestor of HEAD and pushes
-    plain `git push origin HEAD:dev`. A divergent lane is rejected, never overwritten.
+    `lane rebase` deepens (--deepen=100, up to 10 rounds, then --unshallow once) as needed.
+    Never rewrite dev, and no force push anywhere.
+  - Land is fast-forward only: it fetches origin/dev, checks it is an ancestor of HEAD,
+    re-validates every commit in origin/dev..HEAD against commit-msg/secret rules,
+    then pushes plain `git push origin HEAD:dev`. A divergent lane is rejected, never overwritten.
+  - Land with paths dies if the index is not already clean (no bundling of unrelated staged work).
+    Land without paths requires a clean index AND clean worktree, and still re-validates commits
+    (catches --no-verify commits). On push rejection: lane rebase NAME && lane land NAME.
   - No jj inside lanes. Commits are real git commits, so .githooks fire.
+  - Guard: refuses to run inside the primary tree (canonical-path compare, so symlink
+    tricks via LANE_DIR/PWD do not bypass it).
   - Env: LANE_REMOTE (default ssh://git.disroot.org/me/my-little-flake.git),
-    LANE_DIR (exact lane dir for new/land), LANE_PARENT (default: primary's parent),
+    LANE_DIR (exact lane dir for new/land/rebase), LANE_PARENT (default: primary's parent),
     LANE_PRIMARY (default /home/inti/my-little-flake), LANE_COMMIT_MSG.
 EOF
 }
 
 guard_primary() {
-  case "$PWD/" in
+  case "$PWD_CANON/" in
     "$PRIMARY"/*) die "refusing to run inside primary tree $PRIMARY; run from a lane sibling or elsewhere" ;;
   esac
+}
+
+validate_name() {
+  local name="$1"
+  case "$name" in
+    *..*) die "invalid lane name '$name' (must contain no '..')" ;;
+  esac
+  [[ "$name" =~ ^[a-z0-9][a-z0-9._-]{0,62}$ ]] || \
+    die "invalid lane name '$name' (must match ^[a-z0-9][a-z0-9._-]{0,62}\$)"
 }
 
 lane_dir() {
@@ -45,60 +69,150 @@ lane_dir() {
   fi
 }
 
-cmd_new() {
-  local name="${1:-}"
-  [ -n "$name" ] || die "usage: lane new NAME"
-  guard_primary
-  local dir
-  dir="$(lane_dir "$name")"
-  [ "$dir" != "$PRIMARY" ] || die "refusing to clone over primary tree $PRIMARY"
-  [ ! -e "$dir" ] || die "lane dir already exists: $dir"
-  git clone --depth 1 --branch dev "$REMOTE" "$dir"
-  git -C "$dir" checkout -b "lane/$name"
-  git -C "$dir" config core.hooksPath .githooks
-  printf 'lane %s\npath %s\nbranch %s\nHEAD %s\n' \
-    "$name" "$dir" "$(git -C "$dir" symbolic-ref HEAD)" "$(git -C "$dir" rev-parse HEAD)"
+guard_dir_not_primary() {
+  local dir_canon
+  dir_canon="$(canon "$1")"
+  case "$dir_canon/" in
+    "$PRIMARY"/*) die "refusing lane dir inside primary tree $PRIMARY: $1" ;;
+  esac
 }
 
-cmd_land() {
-  local name="${1:-}"
-  [ -n "$name" ] || die "usage: lane land NAME [path...]"
-  shift
-  guard_primary
-  local dir
-  dir="$(lane_dir "$name")"
+require_lane() {
+  local name="$1" dir="$2"
   [ -d "$dir/.git" ] || die "no lane dir for '$name' at $dir (run: lane new $name)"
   local head_ref
   head_ref="$(git -C "$dir" symbolic-ref -q HEAD || true)"
   [ "$head_ref" = "refs/heads/lane/$name" ] || \
     die "lane '$name' HEAD must be attached at refs/heads/lane/$name, got ${head_ref:-detached} in $dir"
+}
+
+index_clean() { git -C "$1" diff --cached --quiet; }
+
+# Mirror .githooks/commit-msg + pre-commit over origin/dev..HEAD.
+validate_commits() {
+  local dir="$1" sha subject len files bad
+  for sha in $(git -C "$dir" rev-list --reverse origin/dev..HEAD); do
+    subject="$(git -C "$dir" log -1 --format=%s "$sha")"
+    case "$subject" in
+      Merge\ *|Revert\ *|fixup!\ *|squash!\ *|amend!\ *) ;;
+      *)
+        printf '%s' "$subject" | grep -Eq '^(feat|fix|chore|refactor|docs|test|build|ci|perf|style|revert|secrets|host|desktop|shell|pkgs|omp|niri|home|modules|system|flake|tests)(\([A-Za-z0-9._/-]+\))?!?: [^ ].+' || \
+          die "commit $sha fails commit-msg rules (bad subject): '$subject' in $dir"
+        len="$(printf '%s' "$subject" | wc -m | tr -d ' ')"
+        [ "$len" -le 72 ] || die "commit $sha fails commit-msg rules (subject too long: $len > 72): '$subject'"
+        if printf '%s' "$subject" | grep -Eq '\.$'; then
+          die "commit $sha fails commit-msg rules (trailing period): '$subject'"
+        fi
+        ;;
+    esac
+    files="$(git -C "$dir" diff-tree --no-commit-id --name-only -r --root "$sha")"
+    bad="$(printf '%s\n' "$files" | grep -E '(^|/)(\.env$|\.env\.[^/]+$|id_rsa$|id_ed25519$|\.pem$|\.p12$|\.DS_Store$|Thumbs\.db$)$' | grep -vE '\.sops\.|/secrets/.*\.yaml$|(^|/)\.envrc$' || true)"
+    [ -z "$bad" ] || die "commit $sha touches secret/junk path(s): $bad"
+  done
+}
+
+cmd_new() {
+  [ "$#" -eq 1 ] || die "usage: lane new NAME"
+  local name="$1"
+  validate_name "$name"
+  guard_primary
+  local dir
+  dir="$(lane_dir "$name")"
+  guard_dir_not_primary "$dir"
+  [ ! -e "$dir" ] || die "lane dir already exists: $dir"
+  if ! git clone --depth 1 --branch dev "$REMOTE" "$dir"; then
+    rm -rf "$dir"
+    die "clone failed; removed partially created lane dir $dir (retry: lane new $name)"
+  fi
+  if ! git -C "$dir" checkout -b "lane/$name" || ! git -C "$dir" config core.hooksPath .githooks; then
+    rm -rf "$dir"
+    die "lane setup failed; removed partially created lane dir $dir (retry: lane new $name)"
+  fi
+  printf 'lane %s\npath %s\nbranch %s\nHEAD %s\n' \
+    "$name" "$dir" "$(git -C "$dir" symbolic-ref HEAD)" "$(git -C "$dir" rev-parse HEAD)"
+}
+
+cmd_land() {
+  [ "$#" -ge 1 ] || die "usage: lane land NAME [path...]"
+  local name="$1"
+  shift
+  validate_name "$name"
+  guard_primary
+  local dir
+  dir="$(lane_dir "$name")"
+  guard_dir_not_primary "$dir"
+  require_lane "$name" "$dir"
   git -C "$dir" fetch origin dev
   git -C "$dir" rev-parse --verify -q origin/dev >/dev/null || die "origin/dev not found after fetch in $dir"
   if ! git -C "$dir" merge-base --is-ancestor origin/dev HEAD; then
-    die "origin/dev is not an ancestor of HEAD in $dir; rebase origin/dev first (lane-local, e.g. git -C $dir rebase origin/dev)"
+    die "origin/dev is not an ancestor of HEAD in $dir; run: lane rebase $name (commit or stash-clean lane work first; lane rebase needs a clean tree)"
   fi
   if [ "$#" -gt 0 ]; then
+    index_clean "$dir" || die "index not clean; commit or unstage first (paths mode: lane land $name <path...>)"
     git -C "$dir" add -- "$@"
     git -C "$dir" commit -m "${LANE_COMMIT_MSG:-chore(lane): land $name}"
   else
-    if git -C "$dir" diff --cached --quiet; then
-      if [ -n "$(git -C "$dir" status --porcelain)" ]; then
-        die "nothing staged but lane '$name' is dirty; specify paths: lane land $name <path...>"
-      fi
-    fi
+    index_clean "$dir" || die "index not clean; commit or unstage first (no-paths mode: lane land $name)"
+    [ -z "$(git -C "$dir" status --porcelain)" ] || \
+      die "worktree not clean; specify paths: lane land $name <path...> (paths mode), or clean the tree first"
   fi
+  validate_commits "$dir"
   local old new
   old="$(git -C "$dir" rev-parse origin/dev)"
   new="$(git -C "$dir" rev-parse HEAD)"
   [ "$old" != "$new" ] || die "nothing to land: HEAD already equals origin/dev in $dir"
-  git -C "$dir" push origin HEAD:dev
+  if ! git -C "$dir" push origin HEAD:dev; then
+    die "push rejected (dev moved); run: lane rebase $name && lane land $name (commit stays safe in lane $name)"
+  fi
   printf 'landed dev %s..%s\n' "$old" "$new"
   printf 'lane %s HEAD %s\n' "$name" "$(git -C "$dir" symbolic-ref HEAD)"
 }
 
-cmd_status() {
+cmd_rebase() {
+  [ "$#" -eq 1 ] || die "usage: lane rebase NAME"
+  local name="$1"
+  validate_name "$name"
   guard_primary
-  local found=0 d branch attached unpushed dirty
+  local dir
+  dir="$(lane_dir "$name")"
+  guard_dir_not_primary "$dir"
+  require_lane "$name" "$dir"
+  [ -z "$(git -C "$dir" status --porcelain)" ] || \
+    die "lane '$name' is dirty; commit or clean the worktree/index before rebase: $dir"
+  git -C "$dir" fetch origin dev
+  git -C "$dir" rev-parse --verify -q origin/dev >/dev/null || die "origin/dev not found after fetch in $dir"
+  if git -C "$dir" merge-base --is-ancestor origin/dev HEAD; then
+    printf 'lane %s already based on origin/dev\n' "$name"
+    return 0
+  fi
+  local round=0 shallow
+  while [ "$round" -lt 10 ]; do
+    shallow="$(git -C "$dir" rev-parse --is-shallow-repository)"
+    [ "$shallow" = true ] || break
+    git -C "$dir" fetch --deepen=100 origin dev || die "deepen fetch failed in $dir"
+    git -C "$dir" rev-parse --verify -q origin/dev >/dev/null || die "origin/dev not found after deepen in $dir"
+    # Break once a merge base is visible: history is deep enough to rebase.
+    if [ -n "$(git -C "$dir" merge-base HEAD origin/dev 2>/dev/null || true)" ]; then
+      break
+    fi
+    round=$((round + 1))
+  done
+  if ! git -C "$dir" merge-base --is-ancestor origin/dev HEAD; then
+    shallow="$(git -C "$dir" rev-parse --is-shallow-repository)"
+    if [ "$shallow" = true ] && [ -z "$(git -C "$dir" merge-base HEAD origin/dev 2>/dev/null || true)" ]; then
+      git -C "$dir" fetch --unshallow origin dev || die "unshallow fetch failed in $dir"
+    fi
+  fi
+  if ! git -C "$dir" rebase origin/dev; then
+    die "rebase stopped in $dir (conflict or error); resolve lane-locally: git -C $dir status, fix files, git -C $dir add <paths>, git -C $dir rebase --continue (never auto-resolve)"
+  fi
+  printf 'lane %s rebased onto origin/dev HEAD %s\n' "$name" "$(git -C "$dir" rev-parse HEAD)"
+}
+
+cmd_status() {
+  [ "$#" -eq 0 ] || die "usage: lane status"
+  guard_primary
+  local found=0 d branch attached unpushed dirty shallow
   for d in "$PARENT"/my-little-flake-*; do
     [ -d "$d/.git" ] || continue
     found=1
@@ -109,7 +223,12 @@ cmd_status() {
     fi
     unpushed="$(git -C "$d" rev-list --count origin/dev..HEAD 2>/dev/null || echo '?')"
     dirty="$(git -C "$d" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
-    printf '%s branch=%s attached=%s unpushed=%s dirty=%s\n' "$d" "$branch" "$attached" "$unpushed" "$dirty"
+    case "$(git -C "$d" rev-parse --is-shallow-repository 2>/dev/null || echo '?')" in
+      true) shallow=yes ;;
+      false) shallow=no ;;
+      *) shallow='?' ;;
+    esac
+    printf '%s branch=%s attached=%s shallow=%s unpushed=%s dirty=%s\n' "$d" "$branch" "$attached" "$shallow" "$unpushed" "$dirty"
   done
   [ "$found" = 1 ] || printf 'no lanes in %s\n' "$PARENT"
 }
@@ -119,8 +238,9 @@ main() {
   case "$cmd" in
     new) shift; cmd_new "$@" ;;
     land) shift; cmd_land "$@" ;;
-    status) cmd_status ;;
-    help|-h|--help) usage ;;
+    rebase) shift; cmd_rebase "$@" ;;
+    status) shift; cmd_status "$@" ;;
+    help|-h|--help) shift; [ "$#" -eq 0 ] || die "usage: lane help"; usage ;;
     *) die "unknown subcommand '$cmd' (try: lane help)" ;;
   esac
 }

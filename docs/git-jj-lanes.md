@@ -4,8 +4,11 @@
 
 The primary tree `/home/inti/my-little-flake` is a colocated jj repo
 (`.jj/` + `.git/`, single shared git dir). In a colocated repo, jj's
-working copy `@` owns git `HEAD`: `HEAD` is always the `@` commit ref
-(`refs/heads/...` is not stable; `HEAD=@-` in effect). Two live
+working copy: git `HEAD` is pinned at the parent commit of the jj
+working copy (`@-` in jj terms, i.e. a bare commit hash with no
+branch ref attached). So in the primary tree there is no stable
+`refs/heads/...` at `HEAD` to check out or push from — only the
+colocated working-copy commit. Two live
 experiments proved jj-in-lane cannot work:
 
 - `jj git export` in a hidden/external-mode lane detached git `HEAD`
@@ -29,9 +32,15 @@ Tool: `tools/lane` (see its `help` text). Env overrides for tests:
 `LANE_REMOTE` (default `ssh://git.disroot.org/me/my-little-flake.git`),
 `LANE_DIR`, `LANE_PARENT`, `LANE_PRIMARY`, `LANE_COMMIT_MSG`.
 
+Names must match `^[a-z0-9][a-z0-9._-]{0,62}$` and contain no `..`;
+extra arguments to `new`/`rebase`/`status`/`help` die. The primary-tree
+guard compares canonical paths (`realpath -m`) for `PRIMARY`, `PWD`,
+and the lane dir, so a crafted `LANE_DIR` or symlink cannot bypass it.
+
 1. **New** — `tools/lane new <name>` clones depth-1 `dev` to
    `../my-little-flake-<name>`, checks out `lane/<name>`, and sets
-   `core.hooksPath=.githooks` in the lane.
+   `core.hooksPath=.githooks` in the lane. If clone/setup fails, the
+   partially created dir is removed so a retry works.
 2. **Edit** — edit files in the lane only. No jj, no colocated state.
 3. **Commit** — real `git commit` in the lane (or let
    `lane land <name> <path...>` stage exactly those paths and commit).
@@ -40,16 +49,42 @@ Tool: `tools/lane` (see its `help` text). Env overrides for tests:
 4. **Land** — `tools/lane land <name> [path...]`:
    - requires `HEAD` attached at `refs/heads/lane/<name>`;
    - `git fetch origin dev`, then requires `origin/dev` to be an
-     ancestor of `HEAD` (else: rebase `origin/dev` first, lane-local);
-   - if paths are given: `git add -- <paths>` + commit (hooks enforce
-     subject/secrets; never bypassed). With no paths and a dirty tree
-     it dies with "specify paths" — there is no `commit -a`;
-   - `git push origin HEAD:dev` — plain, fast-forward only, never forced.
+    ancestor of `HEAD` (else: `lane rebase <name>` — commit or stash-clean lane work first; lane rebase needs a clean tree);
+   - with paths: dies if the index is not already clean, then
+     `git add -- <paths>` + commit (hooks enforce subject/secrets;
+     never bypassed). Without paths: requires a clean index *and* a
+     clean worktree, and re-validates every commit in
+     `origin/dev..HEAD` against the commit-msg rules (subject
+     regex/length/period, allowing `Merge`/`Revert`/`fixup!`/
+     `squash!`/`amend!`) and the pre-commit secret paths (`.envrc`
+     exempt) — so `--no-verify` commits are caught before push;
+   - `git push origin HEAD:dev` — plain, fast-forward only, never
+     forced. On rejection (race: `dev` moved after the fetch check)
+     it dies with `lane rebase <name> && lane land <name>`; the lane
+     commit stays safe locally.
 5. **Status** — `tools/lane status` prints one line per lane sibling:
-   branch, attached?, unpushed commits vs `origin/dev`, dirty count.
+   branch, attached?, shallow?, unpushed commits vs `origin/dev`,
+   dirty count. `unpushed` uses the lane's last-fetched `origin/dev`,
+   which may be stale (no fetch is done by `status`).
 
-Depth note: lanes are shallow (`--depth 1`). If a rebase needs more
-history, deepen the lane fetch first; never rewrite `dev`.
+## Rebase after divergence
+
+Lanes are shallow (`--depth 1`), so a lane based on an older `dev`
+usually cannot `git rebase origin/dev` directly: the merge base may
+not be in the shallow history. Use `tools/lane rebase <name>`:
+
+1. requires `HEAD` attached at `refs/heads/lane/<name>` and a clean
+   worktree/index;
+2. `git fetch origin dev`; if `origin/dev` is already an ancestor,
+   done (no-op);
+3. while shallow and no merge base is visible: `git fetch
+   --deepen=100 origin dev`, up to 10 rounds, then
+   `git fetch --unshallow origin dev` once;
+4. `git rebase origin/dev`. On conflict it dies with resolve
+   instructions (`git status`, fix, `git add`, `rebase --continue`)
+   and never auto-resolves; then `lane land <name>`.
+
+Depth note: never rewrite `dev` to work around shallow history.
 
 ## Primary repo jj config
 
@@ -88,12 +123,32 @@ rejected by the ancestor check before any push, and by git itself
 (non-ff refusal) if that check is ever bypassed. Recovery from a bad
 land is a new, forward commit on a fresh lane — never a rewrite.
 
+## Hardening guarantees
+
+- **H1 (no index bundling):** `land <name> <paths...>` dies with
+  "index not clean" if anything is already staged, before `git add`.
+- **H2 (no-paths surprise):** no-paths `land` requires a clean index
+  and a clean worktree, then re-validates every commit in
+  `origin/dev..HEAD` (commit-msg rules + secret paths) before push.
+- **H3 (names/args):** `new`/`land`/`rebase` validate
+  `^[a-z0-9][a-z0-9._-]{0,62}$` and reject `..`; extra args die.
+- **H4 (primary guard):** canonical-path (`realpath -m`) comparison
+  for `PRIMARY`, `PWD`, and the lane dir — symlink/`LANE_DIR` tricks
+  cannot bypass it.
+- **M1 (shallow rebase):** `lane rebase <name>` deepens as needed
+  (see above); land's ancestor-fail message points at it.
+- **M2 (push race):** push failure dies with
+  `lane rebase <name> && lane land <name>`; commit stays in lane.
+- **M3 (new cleanup):** failed clone/setup removes the partial dir.
+- **M4 (.envrc):** `pre-commit` exempts `.envrc`; `.env`/`.env.*`,
+  keys, certs stay blocked.
+
 ## Recovery
 
 Lane-local only, on your own `lane/<name>` branch:
 
 - reflog / `git reset --soft|mixed HEAD~n` on `lane/<name>` before landing;
-- rebase onto a newer `origin/dev` (deepen the shallow fetch if needed);
+- rebase onto a newer `origin/dev` (`lane rebase <name>` deepens first);
 - discard the lane dir and `lane new` again.
 
 Once landed to `dev`, recovery is a forward fix commit. Never touch

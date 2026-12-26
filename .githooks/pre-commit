@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # block obvious secret/junk files from being committed (sops *.yaml are encrypted and allowed)
-bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)(\.env$|\.env\.[^/]+$|id_rsa$|id_ed25519$|\.pem$|\.p12$|\.DS_Store$|Thumbs\.db$)$' | grep -vE '\.sops\.|/secrets/.*\.yaml$' || true)
+# .envrc is exempt (direnv file, no secrets by convention here); .env/.env.* stay blocked.
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)(\.env$|\.env\.[^/]+$|id_rsa$|id_ed25519$|\.pem$|\.p12$|\.DS_Store$|Thumbs\.db$)$' | grep -vE '\.sops\.|/secrets/.*\.yaml$|(^|/)\.envrc$' || true)
 if [ -n "$bad" ]; then
   echo "pre-commit: refusing to commit possible secret/junk files:" >&2
   printf '%s\n' "$bad" >&2
