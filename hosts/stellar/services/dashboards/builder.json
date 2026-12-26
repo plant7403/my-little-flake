@@ -29,13 +29,13 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "title": "Scrape Up (builder-*)",
+      "title": "Scrape Up (builder-.*)",
       "type": "stat",
       "targets": [
         {
           "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
           "editorMode": "code",
-          "expr": "up{job=~\"builder-*\"}",
+          "expr": "up{job=~\"builder-.*\"}",
           "legendFormat": "{{job}}/{{instance}}",
           "refId": "A"
         }

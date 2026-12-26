@@ -158,6 +158,7 @@ in
     }))
     (mkIf cfg.nh {
       programs.nh.enable = true;
+      programs.nh.package = inputs.tern-plugins-nom.packages.${pkgs.system}.nh;
       programs.nh.flake = "/home/inti/my-little-flake";
       programs.nh.clean = {
         enable = true;

@@ -559,7 +559,12 @@
       "i915.dmc_firmware_path=\"\""
     ];
 
-    kernel.sysctl."vm.swappiness" = 20;
+    # 20->60: with zswap (compressed RAM) fronting disk swap, parking idle
+    # anon (old omp/Brave sessions) in the pool beats disk thrash. PSI was
+    # some avg10=34% at 20 with 7.1/8G disk swap used. See disk-config 32G.
+    kernel.sysctl."vm.swappiness" = 60;
+    kernel.sysctl."vm.page-cluster" = 0;
+    kernel.sysctl."vm.watermark_boost_factor" = 0;
   };
   services.irqbalance.enable = true;
 
@@ -693,6 +698,19 @@
   programs.wireshark.dumpcap.enable = true;
   programs.wireshark.enable = true;
   programs.wireshark.usbmon.enable = true;
+
+  # Tern plugins (and some upstream scripts) hardcode FHS paths that do not
+  # exist on NixOS. Do not create macOS-only sentinels such as
+  # /usr/bin/osascript, which Overseer uses to detect macOS.
+  system.activationScripts.ternCompatPaths.text = ''
+    mkdir -p /bin /usr/bin
+    ln -sfn ${pkgs.bashInteractive}/bin/bash /bin/bash
+    ln -sfn ${pkgs.coreutils}/bin/readlink /usr/bin/readlink
+    ln -sfn ${pkgs.findutils}/bin/find /usr/bin/find
+    ln -sfn ${pkgs.coreutils}/bin/ls /bin/ls
+    ln -sfn ${pkgs.coreutils}/bin/pwd /bin/pwd
+    ln -sfn ${pkgs.coreutils}/bin/sleep /bin/sleep
+  '';
 
   xdg.portal = {
     enable = true;

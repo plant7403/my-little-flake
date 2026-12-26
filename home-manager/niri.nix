@@ -5,6 +5,15 @@
   inputs,
   ...
 }:
+let
+  stylixPalette = builtins.fromJSON (builtins.readFile ./config/stylix.json);
+  dark = stylixPalette.dark or { };
+  niriActiveFrom = dark.mPrimary or "#00eaff";
+  niriActiveTo = dark.mError or "#ff29a8";
+  niriInactiveFrom = "#505050";
+  niriInactiveTo = "#808080";
+  niriUrgent = "#9b0000";
+in
 {
   programs.niri = {
     enable = true;
@@ -106,16 +115,16 @@
           width = 4;
           active = {
             gradient = {
-              from = "#00eaff";
-              to = "#ff29a8";
+              from = niriActiveFrom;
+              to = niriActiveTo;
               angle = 180;
               relative-to = "workspace-view";
             };
           };
           inactive = {
             gradient = {
-              from = "#505050";
-              to = "#808080";
+              from = niriInactiveFrom;
+              to = niriInactiveTo;
               angle = 180;
               relative-to = "workspace-view";
             };
@@ -125,22 +134,22 @@
           enable = false;
           active = {
             gradient = {
-              from = "#00eaff";
-              to = "#ff29a8";
+              from = niriActiveFrom;
+              to = niriActiveTo;
               angle = 45;
               relative-to = "workspace-view";
             };
           };
           inactive = {
             gradient = {
-              from = "#404040";
-              to = "#909090";
+              from = niriInactiveFrom;
+              to = niriInactiveTo;
               angle = 45;
               relative-to = "workspace-view";
             };
           };
           urgent = {
-            color = "#9b0000";
+            color = niriUrgent;
           };
         };
         shadow = {
@@ -216,6 +225,7 @@
       includes = [
         "${config.home.homeDirectory}/.config/niri/base-animations.kdl"
         "${config.home.homeDirectory}/.config/niri/animations.kdl"
+        "${config.home.homeDirectory}/.config/niri/oomox-theme.kdl"
       ];
 
       window-rules = [

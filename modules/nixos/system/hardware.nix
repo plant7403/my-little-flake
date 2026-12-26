@@ -318,8 +318,16 @@ in
       #   algorithm = "lz4";
       #   memoryPercent = 100;
       # };
+      # Declarative: these were live-only cmdline params (zstd/50%/90%/shrinker)
+      # invisible in the flake. Compressor+pool in boot.zswap; threshold/shrinker
+      # via kernelParams (no option). 50% of 16GiB RAM = 8GiB pool cap.
       boot.zswap.enable = true;
+      boot.zswap.compressor = "zstd";
       boot.zswap.maxPoolPercent = 50;
+      boot.zswap.acceptThresholdPercent = 90;
+      boot.kernelParams = [
+        "zswap.shrinker_enabled=1"
+      ];
 
       boot.tmp.useZram = true;
 

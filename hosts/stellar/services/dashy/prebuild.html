@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prebuild cache status</title>
+<style>
+  :root { --bg:#11141b; --s:#1a1f2a; --s2:#232a38; --b:#3a4356; --t:#e8e9f3; --m:#a7b3c9; --ok:#59d39f; --warn:#f0c36a; --bad:#ff8a8a; --acc:#b187f5; --mono: ui-monospace, "JetBrains Mono", monospace; }
+  *{box-sizing:border-box} body{margin:0;padding:14px;background:transparent;color:var(--t);font:13px/1.45 Inter,system-ui,sans-serif}
+  .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-end;margin-bottom:10px;flex-wrap:wrap}
+  h1{margin:0;font-size:15px;font-weight:650;color:var(--acc)} .sub{color:var(--m);font-size:11px}
+  .controls{display:flex;gap:8px;align-items:center}
+  button{background:var(--s2);color:var(--t);border:1px solid var(--b);border-radius:7px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer}
+  button:hover{border-color:var(--acc)}
+  .stamp{color:var(--m);font-size:10px;font-family:var(--mono)}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .pill{background:var(--s);border:1px solid var(--b);border-radius:999px;padding:3px 9px;font-size:11px;color:var(--m)}
+  .pill b{color:var(--t);margin-right:4px}
+  .card{background:var(--s);border:1px solid var(--b);border-radius:10px;overflow:hidden;margin-bottom:8px}
+  .card-head{background:var(--s2);padding:7px 10px;border-bottom:1px solid var(--b);font-weight:600;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .card-body{padding:8px 10px}
+  .row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #262c3a}
+  .row:last-child{border-bottom:none}
+  .label{color:var(--m)}
+  .value{font-family:var(--mono);font-size:12px}
+  .val-ok{color:var(--ok)} .val-warn{color:var(--warn)} .val-bad{color:var(--bad)} .val-mute{color:var(--m)}
+  .muted{color:var(--m);font-size:11px}
+  .err{color:var(--bad);font-size:12px;padding:10px;background:#ff8a8a12;border:1px solid #ff8a8a44;border-radius:8px}
+  .filter{background:var(--s2);color:var(--t);border:1px solid var(--b);border-radius:7px;padding:5px 10px;font:inherit;font-size:11px;min-width:160px}
+  .chip{font-size:10px;padding:1px 7px;border-radius:999px;font-family:var(--mono);border:1px solid var(--b);color:var(--m)}
+  .chip.ok{color:var(--ok);border-color:var(--ok);background:#59d39f18}
+  .chip.bad{color:var(--bad);border-color:var(--bad);background:#ff8a8a18}
+  .chip.cancelled{color:var(--warn);border-color:var(--warn);background:#f0c36a18}
+  .chip.workflow{color:var(--acc);border-color:var(--acc);background:#b187f518}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Prebuild cache</h1>
+      <div class="sub">GitHub Actions nix-build.yml on branch dev · refreshed every 30s</div>
+    </div>
+    <div class="controls">
+      <button id="refresh">Refresh</button>
+      <span class="stamp" id="stamp">loading…</span>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="err"></div>
+  <div id="cards"></div>
+<script>
+const $ = id => document.getElementById(id);
+const BASE = 'https://api.github.com/repos/plant7403/my-little-flake';
+let data = {cached: [], runs: []};
+function esc(s){return String(s??'').replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function cls(c){return c===true?'ok':c===false?'bad':'mute';}
+function chip(c){return c===true?'ok':c===false?'bad':'warn';}
+async function gh(path){
+  const r = await fetch(path, {headers:{Accept:'application/vnd.github+json'}, cache:'no-store'});
+  if(!r.ok) throw new Error('HTTP '+r.status+' for '+path);
+  return r.json();
+}
+function statusIcon(c){
+  const cl=cls(c);
+  return c===true?'&#10003;':c===false?'&#10007;':'&#8734;';
+}
+function htmlState(c){return c===true?'cached':c===false?'missing':'pending';}
+function render(){
+  const shows = $('stats');
+  shows.innerHTML = `
+    <span class="pill"><b>${data.cached.length}</b>targets</span>
+    <span class="pill"><b>${data.runs.length}</b>latest runs</span>
+    <span class="pill"><b>${data.cached.filter(t=>t.ok===true).length}</b>cached</span>`;
+  const cards = [];
+  for(const t of data.cached){
+    cards.push(`
+      <div class="card">
+        <div class="card-head">
+          ${esc(t.label||t.id)}
+          <span class="chip ${chip(t.ok)}">${htmlState(t.ok)}</span>
+        </div>
+        <div class="card-body">
+          <div class="row"><span class="label">hash</span><span class="value">${esc(t.hash)}</span></div>
+          <div class="row"><span class="label">store path</span><span class="value">${esc(t.storePath||'')}</span></div>
+          <div class="row"><span class="label">workflow job</span><span class="value">${esc(t.job||'')}</span></div>
+          <div class="row"><span class="label">build time</span><span class="value">${esc(t.buildTime||'')}</span></div>
+          <div class="row"><span class="label">note</span><span class="value val-mute">${esc(t.note||'')}</span></div>
+        </div>
+      </div>`);
+  }
+  for(const r of data.runs){
+    const jobs = r.jobs||[];
+    cards.push(`
+      <div class="card">
+        <div class="card-head">
+          workflow run #${r.run_number} (id ${r.id})
+          <span class="chip workflow">${r.conclusion||'?'} · ${r.status}</span>
+        </div>
+        <div class="card-body">
+          <div class="row"><span class="label">branch / event</span><span class="value">${esc(r.head_branch||'')} / ${esc(r.event||'')}</span></div>
+          <div class="row"><span class="label">workflow</span><span class="value">${esc(r.path||'nix-build.yml')}</span></div>
+          <div class="row"><span class="label">conclusion</span><span class="value val-${cls(r.conclusion===null?null:r.conclusion!=='cancelled' && r.conclusion!==null && r.conclusion!==undefined ? r.conclusion=='success' : null)}">${esc(r.conclusion||'running')}</span></div>
+          <div class="row"><span class="label">created</span><span class="value">${esc(new Date(r.created_at||0).toLocaleString())}</span></div>
+          <div class="row"><span class="label">jobs</span><span class="value">${esc(jobs.length+'')}</span></div>
+        </div>
+      </div>`);
+    for(const j of jobs.slice(0,8)){
+      cards.push(`
+        <div class="card">
+          <div class="card-head">
+            ${esc(j.name||'job')}
+            <span class="chip ${chip(j.conclusion!=='cancelled'&&j.conclusion!==null? j.conclusion!=='failure': null)}">${esc(j.conclusion||'running')}</span>
+          </div>
+          <div class="card-body">
+          ${(j.steps||[]).map(s=>`<div class="row"><span class="label">step ${s.number}</span><span class="value val-${cls(s.conclusion!=='cancelled'&&s.conclusion!==null ? s.conclusion!=='failure':null)}">${esc(s.name||'step')} ${esc(s.conclusion||'running')}</span></div>`).join('')}
+          </div>
+        </div>`);
+    }
+  }
+  $('cards').innerHTML = cards.join('') || '<div class="muted">No data yet.</div>';
+  $('stamp').textContent = 'updated ' + new Date().toLocaleTimeString();
+}
+async function load(){
+  $('err').innerHTML = '';
+  try {
+    const targets = [
+      {id:'color-banner',label:'color-banner-0.5.2',hash:'vjyijzc2wcfynqzhmlcrr2pi8jbsjada',storePath:'/nix/store/vjyijzc2wcfynqzhmlcrr2pi8jbsjada-color-banner-0.5.2',attr:'packages.x86_64-linux.color-banner',job:'Pre-cache color-banner',buildTime:'~1 min',note:'Pre-cache job succeeded and pushed to cake-cache.'},
+      {id:'lightning-matrix-client',label:'lightning-matrix-client-git',hash:'8w9zvy4i8k2l25f6w0dg65r4fx99gn4h',storePath:'/nix/store/8w9zvy4i8k2l25f6w0dg65r4fx99gn4h-lightning-matrix-client-git',attr:'packages.x86_64-linux.lightning-matrix-client',job:'Pre-cache lightning-matrix',buildTime:'~90 min (1133 C++ objects)',note:'Cancelled at the 60-min GitHub Actions limit at [772/1133]; Push to cake-cache was skipped.'}
+    ];
+    const cached = targets.map(t => t);
+    const runsResp = await gh('/actions/workflows/nix-build.yml/runs?branch=dev&per_page=4');
+    const runs = [];
+    for(const run of (runsResp.workflow_runs||[])){
+      let jobs = [];
+      try {
+        const jd = await gh(`/actions/runs/${run.id}/jobs?per_page=30`);
+        jobs = jd.jobs||[];
+      } catch(e){ jobs = []; }
+      runs.push({...run, jobs});
+    }
+    data = {cached: targets, runs};
+    render();
+  } catch(e) {
+    $('err').innerHTML = `<div class="err">Failed to load prebuild status (${esc(e.message)}). GitHub public API may be rate-limited; retry with Refresh.</div>`;
+    $('stamp').textContent = 'error';
+  }
+}
+$('refresh').addEventListener('click', load);
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

@@ -13,6 +13,7 @@
     ./lock-agent.nix
     ./deskmat.nix
     ./pocket-id.nix
+    ./tern-plugins.nix
   ];
 
   # Heavy apps removed from declarative closure — install imperatively:
@@ -136,7 +137,9 @@
     enable = true;
     settings = {
       program_options = {
-        file_manager = "${pkgs.nemo-with-extensions.override { extensions = [ pkgs.nemo-fileroller ]; }}/bin/nemo";
+        file_manager = "${
+          pkgs.nemo-with-extensions.override { extensions = [ pkgs.nemo-fileroller ]; }
+        }/bin/nemo";
         udisks_version = 2;
       };
     };

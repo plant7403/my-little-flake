@@ -1,7 +1,63 @@
 # dashy.nix — personal services dashboard (Dashy static build via nginx)
 {
+  pkgs,
   ...
 }:
+let
+  ssBin = "${pkgs.iproute2}/bin/ss";
+  psBin = "${pkgs.procps}/bin/ps";
+  dashyPortsJson = pkgs.writeText "dashy-ports-json.py" ''
+    #!/usr/bin/env python3
+    """Regenerate /var/lib/dashy-status/ports.json from ss -tulnp."""
+    import json, os, re, subprocess, sys, tempfile
+    from datetime import datetime, timezone
+    OUT = "/var/lib/dashy-status/ports.json"
+    LINE = re.compile(r"^(tcp|udp)\s+(LISTEN|UNCONN)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s*(.*)$")
+    USERS = re.compile(r'users:\(\((?:"?)([^",]+)(?:"?),')
+    PID = re.compile(r"pid=(\d+)")
+    def split_port(addr):
+        m = re.match(r"^\[(.+)\]:(\d+)$", addr)
+        if m: return m.group(1), m.group(2)
+        if ":" in addr:
+            h, p = addr.rsplit(":", 1); return h, p
+        return addr, ""
+    def scope(h):
+        if h in ("0.0.0.0", "*", "[::]", "::"): return "public"
+        if h in ("127.0.0.1", "[::1]", "::1", "localhost") or h.startswith("127."): return "localhost"
+        if h.startswith("100.64."): return "tailnet"
+        if h.startswith("192.168."): return "lan"
+        return "other"
+    def user_for(pid):
+        if not pid: return ""
+        try:
+            return subprocess.check_output(["${psBin}", "-o", "user=", "-p", pid], text=True, timeout=3).strip()
+        except Exception: return ""
+    def main():
+        raw = subprocess.check_output(["${ssBin}", "-tulnp"], text=True, timeout=15)
+        items = []
+        for line in raw.splitlines():
+            m = LINE.match(line.strip())
+            if not m: continue
+            proto, state, _r, _s, local, _peer, rest = m.groups()
+            host, port = split_port(local)
+            name_m = USERS.search(rest)
+            pid_m = PID.search(rest)
+            proc = name_m.group(1) if name_m else ""
+            pid = pid_m.group(1) if pid_m else ""
+            items.append({
+                "proto": proto, "addr": host, "port": int(port) if str(port).isdigit() else port,
+                "proc": proc or (f"pid:{pid}" if pid else ""),
+                "user": user_for(pid), "unit": "", "detail": state, "scope": scope(host),
+            })
+        items.sort(key=lambda i: (str(i["port"])))
+        data = {"host": "stellar", "updated": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), "items": items}
+        os.makedirs(os.path.dirname(OUT), exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(OUT), suffix=".tmp")
+        with os.fdopen(fd, "w") as f: json.dump(data, f)
+        os.replace(tmp, OUT)
+    if __name__ == "__main__": main()
+  '';
+in
 
 {
   services.dashy = {
@@ -170,6 +226,40 @@
           ];
         }
         {
+          name = "System";
+          icon = "fas fa-server";
+          displayData = {
+            cols = 1;
+            rows = 1;
+          };
+          items = [
+            {
+              title = "Listening ports";
+              description = "All TCP/UDP listeners on stellar";
+              url = "http://dashy.local/dashy-status/ports.html";
+              icon = "fas fa-network-wired";
+              statusCheck = false;
+            }
+          ];
+        }
+        {
+          name = "Prebuild cache";
+          icon = "si-githubactions";
+          displayData = {
+            cols = 1;
+            rows = 1;
+          };
+          items = [
+            {
+              title = "Prebuild status";
+              description = "nix-build.yml on dev · where and why it stopped";
+              url = "http://dashy.local/dashy-status/prebuild.html";
+              icon = "fas fa-box";
+              statusCheck = false;
+            }
+          ];
+        }
+        {
           name = "NixOS refs";
           icon = "si-nixos";
           displayData = {
@@ -215,6 +305,43 @@
   # land on the default :80 vhost. Named traffic (inti.wtf, ACME http-01)
   # still routes by server_name, so this hijacks nothing.
   services.nginx.virtualHosts."dashy.local".default = true;
+  services.nginx.virtualHosts."dashy.local".locations."/dashy-status" = {
+    root = "/home/inti/my-little-flake/hosts/stellar/services/dashy";
+    tryFiles = "$uri $uri/ /index.html";
+  };
+
+  services.nginx.virtualHosts."dashy.local".locations."= /dashy-status/ports.json" = {
+    root = "/var/lib/dashy-status";
+    extraConfig = ''
+      add_header Cache-Control "no-cache" always;
+      rewrite ^ /ports.json break;
+    '';
+  };
+
+  systemd.services.dashy-ports-json = {
+    description = "Regenerate Dashy listening-ports snapshot";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      StateDirectory = "dashy-status";
+      StateDirectoryMode = "0755";
+      ExecStart = "${pkgs.python3}/bin/python3 ${dashyPortsJson}";
+    };
+  };
+
+  systemd.timers.dashy-ports-json = {
+    description = "Refresh Dashy listening-ports snapshot";
+    wantedBy = [ "timers.target" ];
+    after = [ "network-online.target" ];
+    timerConfig = {
+      OnBootSec = "10s";
+      OnUnitActiveSec = "30s";
+      Persistent = true;
+      AccuracySec = "2s";
+    };
+  };
+
   # dashy.local resolves locally; nginx serves Dashy on port 80.
   networking.extraHosts = ''
     127.0.0.1 dashy.local

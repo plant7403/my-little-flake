@@ -338,16 +338,64 @@ in
             }
           ];
         }
+        # Local programs that already expose Prometheus /metrics on loopback:
+        # Grafana, grain (microVM manager), VictoriaLogs, VictoriaTraces.
+        # Syncthing's /metrics needs its GUI API key. The key lives in sops
+        # (metrics/syncthing_api_key) and is passed via LoadCredential; VM accepts
+        # Bearer auth and reads bearer_token_file, so no secret enters the Nix store.
+        {
+          job_name = "syncthing";
+          scrape_interval = "60s";
+          bearer_token_file = "/run/credentials/victoriametrics.service/syncthing-api-key";
+          static_configs = [
+            {
+              targets = [ "127.0.0.1:8384" ];
+              labels.service = "syncthing";
+            }
+          ];
+        }
+        {
+          job_name = "local-services";
+          scrape_interval = "60s";
+          static_configs = [
+            {
+              targets = [ "127.0.0.1:2345" ];
+              labels.service = "grafana";
+            }
+            {
+              targets = [ "127.0.0.1:7474" ];
+              labels.service = "grain";
+            }
+            {
+              targets = [ "127.0.0.1:9428" ];
+              labels.service = "victorialogs";
+            }
+            {
+              targets = [ "127.0.0.1:10428" ];
+              labels.service = "victoriatraces";
+            }
+          ];
+        }
       ];
     };
   };
-  services.prometheus.exporters.node.enable = true;
+  services.prometheus.exporters.node = {
+    enable = true;
+    enabledCollectors = [ "systemd" ];
+  };
 
   # On-demand 2026-10-01 (with grafana): manual start only, see
   # grafana-dash.nix for the start command. node-exporter stays always-on
   # (tiny, and the builder-health-check timer uses :9100 too).
-  systemd.services.victoriametrics.wantedBy = lib.mkForce [ ];
-
+  systemd.services.victoriametrics = {
+    wantedBy = lib.mkForce [ ];
+    # DynamicUser=true: VM cannot own a sops secret file directly, so root
+    # passes it as a systemd credential readable inside the service sandbox.
+    serviceConfig.LoadCredential = "syncthing-api-key:${
+      config.sops.secrets."metrics/syncthing_api_key".path
+    }";
+  };
+  sops.secrets."metrics/syncthing_api_key" = { };
   systemd.services.builder-rotator-adapter = {
     description = "Republish builder rotator proxy JSON as Prometheus metrics (127.0.0.1:9116)";
     # On-demand 2026-10-01 (with grafana): manual start only, see

@@ -109,6 +109,99 @@
     lightning-matrix = {
       url = "git+https://github.com/lightning-matrix/lightning";
     };
+
+    # Tern plugins (declaratively linked into ~/.config/tern/plugins/<id>).
+    # Monorepos: source the plugin subdir from the pinned repo.
+    tern-kai = {
+      url = "github:Yupmoh/tern-plugins";
+      flake = false;
+    };
+    tern-todocanvas = {
+      url = "github:duzui300/tern-plugins";
+      flake = false;
+    };
+    tern-flashcards = {
+      url = "github:peterrauscher/tern-flashcards";
+      flake = false;
+    };
+    tern-omp-bridge = {
+      url = "github:theblazehen/tern-omp-bridge";
+      flake = false;
+    };
+    # omp-stretch Tern-side click router (needed when omp < 19.8.7; host has omp 19.8.4).
+    tern-omp-stretch = {
+      url = "github:materemias/omp-stretch";
+      flake = false;
+    };
+    tern-overseer = {
+      url = "github:mmnavarr/overseer/511bcf8a170887949e504b298fa0aba47b40aab8";
+      flake = false;
+    };
+
+    tern-git-tasks = {
+      url = "github:meviusisback/git-tasks-tern";
+      flake = false;
+    };
+
+    tern-beads = {
+      url = "github:wangm23456/tern-plugin-beads";
+      flake = false;
+    };
+    tern-blastworks-tools = {
+      url = "github:blastworksai/tools";
+      flake = false;
+    };
+    # Newly added Awesome Tern picks (pure Luau / activation-managed).
+    tern-forgejo-tui = {
+      url = "github:Seljuke/tern-forgejo-tui";
+      flake = false;
+    };
+    tern-obsidian = {
+      url = "github:dbydd/tern-obsidian";
+      flake = false;
+    };
+    pinentry-tern = {
+      url = "github:etnperlong/pinentry-tern";
+      flake = false;
+    };
+    tern-jj-status = {
+      url = "github:resYuto/tern-jj";
+      flake = false;
+    };
+    omp-cache-meter = {
+      url = "github:andreiverdes/omp-cache-meter";
+      flake = false;
+    };
+    tern-agent-scheduler = {
+      url = "github:bmanturner/tern-agent-scheduler";
+      flake = false;
+    };
+    # Remaining Awesome Tern picks (not zero-cost, activation-managed where needed).
+    tern-annotate = {
+      url = "github:hyper-stition/tern-annotate";
+      flake = false;
+    };
+    tern-pr-guide = {
+      url = "github:jubbydev/tern-pr-guide";
+      flake = false;
+    };
+    sterna = {
+      url = "github:materemias/sterna";
+      flake = false;
+    };
+    tern-pdf = {
+      url = "github:cxnmai/tern-pdf";
+      flake = false;
+    };
+    tern-margin = {
+      url = "github:Noctivoro/tern-margin";
+      flake = false;
+    };
+    # tern-nom draws nom/nix build output natively in Tern (also wraps nh).
+    tern-plugins-nom = {
+      url = "github:tdortman/tern-plugins";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
   outputs =
     {

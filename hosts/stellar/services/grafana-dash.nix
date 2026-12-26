@@ -18,7 +18,7 @@
         enable_gzip = true;
       };
       security.admin_email = "me@uwuu.space";
-      security.secret_key = config.sops.secrets."metrics/grafana".path;
+      security.secret_key = "$__file{${config.sops.secrets."metrics/grafana".path}}";
       analytics.reporting_enabled = false;
     };
 
@@ -67,6 +67,7 @@
     declarativePlugins = with pkgs.grafanaPlugins; [
       victoriametrics-metrics-datasource
       victoriametrics-logs-datasource
+      jaeger
     ];
   };
 
@@ -78,8 +79,8 @@
   # On-demand 2026-10-01 (slim-the-build): no auto-start. Grafana needs
   # victoriametrics + victorialogs for data; victoriatraces is optional.
   # Start everything with:
-  #   sudo systemctl start victorialogs systemd-journal-upload victoriametrics victoriatraces grafana
-  # Stop with: sudo systemctl stop grafana victoriatraces victoriametrics systemd-journal-upload victorialogs
+  #   sudo systemctl start victorialogs systemd-journal-upload victoriametrics victoriatraces builder-rotator-adapter grafana
+  # Stop with: sudo systemctl stop grafana builder-rotator-adapter victoriatraces victoriametrics systemd-journal-upload victorialogs
   systemd.services.grafana = {
     wantedBy = lib.mkForce [ ];
     unitConfig = {
@@ -99,9 +100,10 @@
   };
 
   # Provision dashboards: vendored dashboards (dashboards/)
-  system.activationScripts.grafana-dashboards = ''
+  system.activationScripts.grafana-dashboards = lib.stringAfter [ "var" ] ''
     mkdir -p /var/lib/grafana-dashboards
+    rm -f /var/lib/grafana-dashboards/*.json
     cp ${./dashboards}/*.json /var/lib/grafana-dashboards/
-    chown grafana:grafana /var/lib/grafana-dashboards/*.json
+    chown -R grafana:grafana /var/lib/grafana-dashboards
   '';
 }

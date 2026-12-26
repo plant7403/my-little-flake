@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening ports</title>
+<style>
+  :root { --bg:#11141b; --s:#1a1f2a; --s2:#232a38; --b:#3a4356; --t:#e8e9f3; --m:#a7b3c9; --ok:#59d39f; --warn:#f0c36a; --pub:#ff8a8a; --acc:#b187f5; --mono: ui-monospace, "JetBrains Mono", monospace; }
+  *{box-sizing:border-box} body{margin:0;padding:14px;background:transparent;color:var(--t);font:13px/1.45 Inter,system-ui,sans-serif}
+  .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-end;margin-bottom:10px;flex-wrap:wrap}
+  h1{margin:0;font-size:15px;font-weight:650;color:var(--acc)} .sub{color:var(--m);font-size:11px}
+  .controls{display:flex;gap:8px;align-items:center}
+  button{background:var(--s2);color:var(--t);border:1px solid var(--b);border-radius:7px;padding:5px 10px;font:inherit;font-size:11px;cursor:pointer}
+  button:hover{border-color:var(--acc)}
+  .stamp{color:var(--m);font-size:10px;font-family:var(--mono)}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .pill{background:var(--s);border:1px solid var(--b);border-radius:999px;padding:3px 9px;font-size:11px;color:var(--m)}
+  .pill b{color:var(--t);margin-right:4px}
+  table{width:100%;border-collapse:collapse;background:var(--s);border:1px solid var(--b);border-radius:10px;overflow:hidden}
+  th,td{padding:7px 9px;text-align:left;border-bottom:1px solid #2a3140;vertical-align:top}
+  th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--m);background:#151922;position:sticky;top:0}
+  tr:last-child td{border-bottom:none}
+  code{font-family:var(--mono);font-size:11px}
+  .port{color:#9ad1ff;font-family:var(--mono);font-weight:600}
+  .proto{font-size:10px;padding:2px 6px;border-radius:999px;font-family:var(--mono);border:1px solid var(--b);color:var(--m)}
+  .scope{font-size:10px;padding:2px 7px;border-radius:999px;font-weight:600}
+  .scope.public{color:var(--pub);background:#ff8a8a18;border:1px solid #ff8a8a44}
+  .scope.local{color:var(--ok);background:#59d39f18;border:1px solid #59d39f44}
+  .scope.tailnet{color:#9ad1ff;background:#9ad1ff18;border:1px solid #9ad1ff44}
+  .scope.other{color:var(--warn);background:#f0c36a18;border:1px solid #f0c36a44}
+  .muted{color:var(--m)}
+  .err{color:var(--pub);font-size:12px;padding:10px;background:#ff8a8a12;border:1px solid #ff8a8a44;border-radius:8px}
+  .filter{background:var(--s2);color:var(--t);border:1px solid var(--b);border-radius:7px;padding:5px 10px;font:inherit;font-size:11px;min-width:160px}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Listening ports</h1>
+      <div class="sub">Live snapshot from <code>ss -tulnp</code> on stellar · refreshed by systemd timer</div>
+    </div>
+    <div class="controls">
+      <input class="filter" id="q" placeholder="filter port/process/address">
+      <button id="refresh">Refresh</button>
+      <span class="stamp" id="stamp">loading…</span>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="err"></div>
+  <div style="overflow:auto; max-height: 70vh;">
+    <table>
+      <thead><tr><th>Scope</th><th>Proto</th><th>Address</th><th>Port</th><th>Process</th><th>User</th><th>Unit / detail</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </div>
+<script>
+const $ = id => document.getElementById(id);
+let data = null;
+function esc(s){return String(s??'').replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function scopeClass(s){return ({public:'public',localhost:'local',loopback:'local',tailnet:'tailnet',wildcard:'public',lan:'other'}[s]||'other'); }
+function scopeLabel(s){return ({public:'public',localhost:'localhost',loopback:'loopback',tailnet:'tailnet',wildcard:'wildcard',lan:'lan'}[s]||s||'other'); }
+function render(){
+  if(!data) return;
+  const q = $('q').value.trim().toLowerCase();
+  const items = (data.items||[]).filter(it => {
+    if(!q) return true;
+    const hay = [it.proto,it.addr,it.port,it.proc,it.user,it.unit,it.detail,it.scope].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  const all = data.items||[];
+  const pub = all.filter(i=>i.scope==='public'||i.scope==='wildcard').length;
+  const loc = all.filter(i=>i.scope==='localhost'||i.scope==='loopback').length;
+  $('stats').innerHTML = `
+    <span class="pill"><b>${all.length}</b>listeners</span>
+    <span class="pill"><b>${pub}</b>public/wildcard</span>
+    <span class="pill"><b>${loc}</b>localhost/loopback</span>
+    <span class="pill"><b>${all.filter(i=>i.proto==='tcp').length}</b>tcp</span>
+    <span class="pill"><b>${all.filter(i=>i.proto==='udp').length}</b>udp</span>
+    <span class="pill"><b>${items.length}</b>shown</span>`;
+  $('rows').innerHTML = items.length ? items.map(it => `
+    <tr>
+      <td><span class="scope ${scopeClass(it.scope)}">${esc(scopeLabel(it.scope))}</span></td>
+      <td><span class="proto">${esc(it.proto)}</span></td>
+      <td><code>${esc(it.addr)}</code></td>
+      <td class="port">${esc(it.port)}</td>
+      <td>${esc(it.proc||'—')}</td>
+      <td class="muted">${esc(it.user||'—')}</td>
+      <td class="muted"><code>${esc(it.unit||'')}</code>${it.unit&&it.detail?' · ':''}<span>${esc(it.detail||'')}</span></td>
+    </tr>`).join('') : '<tr><td colspan="7" class="muted">No matching listeners.</td></tr>';
+  $('stamp').textContent = 'updated ' + new Date(data.updated).toLocaleTimeString() + (data.host ? ' · '+data.host : '');
+}
+async function load(){
+  $('err').innerHTML = '';
+  try {
+    const r = await fetch('/dashy-status/ports.json?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    data = await r.json();
+    render();
+  } catch(e) {
+    $('err').innerHTML = `<div class="err">Failed to load ports status (${esc(e.message)}). Is dashy-status-refresh running?</div>`;
+    $('stamp').textContent = 'error';
+  }
+}
+$('refresh').addEventListener('click', load);
+$('q').addEventListener('input', render);
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

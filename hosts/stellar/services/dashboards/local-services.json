@@ -1,0 +1,271 @@
+{
+  "annotations": {"list": []},
+  "description": "Local programs exposing Prometheus /metrics on loopback: Grafana, grain, VictoriaLogs, VictoriaTraces, Syncthing; plus failed systemd units from node-exporter.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [{"options": {"0": {"color": "red", "text": "DOWN"}, "1": {"color": "green", "text": "UP"}}, "type": "value"}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 0},
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "title": "Scrape Up (local-services)",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "up{job=~\"local-services|syncthing\"}",
+          "legendFormat": "{{service}} ({{instance}})",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 6},
+      "id": 2,
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}},
+      "title": "Resident Memory by Service",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "process_resident_memory_bytes{job=\"local-services\"}",
+          "legendFormat": "{{service}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 6},
+      "id": 3,
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}},
+      "title": "grain VMs and VictoriaLogs Rows",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "grain_vms_running",
+          "legendFormat": "grain VMs running",
+          "refId": "A"
+        },
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "vl_storage_rows",
+          "legendFormat": "VictoriaLogs rows",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 14},
+      "id": 4,
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}},
+      "title": "HTTP Request Rate",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "rate(grafana_http_request_duration_seconds_count[5m])",
+          "legendFormat": "Grafana {{handler}} {{status_code}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "rate(vl_http_requests_total[5m])",
+          "legendFormat": "VictoriaLogs {{path}}",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [{"options": {"0": {"color": "green", "text": "IDLE"}, "1": {"color": "yellow", "text": "SCANNING"}, "2": {"color": "blue", "text": "SYNCING"}, "3": {"color": "orange", "text": "CLEANING"}}, "type": "value"}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 22},
+      "id": 5,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "title": "Syncthing Folder State",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "syncthing_model_folder_state{job=\"syncthing\"}",
+          "legendFormat": "{{folder}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 22},
+      "id": 6,
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}},
+      "title": "Syncthing Protocol Traffic",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "rate(label_replace(syncthing_protocol_sent_bytes_total{job=\"syncthing\"}, \"peer\", \"$1\", \"device\", \"^(.{8}).*\")[5m])",
+          "legendFormat": "sent {{peer}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "rate(label_replace(syncthing_protocol_recv_bytes_total{job=\"syncthing\"}, \"peer\", \"$1\", \"device\", \"^(.{8}).*\")[5m])",
+          "legendFormat": "recv {{peer}}",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 30},
+      "id": 7,
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}},
+      "title": "Syncthing Active Connections",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "label_replace(syncthing_connections_active{job=\"syncthing\"}, \"peer\", \"$1\", \"device\", \"^(.{8}).*\")",
+          "legendFormat": "{{peer}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [{"options": {"0": {"color": "green", "text": "NONE"}}, "type": "value"}],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 30},
+      "id": 8,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "title": "Failed Systemd Units",
+      "type": "stat",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "sum(node_systemd_unit_state{state=\"failed\"} == 1) or vector(0)",
+          "legendFormat": "failed units",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 38},
+      "id": 9,
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}},
+      "title": "Syncthing Need Bytes (by folder)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "syncthing_model_folder_summary{job=\"syncthing\",scope=\"need\",type=\"bytes\"}",
+          "legendFormat": "{{folder}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 38},
+      "id": 10,
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "showLegend": true}},
+      "title": "Syncthing Conflicts",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": {"type": "victoriametrics-metrics-datasource", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "syncthing_model_folder_conflicts_total{job=\"syncthing\"}",
+          "legendFormat": "{{folder}}",
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "refresh": "60s",
+  "schemaVersion": 39,
+  "tags": ["stellar", "services"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {},
+  "timezone": "",
+  "title": "Local Services",
+  "uid": "local-services",
+  "version": 1,
+  "weekStart": ""
+}

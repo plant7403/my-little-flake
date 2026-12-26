@@ -37,6 +37,10 @@ in
   color-banner = pkgs.callPackage ./color-banner.nix { };
   grain = pkgs.callPackage ./grain.nix { };
   firecrab = pkgs.callPackage ./firecrab.nix { };
+
+  # Local fork of themix-gui (~/oomox); replaces nixpkgs' version everywhere.
+  oomox = pkgs.callPackage ./oomox { };
+  themix-gui = pkgs.callPackage ./oomox { };
 }
 # ARCHIVED 2026-10-01 (slim-the-build, owner: unused): aoe (pkgs/aoe
 # deleted), showagent, gridbash, wt, tu, schliff, agentdiff, jcode,

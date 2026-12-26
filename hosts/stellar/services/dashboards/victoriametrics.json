@@ -8730,19 +8730,19 @@
     "list": [
       {
         "current": {
-          "text": "vmsingle-homelab",
-          "value": "vmsingle-homelab"
+          "text": "victoriametrics",
+          "value": "victoriametrics"
         },
         "datasource": {
           "type": "victoriametrics-metrics-datasource",
           "uid": "victoriametrics"
         },
-        "definition": "label_values(vm_app_version{version=~\"victoria-metrics-.*\"}, job)",
+        "definition": "label_values(vm_app_version, job)",
         "includeAll": false,
         "name": "job",
         "options": [],
         "query": {
-          "query": "label_values(vm_app_version{version=~\"victoria-metrics-.*\"}, job)",
+          "query": "label_values(vm_app_version, job)",
           "refId": "VictoriaMetrics-job-Variable-Query"
         },
         "refresh": 1,
@@ -8752,8 +8752,8 @@
       },
       {
         "current": {
-          "text": "v1.132.0",
-          "value": "v1.132.0"
+          "text": "1.158.0",
+          "value": "1.158.0"
         },
         "datasource": {
           "type": "victoriametrics-metrics-datasource",

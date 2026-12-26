@@ -8,7 +8,12 @@
   };
 
   services.gitea-actions-runner.instances.disroot = {
-    enable = true;
+    # Disabled 2026-12-25: runner registration/ping to git.disroot.org fails
+    # (404 "unimplemented") with the stored registration token (reproduced
+    # with gitea-actions-runner 6.2.0 and forgejo-runner 13.3.0). Re-enable
+    # only with a valid Forgejo runner UUID+token pair (see
+    # services.forgejo-runner migration notes) or a working registration token.
+    enable = false;
     name = "stellar-disroot";
     url = "https://git.disroot.org";
     tokenFile = config.sops.secrets."forgejo/runner".path;

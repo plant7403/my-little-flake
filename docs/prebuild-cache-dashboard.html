@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cake-cache · prebuild dashboard</title>
+<style>
+  :root {
+    --bg: #1c1e22;
+    --surface: #27292e;
+    --surface-2: #32363d;
+    --border: #454a55;
+    --text: #EAF2FF;
+    --muted: #C3CFE4;
+    --cyan: #00eaff;
+    --mint: #00f6d9;
+    --violet: #8265ff;
+    --pink: #ff29a8;
+    --yellow: #f0ffaa;
+    --mono: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px clamp(16px, 4vw, 48px) 60px;
+    background: radial-gradient(1200px 600px at 85% -10%, #2d2644 0%, transparent 60%), var(--bg);
+    color: var(--text);
+    font: 15px/1.5 "Inter", system-ui, -apple-system, sans-serif;
+  }
+  .wrap { max-width: 1240px; margin: auto; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; font-weight: 650; }
+  h1 .mark { color: var(--cyan); }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .sub code { color: var(--mint); font-family: var(--mono); font-size: 12px; }
+  .controls { display: flex; align-items: center; gap: 12px; }
+  button {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  button:hover { border-color: var(--cyan); background: #3a3f49; }
+  button.primary { border-color: var(--cyan); color: var(--cyan); }
+  .stamp { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+  .hero {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px; margin-bottom: 26px;
+  }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; position: relative; overflow: hidden;
+  }
+  .stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent, var(--cyan)); }
+  .stat .label { color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+  .stat .value { font-size: 26px; font-weight: 650; margin: 6px 0 2px; letter-spacing: -0.02em; }
+  .stat .hint { font-size: 12px; color: var(--muted); }
+  section { margin-bottom: 28px; }
+  h2 {
+    font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 12px; display: flex; align-items: center; gap: 10px;
+  }
+  h2::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+  }
+  .card.ok { border-color: #2c6b6a; box-shadow: inset 0 1px 0 #00f6d933; }
+  .card.miss { border-color: #7a365c; box-shadow: inset 0 1px 0 #ff29a833; }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .pkg { font-size: 17px; font-weight: 620; word-break: break-all; }
+  .attr { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .pill {
+    flex: none; font-size: 11px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase;
+    padding: 4px 9px; border-radius: 999px; border: 1px solid currentColor;
+  }
+  .pill.ok { color: var(--mint); background: #00f6d914; }
+  .pill.miss { color: var(--pink); background: #ff29a814; }
+  .pill.fail { color: var(--pink); background: #ff29a814; }
+  .pill.warn { color: var(--yellow); background: #f0ffaa14; }
+  .pill.run { color: var(--cyan); background: #00eaff14; }
+  .pill.skip { color: var(--muted); background: #c3cfe414; }
+  .path {
+    margin: 14px 0 10px; padding: 9px 11px; border-radius: 8px; background: var(--bg);
+    font-family: var(--mono); font-size: 11.5px; color: var(--cyan); word-break: break-all;
+    border: 1px solid #353943;
+  }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; font-size: 12.5px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-family: var(--mono); font-size: 11.5px; word-break: break-all; }
+  .note { margin-top: 12px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; font-size: 13px; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; background: var(--surface-2); }
+  tr:last-child td { border-bottom: 0; }
+  tr:hover td { background: #2f333b; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .jobs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .job { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 7px; background: var(--bg); border: 1px solid var(--border); font-size: 11.5px; }
+  .job .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot.success { background: var(--mint); }
+  .dot.failure, .dot.cancelled, .dot.timed_out { background: var(--pink); }
+  .dot.in_progress, .dot.queued, .dot.waiting { background: var(--cyan); }
+  .dot.skipped, .dot.neutral { background: var(--muted); }
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .check { display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 12.5px; }
+  .check .icon { font-weight: 700; font-size: 14px; line-height: 1.3; }
+  .check .icon.ok { color: var(--mint); }
+  .check .icon.no { color: var(--pink); }
+  .check .icon.warn { color: var(--yellow); }
+  .check strong { display: block; font-size: 12.5px; }
+  .check span { color: var(--muted); font-size: 11.5px; }
+  .err { padding: 12px 16px; border-radius: 10px; background: #ff29a814; border: 1px solid var(--pink); color: var(--pink); font-size: 13px; margin-bottom: 16px; }
+  .hidden { display: none; }
+  footer { margin-top: 30px; color: var(--muted); font-size: 11.5px; text-align: center; }
+  footer code { font-family: var(--mono); color: var(--mint); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span class="mark">◈</span> cake-cache <span style="color:var(--muted);font-weight:400">/ prebuild status</span></h1>
+      <div class="sub"><code>plant7403/my-little-flake</code> · dev branch · Nix substituter <code>https://cake-cache.cachix.org</code></div>
+    </div>
+    <div class="controls">
+      <span class="stamp" id="stamp">loading…</span>
+      <button id="auto" title="Toggle 30s auto refresh">auto: on</button>
+      <button class="primary" id="refresh">↻ Refresh</button>
+    </div>
+  </header>
+
+  <div class="hero" id="hero">
+    <div class="stat" style="--accent:var(--mint)"><div class="label">Cached outputs</div><div class="value" id="s-cached">—</div><div class="hint">narinfo 200 in cake-cache</div></div>
+    <div class="stat" style="--accent:var(--pink)"><div class="label">Missing outputs</div><div class="value" id="s-missing">—</div><div class="hint">needs pre-cache job push</div></div>
+    <div class="stat" style="--accent:var(--cyan)"><div class="label">Latest dev run</div><div class="value" id="s-run">—</div><div class="hint" id="s-run-hint">GitHub Actions · nix-build.yml</div></div>
+    <div class="stat" style="--accent:var(--violet)"><div class="label">CI substituter</div><div class="value" id="s-sub">configured</div><div class="hint">cake-cache + public key in workflows</div></div>
+  </div>
+
+  <div class="err hidden" id="err"></div>
+
+  <section>
+    <h2>Prebuilt outputs</h2>
+    <div class="grid" id="cards"></div>
+  </section>
+
+  <section>
+    <h2>GitHub Actions · recent dev runs</h2>
+    <table>
+      <thead><tr><th>Run</th><th>Commit</th><th>When</th><th>Result</th><th>Jobs</th></tr></thead>
+      <tbody id="runs"><tr><td colspan="5" style="color:var(--muted)">Loading runs…</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Configuration &amp; health checks</h2>
+    <div class="checks" id="checks"></div>
+  </section>
+
+  <footer>Live data: <code>cake-cache.cachix.org/&lt;hash&gt;.narinfo</code> + <code>api.github.com</code> · pinned output hashes from <code>flake.lock</code> · refreshes every 30s</footer>
+</div>
+
+<script>
+const TARGETS = [
+  {
+    id: "color-banner",
+    label: "color-banner-0.5.2",
+    hash: "vjyijzc2wcfynqzhmlcrr2pi8jbsjada",
+    storePath: "/nix/store/vjyijzc2wcfynqzhmlcrr2pi8jbsjada-color-banner-0.5.2",
+    attr: "packages.x86_64-linux.color-banner",
+    job: "Pre-cache color-banner",
+    buildTime: "~1 min",
+    note: "Pre-cache job succeeded and pushed to cake-cache."
+  },
+  {
+    id: "lightning-matrix-client",
+    label: "lightning-matrix-client-git",
+    hash: "8w9zvy4i8k2l25f6w0dg65r4fx99gn4h",
+    storePath: "/nix/store/8w9zvy4i8k2l25f6w0dg65r4fx99gn4h-lightning-matrix-client-git",
+    attr: "packages.x86_64-linux.lightning-matrix-client",
+    job: "Pre-cache lightning-matrix",
+    buildTime: "~90 min (1133 C++ objects)",
+    note: "Cancelled at the 60-min GitHub Actions limit at [772/1133]; Push to cake-cache was skipped. A local fix (180 min + cake-cache substituter) exists in this repo's working tree but is not on GitHub dev yet, so the live workflow still times out at 60 min."
+  }
+];
+
+const CONFIG_CHECKS = [
+  { ok: true, title: "Host Nix trusts cake-cache", detail: "extra-substituters + extra-trusted-public-keys in hosts/stellar/configuration.nix:765,770" },
+  { ok: null, title: "Local tree: CI Install Nix trusts cake-cache", detail: "substituter + key in all 3 jobs in .github/.forgejo workflows (uncommitted, not on GitHub dev)" },
+  { ok: true, title: "Cachix push secrets configured", detail: "CACHIX_AUTH_TOKEN + CACHIX_SIGNING_KEY present on GitHub repo" },
+  { ok: null, title: "Local tree: lightning-matrix timeout 180 min", detail: "needs ~90 min; fix is uncommitted, not on GitHub dev" },
+  { ok: false, title: "Second GitHub dev run (348fcd94) still red", detail: "Build job fails at nix flake check --no-build on stubby-0.4.3.drv (separate from caching)" },
+  { ok: null, title: "Workflow fix not pushed", detail: "local workflow edits are uncommitted in a shared jj tree (other lanes' edits in same files)" }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bytes = n => { n = +n; if (!Number.isFinite(n)) return "—"; const u = ["B","KiB","MiB","GiB","TiB"]; let i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; } return n.toFixed(n < 10 && i ? 1 : 0) + " " + u[i]; };
+const dur = (a, b) => { if (!a || !b) return "—"; const s = Math.round((new Date(b) - new Date(a)) / 1000); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };
+const rel = iso => { if (!iso) return "—"; const s = Math.round((Date.now() - new Date(iso)) / 1000); if (s < 60) return "just now"; const m = Math.floor(s / 60); if (m < 60) return m + "m ago"; const h = Math.floor(m / 60); if (h < 48) return h + "h ago"; return Math.floor(h / 24) + "d ago"; };
+const kind = c => (c === "success" ? "ok" : c === "cancelled" || c === "failure" || c === "timed_out" ? "fail" : c === "skipped" ? "skip" : c === "in_progress" || c === "queued" || c === "waiting" ? "run" : "warn");
+
+async function narinfo(hash) {
+  const r = await fetch(`https://cake-cache.cachix.org/${hash}.narinfo?cb=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) return { status: r.status, fields: {} };
+  const text = await r.text();
+  const fields = {};
+  for (const line of text.split("\n")) {
+    const i = line.indexOf(":");
+    if (i > 0) fields[line.slice(0, i)] = line.slice(i + 1).trim();
+  }
+  return { status: r.status, fields };
+}
+
+async function gh(path) {
+  const r = await fetch("https://api.github.com/repos/plant7403/my-little-flake/" + path, {
+    cache: "no-store",
+    headers: { Accept: "application/vnd.github+json" }
+  });
+  if (!r.ok) throw new Error(`GitHub API ${r.status}: ${path}`);
+  return r.json();
+}
+
+function renderCards(infos) {
+  let cached = 0;
+  $("cards").innerHTML = TARGETS.map(t => {
+    const info = infos[t.id];
+    const ok = info && info.status === 200;
+    if (ok) cached++;
+    const f = info?.fields || {};
+    const rows = ok ? [
+      ["File size", bytes(f.FileSize)],
+      ["NAR size", bytes(f.NarSize)],
+      ["NAR hash", f.NarHash || "—"],
+      ["Deriver", (f.Deriver || "—").replace(/^\/nix\/store\//, "")],
+      ["References", (f.References || "").split(/\s+/).filter(Boolean).length + " paths"],
+      ["Signed by", (f.Sig || "").split(":")[0] || "—"]
+    ] : [
+      ["HTTP status", info ? info.status : "error"],
+      ["Expected build time", t.buildTime],
+      ["Flake attribute", t.attr]
+    ];
+    return `<div class="card ${ok ? "ok" : "miss"}">
+      <div class="card-top">
+        <div><div class="pkg">${esc(t.label)}</div><div class="attr">${esc(t.attr)}</div></div>
+        <span class="pill ${ok ? "ok" : "miss"}">${ok ? "cached" : "missing"}</span>
+      </div>
+      <div class="path">${esc(t.storePath)}</div>
+      <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+      <div class="note">${esc(t.note)} <a target="_blank" rel="noopener" href="https://cake-cache.cachix.org/${t.hash}.narinfo">narinfo ↗</a></div>
+    </div>`;
+  }).join("");
+  $("s-cached").textContent = `${cached} / ${TARGETS.length}`;
+  $("s-missing").textContent = TARGETS.length - cached;
+}
+
+function renderRuns(runs, jobMap) {
+  $("runs").innerHTML = runs.map(r => {
+    const jobs = jobMap[r.id] || [];
+    const badges = jobs.map(j =>
+      `<a class="job" target="_blank" rel="noopener" href="${esc(j.html_url)}" title="${esc(j.name)}: ${esc(j.conclusion || j.status)} · ${dur(j.started_at, j.completed_at)}">
+        <span class="dot ${esc(j.conclusion || j.status)}"></span>${esc(j.name.replace(" (x86_64-linux)", ""))}
+      </a>`).join("");
+    return `<tr>
+      <td><a target="_blank" rel="noopener" href="${esc(r.html_url)}">#${r.run_number}</a></td>
+      <td class="mono">${esc((r.head_sha || "").slice(0, 8))}<div style="color:var(--muted);font-size:11px">${esc((r.display_title || "").slice(0, 42))}</div></td>
+      <td>${esc(rel(r.created_at))}</td>
+      <td><span class="pill ${kind(r.conclusion || r.status)}">${esc(r.conclusion || r.status)}</span></td>
+      <td><div class="jobs">${badges || "—"}</div></td>
+    </tr>`;
+  }).join("");
+  if (runs[0]) {
+    $("s-run").textContent = "#" + runs[0].run_number;
+    $("s-run-hint").textContent = (runs[0].conclusion || runs[0].status) + " · " + rel(runs[0].created_at);
+  }
+}
+
+async function liveWorkflowChecks() {
+  const d = await gh("contents/.github/workflows/nix-build.yml?ref=dev");
+  const yaml = atob((d.content || "").replace(/\s/g, ""));
+  const section = (yaml.split("pre-cache-lightning-matrix:")[1] || "");
+  const timeout = (section.match(/timeout-minutes:\s*(\d+)/) || [])[1] || "?";
+  const subst = yaml.includes("extra-substituters = https://cake-cache.cachix.org");
+  const key = yaml.includes("extra-trusted-public-keys = cake-cache.cachix.org-1:");
+  return [
+    { ok: subst && key, title: "Live GitHub dev workflow: cake-cache substituter/key", detail: (subst && key) ? "present in workflow on dev" : "missing on GitHub dev (local uncommitted fix only)" },
+    { ok: timeout === "180", title: "Live GitHub dev workflow: lightning-matrix timeout", detail: `${timeout} min on GitHub dev${timeout === "180" ? "" : " (local uncommitted fix sets 180)"}` }
+  ];
+}
+
+function renderChecks(live) {
+  $("checks").innerHTML = [...CONFIG_CHECKS, ...(live || [])].map(c => {
+    const icon = c.ok === true ? "✓" : c.ok === false ? "✕" : "!";
+    const cls = c.ok === true ? "ok" : c.ok === false ? "no" : "warn";
+    return `<div class="check"><div class="icon ${cls}">${icon}</div><div><strong>${esc(c.title)}</strong><span>${esc(c.detail)}</span></div></div>`;
+  }).join("");
+}
+
+let auto = true;
+async function refresh() {
+  $("err").classList.add("hidden");
+  const [infos, runs, live] = await Promise.all([
+    Promise.all(TARGETS.map(async t => [t.id, await narinfo(t.hash)])).then(Object.fromEntries),
+    gh("actions/workflows/nix-build.yml/runs?branch=dev&per_page=6").then(d => d.workflow_runs || []),
+    liveWorkflowChecks().catch(() => [{ ok: null, title: "Live GitHub dev workflow", detail: "could not fetch workflow file" }])
+  ]);
+  renderCards(infos);
+  const top = runs.slice(0, 4);
+  const jobPairs = await Promise.all(top.map(async r => {
+    try {
+      const d = await gh(`actions/runs/${r.id}/jobs?per_page=30`);
+      return [r.id, d.jobs || []];
+    } catch (e) { return [r.id, []]; }
+  }));
+  renderRuns(top, Object.fromEntries(jobPairs));
+  renderChecks(live);
+  $("stamp").textContent = "updated " + new Date().toLocaleTimeString();
+}
+
+$("refresh").addEventListener("click", refresh);
+$("auto").addEventListener("click", () => {
+  auto = !auto;
+  $("auto").textContent = "auto: " + (auto ? "on" : "off");
+});
+setInterval(() => { if (auto && document.visibilityState === "visible") refresh().catch(showErr); }, 30000);
+
+function showErr(e) {
+  $("err").textContent = "Live fetch failed (" + e.message + "). Showing last loaded state; retry with Refresh.";
+  $("err").classList.remove("hidden");
+  $("stamp").textContent = "fetch error";
+}
+
+refresh().catch(showErr);
+</script>
+</body>
+</html>

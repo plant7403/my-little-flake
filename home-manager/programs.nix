@@ -52,9 +52,11 @@ in
   home.packages = with pkgs; [
     mcp-nixos
     dnsutils
+    oomox
     oh-my-logo
     free-coding-models
     (lib.hiPrio oh-my-pi)
+
     color-banner
     ompSkillFind
     ompSkillAdd
