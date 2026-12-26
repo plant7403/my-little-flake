@@ -12,6 +12,7 @@
     ./bt_lock.nix
     ./lock-agent.nix
     ./deskmat.nix
+    ./pocket-id.nix
   ];
 
   # Heavy apps removed from declarative closure — install imperatively:

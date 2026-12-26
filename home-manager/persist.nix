@@ -110,6 +110,9 @@
 
       # opencode dispatcher logs (issue my-little-flake-d6f)
       ".local/state/opencode-dispatcher"
+
+      # pocket-id (data/ + cache/ under WorkingDirectory; users/passkeys unrecoverable)
+      ".local/share/pocket-id"
     ];
     # blocksort
     files = [
